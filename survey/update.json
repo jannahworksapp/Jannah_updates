@@ -5,7 +5,7 @@
   "sha256": "50b6e59cbee5844fe84815a9a2700694e8d0d87141970803189a522b670f02a8",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "كل رقم في التطبيق بقى معاه وحدته: سطور الإحداثيات المضغوطة، سطور الحساب، تقرير المشاركة والسجل، وعلامة الدرجة في الإحداثي الجغرافي.",
-    "en": "Every number in the app now carries its unit: compact coordinate lines, calculation lines, the share report and history, and the degree sign on geographic coordinates."
+    "ar": "إصلاح إشارة السالب في تقسيم الفدان/القيراط/السهم: −0.01 قيراط بقى 0 قيراط −0.24 سهم بدل −1 قيراط 23.76 سهم",
+    "en": "Fixed the sign on negative feddan/qirat/sahm splits: -0.01 qirat now shows 0 qirat -0.24 sahm instead of -1 qirat 23.76 sahm"
   }
 }
