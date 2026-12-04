@@ -1,11 +1,11 @@
 {
-  "versionCode": 302,
-  "versionName": "1.0.302",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc302.apk",
-  "sha256": "504cb2e5e3b608a36497e869f1d7e4ea0fc7661955c7939201a2ab7e23d15b41",
-  "apkBytes": 13753656,
+  "versionCode": 304,
+  "versionName": "1.0",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc304.apk",
+  "sha256": "b72595af052475f237d5f56f1565e93c6be9708e94987e2605debeafed3bf588",
+  "apkBytes": 13757752,
   "notes": {
-    "ar": "شاشة التحديث بقت تقول سبب الرفض بالحرف اللي راجع من النظام (زي Network is unreachable أو Connection refused) لكل مصدر، ومعها نتيجة فحص الاتصال العام. لا تغيير في الوظائف.",
-    "en": "The update screen now shows the exact reason the system returned for each source (such as Network is unreachable or Connection refused), together with the general connectivity probe result. No functional changes."
+    "ar": "نص المصحف بقى ملف تانزيل عثماني كما هو بالحرف، بعلامات الوقف، بدون أي تحويل. وتنسيق صفحة السورة: النص مضبوط من الطرفين، رقم الآية جوه السطر آخر الآية، مسافة سطر واحدة ثابتة، هوامش موحدة، ومقاس خط وارتفاع سطر ثابتين. لا تغيير في الوظائف.",
+    "en": "The Quran text is now the Tanzil Uthmani file exactly as published, waqf marks included, with no conversion. Surah page layout: text justified on both edges, the ayah number inline at the end of its verse, one fixed line height, unified margins, and a fixed font size and line spacing. No functional changes."
   }
 }
