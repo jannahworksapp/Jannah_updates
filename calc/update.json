@@ -1,11 +1,11 @@
 {
-  "versionCode": 162,
-  "versionName": "2.61",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc162.apk",
-  "sha256": "fd94836de3f59e969b167255e72d6543aeafe144944683825373a86d7719c8ca",
+  "versionCode": 163,
+  "versionName": "2.62",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc163.apk",
+  "sha256": "70b507df07798ed4395b9e3c28bb91ab8e0be9e677afda6372f4a5fe82b0c847",
   "apkBytes": 259521,
   "notes": {
-    "ar": "سطر الحجم: 259 KB بقص لتحت بدل 254، ومحمي بعزل اتجاهي عشان يظهر «259 KB» مش «KB 259» في جملة عربية.",
-    "en": "Size line: 259 KB truncated down instead of 254, wrapped in an LTR isolate so it reads 259 KB, not KB 259, inside the Arabic sentence."
+    "ar": "الحاسبة العادية بقت أسهل: الكيبورد ٥ سطور × ٤ أزرار بدل ٦ سطور، وأزرار أكبر (٥٢dp على الأقل)، وأزرار الذاكرة في شريط رفيع فوقه. أعلى الشاشة ٣٠٪ بيعرض الحسابات السابقة، وتحت الكيبورد ١٠dp فاضية. وشاشة الإعدادات بقت صفوف من غير عناوين أقسام، والتحديثات و«عن التطبيق» اتنقلوا لشاشة لوحدها. وسطر الحقوق بقى ثنائي اللغة: حقوق النشر © ٢٠٢٦ محمد سعيد / Copyright © 2026 Mohamed Saeed.",
+    "en": "The simple calculator is easier to use: the keypad is five rows of four keys instead of six, the keys are bigger (52dp minimum), and the memory keys sit in a thin strip above it. The top 30% of the screen shows the previous calculations, with 10dp of clean space under the keypad. Settings is now rows without section headers, and updates and about moved to their own screen. The copyright line is bilingual: حقوق النشر © ٢٠٢٦ محمد سعيد / Copyright © 2026 Mohamed Saeed."
   }
 }
