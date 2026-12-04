@@ -1,8 +1,8 @@
 {
-  "versionCode": 159,
-  "versionName": "2.58",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc159.apk",
-  "sha256": "479cc925d754816eeef24028f9cbaca884def120d03b894956f231286140f36a",
+  "versionCode": 160,
+  "versionName": "2.59",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc160.apk",
+  "sha256": "1e558a2851d1e5f2bb3b97de37ba86abccb3dbaeab6a670118ebbedf87834531",
   "apkBytes": 259521,
   "notes": {
     "ar": "إصلاحات في محرك الحساب: أرقام صغيرة دقيقة داخل الفترات الضيقة، ونوافذ دقيقة للقمم الضيقة (غاوس ولورنتز)، وتقريب صحيح في العرض بدل القطع. 161 فحصًا آليًا مطابقة لمراجع محسوبة بأربعين رقمًا، وكل قيمة معروضة مأخوذة من قاعدتين مستقلتين متطابقتين وإلا يرفض الحساب.",
