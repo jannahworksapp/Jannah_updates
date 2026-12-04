@@ -1,11 +1,11 @@
 {
-  "versionCode": 184,
-  "versionName": "2.83",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc184.apk",
-  "sha256": "b2a83bbdb5397bd22b86ace519496d8f694b7befbf3e8a1bd8dec5906008f7f3",
+  "versionCode": 185,
+  "versionName": "2.84",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc185.apk",
+  "sha256": "33f46b6ab652b639c58ab55718ea5ab390f2e24309189dcc1f9738aa3ec25427",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: اسم زر «لوج» في الصف العلوي بقى «هيستوري». الوظيفة زي ما هي. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the top-row button «لوج» is renamed «هيستوري». Its function is unchanged. No calculation changed."
+    "ar": "تغيير هذه النسخة: اسم زر الصف العلوي بقى «History» بالإنجليزي (كان «هيستوري» في النسخة اللي قبلها). الوظيفة زي ما هي. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the top-row button is now labelled «History» in English (it was written in Arabic letters in the previous version). Its function is unchanged. No calculation changed."
   }
 }
