@@ -1,11 +1,11 @@
 {
-  "versionCode": 29,
-  "versionName": "2.9.8",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc29.apk",
-  "sha256": "c313b70ca31a54f6a0f4767b80b8086d3d2c1fcaceff4dc2ab248e3761292180",
+  "versionCode": 30,
+  "versionName": "2.9.9",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc30.apk",
+  "sha256": "fa643ca1133997a4b3e06574de85dc97939adee777d0cf06d213ef94ce2f6f61",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "شريحة الهيدر اتشالت خالص: مش بتظهر في أي حالة ومش بتاخد أي بيانات من السجل.",
-    "en": "The header chip is removed entirely: it never shows and takes no data from history."
+    "ar": "رسائل خطأ شاشة التحديث بقت عربي وإنجليزي في بلوكين منفصلين: الإنجليزي بيلف على قدّه، والعربي بعد سطر جديد بيلف على قدّه، والأرقام ووحداتها معزولة مع بعض.",
+    "en": "Update-screen error messages now show English and Arabic as two separate blocks: the English wraps on its own, the Arabic starts on a new line and wraps on its own, and numbers stay isolated with their units."
   }
 }
