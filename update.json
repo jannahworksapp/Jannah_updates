@@ -1,11 +1,11 @@
 {
-  "versionCode": 235,
+  "versionCode": 240,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc235.apk",
-  "sha256": "aa53608a4f32de9f7290aa3339ee0bfb431a4834913ebe34a69222f5b5d7981f",
-  "apkBytes": 7682440,
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc240.apk",
+  "sha256": "72917c91fbdeb4d1be8a569c24bf1007d0d77d08bf2e7549a114fcc3135898f4",
+  "apkBytes": 7686536,
   "notes": {
-    "ar": "تعريب شاشات الإعدادات: عناوين المجموعات وقيم صوت الأذان وطريقة الحساب بالعربي والإنجليزي، وصفحة فحص الموثوقية بقت تحذيراتها وخطوات الإصلاح وسطور حالتها بالعربي الكامل مع التاريخ بالعربي، وسطر «المساحة المستخدمة الآن» وقيمته في سطر واحد بلا قطع، وزرار «امسح التلاوات المحفوظة» سطر إنجليزي كامل وسطر عربي كامل، وحاشية جدول الأذان وعنوان صفحته بالعربي والإنجليزي. لا تغيير في الوظائف.",
-    "en": "Settings screens localization: group titles, adhan voice values and calculation method now in Arabic and English; the reliability check page has fully bilingual warnings, fix steps and status lines with an Arabic date; the \"used now\" line and its value stay on one line without clipping; the \"Clear kept recitations\" button has one full English line and one full Arabic line; the schedule table footnote and page title are bilingual. No functional changes."
+    "ar": "الرئيسية في الوضع الإنجليزي: اسم المدينة والتاريخ الميلادي وزر اليوم بقوا بالعربي والإنجليزي، ودبوس الموقع واحد في اللغتين على يمين النص في العربي وشماله في الإنجليزي، والرئيسية داخلة في الشاشة كاملة بالعربي والإنجليزي، وسطر طريقة الحساب بقى «العصر الجمهور». وعناوين الأذكار في القائمة بقى تحت كل عنوان سطر عربي. لا تغيير في الوظائف.",
+    "en": "Home screen in English mode: the city name, the Gregorian date and the day button are now in Arabic and English; one location pin in both languages, on the leading side of the text; the home screen fits one screen in both languages, and the calculation line now reads \"Standard (majority) Asr\" in Arabic as «العصر الجمهور». Each azkar list title now has an Arabic line under it. No functional changes."
   }
 }
