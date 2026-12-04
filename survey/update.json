@@ -1,11 +1,11 @@
 {
-  "versionCode": 38,
-  "versionName": "2.9.17",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc38.apk",
-  "sha256": "a683dde9c5e1bb07b564903ac1e96d11e5f2d9be0a58f336308d040a9f6f25eb",
+  "versionCode": 39,
+  "versionName": "2.9.18",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc39.apk",
+  "sha256": "e1c1b68d28376be656d7d7dd60620f227352879a972b9f4cdcf927b42a20699b",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "لافتات الحالة بقت تستوعب سطرين (ارتفاع حسب المحتوى مع حشو رأسي بسيط بدل 24dp ثابت). وفي شرح الترافرس رجعت علامات الناقص والضرب الحقيقية (− و×) في معادلة الزوايا، وبقى السطر الأول جملة كاملة قبل حالتي الداخلية والخارجية. وشرح قاعدة البوصلة بقى سطر واحد بيلف طبيعي بعلامات − و× و÷.",
-    "en": "Status pills now fit two lines (height follows content with small vertical padding instead of a fixed 24dp). In the traverse help the real minus and multiply signs (− and ×) are back in the angles equation, the first line is a complete sentence before the interior and exterior cases, and the compass-rule line is one wrapping sentence with −, × and ÷."
+    "ar": "عزل الأرقام في النصوص العربية: 27 نص شرح كانت فيه أرقام مكتوبة جوه العربي من غير عزل، وبقت كلها بين U+2066…U+2069 فما بتتقلبش مع اتجاه السطر.",
+    "en": "Number isolation in Arabic text: 27 help strings had digits sitting in Arabic without isolation; each is now wrapped in U+2066…U+2069 so it never flips against the line direction."
   }
 }
