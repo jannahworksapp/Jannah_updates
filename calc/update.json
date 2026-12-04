@@ -1,11 +1,11 @@
 {
-  "versionCode": 173,
-  "versionName": "2.72",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc173.apk",
-  "sha256": "7265abd02d4d204716a17340ba312302c17017ce584f911dbd55bafc03b9d006",
+  "versionCode": 174,
+  "versionName": "2.73",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc174.apk",
+  "sha256": "858ff09344798fce89d3e0b1262077c70786eb323e1b02538785e4b466f093cc",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: كارت «آخر النتائج» في الحاسبة العادية بقى أقصر (من ١٦٪ إلى ٩٪ من ارتفاع الشاشة) فاللوحة والأزرار طلعت لفوق بمقدار ٧٪ من ارتفاع الشاشة. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the last-results card on the Simple calculator is shorter (16% to 9% of screen height), so the panel and keys sit 7% of the screen height higher. No calculation changed."
+    "ar": "تغيير هذه النسخة: الإعدادات بقت الشاشة الوحيدة، وفيها صف «الحاسبات» (عادية / علمية) وصف «التحويلات» فوق باقي الصفوف. اتشال شريط التبويبات (الحاسبات / التحويلات / الإعدادات). الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: Settings is now the single screen, with a Calculators row (Simple / Scientific) and a Conversions row above the other rows. The tab bar (Calculators / Conversions / Settings) is removed. No calculation changed."
   }
 }
