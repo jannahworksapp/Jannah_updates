@@ -1,11 +1,11 @@
 {
-  "versionCode": 299,
+  "versionCode": 300,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc299.apk",
-  "sha256": "d0f30a59c6b4516e5b4d79a1666af02022557473f7a916a43c258f2b1e1ecdc0",
-  "apkBytes": 13843307,
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc300.apk",
+  "sha256": "87604f80f650151442bfde44d0442339c70d0deac61ad1d1b77809aff86869ef",
+  "apkBytes": 13753656,
   "notes": {
-    "ar": "شيلنا كل نصوص الشرح من كل الشاشات. وفي الرئيسية: القائمة بقت تبدأ تحت كارت الصلاة القادمة مباشرة والصفوف الستة بتتقسم على المساحة كلها بدل الفراغ الأسود اللي كان فوقها. لا تغيير في الوظائف.",
-    "en": "All explanatory text is gone from every screen. On the main screen the six rows now start right under the next-prayer card and share the full height instead of leaving a large empty band above them. No functional changes."
+    "ar": "أيقونة التطبيق: الرسمة نفسها بدون أي تغيير. الرسم انتقل لطبقة الـforeground جوه الـsafe zone (72 من 108) فبقت تملأ المربع زي باقي التطبيقات، والـbackground لون غامق بدون رسم، وأضفنا طبقة monochrome، وأعدنا توليد كل المقاسات من mdpi إلى xxxhdpi مع الأيقونة المستديرة. لا تغيير في الوظائف.",
+    "en": "App icon: the artwork itself is unchanged. It now sits in the foreground layer inside the safe zone (72 of 108), so it fills the square like other apps; the background is a plain dark colour, a monochrome layer is added, and every density from mdpi to xxxhdpi plus the round icon were regenerated. No functional changes."
   }
 }
