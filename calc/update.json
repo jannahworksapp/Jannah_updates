@@ -1,11 +1,11 @@
 {
-  "versionCode": 176,
-  "versionName": "2.75",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc176.apk",
-  "sha256": "5294ad4fd6c455779543bd9d1021f19d03a402b45120874b8b0a0660a06d3a67",
+  "versionCode": 177,
+  "versionName": "2.76",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc177.apk",
+  "sha256": "bf38f4e8a1f1f624f39796af0e4810c701093598afd825dd199761f17e85f11c",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: الصف الرفيع بقى ٣ أزرار بنفس الارتفاع: يمين «عادية»، النص «تحويلات» (بيفتح شاشة التحويلات والرجوع منها بيرجّع للحاسبة)، شمال «علمية». الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the thin row now has three buttons of equal height: Simple on the right, Conversions in the middle (opens the conversions screen, back returns to the calculator), Scientific on the left. No calculation changed."
+    "ar": "تغيير هذه النسخة: الإعدادات بقت صفوف متتالية، كل صف بيتفتح ويظهر تحته صف لكل اختيار (الحاسبات، المظهر، وحدة الزاوية، اللغة، الإشعارات). الصف المقفول بيعرض الاختيار الحالي على الشمال، وصف واحد مفتوح في المرة. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: Settings is a list of rows; each row expands to show one row per choice (Calculators, Theme, Angle unit, Language, Notifications). A closed row shows the current choice on the left, and one row is open at a time. No calculation changed."
   }
 }
