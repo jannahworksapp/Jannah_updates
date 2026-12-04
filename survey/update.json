@@ -1,11 +1,11 @@
 {
-  "versionCode": 24,
-  "versionName": "2.9.3",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc24.apk",
-  "sha256": "59b56e001914f42a56427865f8d9902cdf53ca3bceef349c156325f569b05041",
+  "versionCode": 25,
+  "versionName": "2.9.4",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc25.apk",
+  "sha256": "72d4d8ca7431acb48b14a36104905aceec86fc9bf7564f15307b379a91e6f1c0",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "تعريب عن vc23: فقرات المساعدة الطويلة في شاشة الترافرس والمساحة والأدوات (١٤ فقرة) بقت «English / عربي» في سطر واحد، وسطور معادلات الترافرس بقى لها شرح عربي، ورسائل شاشة التحديث (فتح مُثبِّت أندرويد وتعذّر فتحه). كل الأرقام والقيم في الشق العربي معزولة اتجاهيًا، واللغة فصحى مبسطة. أسماء الخطوط وتراخيصها وحقوق النشر والبسملة والقيم المحفوظة (DEG / RAD / GON) ما اتلمستش. مفيش تغيير في حساب أو ترتيب أو مقاس أو أيقونة.",
-    "en": "On top of vc23: the long help paragraphs on the traverse, area and tools screens (14) are now English / Arabic on one line, the traverse formula lines carry an Arabic explanation, and the update screen messages (installer opened, could not open) are bilingual. Every number and value in the Arabic side is direction-isolated, in simple standard Arabic. Font names, licence texts, the copyright line, the splash basmala and stored setting values are untouched. No change to any calculation, order, size or icon."
+    "ar": "عن vc24: فقرة المساعدة بتاعة إحداثيات النقطة بقت سطرين يبدأ كل واحد بكلمة عربية — «الشرقية: E2 = E1 + D × جيب(Az)» و«الشمالية: N2 = N1 + D × جيب تمام(Az)، حيث Az الاتجاه من الشمال وD المسافة.» — بدل ما كانت معادلتين في سطر واحد بترتيب مقلوب. مفيش تغيير في حساب أو ترتيب أو مقاس.",
+    "en": "On top of vc24: the point-coordinates help paragraph is now two lines, each starting with an Arabic word, instead of two equations on one line that read in the wrong order. No change to any calculation, order or size."
   }
 }
