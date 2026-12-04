@@ -1,11 +1,11 @@
 {
-  "versionCode": 26,
-  "versionName": "2.9.5",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc26.apk",
-  "sha256": "6170908c55e69c03e283dc7b8394a5601c5a17a1d81f742ac3e2519237472f43",
+  "versionCode": 27,
+  "versionName": "2.9.6",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc27.apk",
+  "sha256": "bc8ae97c7af66a45b92eb60d8ab0a5f3771d0d36e7eebf57ae29a90804b68d62",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "كل التلميحات في شاشات التوقيع والمناسيب والسجل والأدوات بقت عربي قصير جوه الحقل، والمسمّى فوق الحقل عربي وإنجليزي. رسائل فشل النسخ الاحتياطي وتحذير فرق المنسوب بقت عربي، ووصف أزرار الرجوع والبحث والمزيد والنسخ للقارئ الشاشي بقي عربي. مفيش تغيير في الحساب ولا في الشكل.",
-    "en": "All hints on the stakeout, levels, history and tools screens are now short Arabic inside the field, with the label above the field carrying Arabic and English. The backup-failure messages and the level-jump warning are now Arabic, and the screen-reader descriptions for back, search, more and copy are Arabic. No calculation or layout change."
+    "ar": "التلميحات ورسائل النسخ الاحتياطي وتحذير فرق المنسوب بقت تتبع مفتاح اللغة: في الوضع الإنجليزي تظهر إنجليزي، وفي العربي تظهر عربي، والمسمّى فوق كل حقل يفضل عربي وإنجليزي. أربع تلميحات إنجليزية اتقصّرت عشان تفضل جوه الحقل من غير قطع.",
+    "en": "Hints, the backup-failure messages and the level-jump warning now follow the language setting: English in English mode, Arabic in Arabic mode, with the label above each field staying bilingual. Four English hints were shortened so they stay inside the field without clipping."
   }
 }
