@@ -1,11 +1,11 @@
 {
-  "versionCode": 163,
-  "versionName": "2.62",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc163.apk",
-  "sha256": "70b507df07798ed4395b9e3c28bb91ab8e0be9e677afda6372f4a5fe82b0c847",
+  "versionCode": 164,
+  "versionName": "2.63",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc164.apk",
+  "sha256": "ddc0c1f19ebd25e4927bdf3112890be3e3e7583316447ff67aa1411a5049938a",
   "apkBytes": 259521,
   "notes": {
-    "ar": "الحاسبة العادية بقت أسهل: الكيبورد ٥ سطور × ٤ أزرار بدل ٦ سطور، وأزرار أكبر (٥٢dp على الأقل)، وأزرار الذاكرة في شريط رفيع فوقه. أعلى الشاشة ٣٠٪ بيعرض الحسابات السابقة، وتحت الكيبورد ١٠dp فاضية. وشاشة الإعدادات بقت صفوف من غير عناوين أقسام، والتحديثات و«عن التطبيق» اتنقلوا لشاشة لوحدها. وسطر الحقوق بقى ثنائي اللغة: حقوق النشر © ٢٠٢٦ محمد سعيد / Copyright © 2026 Mohamed Saeed.",
-    "en": "The simple calculator is easier to use: the keypad is five rows of four keys instead of six, the keys are bigger (52dp minimum), and the memory keys sit in a thin strip above it. The top 30% of the screen shows the previous calculations, with 10dp of clean space under the keypad. Settings is now rows without section headers, and updates and about moved to their own screen. The copyright line is bilingual: حقوق النشر © ٢٠٢٦ محمد سعيد / Copyright © 2026 Mohamed Saeed."
+    "ar": "نص «الحسابات السابقة تظهر هنا» بقى مترجَم في الفرنسي والإسباني والألماني والتركي والأردو زي العربي والإنجليزي، فمفيش نص ظاهر بالإنجليزي في لغة تانية. والبناء بقى dex 035 مع minSdk 21 عشان يشتغل على أندرويد 5 و6. مفيش أي تغيير في الحسابات.",
+    "en": "The «Previous calculations show up here» text is now translated into French, Spanish, German, Turkish and Urdu as well as Arabic and English, so no visible string falls back to English in another language. The build now produces dex 035 with minSdk 21 so it installs on Android 5 and 6. No calculation changed."
   }
 }
