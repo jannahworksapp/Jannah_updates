@@ -1,30 +1,34 @@
 {
- "aaqib.ogg": {
-  "size": 725279,
-  "sha256": "61703e0a2c04f76c33fe8b7d1013a70623bd247bace5401d8214e04efcc9e503"
- },
- "cc0.ogg": {
-  "size": 1020730,
-  "sha256": "0f7c2d368203ec74cb7d1d7abd8560ba1caecabdcde710d35e35ad297869aa46"
- },
- "makkah.ogg": {
-  "size": 1326209,
-  "sha256": "6261742e8f4b3bb9f3253b39611c8380544c6fef3b7637c3bdc7482e6d9cb72d"
- },
- "malmo_fajr.ogg": {
-  "size": 1822329,
-  "sha256": "8ca52459b30bfef2945e5bb96ba5dd69469c13ecb432c68df96b0cd899483a2a"
- },
- "nabawi.ogg": {
-  "size": 1858463,
-  "sha256": "dcf5b7f89d7156bcfa7afaa0bc2ab6ca24469102754d3038daaabf6f96878e6a"
- },
- "quseir.ogg": {
-  "size": 1387833,
-  "sha256": "c4d6ac29ff1030f343dd0faa6af3922c949b58520fff2e36b3266f6176b10471"
- },
- "tunis.ogg": {
-  "size": 516508,
-  "sha256": "c1530b7c66bfe2fe90f9e54741384ed80678d9888dc5257a91659c0aeafe95e9"
- }
+  "aaqib.ogg": {
+    "sha256": "61703e0a2c04f76c33fe8b7d1013a70623bd247bace5401d8214e04efcc9e503",
+    "size": 725279
+  },
+  "cc0.ogg": {
+    "sha256": "0f7c2d368203ec74cb7d1d7abd8560ba1caecabdcde710d35e35ad297869aa46",
+    "size": 1020730
+  },
+  "cc0b.ogg": {
+    "sha256": "faeb03e4338554fb8b54dba98ed4949648615b58e991bbd560a89f4837dde413",
+    "size": 338741
+  },
+  "makkah.ogg": {
+    "sha256": "6261742e8f4b3bb9f3253b39611c8380544c6fef3b7637c3bdc7482e6d9cb72d",
+    "size": 1326209
+  },
+  "malmo_fajr.ogg": {
+    "sha256": "8ca52459b30bfef2945e5bb96ba5dd69469c13ecb432c68df96b0cd899483a2a",
+    "size": 1822329
+  },
+  "nabawi.ogg": {
+    "sha256": "dcf5b7f89d7156bcfa7afaa0bc2ab6ca24469102754d3038daaabf6f96878e6a",
+    "size": 1858463
+  },
+  "quseir.ogg": {
+    "sha256": "c4d6ac29ff1030f343dd0faa6af3922c949b58520fff2e36b3266f6176b10471",
+    "size": 1387833
+  },
+  "tunis.ogg": {
+    "sha256": "c1530b7c66bfe2fe90f9e54741384ed80678d9888dc5257a91659c0aeafe95e9",
+    "size": 516508
+  }
 }
