@@ -1,11 +1,11 @@
 {
-  "versionCode": 255,
+  "versionCode": 258,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc255.apk",
-  "sha256": "7cd996fc9bbd917bd81bd2e4f0da69dce6c3d3a2da95782d8da1209cb9a3871d",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc258.apk",
+  "sha256": "15110ab0a415c7b367b0c7116804f839e4d94547d1234f500ba48478c72dc020",
   "apkBytes": 7686536,
   "notes": {
-    "ar": "فحص التحديث جوّه التطبيق بقى يقرأ كل المصادر وياخد أعلى versionCode، مش أول رد يرجع. وjsDelivr اتنقل آخر القائمة لأنه كان بيرجع نسخة قديمة (180) فالتطبيق يحسب نفسه محدّث وميوريش التحديث. لا تغيير في الشكل أو الوظائف التانية.",
-    "en": "The in-app update check now reads every source and takes the highest versionCode instead of the first answer. jsDelivr was moved to the end of the list because it was returning an old build (180), which made the app think it was up to date and hide the update. No other visual or functional change."
+    "ar": "جدول الأذان بقى يكتب «غير محدد» في عمود التذكير و«= الأذان» في عمود الإقامة بدل الشرطة. والنجمة «*» اللي كانت بين الآيات جوه الأذكار بقت فاصل سطر حقيقي في صفحة القراءة وفي الإشعار. والتسبيح وجدول الأذان وتنبيهات الأذان بقوا داخلين في شاشة ٣٦٠×٦٤٠ بتقليل المسافات بس، من غير تحريك عناصر ولا تصغير خط. لا تغيير في الوظائف.",
+    "en": "The adhan schedule now writes \"Not set\" in the reminder column and \"= adhan\" in the iqama column instead of a dash. The star \"*\" that sat between verses inside azkar is now a real line separator on the reading page and in the notification. Tasbih, the adhan schedule and per-prayer alerts now fit a 360x640 screen by tightening spacing only, with no element moved and no font shrunk. No functional changes."
   }
 }
