@@ -1,11 +1,11 @@
 {
-  "versionCode": 295,
+  "versionCode": 296,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc295.apk",
-  "sha256": "705ecac5c143fe8e948e9d0012f1e6729f90b2292641476e81f7d85ae7fcc1ea",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc296.apk",
+  "sha256": "47d2cb3f9b5008282187a5e2254be985e9aa50a0b5506b58e829f8be59268fb1",
   "apkBytes": 13843307,
   "notes": {
-    "ar": "كل أصوات الأذان في قائمة الأصوات أصبحت مضمّنة داخل التطبيق وتعمل بدون إنترنت وبدون تحميل: مكة، المدينة، القصير، تونس، صوت إضافي، الأذان القصير، وأذان الحفظ. زاد حجم التطبيق بسبب تضمين الملفات الصوتية. لا تغيير في الوظائف.",
-    "en": "Every adhan voice in the picker is now bundled inside the app and plays with no internet and no download: Makkah, Madinah, Quseir, Tunis, an extra voice, the short adhan and the Fajr adhan. The app size grew because the audio files ship inside it. No functional changes."
+    "ar": "لوحة ألوان واحدة بثلاثة أدوار فقط: أساسي (ذهبي) للنص المميّز والصلاة الحالية والتنبيه المفعّل، ثانوي (رمادي مخضرّ) للتفاصيل والتنبيه المتوقف، وتنبيه (أحمر) للأخطاء. شريحتا التاريخ بلون محايد واحد بدل البنفسجي والأزرق، وشريحة اليوم ذهبية والبقية محايدة، وصف الصلاة الحالية خلفية ذهبية خفيفة ونص أبيض مثل بقية الصفوف. لا تغيير في الوظائف.",
+    "en": "One palette with three roles only: primary (gold) for emphasised text, the current prayer and an alert that is on; secondary (muted) for details and an alert that is off; alert (red) for errors. Both date chips carry one neutral colour instead of purple and blue, today's pill is gold and the rest neutral, and the current prayer row is a light gold background with white text like every other row. No functional changes."
   }
 }
