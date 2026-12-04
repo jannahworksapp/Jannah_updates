@@ -1,11 +1,11 @@
 {
-  "versionCode": 164,
-  "versionName": "2.63",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc164.apk",
-  "sha256": "ddc0c1f19ebd25e4927bdf3112890be3e3e7583316447ff67aa1411a5049938a",
+  "versionCode": 168,
+  "versionName": "2.67",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc168.apk",
+  "sha256": "ad9b82b9bfeb58d8e7a0a36702124c43be1636f9cfac8f31acc153d2989e1eff",
   "apkBytes": 259521,
   "notes": {
-    "ar": "نص «الحسابات السابقة تظهر هنا» بقى مترجَم في الفرنسي والإسباني والألماني والتركي والأردو زي العربي والإنجليزي، فمفيش نص ظاهر بالإنجليزي في لغة تانية. والبناء بقى dex 035 مع minSdk 21 عشان يشتغل على أندرويد 5 و6. مفيش أي تغيير في الحسابات.",
-    "en": "The «Previous calculations show up here» text is now translated into French, Spanish, German, Turkish and Urdu as well as Arabic and English, so no visible string falls back to English in another language. The build now produces dex 035 with minSdk 21 so it installs on Android 5 and 6. No calculation changed."
+    "ar": "الحاسبة بقت تدخل الشاشة كاملة بدون أي تمرير: اتشال الـScrollView من الكود نهائيًا، وسجل العمليات نزل من ٣٠٪ إلى ١٦٪ من الشاشة، وعدد صفوفه بقى يُحسب وقت التشغيل من ارتفاع الكارت (٣ صفوف على ٣٢٠×٤٨٠، ٤ على ٣٦٠×٦٤٠، ٥ على ١٠٨٠×٢٤٠٠) فمافيش صف يتقصّ. ارتفاع الأزرار الأدنى بقى ٤٢dp والمسافة بينها ٢dp. أزرار اللوحة بقت إنجليزي فقط في كل اللغات، واللغة تفضل في الإعدادات. واتضاف صف «Other apps / تطبيقات أخرى» في الإعدادات بأسماء تطبيقاته. الحسابات ما اتغيرتش.",
+    "en": "The calculator now fits the screen with no scrolling at all: the ScrollView is gone from the code, the history card dropped from 30% to 16% of the screen, and its row count is computed at runtime from the card height (3 rows on 320x480, 4 on 360x640, 5 on 1080x2400) so no row is ever cut. Minimum key height is 42dp with 2dp gaps. Keypad keys are English-only in every language, and the language stays in Settings. A new «Other apps» row lists his apps. No calculation changed."
   }
 }
