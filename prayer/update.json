@@ -1,9 +1,9 @@
 {
-  "versionCode": 317,
-  "versionName": "1.0.318",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc317.apk",
-  "sha256": "6350ca2d983c8a160d1e774e13e9e0e8d9ef46a8a558ba1091f94afa76ccf9a9",
-  "apkBytes": 8551180,
+  "versionCode": 318,
+  "versionName": "1.0",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc318.apk",
+  "sha256": "6a28655e869b3af9ff911076b1a3156e7eccb4475550128560fddd4f364a42ef",
+  "apkBytes": 8555276,
   "notes": {
     "ar": "الافتراضيات من أول تشغيل: الأذان مفعّل تلقائيًا للصلوات الخمس، الموقع القاهرة (٣٠٫٠٤٤٤، ٣١٫٢٣٥٧) ومنطقة Africa/Cairo، المؤذن الافتراضي صوت مضمّن، والتنبيه قبل الصلاة ١٠ دقائق لكل صلاة. لا نص جديد في الواجهة. لا تغيير في الوظائف.",
     "en": "First-run defaults: the adhan is on for the five prayers, the location is Cairo (30.0444, 31.2357) with Africa/Cairo, the default muezzin is a bundled voice, and the reminder before every prayer is 10 minutes. No new interface text. No functional changes."
