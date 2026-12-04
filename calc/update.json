@@ -1,11 +1,11 @@
 {
-  "versionCode": 182,
-  "versionName": "2.81",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc182.apk",
-  "sha256": "5e111046fb7a69ad59f8a30ce3def5ce0c9e3871ce696894797282db8ff60e80",
+  "versionCode": 183,
+  "versionName": "2.82",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc183.apk",
+  "sha256": "9502f1b7ea6c96223b383dc6c456a6d8bcba8d1c66b122f26484f8c08402f4af",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: اتضاف زر «لوج» في الصف العلوي جنب «تحويلات» (بيفتح سجل العمليات). الترتيب: علمية، تحويلات، لوج، عادية. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: a «لوج» button is added to the top row next to Conversions (it opens the operations log). Order: Scientific, Conversions, Log, Simple. No calculation changed."
+    "ar": "تغيير هذه النسخة: الصف العلوي بقى بالأسماء الكاملة: «حاسبة علمية» أقصى اليمين، «تحويلات» و«لوج» في النص، «حاسبة بسيطة» أقصى الشمال، وخط كل زر بيصغر بدل ما الكلام يتقطع. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the top row uses the full names: the Scientific calculator at the far right, Conversions and Log in the middle, the Simple calculator at the far left; each button's font shrinks instead of cutting the words. No calculation changed."
   }
 }
