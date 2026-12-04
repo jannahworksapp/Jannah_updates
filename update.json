@@ -1,11 +1,11 @@
 {
-  "versionCode": 251,
+  "versionCode": 255,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc251.apk",
-  "sha256": "d2d3dc8dce26203ed893de2274c463b68ecd98c40f050add2fd30d7c89f03fc7",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc255.apk",
+  "sha256": "7cd996fc9bbd917bd81bd2e4f0da69dce6c3d3a2da95782d8da1209cb9a3871d",
   "apkBytes": 7686536,
   "notes": {
-    "ar": "خانة البحث في الحديث بقت سطرين، الإنجليزي فوق والعربي تحته، فمفيش نص مقطوع. خانة البحث في نافذة اختيار القارئ نفس الشيء، وزرار «ابحث عن الاسم في الإنترنت» بقى بلوكين. الخانات اللي كان نصها الإرشادي مش بيظهر خالص في الوضع العربي (المدينة والقارئ والأذان) بقت بتظهر. وعنوان صفحة قراءة الذكر بقى عربي وإنجليزي في الوضع الإنجليزي. لا تغيير في الوظائف.",
-    "en": "The hadith search field is now two lines, English above and Arabic below, so no text is clipped. The reciter picker's search field is the same, and the \"Search this name on the internet\" button is now two blocks. The fields whose hint was not showing at all in Arabic mode (city, reciter and adhan voice) now show it. The zikr reading page title is now Arabic plus English in English mode. No functional changes."
+    "ar": "فحص التحديث جوّه التطبيق بقى يقرأ كل المصادر وياخد أعلى versionCode، مش أول رد يرجع. وjsDelivr اتنقل آخر القائمة لأنه كان بيرجع نسخة قديمة (180) فالتطبيق يحسب نفسه محدّث وميوريش التحديث. لا تغيير في الشكل أو الوظائف التانية.",
+    "en": "The in-app update check now reads every source and takes the highest versionCode instead of the first answer. jsDelivr was moved to the end of the list because it was returning an old build (180), which made the app think it was up to date and hide the update. No other visual or functional change."
   }
 }
