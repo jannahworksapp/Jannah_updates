@@ -1,11 +1,11 @@
 {
-  "versionCode": 28,
-  "versionName": "2.9.7",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc28.apk",
-  "sha256": "4aeb32513735c89f929486ee1422b302a919838f9e9a58d2595497ddabddd1fc",
+  "versionCode": 29,
+  "versionName": "2.9.8",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc29.apk",
+  "sha256": "c313b70ca31a54f6a0f4767b80b8086d3d2c1fcaceff4dc2ab248e3761292180",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "رسالة فرق المنسوب بقت تلتف سطرين في اللغتين عشان تفضل كاملة جوه الشريط من غير قطع، وثلاث تلميحات في شاشة التوقيع اتظبطت: «Instr. height»، «Backsight brg °» بالدرجة، «Target ht. (opt)».",
-    "en": "The level-jump message now wraps onto two lines in both languages so the full text stays inside the snackbar without clipping, and three stakeout hints were fixed: Instr. height, Backsight brg ° with the degree sign, and Target ht. (opt)."
+    "ar": "شريحة الهيدر اتشالت خالص: مش بتظهر في أي حالة ومش بتاخد أي بيانات من السجل.",
+    "en": "The header chip is removed entirely: it never shows and takes no data from history."
   }
 }
