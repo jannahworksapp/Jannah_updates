@@ -1,11 +1,11 @@
 {
-  "versionCode": 44,
-  "versionName": "2.9.23",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc44.apk",
-  "sha256": "2a128923036c42e67861f9aedf845470a102b6d914dcfd4a300a083c0520e85a",
-  "apkBytes": 7320366,
+  "versionCode": 45,
+  "versionName": "2.9.24",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc45.apk",
+  "sha256": "8a057f801f0df9ee10b3787068be29671e23326c3cf1a662e9db9c423b2bb7a2",
+  "apkBytes": 7383342,
   "notes": {
-    "ar": "شاشة المضلع بقت تدخل من غير سكرول على ٣٦٠×٦٤٠: كارت الرسم ١٤٨ ← ٨٠dp، وصفوف كارت الإغلاق أضيق، وكل مود (الإغلاق / ضبط / النقاط / التقرير) بقى يعرض محتواه بس بدل ما كل حاجة تتراكم في شاشة واحدة. سطر الحكم وسطر الخطأ الإغلاقي بقوا سطرين مرتّبين، كل سطر بلغة واحدة: عربي فوق وإنجليزي تحت. ومعادلة المساحة بقت إنجليزي بس. والوحدة في السطرين العربيين بقت «متر» بدل الحرف المفرد «م» عشان تطلع بحجمها الطبيعي. مفيش أي تغيير في الحسابات.",
-    "en": "The traverse screen now fits one screen without scrolling on 360x640: the sketch card is 80dp instead of 148dp, the closure card rows are tighter, and each mode (Closure / Adjust / Points / Report) shows only its own content instead of everything stacking on one screen. The verdict line and the misclosure caption are now two tidy lines, one language per line: Arabic on top, English underneath. The area formula is English only. The Arabic lines now spell the unit «متر» instead of the single letter «م», so it renders at full size. No calculation changed."
+    "ar": "شاشة المضلع بقت شغالة على بيانات المستخدم الحقيقية: نقطة بداية E/N، وصفوف أرجل (مسافة + زاوية) في قائمة بتتسكرول بارتفاع ثابت، مع إضافة رجل وحذفه وزر «احسب»، والقيم بتتحفظ له. بعد الحساب الكارت بيتطبق لسطر ملخص مع «تعديل». اتشالت كل بيانات العيّنة من التطبيق: الأرجل التجريبية ونقطة البداية التجريبية، وعنوان «TRAVERSE — PLOT 42» اللي كان في التقرير بقى عنوان من عدد أرجل المستخدم، ولو مفيش بيانات مفيش تقرير. شاشة الإحداثيات بقت تفتح بخانات فاضية بدل أرقام جاهزة. والبناء بقى dex 035 مع minSdk 21 عشان يشتغل على أندرويد 5 و6. مفيش أي تغيير في الحسابات.",
+    "en": "The traverse screen now runs on the user's own data: a start point E/N, leg rows (distance + angle) in a fixed-height scrolling list with add, delete and a Calculate button, and the values are kept for the user. After calculating, the card collapses to a summary line with Edit. All sample data is gone from the app: the demo legs and demo start point, and the hard-coded «TRAVERSE — PLOT 42» report title is now built from the user's leg count, with no report at all when there is no data. The coords screen opens with empty fields instead of ready-made numbers. The build now produces dex 035 with minSdk 21 so it installs on Android 5 and 6. No calculation changed."
   }
 }
