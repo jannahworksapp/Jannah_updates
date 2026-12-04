@@ -1,11 +1,11 @@
 {
-  "versionCode": 304,
+  "versionCode": 305,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc304.apk",
-  "sha256": "b72595af052475f237d5f56f1565e93c6be9708e94987e2605debeafed3bf588",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc305.apk",
+  "sha256": "775625a7508b7f918b5994574d15b2d25e755ab343e6357407f99769c77eaa5c",
   "apkBytes": 13757752,
   "notes": {
-    "ar": "نص المصحف بقى ملف تانزيل عثماني كما هو بالحرف، بعلامات الوقف، بدون أي تحويل. وتنسيق صفحة السورة: النص مضبوط من الطرفين، رقم الآية جوه السطر آخر الآية، مسافة سطر واحدة ثابتة، هوامش موحدة، ومقاس خط وارتفاع سطر ثابتين. لا تغيير في الوظائف.",
-    "en": "The Quran text is now the Tanzil Uthmani file exactly as published, waqf marks included, with no conversion. Surah page layout: text justified on both edges, the ayah number inline at the end of its verse, one fixed line height, unified margins, and a fixed font size and line spacing. No functional changes."
+    "ar": "الافتراضيات من أول تشغيل: الأذان مفعّل تلقائيًا للصلوات الخمس، الموقع القاهرة (٣٠٫٠٤٤٤، ٣١٫٢٣٥٧) ومنطقة Africa/Cairo، المؤذن الافتراضي صوت مضمّن، والتنبيه قبل الصلاة ١٠ دقائق لكل صلاة. لا نص جديد في الواجهة. لا تغيير في الوظائف.",
+    "en": "First-run defaults: the adhan is on for the five prayers, the location is Cairo (30.0444, 31.2357) with Africa/Cairo, the default muezzin is a bundled voice, and the reminder before every prayer is 10 minutes. No new interface text. No functional changes."
   }
 }
