@@ -1,11 +1,11 @@
 {
-  "versionCode": 180,
-  "versionName": "2.79",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc180.apk",
-  "sha256": "d6b7d9b344b75d4553495caa83182be6b3f4b35559e43a2fdc9a38fdd6007d0e",
+  "versionCode": 181,
+  "versionName": "2.80",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc181.apk",
+  "sha256": "5e4c249dad434bcd3e5e20d1a035c4710903357ef0d1310c16cb3f303163c2a3",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: سطر التعبير في العادية بقى بيصغّر خطه تلقائيًا كل ما يطول (من 22 لحد 12) عشان يفضل كله ظاهر، وفي العلمية حد التصغير الأدنى للتعبير نزل من 55% إلى 35% من الحجم. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the expression line on Simple now shrinks its font as it grows (from 22 down to 12) so the whole line stays visible, and on Scientific the minimum shrink of the expression went from 55% to 35% of its size. No calculation changed."
+    "ar": "تغيير هذه النسخة: اتشال الصف السفلي (CONV وLOG) من الحاسبة العادية. التحويلات بتتفتح من زر «تحويلات» في الصف العلوي، وسجل العمليات الكامل بيتفتح بالضغط على فراغ كارت «آخر النتائج». الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the bottom row (CONV and LOG) is removed from the Simple calculator. Conversions open from the top row button, and the full operations log opens by tapping empty space on the last-results card. No calculation changed."
   }
 }
