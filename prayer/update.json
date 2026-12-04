@@ -1,11 +1,11 @@
 {
-  "versionCode": 225,
+  "versionCode": 235,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc225.apk",
-  "sha256": "87adb2acc4adf646f9d1fb437ee503810a5b0d75be4c3fd8f71e1032e0d8b57e",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc235.apk",
+  "sha256": "aa53608a4f32de9f7290aa3339ee0bfb431a4834913ebe34a69222f5b5d7981f",
   "apkBytes": 7682440,
   "notes": {
-    "ar": "بند «ما الجديد» في شاشة التحديث: يقرأ notes من update.json ويعرضه بالعربي والإنجليزي بنفس نمط باقي الشاشات، ويفضل ظاهر بعد آخر فحص ناجح. لا تغيير في الوظائف.",
-    "en": "A \"What's new\" block on the update screen: it reads notes from update.json and shows it in Arabic and English in the same style as the other screens, and keeps it after the last successful check. No functional changes."
+    "ar": "تعريب شاشات الإعدادات: عناوين المجموعات وقيم صوت الأذان وطريقة الحساب بالعربي والإنجليزي، وصفحة فحص الموثوقية بقت تحذيراتها وخطوات الإصلاح وسطور حالتها بالعربي الكامل مع التاريخ بالعربي، وسطر «المساحة المستخدمة الآن» وقيمته في سطر واحد بلا قطع، وزرار «امسح التلاوات المحفوظة» سطر إنجليزي كامل وسطر عربي كامل، وحاشية جدول الأذان وعنوان صفحته بالعربي والإنجليزي. لا تغيير في الوظائف.",
+    "en": "Settings screens localization: group titles, adhan voice values and calculation method now in Arabic and English; the reliability check page has fully bilingual warnings, fix steps and status lines with an Arabic date; the \"used now\" line and its value stay on one line without clipping; the \"Clear kept recitations\" button has one full English line and one full Arabic line; the schedule table footnote and page title are bilingual. No functional changes."
   }
 }
