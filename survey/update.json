@@ -1,11 +1,11 @@
 {
-  "versionCode": 43,
-  "versionName": "2.9.22",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc43.apk",
-  "sha256": "c4dcf16e0fbd7901559f4f82a9234a263fb3047366387a618be59427ac4e052e",
+  "versionCode": 44,
+  "versionName": "2.9.23",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc44.apk",
+  "sha256": "2a128923036c42e67861f9aedf845470a102b6d914dcfd4a300a083c0520e85a",
   "apkBytes": 7320366,
   "notes": {
-    "ar": "شاشة المساحة بقت تدخل من غير سكرول على ٣٦٠×٦٤٠: كارت الإدخال أقصر (٥٢dp)، وشرائح الوحدة نصها ١١.٥sp فبقت كلها في سطر واحد، وأرقام الناتج ٣٠sp، والقيم العشرية والمتر المربع والهكتار بقت سطرين صغيرين جوه كارت الناتج بدل كارت «وحدات أخرى»، والكارت الفاضي أقصر. وفي القياسات المحفوظة، صف الحفظ بقى عنوانه قيمة المتر وتحته فدان · قيراط · سهم بدل اسم وهمي. مفيش أي تغيير في الحسابات.",
-    "en": "The Area screen now fits one screen without scrolling on 360x640: the input card is shorter (52dp), the unit chips use 11.5sp text so all four fit one row, the result numbers are 30sp, and the decimal, square-metre and hectare values moved into the result card as two small lines instead of a separate other-units card. The empty card is shorter too. Saved measurements now use the square-metre value as the row title with feddan, qirat and sahm underneath instead of a placeholder name. No calculation changed."
+    "ar": "شاشة المضلع بقت تدخل من غير سكرول على ٣٦٠×٦٤٠: كارت الرسم ١٤٨ ← ٨٠dp، وصفوف كارت الإغلاق أضيق، وكل مود (الإغلاق / ضبط / النقاط / التقرير) بقى يعرض محتواه بس بدل ما كل حاجة تتراكم في شاشة واحدة. سطر الحكم وسطر الخطأ الإغلاقي بقوا سطرين مرتّبين، كل سطر بلغة واحدة: عربي فوق وإنجليزي تحت. ومعادلة المساحة بقت إنجليزي بس. والوحدة في السطرين العربيين بقت «متر» بدل الحرف المفرد «م» عشان تطلع بحجمها الطبيعي. مفيش أي تغيير في الحسابات.",
+    "en": "The traverse screen now fits one screen without scrolling on 360x640: the sketch card is 80dp instead of 148dp, the closure card rows are tighter, and each mode (Closure / Adjust / Points / Report) shows only its own content instead of everything stacking on one screen. The verdict line and the misclosure caption are now two tidy lines, one language per line: Arabic on top, English underneath. The area formula is English only. The Arabic lines now spell the unit «متر» instead of the single letter «م», so it renders at full size. No calculation changed."
   }
 }
