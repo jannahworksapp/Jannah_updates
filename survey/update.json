@@ -1,11 +1,11 @@
 {
-  "versionCode": 40,
-  "versionName": "2.9.19",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc40.apk",
-  "sha256": "70bda6a46af359ea9316a415f6354703db2063bcb93ba32c8af5610f819849c8",
-  "apkBytes": 7324462,
+  "versionCode": 41,
+  "versionName": "2.9.20",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc41.apk",
+  "sha256": "b98911a58997575ff17156f7efa71d4deac8d9ae78ea16ca57e08b77206072c8",
+  "apkBytes": 7320366,
   "notes": {
-    "ar": "شاشة الإعدادات بقت صفوف: كل إعداد في صف واحد واختياراته جوه نفس الصف، بدل الأقسام والكروت المنفصلة. وزيادة صف نوع الحاسبة (علمية/عادية) وصف الوحدات. واسم المطور بقى Mohamed Saeed / محمد سعيد. ومساحة إعلانية محجوزة 50dp فوق شريط التنقل، فاضية تمامًا دلوقتي.",
-    "en": "Settings is now rows: every setting on one row with its choices inside the same row, instead of sections with separate cards. Added a Calculator type row (Scientific/Normal) and a Units row. Developer name is now Mohamed Saeed / محمد سعيد. A 50dp ad banner slot is reserved above the bottom navigation, intentionally empty for now."
+    "ar": "شاشة الإعدادات اتوحدت: من المدخلين بقيت نفس الشاشة، صف لكل إعداد، وعناوين الأقسام اتشالت. وزيادة صف «نوع الحاسبة» (علمية/عادية). وكل نصوص الإعدادات القديمة رجعت زي ما كانت بالحرف بعد ما كانت اتغيرت في 2.9.19.",
+    "en": "Settings is now one screen from both entry points: a flat list of rows, one row per setting, with the section headers removed. Added a Calculator type row (Scientific/Normal). Every existing settings string is restored byte-for-byte after 2.9.19 had changed some."
   }
 }
