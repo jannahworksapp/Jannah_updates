@@ -1,11 +1,11 @@
 {
-  "versionCode": 183,
-  "versionName": "2.82",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc183.apk",
-  "sha256": "9502f1b7ea6c96223b383dc6c456a6d8bcba8d1c66b122f26484f8c08402f4af",
+  "versionCode": 184,
+  "versionName": "2.83",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc184.apk",
+  "sha256": "b2a83bbdb5397bd22b86ace519496d8f694b7befbf3e8a1bd8dec5906008f7f3",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: الصف العلوي بقى بالأسماء الكاملة: «حاسبة علمية» أقصى اليمين، «تحويلات» و«لوج» في النص، «حاسبة بسيطة» أقصى الشمال، وخط كل زر بيصغر بدل ما الكلام يتقطع. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the top row uses the full names: the Scientific calculator at the far right, Conversions and Log in the middle, the Simple calculator at the far left; each button's font shrinks instead of cutting the words. No calculation changed."
+    "ar": "تغيير هذه النسخة: اسم زر «لوج» في الصف العلوي بقى «هيستوري». الوظيفة زي ما هي. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the top-row button «لوج» is renamed «هيستوري». Its function is unchanged. No calculation changed."
   }
 }
