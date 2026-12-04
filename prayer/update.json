@@ -5,7 +5,7 @@
   "sha256": "855c3a69bbd6de314f7edab652e4f204ba49a222009b14a664c08d7a5cd58901",
   "apkBytes": 7682440,
   "notes": {
-    "ar": "تعريب الواجهة مقابل vc202: سطرا التاريخ الهجري والميلادي كاملين في اللغتين، ووصف عربي لكل كارت في الإعدادات، ورقم عدّاد التسبيح العربي بنفس ارتفاع الإنجليزي، وعدّ الأذكار ملتصق بعنوانه، ووسم «تنزيل مباشر (غير متحقق)» على زر التنزيل، وفاصلة عربية في سطر التاريخ. لا تغيير في الوظائف.",
-    "en": "Localization pass vs vc202: full Hijri and Gregorian date lines in both languages, an Arabic description for every settings card, the Arabic tasbih counter digit at the same height as the English one, azkar counts kept on their title line, a \"Direct download (not verified)\" label on the download button, and an Arabic comma in the date line. No functional changes."
+    "ar": "تعريب الواجهة مقابل vc202، سطرا التاريخ الهجري والميلادي كاملين في اللغتين، ووصف عربي لكل كارت في الإعدادات، ورقم عدّاد التسبيح العربي بنفس ارتفاع الإنجليزي، وعدّ الأذكار ملتصق بعنوانه، ووسم «تنزيل مباشر (غير متحقق)» على زر التنزيل، وفاصلة عربية في سطر التاريخ. لا تغيير في الوظائف.",
+    "en": "Localization pass vs vc202, full Hijri and Gregorian date lines in both languages, an Arabic description for every settings card, the Arabic tasbih counter digit at the same height as the English one, azkar counts kept on their title line, a \"Direct download (not verified)\" label on the download button, and an Arabic comma in the date line. No functional changes."
   }
 }
