@@ -1,11 +1,11 @@
 {
-  "versionCode": 25,
-  "versionName": "2.9.4",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc25.apk",
-  "sha256": "72d4d8ca7431acb48b14a36104905aceec86fc9bf7564f15307b379a91e6f1c0",
+  "versionCode": 26,
+  "versionName": "2.9.5",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc26.apk",
+  "sha256": "6170908c55e69c03e283dc7b8394a5601c5a17a1d81f742ac3e2519237472f43",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "عن vc24: فقرة المساعدة بتاعة إحداثيات النقطة بقت سطرين يبدأ كل واحد بكلمة عربية — «الشرقية: E2 = E1 + D × جيب(Az)» و«الشمالية: N2 = N1 + D × جيب تمام(Az)، حيث Az الاتجاه من الشمال وD المسافة.» — بدل ما كانت معادلتين في سطر واحد بترتيب مقلوب. مفيش تغيير في حساب أو ترتيب أو مقاس.",
-    "en": "On top of vc24: the point-coordinates help paragraph is now two lines, each starting with an Arabic word, instead of two equations on one line that read in the wrong order. No change to any calculation, order or size."
+    "ar": "كل التلميحات في شاشات التوقيع والمناسيب والسجل والأدوات بقت عربي قصير جوه الحقل، والمسمّى فوق الحقل عربي وإنجليزي. رسائل فشل النسخ الاحتياطي وتحذير فرق المنسوب بقت عربي، ووصف أزرار الرجوع والبحث والمزيد والنسخ للقارئ الشاشي بقي عربي. مفيش تغيير في الحساب ولا في الشكل.",
+    "en": "All hints on the stakeout, levels, history and tools screens are now short Arabic inside the field, with the label above the field carrying Arabic and English. The backup-failure messages and the level-jump warning are now Arabic, and the screen-reader descriptions for back, search, more and copy are Arabic. No calculation or layout change."
   }
 }
