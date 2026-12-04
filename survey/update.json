@@ -1,11 +1,11 @@
 {
-  "versionCode": 12,
-  "versionName": "2.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc12.apk",
-  "sha256": "706b16b821aaef7060b6dc5b3396428a52d0c498620b830ff9a2cada18e5fbee",
-  "apkBytes": 7312174,
+  "versionCode": 13,
+  "versionName": "2.1",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc13.apk",
+  "sha256": "c47708f3f21a19d2e7d7015bb46801074e806baca5ee17193d04779bba6e7705",
+  "apkBytes": 7316270,
   "notes": {
-    "ar": "نص المساعدة في شاشة الإزاحة بقى مطابق للعرض: الإزاحة تتكتب بالجهة يمين/شمال.",
-    "en": "Offset help text now matches the display: the offset is written with its side, right/left."
+    "ar": "قاعدة الأرقام: كل رقم في نتيجة معاه وحدته، رؤوس أعمدة الميزان بقت BS m / IS m / FS m / HOC m / RL m وعمود الصعود والهبوط باسمه، وصف النقطة الموقّعة بقى «0.012 م أبعد/أقرب» بالكلمة، وسطور التحقق والتصحيح بقت بوحدة في آخر السطر.",
+    "en": "Number rule: every result number carries its unit, level table headers read BS m / IS m / FS m / HOC m / RL m with a named rise/fall column, the staked row reads 0.012 m farther/nearer in words, and check and adjustment lines end with the unit."
   }
 }
