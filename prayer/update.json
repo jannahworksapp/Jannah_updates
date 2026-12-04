@@ -1,11 +1,11 @@
 {
-  "versionCode": 300,
+  "versionCode": 301,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc300.apk",
-  "sha256": "87604f80f650151442bfde44d0442339c70d0deac61ad1d1b77809aff86869ef",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc301.apk",
+  "sha256": "476ca85afee9e22f3ccde7ec9b7d4a9dacca6b827354dc220384bdced49f0b9b",
   "apkBytes": 13753656,
   "notes": {
-    "ar": "أيقونة التطبيق: الرسمة نفسها بدون أي تغيير. الرسم انتقل لطبقة الـforeground جوه الـsafe zone (72 من 108) فبقت تملأ المربع زي باقي التطبيقات، والـbackground لون غامق بدون رسم، وأضفنا طبقة monochrome، وأعدنا توليد كل المقاسات من mdpi إلى xxxhdpi مع الأيقونة المستديرة. لا تغيير في الوظائف.",
-    "en": "App icon: the artwork itself is unchanged. It now sits in the foreground layer inside the safe zone (72 of 108), so it fills the square like other apps; the background is a plain dark colour, a monochrome layer is added, and every density from mdpi to xxxhdpi plus the round icon were regenerated. No functional changes."
+    "ar": "رسائل التطبيق القصيرة بقت تظهر أعلى الشاشة تحت الهيدر بدل أسفلها، فما بقتش تغطي زر الحفظ ولا أي نص ثابت في أي شاشة. لا تغيير في الوظائف.",
+    "en": "Short messages now appear at the top of the screen below the header instead of the bottom, so they no longer cover the save button or any fixed text on any screen. No functional changes."
   }
 }
