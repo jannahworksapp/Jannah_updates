@@ -1,11 +1,11 @@
 {
-  "versionCode": 23,
-  "versionName": "2.9.2",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc23.apk",
-  "sha256": "6a0145446b29d61b4c1ed5f30cd102dd8dff7e6b4ffbcb80661f65ccfcea5914",
-  "apkBytes": 7320366,
+  "versionCode": 24,
+  "versionName": "2.9.3",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc24.apk",
+  "sha256": "59b56e001914f42a56427865f8d9902cdf53ca3bceef349c156325f569b05041",
+  "apkBytes": 7324462,
   "notes": {
-    "ar": "تعريب عناوين ملفات التخطيط عن vc22 (٧١ عنوانًا): شاشة المناسيب وورقة القراءة وشاشة التوقيع وشاشة التحويل وتابات الأدوات ورأس الشاشة الرئيسية — كلها «English / عربي» في سطر واحد بنفس نمط شاشة المساحة. وتصحيح تلاتة: «Inverted staff / قامة مقلوبة»، «BACKSIGHT ON BM / قراءة خلفية على BM»، وسطر السماحية بقى بعزل اتجاهي حول كل قيمة فيقرأ «السماحية ±20″ · ±0.010 م». أسماء الخطوط ونصوص تراخيصها وحقوق النشر والقيم المحفوظة (DEG / RAD / GON) اتبقوا إنجليزي زي ما هي. مفيش تغيير في حساب أو ترتيب أو مقاس أو أيقونة.",
-    "en": "Bilingual titles for the layout files on top of vc22 (71 titles): levels, reading sheet, stake-out, transform, the tools tabs and the main header, all English / Arabic on one line in the same pattern as the area screen. Three corrections: inverted staff, backsight on BM, and the tolerance line now isolates each value so it reads with the sign before the number. Font names, their licence texts, the copyright line and stored setting values stay as they were. No change to any calculation, order, size or icon."
+    "ar": "تعريب عن vc23: فقرات المساعدة الطويلة في شاشة الترافرس والمساحة والأدوات (١٤ فقرة) بقت «English / عربي» في سطر واحد، وسطور معادلات الترافرس بقى لها شرح عربي، ورسائل شاشة التحديث (فتح مُثبِّت أندرويد وتعذّر فتحه). كل الأرقام والقيم في الشق العربي معزولة اتجاهيًا، واللغة فصحى مبسطة. أسماء الخطوط وتراخيصها وحقوق النشر والبسملة والقيم المحفوظة (DEG / RAD / GON) ما اتلمستش. مفيش تغيير في حساب أو ترتيب أو مقاس أو أيقونة.",
+    "en": "On top of vc23: the long help paragraphs on the traverse, area and tools screens (14) are now English / Arabic on one line, the traverse formula lines carry an Arabic explanation, and the update screen messages (installer opened, could not open) are bilingual. Every number and value in the Arabic side is direction-isolated, in simple standard Arabic. Font names, licence texts, the copyright line, the splash basmala and stored setting values are untouched. No change to any calculation, order, size or icon."
   }
 }
