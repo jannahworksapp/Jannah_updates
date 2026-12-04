@@ -1,11 +1,11 @@
 {
-  "versionCode": 248,
+  "versionCode": 251,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc248.apk",
-  "sha256": "eaa87226962582e82d5c6a1f5cdbbe381f3d7a2f1b2b12c79809a9d5262f2329",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc251.apk",
+  "sha256": "d2d3dc8dce26203ed893de2274c463b68ecd98c40f050add2fd30d7c89f03fc7",
   "apkBytes": 7686536,
   "notes": {
-    "ar": "صفحة «عن التطبيق» بقت بتظهر بطولها الكامل بدون قطع، وفيها سطر «تصميم محمد سعيد» تحت «Designed by Mohamed Saeed». مفيش تغيير في الوظائف.",
-    "en": "The About screen now renders at its full length without clipping, and carries a credit line «تصميم محمد سعيد» under «Designed by Mohamed Saeed». No functional changes."
+    "ar": "خانة البحث في الحديث بقت سطرين، الإنجليزي فوق والعربي تحته، فمفيش نص مقطوع. خانة البحث في نافذة اختيار القارئ نفس الشيء، وزرار «ابحث عن الاسم في الإنترنت» بقى بلوكين. الخانات اللي كان نصها الإرشادي مش بيظهر خالص في الوضع العربي (المدينة والقارئ والأذان) بقت بتظهر. وعنوان صفحة قراءة الذكر بقى عربي وإنجليزي في الوضع الإنجليزي. لا تغيير في الوظائف.",
+    "en": "The hadith search field is now two lines, English above and Arabic below, so no text is clipped. The reciter picker's search field is the same, and the \"Search this name on the internet\" button is now two blocks. The fields whose hint was not showing at all in Arabic mode (city, reciter and adhan voice) now show it. The zikr reading page title is now Arabic plus English in English mode. No functional changes."
   }
 }
