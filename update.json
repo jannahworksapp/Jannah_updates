@@ -1,8 +1,8 @@
 {
-  "versionCode": 281,
+  "versionCode": 286,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc281.apk",
-  "sha256": "b98fdb6eb21c63cb951d2a8f6a33cb41d10a909c66f27f7329c804b6013c7f2f",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc286.apk",
+  "sha256": "396bed6ba975a977a3add22787bb09a29b9d2d8859a4b4590b6324cab63cc6a4",
   "apkBytes": 7686465,
   "notes": {
     "ar": "شعار التطبيق بقى هو نفسه في كل مكان (شاشة البداية، هيدر كل الشاشات، صفحة حول التطبيق) بحواف مدورة ٢٢٪ وبدون أي قص أو تعديل للصورة، واتشالت النسخة الشبح من ورا شعار صفحة حول التطبيق. الرئيسية بقى فيها الشعار الصغير جنب اسم المدينة بدون زيادة في ارتفاع الشاشة. الأذكار بقت تعرض عنوان كل سورة بالعربي والإنجليزي في بلوك لوحده في صفحة القراءة وفي الإشعار، والبسملة في سطر لوحدها. وأعداد تكرار الأذكار اللي مش موثقة من مصدرين اتشال رقمها والذكر بيتعرض من غير رقم. لا تغيير في الوظائف.",
