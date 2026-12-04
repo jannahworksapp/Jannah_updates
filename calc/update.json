@@ -1,11 +1,11 @@
 {
-  "versionCode": 179,
-  "versionName": "2.78",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc179.apk",
-  "sha256": "26791b356437bbccfe4d2602956dfb7cf68f02e071a636fb05656dbf0705bb4e",
+  "versionCode": 180,
+  "versionName": "2.79",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc180.apk",
+  "sha256": "d6b7d9b344b75d4553495caa83182be6b3f4b35559e43a2fdc9a38fdd6007d0e",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: الشاشات اللي مش مبنية على أوزان (الإعدادات، التحويلات، سجل العمليات) بقت بتتمرر بدل ما محتواها يخرج تحت الشاشة، وده بيحافظ على المسافة الفاضية ١٠٪ تحت. شاشتا الحاسبة ما اتغيرتا. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: screens without weighted rows (Settings, Conversions, the operations log) now scroll instead of running past the bottom of the screen, which keeps the 10% empty space at the bottom. The two calculator screens are unchanged. No calculation changed."
+    "ar": "تغيير هذه النسخة: سطر التعبير في العادية بقى بيصغّر خطه تلقائيًا كل ما يطول (من 22 لحد 12) عشان يفضل كله ظاهر، وفي العلمية حد التصغير الأدنى للتعبير نزل من 55% إلى 35% من الحجم. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the expression line on Simple now shrinks its font as it grows (from 22 down to 12) so the whole line stays visible, and on Scientific the minimum shrink of the expression went from 55% to 35% of its size. No calculation changed."
   }
 }
