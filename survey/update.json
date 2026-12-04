@@ -1,6 +1,11 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc8.apk",
-  "sha256": "474cd29c703f6147f5e61005932d99f564974aadfaadcd074f02d5a756d0d42a"
+  "versionCode": 9,
+  "versionName": "1.8",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc9.apk",
+  "sha256": "e5aa649129ebba20d4248211ca190c2fd737c9c71bb907c4d31c5d54ebda4de5",
+  "apkBytes": 7316270,
+  "notes": {
+    "ar": "الإزاحة الجانبية بقت مكتوب جنبها يمين/شمال بالكلام بدل الإشارة السالبة، وزاوية الخط والمسافة على الخط زي ما هي.",
+    "en": "Side offset now prints the side in words (right/left) beside the value instead of a bare minus sign. Line azimuth and chainage unchanged."
+  }
 }
