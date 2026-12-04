@@ -1,11 +1,11 @@
 {
-  "versionCode": 15,
-  "versionName": "2.3",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc15.apk",
-  "sha256": "13eadbec9d87e246db727c2d87e8028d1a49b2d45ab7684e92c8b83b91c5a3f0",
+  "versionCode": 16,
+  "versionName": "2.4",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc16.apk",
+  "sha256": "9fba328a1e052ab3dd4885a1bd54bff3d5eaa3472a0a71673f4f16f7e78ca645",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "عمود RL في الجدول الموسّع بقى RL m كمان، فكل أعمدة الميزان في الوضعين عليها وحدة.",
-    "en": "The RL column header in the expanded levels table now reads RL m, so every levels column carries its unit in both layouts."
+    "ar": "رؤوس أعمدة التصدير (CSV وExcel) بقت بالوحدة، وسطر Start RL m، وقارئ الاستيراد بيقبل الرأس بالوحدة وبدونها، و«Shift at CP1» بقى محسوب من فرق النقطة المشتركة بدل نص ثابت.",
+    "en": "Export headers (CSV and Excel) now carry units, Start RL m, the importer accepts headers with or without units, and Shift at CP1 is computed from the first common point instead of a fixed string."
   }
 }
