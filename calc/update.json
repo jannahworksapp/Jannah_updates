@@ -1,11 +1,11 @@
 {
-  "versionCode": 181,
-  "versionName": "2.80",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc181.apk",
-  "sha256": "5e4c249dad434bcd3e5e20d1a035c4710903357ef0d1310c16cb3f303163c2a3",
+  "versionCode": 182,
+  "versionName": "2.81",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc182.apk",
+  "sha256": "5e111046fb7a69ad59f8a30ce3def5ce0c9e3871ce696894797282db8ff60e80",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: اتشال الصف السفلي (CONV وLOG) من الحاسبة العادية. التحويلات بتتفتح من زر «تحويلات» في الصف العلوي، وسجل العمليات الكامل بيتفتح بالضغط على فراغ كارت «آخر النتائج». الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the bottom row (CONV and LOG) is removed from the Simple calculator. Conversions open from the top row button, and the full operations log opens by tapping empty space on the last-results card. No calculation changed."
+    "ar": "تغيير هذه النسخة: اتضاف زر «لوج» في الصف العلوي جنب «تحويلات» (بيفتح سجل العمليات). الترتيب: علمية، تحويلات، لوج، عادية. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: a «لوج» button is added to the top row next to Conversions (it opens the operations log). Order: Scientific, Conversions, Log, Simple. No calculation changed."
   }
 }
