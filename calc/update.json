@@ -1,11 +1,11 @@
 {
-  "versionCode": 194,
-  "versionName": "2.93",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc194.apk",
-  "sha256": "914b2f7229ac792ca018348880f6279a52f1c0ab7574a8b2862c187b73e086a2",
+  "versionCode": 195,
+  "versionName": "2.94",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc195.apk",
+  "sha256": "127aae1827d12765694e54aed0b1bf45b22d599f0da726ae3b23f156a5c21c32",
   "apkBytes": 259521,
   "notes": {
-    "ar": "زر MS في العلمية يخزّن المدخل الحالي (لو فيه) بدل آخر ناتج فقط، زي البسيطة.",
-    "en": "MS in Scientific now stores the current entry (if there is one) instead of only the last answer, matching Simple."
+    "ar": "العلمية: زر S⇔D (كسر/عشري) بدل TAB، وDMS يحوّل في الاتجاهين ويقبل إدخال ° ′ ″ (SHIFT مع النقطة)، وAbs وPol وRec وRnd تحت SHIFT، والناتج المباشر يتبع FIX/Sci/Norm. التحويلات: قسم العملات فيه اختيار من/إلى (USD ← EGP) ومبلغ ونتيجة تلقائية.",
+    "en": "Scientific: S⇔D key (fraction/decimal) replaces TAB; DMS converts both ways and accepts ° ′ ″ input (SHIFT with the dot key); Abs, Pol, Rec and Rnd under SHIFT; the live result follows FIX/Sci/Norm. Conversions: the Currency section has From/To (USD to EGP), an amount and an automatic result."
   }
 }
