@@ -1,11 +1,11 @@
 {
-  "versionCode": 189,
-  "versionName": "2.88",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc189.apk",
-  "sha256": "b945baa391915750a9463ee213be3cfa5c78aa12712ec26df5762a812e430caf",
+  "versionCode": 190,
+  "versionName": "2.89",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc190.apk",
+  "sha256": "81206b953807bd63911abc1598a56fdbcc31326b4d29f92fe2a076c1914b03b7",
   "apkBytes": 259521,
   "notes": {
-    "ar": "سطر المدخلات يظل ظاهرًا كاملًا أثناء الكتابة (بسيطة وعلمية). الناتج يظهر تلقائيًا مع كل إدخال بدون «=»، و«=» يحفظ في السجل.",
-    "en": "The expression line stays fully visible while typing (Simple and Scientific). The result shows automatically with every input, no \"=\"; \"=\" still saves to History."
+    "ar": "خانة الحساب في البسيطة تكبر في الارتفاع تلقائيًا مع طول التعبير (حتى ٤ أسطر) وتفضل آخر سطر ظاهر، وبعدها تتمرر من جوه الخانة.",
+    "en": "In Simple, the calculation box grows in height automatically as the expression gets longer (up to 4 lines) and keeps the last line visible, then scrolls inside the box."
   }
 }
