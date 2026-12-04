@@ -1,11 +1,11 @@
 {
-  "versionCode": 27,
-  "versionName": "2.9.6",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc27.apk",
-  "sha256": "bc8ae97c7af66a45b92eb60d8ab0a5f3771d0d36e7eebf57ae29a90804b68d62",
+  "versionCode": 28,
+  "versionName": "2.9.7",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc28.apk",
+  "sha256": "4aeb32513735c89f929486ee1422b302a919838f9e9a58d2595497ddabddd1fc",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "التلميحات ورسائل النسخ الاحتياطي وتحذير فرق المنسوب بقت تتبع مفتاح اللغة: في الوضع الإنجليزي تظهر إنجليزي، وفي العربي تظهر عربي، والمسمّى فوق كل حقل يفضل عربي وإنجليزي. أربع تلميحات إنجليزية اتقصّرت عشان تفضل جوه الحقل من غير قطع.",
-    "en": "Hints, the backup-failure messages and the level-jump warning now follow the language setting: English in English mode, Arabic in Arabic mode, with the label above each field staying bilingual. Four English hints were shortened so they stay inside the field without clipping."
+    "ar": "رسالة فرق المنسوب بقت تلتف سطرين في اللغتين عشان تفضل كاملة جوه الشريط من غير قطع، وثلاث تلميحات في شاشة التوقيع اتظبطت: «Instr. height»، «Backsight brg °» بالدرجة، «Target ht. (opt)».",
+    "en": "The level-jump message now wraps onto two lines in both languages so the full text stays inside the snackbar without clipping, and three stakeout hints were fixed: Instr. height, Backsight brg ° with the degree sign, and Target ht. (opt)."
   }
 }
