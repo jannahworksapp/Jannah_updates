@@ -1,11 +1,11 @@
 {
-  "versionCode": 174,
-  "versionName": "2.73",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc174.apk",
-  "sha256": "858ff09344798fce89d3e0b1262077c70786eb323e1b02538785e4b466f093cc",
+  "versionCode": 175,
+  "versionName": "2.74",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc175.apk",
+  "sha256": "8fccb7884ac7aa1dc37a816204f7f01a6ce73cb85f091ff801d3d39305938312",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: الإعدادات بقت الشاشة الوحيدة، وفيها صف «الحاسبات» (عادية / علمية) وصف «التحويلات» فوق باقي الصفوف. اتشال شريط التبويبات (الحاسبات / التحويلات / الإعدادات). الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: Settings is now the single screen, with a Calculators row (Simple / Scientific) and a Conversions row above the other rows. The tab bar (Calculators / Conversions / Settings) is removed. No calculation changed."
+    "ar": "تغيير هذه النسخة: صف رفيع وطويل في أعلى شاشة الحاسبة فيه زرّين: يمين «عادية» وشمال «علمية»، المختار ظاهر مفعّل والضغط يبدّل النوع فورًا. التبديل من الإعدادات شغال زي ما هو. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: a long thin row at the top of the calculator screen with two buttons, Simple on the right and Scientific on the left. The selected one is highlighted and tapping switches the type at once. Switching from Settings still works. No calculation changed."
   }
 }
