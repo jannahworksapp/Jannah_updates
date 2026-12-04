@@ -1,11 +1,11 @@
 {
-  "versionCode": 240,
+  "versionCode": 246,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc240.apk",
-  "sha256": "72917c91fbdeb4d1be8a569c24bf1007d0d77d08bf2e7549a114fcc3135898f4",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc246.apk",
+  "sha256": "6d6febe10c801c1661be4e88b9c95138796cb3d8ff3bc4b597127fa193889875",
   "apkBytes": 7686536,
   "notes": {
-    "ar": "الرئيسية في الوضع الإنجليزي: اسم المدينة والتاريخ الميلادي وزر اليوم بقوا بالعربي والإنجليزي، ودبوس الموقع واحد في اللغتين على يمين النص في العربي وشماله في الإنجليزي، والرئيسية داخلة في الشاشة كاملة بالعربي والإنجليزي، وسطر طريقة الحساب بقى «العصر الجمهور». وعناوين الأذكار في القائمة بقى تحت كل عنوان سطر عربي. لا تغيير في الوظائف.",
-    "en": "Home screen in English mode: the city name, the Gregorian date and the day button are now in Arabic and English; one location pin in both languages, on the leading side of the text; the home screen fits one screen in both languages, and the calculation line now reads \"Standard (majority) Asr\" in Arabic as «العصر الجمهور». Each azkar list title now has an Arabic line under it. No functional changes."
+    "ar": "الوضع الإنجليزي بقى عربي وإنجليزي في الرئيسية والقبلة والقرآن والأذكار: اسم المدينة والتاريخ الميلادي وزر اليوم، وتحذير البوصلة بلوكين منفصلين، وأزرار القرآن بقت سطرين في كل زر (Listen/استماع) وحاشية القارئ سطر لكل لغة. الدبوس واحد في اللغتين على جهة النص، والرئيسية داخلة في الشاشة كاملة، وكروت الأذكار بتطول مع محتواها فالسطر العربي بيظهر كامل، والتسبيح دخل الشاشة والعداد بأرقام لاتينية، وسطر طريقة الحساب بقى «العصر الجمهور». لا تغيير في الوظائف.",
+    "en": "English mode is now Arabic plus English on the home, qibla, Quran and azkar screens: the city name, the Gregorian date and the day button; the compass warning is two separate blocks; each Quran button carries two lines (Listen / استماع) and the reciter footnote has one line per language. One location pin in both languages on the text's leading side, the home screen fits one screen, azkar cards grow with their content so the Arabic line is never cut, the tasbih screen fits one screen with a Latin-digit counter, and the calculation line reads «العصر الجمهور». No functional changes."
   }
 }
