@@ -1,11 +1,11 @@
 {
-  "versionCode": 188,
-  "versionName": "2.87",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc188.apk",
-  "sha256": "d34a66f0d99b55fbbc33de6a205560adcfed9c2047518a12f52000549ade3123",
+  "versionCode": 189,
+  "versionName": "2.88",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc189.apk",
+  "sha256": "b945baa391915750a9463ee213be3cfa5c78aa12712ec26df5762a812e430caf",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: أسماء الصف العلوي بالعربي بقت مختصرة: بسيطة وتحويلات والسجل وعلمية. الإنجليزي: Simple وConversions وHistory وScientific. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the top-row names in Arabic are shortened to «بسيطة», «تحويلات», «السجل», «علمية»; English is Simple, Conversions, History, Scientific. No calculation changed."
+    "ar": "سطر المدخلات يظل ظاهرًا كاملًا أثناء الكتابة (بسيطة وعلمية). الناتج يظهر تلقائيًا مع كل إدخال بدون «=»، و«=» يحفظ في السجل.",
+    "en": "The expression line stays fully visible while typing (Simple and Scientific). The result shows automatically with every input, no \"=\"; \"=\" still saves to History."
   }
 }
