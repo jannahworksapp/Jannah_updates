@@ -1,11 +1,11 @@
 {
-  "versionCode": 35,
-  "versionName": "2.9.14",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc35.apk",
-  "sha256": "eee6bc8f967cb4d3093d3dc772f4726345d323f8fa3eb40dccedef9d89abde4f",
+  "versionCode": 36,
+  "versionName": "2.9.15",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc36.apk",
+  "sha256": "ca58baa261556cd2f9a1a689187de9bbe519f8afae2af17b7667aaa958a1c7c7",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "الدفعة التانية من الشرح ثنائي اللغة: 30 فقرة كانت مكتوبة سطر واحد «إنجليزي / عربي» وبقت بلوكين منفصلين (إنجليزي فوق، عربي تحت)، مع عزل كل قيمة رقمية ووحدة لاتينية داخل العربي، ومنع أي معادلة من إنها تتكسر أو يتهد عامل في آخر سطر. وكمان: شرح تحويل المتر المربع لسهم بقى مساواتين كاملتين كل واحدة سطر في اللغتين، ومنسوب النقطة في الشرح بقى فيه رقم النقطة في العربي زي الإنجليزي.",
-    "en": "Second batch of bilingual help: 30 paragraphs that were single-line \"English / Arabic\" are now two separate blocks, with every numeric value and Latin unit isolated inside the Arabic and no equation broken across lines. Also: the square-meter-to-sahm help now shows two complete equations, one per line, in both languages, and the point-elevation help now carries the point number in Arabic as it does in English."
+    "ar": "خطوة «فروق الإحداثيات» في شاشة التوقيع بقت بلوكين (إنجليزي فوق وعربي تحت) بدل سطر واحد ما كان بيدخلش عرض الشاشة.",
+    "en": "The \"Coordinate differences\" step on the stakeout screen is now two blocks (English above, Arabic below) instead of one line that overflowed the screen width."
   }
 }
