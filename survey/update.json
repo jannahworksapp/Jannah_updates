@@ -1,11 +1,11 @@
 {
-  "versionCode": 13,
-  "versionName": "2.1",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc13.apk",
-  "sha256": "c47708f3f21a19d2e7d7015bb46801074e806baca5ee17193d04779bba6e7705",
+  "versionCode": 14,
+  "versionName": "2.2",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc14.apk",
+  "sha256": "8c407756a0ae5b57b44f9b183600d838d63d41adb5c135891b297a18972c9b30",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "قاعدة الأرقام: كل رقم في نتيجة معاه وحدته، رؤوس أعمدة الميزان بقت BS m / IS m / FS m / HOC m / RL m وعمود الصعود والهبوط باسمه، وصف النقطة الموقّعة بقى «0.012 م أبعد/أقرب» بالكلمة، وسطور التحقق والتصحيح بقت بوحدة في آخر السطر.",
-    "en": "Number rule: every result number carries its unit, level table headers read BS m / IS m / FS m / HOC m / RL m with a named rise/fall column, the staked row reads 0.012 m farther/nearer in words, and check and adjustment lines end with the unit."
+    "ar": "صف النقطة الموقّعة: الرقم والوحدة في عزل اتجاهي عشان يقرأوا «0.012 m» صح جوه جملة عربية، وبعدهم الكلمة أبعد/أقرب.",
+    "en": "Staked row: number and unit wrapped in an LTR isolate so they read 0.012 m correctly inside Arabic, followed by the farther/nearer word."
   }
 }
