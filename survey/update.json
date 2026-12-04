@@ -1,11 +1,11 @@
 {
-  "versionCode": 20,
-  "versionName": "2.8",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc20.apk",
-  "sha256": "d8f5aa7c6f8bef25b2c6920a1f5b3a79f080a9c2a8f5e5bc62a0f7424c118d9c",
-  "apkBytes": 7316270,
+  "versionCode": 21,
+  "versionName": "2.9",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc21.apk",
+  "sha256": "61817c61a95352e867d73e563c0540f331d6ea58ab01ee9da53214255e22a8e5",
+  "apkBytes": 7320366,
   "notes": {
-    "ar": "تعريب النصوص الناقصة عن vc19: شاشة التحديث وحواراتها، شاشة التراخيص، والآلة العلمية، ورسائل المحركات العشرة — كلها بقت «English / عربي» في سطر واحد بنفس نمط باقي التطبيق، والفقرات الطويلة الشق العربي تحتها لوحده. اسم التطبيق بيفضل Jannah Survey Assist إنجليزي في اللغتين. مفيش أي تغيير في الحساب أو الترتيب أو المقاسات.",
-    "en": "Bilingual text for what vc19 left in English: the update screen and its dialogs, the licences screen, the scientific calculator, and the ten engine messages - all now English / Arabic in one line, matching the rest of the app, with long paragraphs putting the Arabic on its own line. The app name stays Jannah Survey Assist in both languages. No change to any calculation, order or size."
+    "ar": "تعريب نصوص MainActivity اللي كانت إنجليزي عن vc20: الأزرار والوسوم وعناوين الأقسام ورسائل التحقق والنتائج، وتوحيد اللغة على فصحى مبسطة في شاشات التحديث والتراخيص والإعدادات والسجل. جمل التعريب في بطاقات القوانين بقت جملة عربية واحدة نظيفة بلا كلمات إنجليزي (الرموز والمعادلات زي ما هي)، وعلامة الحالة (✓ / ⚠) بقت على الصف كله مش على الشق العربي، و«نقاط التوقيع هذه» و«المسافة الطولية على الخط» اتصححوا. اسم التطبيق بيفضل Jannah Survey Assist إنجليزي في اللغتين، والقيم المحفوظة (dark / light / system / DEG / RAD / GON / azimuth / quadrant / EN / ar / fqs / qs / m2 / m / ft) ما اتلمستش. مفيش تغيير في أي حساب ولا في الترتيب ولا المقاسات ولا الأيقونات.",
+    "en": "Bilingual text for what vc20 left in English on the main screen: buttons, chips, section headers, check and result messages, plus simple-standard Arabic wording across the update, licences, settings and history screens. Formula cards now carry one clean Arabic sentence each with no English words (symbols and equations unchanged), the status mark (check / warning) now sits on the whole row instead of one half, and the set-out and chainage wording was corrected. The app name stays Jannah Survey Assist in both languages, and stored setting values are untouched. No change to any calculation, order, size or icon."
   }
 }
