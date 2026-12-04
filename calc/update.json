@@ -1,11 +1,11 @@
 {
-  "versionCode": 193,
-  "versionName": "2.92",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc193.apk",
-  "sha256": "d0e6f21e5298ef82660d4fefaec44a79daa90379ea938e900464dde64f1474f8",
+  "versionCode": 194,
+  "versionName": "2.93",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc194.apk",
+  "sha256": "914b2f7229ac792ca018348880f6279a52f1c0ab7574a8b2862c187b73e086a2",
   "apkBytes": 259521,
   "notes": {
-    "ar": "زر الرجوع لا يخرج من التطبيق من الشاشة الرئيسية: من أي شاشة مفتوحة يرجع للرئيسية، ومن الرئيسية يخفي التطبيق فقط.",
-    "en": "The Back button no longer exits the app from the main screen: from any open screen it returns to the main one, and from the main screen it only sends the app to the background."
+    "ar": "زر MS في العلمية يخزّن المدخل الحالي (لو فيه) بدل آخر ناتج فقط، زي البسيطة.",
+    "en": "MS in Scientific now stores the current entry (if there is one) instead of only the last answer, matching Simple."
   }
 }
