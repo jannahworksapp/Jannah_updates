@@ -1,11 +1,11 @@
 {
-  "versionCode": 297,
+  "versionCode": 299,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc297.apk",
-  "sha256": "3b55831e3e594c32f5b7c54200673d048d914552099a51682660c6fc1037bce4",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc299.apk",
+  "sha256": "d0f30a59c6b4516e5b4d79a1666af02022557473f7a916a43c258f2b1e1ecdc0",
   "apkBytes": 13843307,
   "notes": {
-    "ar": "بقية الشاشات على نفس اللوحة: نصوص شريط التابات بالدور الثانوي، والأزرار المفعّلة بخلفية محايدة ونص ذهبي، والأخطاء بالأحمر. لا لون رابع في أي شاشة. لا تغيير في الوظائف.",
-    "en": "The rest of the screens follow the same palette: tab labels take the secondary role, switched-on rows use a neutral background with gold text, and errors use the alert red. No fourth hue on any screen. No functional changes."
+    "ar": "شيلنا كل نصوص الشرح من كل الشاشات. وفي الرئيسية: القائمة بقت تبدأ تحت كارت الصلاة القادمة مباشرة والصفوف الستة بتتقسم على المساحة كلها بدل الفراغ الأسود اللي كان فوقها. لا تغيير في الوظائف.",
+    "en": "All explanatory text is gone from every screen. On the main screen the six rows now start right under the next-prayer card and share the full height instead of leaving a large empty band above them. No functional changes."
   }
 }
