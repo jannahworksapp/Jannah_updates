@@ -1,11 +1,11 @@
 {
-  "versionCode": 36,
-  "versionName": "2.9.15",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc36.apk",
-  "sha256": "ca58baa261556cd2f9a1a689187de9bbe519f8afae2af17b7667aaa958a1c7c7",
+  "versionCode": 37,
+  "versionName": "2.9.16",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc37.apk",
+  "sha256": "74a04fe9481c845b8f87b010faf4bb0a52a4dd9a04755c4a554cd111b36ef92c",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "خطوة «فروق الإحداثيات» في شاشة التوقيع بقت بلوكين (إنجليزي فوق وعربي تحت) بدل سطر واحد ما كان بيدخلش عرض الشاشة.",
-    "en": "The \"Coordinate differences\" step on the stakeout screen is now two blocks (English above, Arabic below) instead of one line that overflowed the screen width."
+    "ar": "دفعة النصوص ثنائية اللغة: 112 نص في 5 ملفات بقوا بلوكين (إنجليزي فوق وعربي تحت) بدل سطر واحد ما كان بيخرج عن عرض الشاشة، مع إصلاح تكرار نفس النص في كل مكان ظهر فيه. وكروت المعادلات اتقسمت عند «·» لمساواة واحدة في كل سطر، والزرار الطويل بيطول في الارتفاع بدل ما يتقص.",
+    "en": "Bilingual text batch: 112 strings across 5 files became two blocks (English above, Arabic below) instead of one line that overflowed, with the same text fixed everywhere it repeats. Formula cards are split at \"·\" into one equation per line, and long buttons grow in height instead of being truncated."
   }
 }
