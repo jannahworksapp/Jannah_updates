@@ -1,11 +1,11 @@
 {
-  "versionCode": 160,
-  "versionName": "2.59",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc160.apk",
-  "sha256": "1e558a2851d1e5f2bb3b97de37ba86abccb3dbaeab6a670118ebbedf87834531",
+  "versionCode": 161,
+  "versionName": "2.60",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc161.apk",
+  "sha256": "31200acd708292e3cc455c53a1a5700f66632d5bffaf0dec8dc0494470288a8b",
   "apkBytes": 259521,
   "notes": {
-    "ar": "إصلاحات في محرك الحساب: أرقام صغيرة دقيقة داخل الفترات الضيقة، ونوافذ دقيقة للقمم الضيقة (غاوس ولورنتز)، وتقريب صحيح في العرض بدل القطع. 161 فحصًا آليًا مطابقة لمراجع محسوبة بأربعين رقمًا، وكل قيمة معروضة مأخوذة من قاعدتين مستقلتين متطابقتين وإلا يرفض الحساب.",
-    "en": "Engine fixes: full-precision sampling inside narrow intervals, exact windows for narrow peaks (Gaussian and Lorentzian), and correct rounding in the display instead of truncation. 161 automated checks against 40-digit references, and every value shown comes from two independent rules that agree, or the calculation is refused."
+    "ar": "سطر الحجم في نافذة التحديث بقى بقاعدة واحدة: قسمة على 1000 ولافتة KB وقص لتحت (259 KB بدل 254). وزرار «تنزيل مباشر» في شاشة الفشل بقى مكتوب جنبه «غير متحقق»، وشريط التنزيل بقى بيقسم على 1000.",
+    "en": "Update dialog size line now uses one rule: divide by 1000, label KB, truncate down (259 KB, not 254). The direct-download button on the failure screen is marked unverified, and the progress bar divides by 1000."
   }
 }
