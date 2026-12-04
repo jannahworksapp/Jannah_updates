@@ -1,11 +1,11 @@
 {
-  "versionCode": 190,
-  "versionName": "2.89",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc190.apk",
-  "sha256": "81206b953807bd63911abc1598a56fdbcc31326b4d29f92fe2a076c1914b03b7",
+  "versionCode": 191,
+  "versionName": "2.90",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc191.apk",
+  "sha256": "01170edcb3ac51559904bcfbbebae02824fa42982490b98ba4ef3808138e6645",
   "apkBytes": 259521,
   "notes": {
-    "ar": "خانة الحساب في البسيطة تكبر في الارتفاع تلقائيًا مع طول التعبير (حتى ٤ أسطر) وتفضل آخر سطر ظاهر، وبعدها تتمرر من جوه الخانة.",
-    "en": "In Simple, the calculation box grows in height automatically as the expression gets longer (up to 4 lines) and keeps the last line visible, then scrolls inside the box."
+    "ar": "خانة الحساب في العلمية تكبر في الارتفاع تلقائيًا مع طول التعبير (حتى ٣ أسطر)، والتعبير يلف بين الأجزاء من غير ما يتكسر كسر أو جذر، وآخر سطر يفضل ظاهر.",
+    "en": "In Scientific, the calculation box grows in height as the expression gets longer (up to 3 lines); the expression wraps between pieces without splitting a fraction or root, and the last line stays visible."
   }
 }
