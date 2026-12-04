@@ -1,11 +1,11 @@
 {
-  "versionCode": 192,
-  "versionName": "2.91",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc192.apk",
-  "sha256": "fadd7f51974de57d6943def9f308b655b735bfa007647344bfab86b0caf1eeea",
+  "versionCode": 193,
+  "versionName": "2.92",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc193.apk",
+  "sha256": "d0e6f21e5298ef82660d4fefaec44a79daa90379ea938e900464dde64f1474f8",
   "apkBytes": 259521,
   "notes": {
-    "ar": "كارت السجل في الأعلى يعرض صفوفًا كاملة (حتى ٣) بدل سطر مقطوع، ويتمرر لو أكتر.",
-    "en": "The history card at the top now shows whole rows (up to 3) instead of a cut-off line, and scrolls when there are more."
+    "ar": "زر الرجوع لا يخرج من التطبيق من الشاشة الرئيسية: من أي شاشة مفتوحة يرجع للرئيسية، ومن الرئيسية يخفي التطبيق فقط.",
+    "en": "The Back button no longer exits the app from the main screen: from any open screen it returns to the main one, and from the main screen it only sends the app to the background."
   }
 }
