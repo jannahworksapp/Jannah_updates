@@ -1,11 +1,11 @@
 {
-  "versionCode": 16,
-  "versionName": "2.4",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc16.apk",
-  "sha256": "9fba328a1e052ab3dd4885a1bd54bff3d5eaa3472a0a71673f4f16f7e78ca645",
+  "versionCode": 17,
+  "versionName": "2.5",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc17.apk",
+  "sha256": "45dadb1ac47b6135666cd98115184e14aead5ca06726886d75f23aad633015fd",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "رؤوس أعمدة التصدير (CSV وExcel) بقت بالوحدة، وسطر Start RL m، وقارئ الاستيراد بيقبل الرأس بالوحدة وبدونها، و«Shift at CP1» بقى محسوب من فرق النقطة المشتركة بدل نص ثابت.",
-    "en": "Export headers (CSV and Excel) now carry units, Start RL m, the importer accepts headers with or without units, and Shift at CP1 is computed from the first common point instead of a fixed string."
+    "ar": "كل رقم في التطبيق بقى معاه وحدته: سطور الإحداثيات المضغوطة، سطور الحساب، تقرير المشاركة والسجل، وعلامة الدرجة في الإحداثي الجغرافي.",
+    "en": "Every number in the app now carries its unit: compact coordinate lines, calculation lines, the share report and history, and the degree sign on geographic coordinates."
   }
 }
