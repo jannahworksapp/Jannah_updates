@@ -1,11 +1,11 @@
 {
-  "versionCode": 296,
+  "versionCode": 297,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc296.apk",
-  "sha256": "47d2cb3f9b5008282187a5e2254be985e9aa50a0b5506b58e829f8be59268fb1",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc297.apk",
+  "sha256": "3b55831e3e594c32f5b7c54200673d048d914552099a51682660c6fc1037bce4",
   "apkBytes": 13843307,
   "notes": {
-    "ar": "لوحة ألوان واحدة بثلاثة أدوار فقط: أساسي (ذهبي) للنص المميّز والصلاة الحالية والتنبيه المفعّل، ثانوي (رمادي مخضرّ) للتفاصيل والتنبيه المتوقف، وتنبيه (أحمر) للأخطاء. شريحتا التاريخ بلون محايد واحد بدل البنفسجي والأزرق، وشريحة اليوم ذهبية والبقية محايدة، وصف الصلاة الحالية خلفية ذهبية خفيفة ونص أبيض مثل بقية الصفوف. لا تغيير في الوظائف.",
-    "en": "One palette with three roles only: primary (gold) for emphasised text, the current prayer and an alert that is on; secondary (muted) for details and an alert that is off; alert (red) for errors. Both date chips carry one neutral colour instead of purple and blue, today's pill is gold and the rest neutral, and the current prayer row is a light gold background with white text like every other row. No functional changes."
+    "ar": "بقية الشاشات على نفس اللوحة: نصوص شريط التابات بالدور الثانوي، والأزرار المفعّلة بخلفية محايدة ونص ذهبي، والأخطاء بالأحمر. لا لون رابع في أي شاشة. لا تغيير في الوظائف.",
+    "en": "The rest of the screens follow the same palette: tab labels take the secondary role, switched-on rows use a neutral background with gold text, and errors use the alert red. No fourth hue on any screen. No functional changes."
   }
 }
