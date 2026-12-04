@@ -1,11 +1,11 @@
 {
-  "versionCode": 171,
-  "versionName": "2.70",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc171.apk",
-  "sha256": "c91542564793210ec287a64fef5629bb5ac48964820fc08590318784ae4be7fc",
+  "versionCode": 172,
+  "versionName": "2.71",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc172.apk",
+  "sha256": "1b6eae2c2261b298a474d77449e3746bf075eab04f6f48051cdabf7158f4a552",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تنسيق: صفوف اللوحة العلمية بقت كلها بنفس الارتفاع والمسافات (كانت ثلاثة صفوف أقصر من الأربعة الباقية). قسم «About» بقى إنجليزي بالكامل: العنوان About، وسطر الحقوق Copyright © 2026 Mohamed Saeed، وسطر Credits: Android platform, system fonts. صف «Other apps» في الإعدادات بقى يعرض «Jannah Survey · Jannah Calc» ويترجم مع اللغات السبع. الحسابات ما اتغيرتش.",
-    "en": "Formatting: the scientific keypad rows are now all the same height with equal gaps (three rows used to be shorter than the other four). The About section is English-only now: the title About, the copyright line Copyright © 2026 Mohamed Saeed, and Credits: Android platform, system fonts. The Other apps row in Settings shows «Jannah Survey · Jannah Calc» and translates with all seven languages. No calculation changed."
+    "ar": "تغيير هذه النسخة: صفوف «آخر النتائج» في الحاسبة العادية بقت فعّالة (ضغطة تدخل النتيجة، ضغطة مطوّلة تنسخ السطر). أزرار الذاكرة MC MR MS M+ M− بقت بنص فاتح على الخلفية الغامقة. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the last-results rows on the Simple calculator are now live (tap inserts the result, long-press copies the line). The memory keys MC MR MS M+ M− now use light text on the dark background. No calculation changed."
   }
 }
