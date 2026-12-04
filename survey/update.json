@@ -1,11 +1,11 @@
 {
-  "versionCode": 11,
+  "versionCode": 12,
   "versionName": "2.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc11.apk",
-  "sha256": "6172e033a31f3be06ee32a1bedb0ccc35c45b77c553a3d47198137303d9143aa",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc12.apk",
+  "sha256": "706b16b821aaef7060b6dc5b3396428a52d0c498620b830ff9a2cada18e5fbee",
   "apkBytes": 7312174,
   "notes": {
-    "ar": "وحّدت قاعدة الإزاحة الجانبية في كل شاشات التطبيق: العنوان من غير «(يمين +)»، والقيمة مكتوب جنبها يمين/شمال بالكلام.",
-    "en": "One rule for side offset across all screens: label without \"(right +)\", value carries the right/left word."
+    "ar": "نص المساعدة في شاشة الإزاحة بقى مطابق للعرض: الإزاحة تتكتب بالجهة يمين/شمال.",
+    "en": "Offset help text now matches the display: the offset is written with its side, right/left."
   }
 }
