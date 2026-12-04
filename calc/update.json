@@ -1,11 +1,11 @@
 {
-  "versionCode": 161,
-  "versionName": "2.60",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc161.apk",
-  "sha256": "31200acd708292e3cc455c53a1a5700f66632d5bffaf0dec8dc0494470288a8b",
+  "versionCode": 162,
+  "versionName": "2.61",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc162.apk",
+  "sha256": "fd94836de3f59e969b167255e72d6543aeafe144944683825373a86d7719c8ca",
   "apkBytes": 259521,
   "notes": {
-    "ar": "سطر الحجم في نافذة التحديث بقى بقاعدة واحدة: قسمة على 1000 ولافتة KB وقص لتحت (259 KB بدل 254). وزرار «تنزيل مباشر» في شاشة الفشل بقى مكتوب جنبه «غير متحقق»، وشريط التنزيل بقى بيقسم على 1000.",
-    "en": "Update dialog size line now uses one rule: divide by 1000, label KB, truncate down (259 KB, not 254). The direct-download button on the failure screen is marked unverified, and the progress bar divides by 1000."
+    "ar": "سطر الحجم: 259 KB بقص لتحت بدل 254، ومحمي بعزل اتجاهي عشان يظهر «259 KB» مش «KB 259» في جملة عربية.",
+    "en": "Size line: 259 KB truncated down instead of 254, wrapped in an LTR isolate so it reads 259 KB, not KB 259, inside the Arabic sentence."
   }
 }
