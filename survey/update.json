@@ -1,11 +1,11 @@
 {
-  "versionCode": 32,
-  "versionName": "2.9.11",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc32.apk",
-  "sha256": "b582df02fcf543d5ff4e09ae5df7fe336e4ef7eb65de80650fb5343e0de352ed",
+  "versionCode": 33,
+  "versionName": "2.9.12",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc33.apk",
+  "sha256": "9f896fffbb228e49d9ade3c4868793fe04c61b471841f1fe2146ebf2dde324d0",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "أربع رسائل كان العربي فيها بيتقطع أو يبدأ في سطر فيه إنجليزي بقت بلوكين منفصلين: رسالة تغيير وحدة الزاوية، ورسالة تعذر قراءة الملف، وعنوان نافذة التحديث المتاح، وعنوان نافذة التنزيل. وعناوين النوافذ بقت أقصر عشان العربي يفضل في سطر واحد.",
-    "en": "Four messages where the Arabic used to split or start inside an English line now show as two separate blocks: the angle-unit snack, the file-read snack, and the update-available and download dialog titles. The dialog titles were shortened so the Arabic stays on one line."
+    "ar": "ثماني فقرات شرح كانت بتخلط الإنجليزي والعربي في سطر واحد بقت بلوكين منفصلين: الإنجليزي بيلف لوحده والعربي بعده في سطر جديد بيلف لوحده. النص نفسه ما اتغيرش، والمعادلات والأرقام جوه العربي بقت معزولة وما بتتكسرش على سطرين.",
+    "en": "Eight help paragraphs that mixed English and Arabic in one line now show as two separate blocks: the English wraps on its own and the Arabic follows on a new line and wraps on its own. The wording is unchanged, and numbers and formulas inside the Arabic are isolated so they no longer break across lines."
   }
 }
