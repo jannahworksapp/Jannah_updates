@@ -1,8 +1,8 @@
 {
-  "versionCode": 313,
-  "versionName": "1.0.317",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc313.apk",
-  "sha256": "a7d72780c362600aaff3a8fdca4c961b49f70ba9224a19af4e9d15ab0d7ef394",
+  "versionCode": 317,
+  "versionName": "1.0",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc317.apk",
+  "sha256": "6350ca2d983c8a160d1e774e13e9e0e8d9ef46a8a558ba1091f94afa76ccf9a9",
   "apkBytes": 8551180,
   "notes": {
     "ar": "الافتراضيات من أول تشغيل: الأذان مفعّل تلقائيًا للصلوات الخمس، الموقع القاهرة (٣٠٫٠٤٤٤، ٣١٫٢٣٥٧) ومنطقة Africa/Cairo، المؤذن الافتراضي صوت مضمّن، والتنبيه قبل الصلاة ١٠ دقائق لكل صلاة. لا نص جديد في الواجهة. لا تغيير في الوظائف.",
