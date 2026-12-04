@@ -1,11 +1,11 @@
 {
-  "versionCode": 172,
-  "versionName": "2.71",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc172.apk",
-  "sha256": "1b6eae2c2261b298a474d77449e3746bf075eab04f6f48051cdabf7158f4a552",
+  "versionCode": 173,
+  "versionName": "2.72",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc173.apk",
+  "sha256": "7265abd02d4d204716a17340ba312302c17017ce584f911dbd55bafc03b9d006",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: صفوف «آخر النتائج» في الحاسبة العادية بقت فعّالة (ضغطة تدخل النتيجة، ضغطة مطوّلة تنسخ السطر). أزرار الذاكرة MC MR MS M+ M− بقت بنص فاتح على الخلفية الغامقة. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the last-results rows on the Simple calculator are now live (tap inserts the result, long-press copies the line). The memory keys MC MR MS M+ M− now use light text on the dark background. No calculation changed."
+    "ar": "تغيير هذه النسخة: كارت «آخر النتائج» في الحاسبة العادية بقى أقصر (من ١٦٪ إلى ٩٪ من ارتفاع الشاشة) فاللوحة والأزرار طلعت لفوق بمقدار ٧٪ من ارتفاع الشاشة. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the last-results card on the Simple calculator is shorter (16% to 9% of screen height), so the panel and keys sit 7% of the screen height higher. No calculation changed."
   }
 }
