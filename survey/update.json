@@ -1,11 +1,11 @@
 {
-  "versionCode": 41,
-  "versionName": "2.9.20",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc41.apk",
-  "sha256": "b98911a58997575ff17156f7efa71d4deac8d9ae78ea16ca57e08b77206072c8",
+  "versionCode": 42,
+  "versionName": "2.9.21",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc42.apk",
+  "sha256": "52015d2dccf58fb196096f182a22139e571df0655dfdf5b1ef8285e403f8b5f7",
   "apkBytes": 7320366,
   "notes": {
-    "ar": "شاشة الإعدادات اتوحدت: من المدخلين بقيت نفس الشاشة، صف لكل إعداد، وعناوين الأقسام اتشالت. وزيادة صف «نوع الحاسبة» (علمية/عادية). وكل نصوص الإعدادات القديمة رجعت زي ما كانت بالحرف بعد ما كانت اتغيرت في 2.9.19.",
-    "en": "Settings is now one screen from both entry points: a flat list of rows, one row per setting, with the section headers removed. Added a Calculator type row (Scientific/Normal). Every existing settings string is restored byte-for-byte after 2.9.19 had changed some."
+    "ar": "شاشة الإعدادات بقت ٩ إعدادات بس وبتدخل من غير سكرول: الشكل، الثيم، اللغة، نوع الحاسبة، وحدة الزاوية، صيغة الاتجاه، ترتيب الإحداثيات، عرض المساحة، الأرقام العشرية. والإجراءات (تصدير CSV، نسخة احتياطية، حذف نتائج اليوم، التراخيص) وسطر النسخة اتنقلوا لشاشة «البيانات وعن التطبيق» من سطر رابط تحت القائمة. صفوف الإعدادات بقت أضيق (38dp) ونصها 13sp، وصفوف الإجراءات عنوان واحد ثنائي اللغة على سطر واحد.",
+    "en": "Settings now holds nine settings only and fits one screen without scrolling: Look, Theme, Language, Calculator type, Angle unit, Bearing format, Coord order, Area display, Decimals. The actions (Export CSV, Local backup, Clear today's results, Licences) and the version line moved to a Data & about screen reached from a link row under the list. Settings rows are tighter (38dp) with 13sp text, and action rows are a single bilingual title on one line."
   }
 }
