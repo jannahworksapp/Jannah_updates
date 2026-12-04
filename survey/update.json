@@ -1,11 +1,11 @@
 {
-  "versionCode": 31,
-  "versionName": "2.9.10",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc31.apk",
-  "sha256": "31565d4584e0eb3d58becae06305ac384914257bdaff26e0723143bf5929ca0d",
+  "versionCode": 32,
+  "versionName": "2.9.11",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc32.apk",
+  "sha256": "b582df02fcf543d5ff4e09ae5df7fe336e4ef7eb65de80650fb5343e0de352ed",
   "apkBytes": 7324462,
   "notes": {
-    "ar": "الرسائل الطويلة بقت بلوكين منفصلين: الإنجليزي بيلف لوحده والعربي بعده في سطر جديد بيلف لوحده، والرسائل القصيرة اللي بتدخل سطر واحد فضلت زي ما هي. ورسائل الخطأ بقت مكتوبة بالإيد عربي وإنجليزي بدل ما كانت بتلزق نص الاستثناء.",
-    "en": "Long messages now show as two separate blocks: the English wraps on its own and the Arabic follows on a new line and wraps on its own, while short single-line messages stay as they were. Error messages are now written by hand in Arabic and English instead of pasting exception text."
+    "ar": "أربع رسائل كان العربي فيها بيتقطع أو يبدأ في سطر فيه إنجليزي بقت بلوكين منفصلين: رسالة تغيير وحدة الزاوية، ورسالة تعذر قراءة الملف، وعنوان نافذة التحديث المتاح، وعنوان نافذة التنزيل. وعناوين النوافذ بقت أقصر عشان العربي يفضل في سطر واحد.",
+    "en": "Four messages where the Arabic used to split or start inside an English line now show as two separate blocks: the angle-unit snack, the file-read snack, and the update-available and download dialog titles. The dialog titles were shortened so the Arabic stays on one line."
   }
 }
