@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jannahworksapp.github.io/Jannah_updates/sitemap.xml
