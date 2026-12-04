@@ -1,11 +1,11 @@
 {
-  "versionCode": 178,
-  "versionName": "2.77",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc178.apk",
-  "sha256": "301474869bcb8487efa138ffb76270ba74d1a4913f03b1bfc374ecd29619fa85",
+  "versionCode": 179,
+  "versionName": "2.78",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc179.apk",
+  "sha256": "26791b356437bbccfe4d2602956dfb7cf68f02e071a636fb05656dbf0705bb4e",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: (١) كارت «آخر النتائج»: الأحدث فوق، بيتحدث بعد كل عملية، وبيتمرر جوه الكارت؛ الضغطة بتدخل الناتج في الخانة والضغطة المطوّلة بتنسخ الناتج. (٢) اتشال عنوان «Simple عادية» من الهيدر. (٣) مسافة فاضية ١٠٪ من ارتفاع الشاشة تحت. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: (1) the last-results card shows the newest first, updates after every operation and scrolls inside the card; tap inserts the result into the entry, long-press copies the result. (2) The Simple title is removed from the header. (3) 10% of the screen height is left empty at the bottom. No calculation changed."
+    "ar": "تغيير هذه النسخة: الشاشات اللي مش مبنية على أوزان (الإعدادات، التحويلات، سجل العمليات) بقت بتتمرر بدل ما محتواها يخرج تحت الشاشة، وده بيحافظ على المسافة الفاضية ١٠٪ تحت. شاشتا الحاسبة ما اتغيرتا. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: screens without weighted rows (Settings, Conversions, the operations log) now scroll instead of running past the bottom of the screen, which keeps the 10% empty space at the bottom. The two calculator screens are unchanged. No calculation changed."
   }
 }
