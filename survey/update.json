@@ -1,11 +1,11 @@
 {
-  "versionCode": 19,
-  "versionName": "2.7",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc19.apk",
-  "sha256": "c9c41aa3009d8957e188512144db8b82faed19083705ebe46765dae0b71e4b45",
+  "versionCode": 20,
+  "versionName": "2.8",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc20.apk",
+  "sha256": "d8f5aa7c6f8bef25b2c6920a1f5b3a79f080a9c2a8f5e5bc62a0f7424c118d9c",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "تقريب السهم بقى للأعلى زي باقي التطبيق: 0.125 سهم بقى 0.13 بدل 0.12، و−0.125 بقى −0.13. وصيغة السهم اتوحّدت في دالة واحدة، فسطر «السهم بالضبط» وسطر التقسيم بقوا نفس الرقم لنفس المساحة (23.995 سهم بقى 23.99 في السطرين).",
-    "en": "Sahm now rounds half up like the rest of the app: 0.125 sahm is 0.13, not 0.12, and -0.125 is -0.13. Sahm comes from one shared formula, so the exact-sahm line and the split line agree for the same area (23.995 sahm is 23.99 in both)."
+    "ar": "تعريب النصوص الناقصة عن vc19: شاشة التحديث وحواراتها، شاشة التراخيص، والآلة العلمية، ورسائل المحركات العشرة — كلها بقت «English / عربي» في سطر واحد بنفس نمط باقي التطبيق، والفقرات الطويلة الشق العربي تحتها لوحده. اسم التطبيق بيفضل Jannah Survey Assist إنجليزي في اللغتين. مفيش أي تغيير في الحساب أو الترتيب أو المقاسات.",
+    "en": "Bilingual text for what vc19 left in English: the update screen and its dialogs, the licences screen, the scientific calculator, and the ten engine messages - all now English / Arabic in one line, matching the rest of the app, with long paragraphs putting the Arabic on its own line. The app name stays Jannah Survey Assist in both languages. No change to any calculation, order or size."
   }
 }
