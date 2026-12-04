@@ -1,11 +1,11 @@
 {
-  "versionCode": 191,
-  "versionName": "2.90",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc191.apk",
-  "sha256": "01170edcb3ac51559904bcfbbebae02824fa42982490b98ba4ef3808138e6645",
+  "versionCode": 192,
+  "versionName": "2.91",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc192.apk",
+  "sha256": "fadd7f51974de57d6943def9f308b655b735bfa007647344bfab86b0caf1eeea",
   "apkBytes": 259521,
   "notes": {
-    "ar": "خانة الحساب في العلمية تكبر في الارتفاع تلقائيًا مع طول التعبير (حتى ٣ أسطر)، والتعبير يلف بين الأجزاء من غير ما يتكسر كسر أو جذر، وآخر سطر يفضل ظاهر.",
-    "en": "In Scientific, the calculation box grows in height as the expression gets longer (up to 3 lines); the expression wraps between pieces without splitting a fraction or root, and the last line stays visible."
+    "ar": "كارت السجل في الأعلى يعرض صفوفًا كاملة (حتى ٣) بدل سطر مقطوع، ويتمرر لو أكتر.",
+    "en": "The history card at the top now shows whole rows (up to 3) instead of a cut-off line, and scrolls when there are more."
   }
 }
