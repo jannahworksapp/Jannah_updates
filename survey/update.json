@@ -1,11 +1,11 @@
 {
-  "versionCode": 18,
-  "versionName": "2.6",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc18.apk",
-  "sha256": "50b6e59cbee5844fe84815a9a2700694e8d0d87141970803189a522b670f02a8",
+  "versionCode": 19,
+  "versionName": "2.7",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc19.apk",
+  "sha256": "c9c41aa3009d8957e188512144db8b82faed19083705ebe46765dae0b71e4b45",
   "apkBytes": 7316270,
   "notes": {
-    "ar": "إصلاح إشارة السالب في تقسيم الفدان/القيراط/السهم: −0.01 قيراط بقى 0 قيراط −0.24 سهم بدل −1 قيراط 23.76 سهم",
-    "en": "Fixed the sign on negative feddan/qirat/sahm splits: -0.01 qirat now shows 0 qirat -0.24 sahm instead of -1 qirat 23.76 sahm"
+    "ar": "تقريب السهم بقى للأعلى زي باقي التطبيق: 0.125 سهم بقى 0.13 بدل 0.12، و−0.125 بقى −0.13. وصيغة السهم اتوحّدت في دالة واحدة، فسطر «السهم بالضبط» وسطر التقسيم بقوا نفس الرقم لنفس المساحة (23.995 سهم بقى 23.99 في السطرين).",
+    "en": "Sahm now rounds half up like the rest of the app: 0.125 sahm is 0.13, not 0.12, and -0.125 is -0.13. Sahm comes from one shared formula, so the exact-sahm line and the split line agree for the same area (23.995 sahm is 23.99 in both)."
   }
 }
