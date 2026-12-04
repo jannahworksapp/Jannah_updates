@@ -1,11 +1,11 @@
 {
-  "versionCode": 168,
-  "versionName": "2.67",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc168.apk",
-  "sha256": "ad9b82b9bfeb58d8e7a0a36702124c43be1636f9cfac8f31acc153d2989e1eff",
+  "versionCode": 171,
+  "versionName": "2.70",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc171.apk",
+  "sha256": "c91542564793210ec287a64fef5629bb5ac48964820fc08590318784ae4be7fc",
   "apkBytes": 259521,
   "notes": {
-    "ar": "الحاسبة بقت تدخل الشاشة كاملة بدون أي تمرير: اتشال الـScrollView من الكود نهائيًا، وسجل العمليات نزل من ٣٠٪ إلى ١٦٪ من الشاشة، وعدد صفوفه بقى يُحسب وقت التشغيل من ارتفاع الكارت (٣ صفوف على ٣٢٠×٤٨٠، ٤ على ٣٦٠×٦٤٠، ٥ على ١٠٨٠×٢٤٠٠) فمافيش صف يتقصّ. ارتفاع الأزرار الأدنى بقى ٤٢dp والمسافة بينها ٢dp. أزرار اللوحة بقت إنجليزي فقط في كل اللغات، واللغة تفضل في الإعدادات. واتضاف صف «Other apps / تطبيقات أخرى» في الإعدادات بأسماء تطبيقاته. الحسابات ما اتغيرتش.",
-    "en": "The calculator now fits the screen with no scrolling at all: the ScrollView is gone from the code, the history card dropped from 30% to 16% of the screen, and its row count is computed at runtime from the card height (3 rows on 320x480, 4 on 360x640, 5 on 1080x2400) so no row is ever cut. Minimum key height is 42dp with 2dp gaps. Keypad keys are English-only in every language, and the language stays in Settings. A new «Other apps» row lists his apps. No calculation changed."
+    "ar": "تنسيق: صفوف اللوحة العلمية بقت كلها بنفس الارتفاع والمسافات (كانت ثلاثة صفوف أقصر من الأربعة الباقية). قسم «About» بقى إنجليزي بالكامل: العنوان About، وسطر الحقوق Copyright © 2026 Mohamed Saeed، وسطر Credits: Android platform, system fonts. صف «Other apps» في الإعدادات بقى يعرض «Jannah Survey · Jannah Calc» ويترجم مع اللغات السبع. الحسابات ما اتغيرتش.",
+    "en": "Formatting: the scientific keypad rows are now all the same height with equal gaps (three rows used to be shorter than the other four). The About section is English-only now: the title About, the copyright line Copyright © 2026 Mohamed Saeed, and Credits: Android platform, system fonts. The Other apps row in Settings shows «Jannah Survey · Jannah Calc» and translates with all seven languages. No calculation changed."
   }
 }
