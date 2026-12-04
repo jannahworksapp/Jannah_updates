@@ -1,6 +1,11 @@
 {
-  "versionCode": 157,
-  "versionName": "2.56",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc157.apk",
-  "sha256": "c75f8a3b7a5692da1614de0cb811c11edac6cf533b4050669cc2131591344d5c"
+  "versionCode": 158,
+  "versionName": "2.57",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc158.apk",
+  "sha256": "e203d67fe9f3adea69cd0cecf767e96d75a634d6a64b3e63160524a0457c92de",
+  "apkBytes": 259521,
+  "notes": {
+    "ar": "إصلاحات في محرك الحساب: أرقام صغيرة دقيقة داخل الفترات الضيقة، ونوافذ دقيقة للقمم الضيقة (غاوس ولورنتز)، وتقريب صحيح في العرض بدل القطع. 161 فحصًا آليًا مطابقة لمراجع محسوبة بأربعين رقمًا، وكل قيمة معروضة مأخوذة من قاعدتين مستقلتين متطابقتين وإلا يرفض الحساب.",
+    "en": "Engine fixes: full-precision sampling inside narrow intervals, exact windows for narrow peaks (Gaussian and Lorentzian), and correct rounding in the display instead of truncation. 161 automated checks against 40-digit references, and every value shown comes from two independent rules that agree, or the calculation is refused."
+  }
 }
