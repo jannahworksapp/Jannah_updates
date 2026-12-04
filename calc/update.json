@@ -1,11 +1,11 @@
 {
-  "versionCode": 187,
-  "versionName": "2.86",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc187.apk",
-  "sha256": "3e8be4f3357b3a6ba24a3935320d31b3f3a21f9488396a8109499b29f9e749cd",
+  "versionCode": 188,
+  "versionName": "2.87",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc188.apk",
+  "sha256": "d34a66f0d99b55fbbc33de6a205560adcfed9c2047518a12f52000549ade3123",
   "apkBytes": 259521,
   "notes": {
-    "ar": "تغيير هذه النسخة: أسماء الصف العلوي في الوضع الإنجليزي بقت مختصرة: Simple وConversions وHistory وScientific. العربي زي ما هو. الحسابات ما اتغيرتش.",
-    "en": "Changed in this version: the top-row names in English mode are shortened to Simple, Conversions, History and Scientific. Arabic is unchanged. No calculation changed."
+    "ar": "تغيير هذه النسخة: أسماء الصف العلوي بالعربي بقت مختصرة: بسيطة وتحويلات والسجل وعلمية. الإنجليزي: Simple وConversions وHistory وScientific. الحسابات ما اتغيرتش.",
+    "en": "Changed in this version: the top-row names in Arabic are shortened to «بسيطة», «تحويلات», «السجل», «علمية»; English is Simple, Conversions, History, Scientific. No calculation changed."
   }
 }
