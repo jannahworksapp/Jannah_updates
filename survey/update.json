@@ -1,11 +1,11 @@
 {
-  "versionCode": 42,
-  "versionName": "2.9.21",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc42.apk",
-  "sha256": "52015d2dccf58fb196096f182a22139e571df0655dfdf5b1ef8285e403f8b5f7",
+  "versionCode": 43,
+  "versionName": "2.9.22",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc43.apk",
+  "sha256": "c4dcf16e0fbd7901559f4f82a9234a263fb3047366387a618be59427ac4e052e",
   "apkBytes": 7320366,
   "notes": {
-    "ar": "شاشة الإعدادات بقت ٩ إعدادات بس وبتدخل من غير سكرول: الشكل، الثيم، اللغة، نوع الحاسبة، وحدة الزاوية، صيغة الاتجاه، ترتيب الإحداثيات، عرض المساحة، الأرقام العشرية. والإجراءات (تصدير CSV، نسخة احتياطية، حذف نتائج اليوم، التراخيص) وسطر النسخة اتنقلوا لشاشة «البيانات وعن التطبيق» من سطر رابط تحت القائمة. صفوف الإعدادات بقت أضيق (38dp) ونصها 13sp، وصفوف الإجراءات عنوان واحد ثنائي اللغة على سطر واحد.",
-    "en": "Settings now holds nine settings only and fits one screen without scrolling: Look, Theme, Language, Calculator type, Angle unit, Bearing format, Coord order, Area display, Decimals. The actions (Export CSV, Local backup, Clear today's results, Licences) and the version line moved to a Data & about screen reached from a link row under the list. Settings rows are tighter (38dp) with 13sp text, and action rows are a single bilingual title on one line."
+    "ar": "شاشة المساحة بقت تدخل من غير سكرول على ٣٦٠×٦٤٠: كارت الإدخال أقصر (٥٢dp)، وشرائح الوحدة نصها ١١.٥sp فبقت كلها في سطر واحد، وأرقام الناتج ٣٠sp، والقيم العشرية والمتر المربع والهكتار بقت سطرين صغيرين جوه كارت الناتج بدل كارت «وحدات أخرى»، والكارت الفاضي أقصر. وفي القياسات المحفوظة، صف الحفظ بقى عنوانه قيمة المتر وتحته فدان · قيراط · سهم بدل اسم وهمي. مفيش أي تغيير في الحسابات.",
+    "en": "The Area screen now fits one screen without scrolling on 360x640: the input card is shorter (52dp), the unit chips use 11.5sp text so all four fit one row, the result numbers are 30sp, and the decimal, square-metre and hectare values moved into the result card as two small lines instead of a separate other-units card. The empty card is shorter too. Saved measurements now use the square-metre value as the row title with feddan, qirat and sahm underneath instead of a placeholder name. No calculation changed."
   }
 }
