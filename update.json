@@ -1,11 +1,11 @@
 {
-  "versionCode": 292,
+  "versionCode": 295,
   "versionName": "1.0",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc292.apk",
-  "sha256": "0cfb2ddb23e5cb0af950dba34f781981f55f1defd54a88686942e07b1fe7acaa",
-  "apkBytes": 7686465,
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc295.apk",
+  "sha256": "705ecac5c143fe8e948e9d0012f1e6729f90b2292641476e81f7d85ae7fcc1ea",
+  "apkBytes": 13843307,
   "notes": {
-    "ar": "شعار التطبيق بقى هو نفسه في كل مكان (شاشة البداية، هيدر كل الشاشات، صفحة حول التطبيق) بحواف مدورة ٢٢٪ وبدون أي قص أو تعديل للصورة، واتشالت النسخة الشبح من ورا شعار صفحة حول التطبيق. الرئيسية بقى فيها الشعار الصغير جنب اسم المدينة بدون زيادة في ارتفاع الشاشة. الأذكار بقت تعرض عنوان كل سورة بالعربي والإنجليزي في بلوك لوحده في صفحة القراءة وفي الإشعار، والبسملة في سطر لوحدها. وأعداد تكرار الأذكار اللي مش موثقة من مصدرين اتشال رقمها والذكر بيتعرض من غير رقم. لا تغيير في الوظائف.",
-    "en": "The app logo is now the same everywhere (splash, every screen header, About) with 22% rounded corners and no cropping or editing of the image, and the faint duplicate behind the About logo is gone. The main screen carries the small logo beside the city name without adding any height. Azkar now show each surah's title in Arabic and English as its own block on the reading page and in the notification, with the basmala on its own line. Repetition counts that are not confirmed by two sources no longer show a number; the dhikr appears without one. No functional changes."
+    "ar": "كل أصوات الأذان في قائمة الأصوات أصبحت مضمّنة داخل التطبيق وتعمل بدون إنترنت وبدون تحميل: مكة، المدينة، القصير، تونس، صوت إضافي، الأذان القصير، وأذان الحفظ. زاد حجم التطبيق بسبب تضمين الملفات الصوتية. لا تغيير في الوظائف.",
+    "en": "Every adhan voice in the picker is now bundled inside the app and plays with no internet and no download: Makkah, Madinah, Quseir, Tunis, an extra voice, the short adhan and the Fajr adhan. The app size grew because the audio files ship inside it. No functional changes."
   }
 }
