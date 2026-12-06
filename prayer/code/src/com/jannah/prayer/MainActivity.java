@@ -57,10 +57,10 @@ public class MainActivity extends Activity {
         screen = new QuranReaderScreen(this, pages, engine);
         setContentView(screen);
         if (extras == null) return;
-        int page = extras.getInt("page", 0);
-        int surah = extras.getInt("surah", 0);
-        int ayah = extras.getInt("ayah", 1);
-        final int scrollto = extras.getInt("scrollto", 0);
+        int page = num(extras, "page", 0);
+        int surah = num(extras, "surah", 0);
+        int ayah = num(extras, "ayah", 1);
+        final int scrollto = num(extras, "scrollto", 0);
         if (surah > 0) screen.openSurah(surah, ayah);
         else if (page > 0) screen.gotoPage(page);
         if (scrollto > 0) {
@@ -68,6 +68,15 @@ public class MainActivity extends Activity {
                 @Override public void run() { screen.mushaf().gotoPage(scrollto, "SCROLLTO"); }
             }, 1500);
         }
+    }
+
+
+    /** adb -e sends strings, so a number has to be read from either type. */
+    private static int num(Bundle b, String key, int def) {
+        Object o = b.get(key);
+        if (o == null) return def;
+        if (o instanceof Integer) return ((Integer) o).intValue();
+        try { return Integer.parseInt(String.valueOf(o).trim()); } catch (Throwable t) { return def; }
     }
 
     @Override public void onBackPressed() {
