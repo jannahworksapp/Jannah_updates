@@ -3,6 +3,7 @@ package com.jannah.prayer.quran;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.text.TextPaint;
@@ -18,14 +19,13 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The mushaf reader: 604 pages stacked in one view that the reader scrolls through.
+ * The mushaf reader: 604 page cards in one continuous scroll, each card as tall as its own page.
  *
- *  - a page that is ready is drawn from its finished layout, so moving between two pages that are already in memory
- *    costs one draw and no layout at all;
- *  - pages ahead of and behind the page on screen are asked for before they are reached, on the low priority thread,
- *    so the page under the finger is normally already built when the reader gets to it;
- *  - a page that is not built yet is drawn as an empty frame and asked for at once; it fills in when ready;
- *  - a ready page carries a gold edge and frame, an unbuilt one a dim frame, so what is loaded is visible at a glance;
+ *  - a ready page is drawn from its finished layout, so moving between two built pages costs one draw;
+ *  - the pages around the one on screen are asked for before they are reached, on the low priority thread;
+ *  - a page that is not built yet is an empty card of the estimated height, and it takes its real height the moment it
+ *    arrives, with the scroll position kept on the page the reader is looking at so nothing jumps;
+ *  - a built card carries a gold border, an unbuilt one a dim border;
  *  - a tap on a verse reports it, and the reader can open the mushaf at any ayah of any surah.
  */
 public final class MushafView extends View implements MushafEngine.Sink {
@@ -33,28 +33,29 @@ public final class MushafView extends View implements MushafEngine.Sink {
     public interface OnVerse { void onVerse(int page, int surah, int ayah); }
 
     private static final String TAG = "JannahQuran";
+    private static final int GAP = 1;
 
     private final MushafPages pages;
     private final MushafEngine engine;
     private final TextPaint textPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-    private final SparseArray<MushafPage> ready = new SparseArray<>();
+    private final SparseArray<MushafPage> ready = new SparseArray<MushafPage>();
     private final Set<Integer> pending = new HashSet<Integer>();
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.RectF box = new android.graphics.RectF();
+    private final RectF box = new RectF();
     private final OverScroller scroller;
     private final int slop, minFling, maxFling, pad, inner, lineH;
-
-    private VelocityTracker vt;
-    private int offset, slotH, currentPage = 1, highlight = -1, downY, lastY;
+    private final int[] pageTop = new int[606];
+    private final int[] pageH = new int[606];
+    private int estH, offset, currentPage = 1, highlight = -1, downY, lastY;
     private int pendingSurah = -1, pendingAyah = -1;
     private long requestAt;
     private boolean dragging, snap;
     private OnVerse listener;
 
-    public MushafView(Context c, MushafPages pages, MushafEngine engine) {
+    public MushafView(Context c, MushafPages pages, MushafEngine engine, float textSizeSp) {
         super(c);
         this.pages = pages;
         this.engine = engine;
@@ -67,20 +68,22 @@ public final class MushafView extends View implements MushafEngine.Sink {
         minFling = vc.getScaledMinimumFlingVelocity();
         maxFling = vc.getScaledMaximumFlingVelocity();
 
-        textPaint.setTextSize(26 * d);
+        textPaint.setTextSize(textSizeSp * d);
         textPaint.setColor(0xFFF3EFE0);
-        try { textPaint.setTypeface(Typeface.createFromAsset(c.getAssets(), "AmiriQuran-Regular.ttf")); } catch (Throwable t) { Log.e(TAG, "font", t); }
+        try { textPaint.setTypeface(Typeface.createFromAsset(c.getAssets(), "AmiriQuran-Regular.ttf")); }
+        catch (Throwable t) { Log.e(TAG, "font", t); }
         Paint.FontMetricsInt fm = textPaint.getFontMetricsInt();
         lineH = fm.descent - fm.ascent;
-        slotH = lineH * 18 + 2 * pad;
+        estH = lineH * 15 + 2 * pad;
 
         card.setStyle(Paint.Style.FILL);
         card.setColor(0xFF0E2A24);
         frame.setStyle(Paint.Style.STROKE);
         frame.setStrokeWidth(Math.max(1f, 0.9f * d));
-        band.setColor(0x33D4AF37);
         edge.setColor(0xFFD4AF37);
+        band.setColor(0x33D4AF37);
         setBackgroundColor(0xFF0B1F1A);
+        layoutPages();
     }
 
     public void setOnVerse(OnVerse l) { listener = l; }
@@ -89,16 +92,26 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     private int pageWidth() { return Math.max(120, getWidth() - 2 * pad - 2 * inner); }
 
-    private int maxScroll() {
-        int total = pages.pageCount() * slotH + 2 * pad;
-        return Math.max(0, total - getHeight());
+    private void layoutPages() {
+        pageTop[1] = 0;
+        for (int p = 1; p <= pages.pageCount(); p++)
+            pageTop[p + 1] = pageTop[p] + (pageH[p] > 0 ? pageH[p] : estH);
     }
 
-    /** Asks for one page unless it is ready or already on its way. */
+    private int maxScroll() { return Math.max(0, pageTop[pages.pageCount() + 1] - getHeight()); }
+
+    private int pageAt(int y) {
+        int lo = 1, hi = pages.pageCount();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (pageTop[mid] <= y) lo = mid; else hi = mid - 1;
+        }
+        return lo;
+    }
+
     private void ensure(int page, boolean highPriority) {
         if (page < 1 || page > pages.pageCount()) return;
-        if (ready.get(page) != null || pending.contains(page)) return;
-        if (getWidth() == 0) return;
+        if (ready.get(page) != null || pending.contains(page) || getWidth() == 0) return;
         pending.add(page);
         requestAt = SystemClock.elapsedRealtime();
         if (highPriority) engine.load(page, pageWidth(), textPaint, this);
@@ -107,14 +120,15 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     @Override public void onPage(int page, MushafPage p, Throwable error) {
         pending.remove(page);
-        if (error != null) {
-            Log.e(TAG, "page build failed page=" + page, error);
-            invalidate();
-            return;
-        }
+        if (error != null) { Log.e(TAG, "page build failed page=" + page, error); invalidate(); return; }
         long ms = SystemClock.elapsedRealtime() - requestAt;
+        int anchorTop = pageTop[currentPage];
         ready.put(page, p);
-        Log.i(TAG, "READY page=" + page + " ms=" + ms + " lines=" + p.layout.getLineCount() + " pos=" + p.positions);
+        pageH[page] = p.layout.getHeight() + 2 * pad + GAP;
+        layoutPages();
+        offset += pageTop[currentPage] - anchorTop;
+        Log.i(TAG, "READY page=" + page + " ms=" + ms + " lines=" + p.layout.getLineCount()
+                + " pos=" + p.positions + " h=" + pageH[page]);
         if (pendingSurah > 0 && page == pages.pageOf(pendingSurah, pendingAyah)) applyStart();
         prefetchNeighbours(page);
         invalidate();
@@ -126,19 +140,17 @@ public final class MushafView extends View implements MushafEngine.Sink {
         ensure(page + 2, false);
     }
 
-    /** Opens the mushaf at a page, or at once when that page is already built. */
     public void gotoPage(int page, String why) {
         int p = Math.max(1, Math.min(pages.pageCount(), page));
         boolean hit = ready.get(p) != null;
-        moveTo((p - 1) * slotH);
-        long t0 = SystemClock.elapsedRealtime();
+        currentPage = p;
+        offset = pageTop[p];
         ensure(p, true);
         prefetchNeighbours(p);
-        Log.i(TAG, why + " page=" + p + " cache=" + (hit ? "hit" : "miss") + " ms=" + (SystemClock.elapsedRealtime() - t0));
+        Log.i(TAG, why + " page=" + p + " cache=" + (hit ? "hit" : "miss") + " top=" + pageTop[p]);
         invalidate();
     }
 
-    /** Opens the mushaf at one ayah and marks it. */
     public void openAt(int surah, int ayah) {
         int page = pages.pageOf(surah, ayah);
         pendingSurah = surah;
@@ -154,24 +166,19 @@ public final class MushafView extends View implements MushafEngine.Sink {
         if (p == null) return;
         int pos = p.positionOf(pendingSurah, pendingAyah);
         highlight = pos;
-        if (pos > 0) moveTo((page - 1) * slotH + Math.max(0, Math.min(p.topOfPosition(pos), Math.max(0, p.layout.getHeight() - slotH + pad))));
+        if (pos > 0) {
+            int room = Math.max(0, p.layout.getHeight() - (getHeight() - 2 * pad));
+            moveTo(pageTop[page] + Math.max(0, Math.min(p.topOfPosition(pos), room)));
+        }
         Log.i(TAG, "STARTREADY surah=" + pendingSurah + " ayah=" + pendingAyah + " page=" + page + " pos=" + pos);
         pendingSurah = -1;
         pendingAyah = -1;
         invalidate();
     }
 
-    public void highlight(int page, int pos) {
-        highlight = pos;
-        moveTo((page - 1) * slotH + (ready.get(page) == null ? 0 : ready.get(page).topOfPosition(pos)));
-        invalidate();
-    }
-
     private void moveTo(int v) {
-        int max = maxScroll();
-        int nv = Math.max(0, Math.min(max, v));
-        offset = nv;
-        int p = Math.max(1, Math.min(pages.pageCount(), nv / slotH + 1));
+        offset = Math.max(0, Math.min(maxScroll(), v));
+        int p = pageAt(offset);
         if (p != currentPage) {
             currentPage = p;
             Log.i(TAG, "VIS page=" + p + " cached=" + engine.cachedCount());
@@ -187,10 +194,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        if (h > 0) {
-            slotH = h;
-            offset = (currentPage - 1) * slotH;   // the page size changed: put the current page back at the top
-        }
+        offset = pageTop[Math.max(1, Math.min(pages.pageCount(), currentPage))];
         ensure(currentPage, true);
         prefetchNeighbours(currentPage);
     }
@@ -198,22 +202,30 @@ public final class MushafView extends View implements MushafEngine.Sink {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (getWidth() == 0 || getHeight() == 0) return;
-        int first = Math.max(1, offset / slotH + 1);
-        int last = Math.min(pages.pageCount(), (offset + getHeight()) / slotH + 2);
         float d = getResources().getDisplayMetrics().density;
-        for (int p = first; p <= last; p++) {
-            int top = pad + (p - 1) * slotH - offset;
-            if (top > getHeight() || top + slotH < 0) continue;
+        float rad = 14 * d;
+        int first = Math.max(1, pageAt(offset));
+        for (int p = first; p <= pages.pageCount(); p++) {
+            int top = pageTop[p] - offset;
+            if (top > getHeight()) break;
             MushafPage page = ready.get(p);
-            float rad = 14 * d;
-            box.set(pad * 0.5f, top + pad * 0.5f, getWidth() - pad * 0.5f, top + slotH - pad * 0.5f);
+            if (page == null) {   // a prefetched page is built in the engine cache without reporting back here
+                page = engine.cached(p, pageWidth(), textPaint.getTextSize());
+                if (page != null) {
+                    pending.remove(p);
+                    int anchorTop = pageTop[currentPage];
+                    ready.put(p, page);
+                    pageH[p] = page.layout.getHeight() + 2 * pad + GAP;
+                    layoutPages();
+                    offset += pageTop[currentPage] - anchorTop;
+                }
+            }
+            int h = pageH[p] > 0 ? pageH[p] : estH;
+            box.set(pad * 0.5f, top + pad * 0.25f, getWidth() - pad * 0.5f, top + h - pad * 0.25f);
             canvas.drawRoundRect(box, rad, rad, card);
             frame.setColor(page != null ? 0x66D4AF37 : 0x22FFFFFF);
             canvas.drawRoundRect(box, rad, rad, frame);
-            if (page == null) {
-                ensure(p, p == currentPage);
-                continue;
-            }
+            if (page == null) { ensure(p, p == currentPage); continue; }
             canvas.drawRect(box.left, box.top, box.left + 3 * d, box.bottom, edge);
             canvas.save();
             canvas.clipRect(box.left + inner * 0.5f, box.top + pad * 0.4f, box.right - inner * 0.5f, box.bottom - pad * 0.4f);
@@ -250,13 +262,14 @@ public final class MushafView extends View implements MushafEngine.Sink {
                 downY = lastY = (int) e.getY();
                 dragging = false;
                 return true;
-            case MotionEvent.ACTION_MOVE:
+            case MotionEvent.ACTION_MOVE: {
                 if (vt != null) vt.addMovement(e);
                 int y = (int) e.getY();
                 int dy = lastY - y;
                 if (!dragging && Math.abs(y - downY) > slop) dragging = true;
                 if (dragging) { lastY = y; moveTo(offset + dy); }
                 return true;
+            }
             case MotionEvent.ACTION_UP:
                 if (vt != null) {
                     vt.addMovement(e);
@@ -267,7 +280,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
                         snap = true;
                         postInvalidateOnAnimation();
                     } else if (dragging) {
-                        snapToNearest();
+                        snapToPage();
                     } else {
                         tap((int) e.getX(), (int) e.getY());
                     }
@@ -285,12 +298,14 @@ public final class MushafView extends View implements MushafEngine.Sink {
         }
     }
 
+    private VelocityTracker vt;
+
     private void tap(int x, int y) {
-        int p = Math.max(1, Math.min(pages.pageCount(), (y + offset - pad) / slotH + 1));
+        int p = pageAt(y + offset);
         MushafPage page = ready.get(p);
         if (page == null) { ensure(p, true); return; }
-        int top = pad + (p - 1) * slotH - offset;
-        int pos = page.positionAt(x - pad, y - top - pad);
+        int top = pageTop[p] - offset;
+        int pos = page.positionAt(x - pad * 0.5f - inner, y - top - pad);
         if (pos > 0) {
             highlight = pos;
             if (listener != null) listener.onVerse(p, page.surah[pos], page.ayah[pos]);
@@ -299,8 +314,9 @@ public final class MushafView extends View implements MushafEngine.Sink {
         }
     }
 
-    private void snapToNearest() {
-        int target = Math.round((float) offset / slotH) * slotH;
+    private void snapToPage() {
+        int p = pageAt(offset);
+        int target = offset - pageTop[p] < (pageH[p] > 0 ? pageH[p] : estH) / 2 ? pageTop[p] : pageTop[p + 1];
         if (target == offset) return;
         scroller.startScroll(0, offset, 0, target - offset, 220);
         snap = false;
@@ -313,6 +329,6 @@ public final class MushafView extends View implements MushafEngine.Sink {
             postInvalidateOnAnimation();
             return;
         }
-        if (snap) { snap = false; snapToNearest(); }
+        if (snap) { snap = false; snapToPage(); }
     }
 }
