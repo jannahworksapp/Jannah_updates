@@ -54,7 +54,10 @@ public class MainActivity extends Activity {
         pages = loaded;
         engine = new MushafEngine(new MushafTextBuilder(pages));
         Log.i(TAG, "ASSETS verses=" + pages.verseCount() + " pages=" + pages.pageCount() + " load=" + ms + "ms");
-        screen = new QuranReaderScreen(this, pages, engine);
+        float ts = 24f;
+        if (extras != null) ts = (float) num(extras, "ts", 24);
+        Log.i(TAG, "TEXTSIZE " + ts);
+        screen = new QuranReaderScreen(this, pages, engine, ts);
         setContentView(screen);
         if (extras == null) return;
         int page = num(extras, "page", 0);
