@@ -4285,37 +4285,34 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 
-/* v3097: الصفوف السفلية بإطارها ثابتة، وأيقوناتها ترتفع كوحدة واحدة */
+/* v3098: الصفوف السفلية في مكانها فوق إطارها، وأيقوناتها ترتفع داخل أزرارها */
 (function () {
-  var SHIFT = { Tabs: 77, Cmd: 75.5 };
-  var ORIG = {};
-  function place(k, bar) {
-    if (!bar) return;
-    var cs = getComputedStyle(bar);
-    var b = parseFloat(cs.bottom);
-    var h = bar.offsetHeight;
-    if (isNaN(b) || !h) return;
-    if (!ORIG[k]) {
-      ORIG[k] = { bg: cs.backgroundColor, bw: cs.borderTopWidth, bc: cs.borderTopColor };
+  var LIFT = 5;
+  var css = document.createElement('style');
+  css.id = 'scRowLift';
+  css.textContent =
+    '#scDwgTabs{transform:none!important;z-index:59!important}' +
+    '#scCmdBar{transform:none!important;z-index:59!important}' +
+    '#scDwgTabs .t > *{display:inline-block!important;transform:translateY(-' + LIFT + 'px)!important}' +
+    '#scDwgTabs .p{line-height:12px!important}' +
+    '#scCmdBar .pr{transform:translateY(-' + LIFT + 'px)!important}' +
+    '#scCmdBar input{padding-bottom:' + (2 * LIFT) + 'px!important}' +
+    '#scCmdBar button span.sc-lift{display:inline-block!important;transform:translateY(-' + LIFT + 'px)!important}';
+  document.head.appendChild(css);
+  function wrapButtons() {
+    var all = document.querySelectorAll('#scCmdBar button');
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i];
+      if (b.querySelector('span.sc-lift')) continue;
+      var sp = document.createElement('span');
+      sp.className = 'sc-lift';
+      sp.textContent = b.textContent;
+      b.textContent = '';
+      b.appendChild(sp);
     }
-    var o = ORIG[k];
-    var f = document.getElementById('scFrame' + k);
-    if (!f) {
-      f = document.createElement('div');
-      f.id = 'scFrame' + k;
-      document.body.appendChild(f);
-    }
-    f.style.cssText = 'position:fixed;left:0;right:0;bottom:' + b + 'px;height:' + h +
-      'px;background:' + o.bg + ';border-top:' + o.bw + ' solid ' + o.bc +
-      ';z-index:59;pointer-events:none';
-    bar.style.setProperty('transform', 'translateY(-' + SHIFT[k] + 'px)', 'important');
-    bar.style.setProperty('background', 'transparent', 'important');
-    bar.style.setProperty('border-top-color', 'transparent', 'important');
-    bar.style.setProperty('z-index', '61', 'important');
   }
   function setup() {
-    place('Tabs', document.getElementById('scDwgTabs'));
-    place('Cmd', document.getElementById('scCmdBar'));
+    wrapButtons();
     var meas = null, all = document.querySelectorAll('button.sc-dk'), i;
     for (i = 0; i < all.length; i++) {
       if (/Measure/i.test(all[i].textContent) && all[i].offsetHeight) meas = all[i];

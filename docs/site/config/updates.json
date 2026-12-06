@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3097",
+  "latestVersion": "v3098",
   "releaseNotes": "v3097: الصفوف السفلية بإطارها ثابتة وأيقوناتها مرتفعة، وزر Measure فوق Select.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 38
+  "versionCode": 39
 }

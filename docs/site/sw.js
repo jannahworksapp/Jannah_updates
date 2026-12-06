@@ -1,167 +1,112 @@
-// SurveyCAD Pro - SERVICE WORKER (sw.js)
-// App code (html/js/css/icons) is cache-first: fast + fully offline.
-// Control files (config/*.json) are network-first: the owner's edits to
-// settings, users and updates reach online users immediately, and the last
-// fetched copy is used offline.
-// Updates: the first install activates at once; later versions wait and the
-// app asks before reloading (see js/control.js UPDATE banner).
-const CACHE_NAME = 'sc-v3097';
-// v257 (item 2): the DWG reader files are NOT precached at install - 12.5 MB would stall the in-app update.
-// They are cached at runtime by the vendor branch on the first successful DWG import, into the persistent
-// 'sc-vendor' cache, so every import after that works offline. flags.json and cadkit_adapt.js (small) stay in APP_FILES.
+// JannahCAD worker shipped inside the APK.
+// It serves the app from its own cache and updates only from the GitHub update channel.
+// Worker fetches bypass the shell's asset interception, so the channel is the only network source used.
+const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
+const MANIFEST = UPDATE_BASE + 'update.json';
+const BUNDLED = 'v3098';
+const META = 'sc-meta';
 const APP_FILES = [
-  './',
-  './index.html',
-  './js/b1.js',
-  './js/b2.js',
-  './js/b3.js',
-  './js/b4.js',
-  './js/b5.js',
-  './js/version.js',
-  './manifest.json',
-  './css/theme.css',
-  './lang/ar.js',
-  './lang/zh.js',
-  './lang/ru.js',
-  './lang/es.js',
-  './lang/fa.js',
-  './icons/logo.svg',
-  './fonts/AmiriQuran-Regular.woff2',
-  './fonts/AmiriQuran-Regular.ttf',
-  './js/dwgworker.js',
-  './js/cadkit_adapt.js',
-  './js/rbcr.js',
-  './i18n/ar.json',
-  './i18n/en.json',
-  './config/flags.json',
-  './reset.html',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  './', './index.html', './js/b1.js', './js/b2.js', './js/b3.js', './js/b4.js', './js/b5.js',
+  './js/version.js', './manifest.json', './css/theme.css', './lang/ar.js', './lang/zh.js',
+  './lang/ru.js', './lang/es.js', './lang/fa.js', './icons/logo.svg',
+  './fonts/AmiriQuran-Regular.woff2', './fonts/AmiriQuran-Regular.ttf', './js/dwgworker.js',
+  './js/cadkit_adapt.js', './js/rbcr.js', './i18n/ar.json', './i18n/en.json',
+  './config/flags.json', './reset.html', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-512-maskable.png'
 ];
-
+let served = '';
+const readyP = (async () => {
+  try { const c = await caches.open(META); const r = await c.match('/served'); served = r ? (await r.text()).trim() : ''; } catch (_) { }
+})();
+const cname = v => 'sc-' + v;
+const num = v => String(v || '').trim().replace(/^[^0-9]*/, '').split('.').map(x => parseInt(x, 10) || 0).reduce((a, b) => a * 1000 + b, 0);
+const baseOf = m => String(m.base || UPDATE_BASE).replace(/\/?$/, '/');
+async function metaSet(v) { try { const c = await caches.open(META); await c.put('/served', new Response(v)); } catch (_) { } }
+async function manifest() {
+  try {
+    const r = await fetch(MANIFEST + '?_=' + Date.now(), { cache: 'no-store', mode: 'cors' });
+    if (!r || !r.ok) return null;
+    const j = await r.json();
+    if (!j || !j.version || !Array.isArray(j.files) || !j.files.length) return null;
+    return j;
+  } catch (_) { return null; }
+}
+async function installVersion(m) {
+  try {
+    const c = await caches.open(cname(m.version));
+    const base = baseOf(m);
+    const res = await Promise.allSettled(m.files.map(f =>
+      fetch(base + f, { cache: 'no-store', mode: 'cors' }).then(r => {
+        if (!r || !r.ok) throw new Error(f);
+        return c.put(f, r);
+      })));
+    if (res.some(x => x.status === 'rejected')) { await caches.delete(cname(m.version)); return false; }
+    const idx = m.files.filter(f => /(^|\/)index\.html$/.test(f))[0];
+    if (idx) { const r = await c.match(idx); if (r) await c.put('./', r.clone()); }
+    served = m.version; await metaSet(m.version);
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); cs.forEach(x => x.postMessage({ type: 'UPD_ACTIVE', cache: cname(m.version) })); } catch (_) { }
+    return true;
+  } catch (_) { return false; }
+}
 self.addEventListener('install', e => {
-  // v283 (Main 02:22): the install is ATOMIC. One file that still fails after its retries fails the whole
-  // install, the half-written cache is deleted, and the running version keeps its cache untouched.
-  const put = (cache, u, tries) => fetch(u, { cache: 'no-store' })
-    .then(r => { if (!r || !r.ok) throw new Error('fetch failed: ' + u); return cache.put(u, r); })
-    .catch(err => tries > 0 ? put(cache, u, tries - 1) : Promise.reject(err));
-  // v283+1 (review): Promise.all rejects on the FIRST failure while the other puts are still in flight; deleting
-  // the cache then left those puts writing into a cache that no longer existed, which re-created a PARTIAL
-  // sc-vNNN. Every put is awaited (allSettled) before anything is deleted, so a failed install leaves no cache.
   e.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const res = await Promise.allSettled(APP_FILES.map(u => put(cache, u, 2)));
-    const bad = res.filter(r => r.status === 'rejected');
-    if (bad.length) { await caches.delete(CACHE_NAME); throw new Error('install failed: ' + bad.length + ' file(s)'); }
-    // v312 (Main 14:29): a complete new version activates at once - skipWaiting here, clients.claim() in activate,
-    // and activate deletes every other app cache (sc-v300 included). The user's tap is no longer needed.
+    await readyP;
+    const m = await manifest();
+    if (m && num(m.version) >= num(BUNDLED) && await installVersion(m)) { await self.skipWaiting(); return; }
+    // channel missing or older than this build: take over, then step aside in activate
     await self.skipWaiting();
   })());
 });
-
 self.addEventListener('activate', e => {
-  // v283: never delete the working version's cache unless the new cache is complete.
   e.waitUntil((async () => {
-    let complete = true;
-    try {
-      const c = await caches.open(CACHE_NAME);
-      for (const u of APP_FILES) { const m = await c.match(u); if (!m) { complete = false; break; } }
-    } catch (_) { complete = false; }
-    if (complete) {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter(k => k !== CACHE_NAME && k !== 'sc-vendor' && k !== 'sc-share').map(k => caches.delete(k)));
-    } else {
-      try { const cs = await self.clients.matchAll({ includeUncontrolled: true }); cs.forEach(c => c.postMessage({ type: 'UPD_INCOMPLETE' })); } catch (_) {}
+    await readyP;
+    if (!served) {
+      try { await self.registration.unregister(); } catch (_) { }
+      try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.indexOf('sc-') === 0).map(k => caches.delete(k))); } catch (_) { }
+      try {
+        const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const c of cs) { try { c.navigate(c.url); } catch (_) { } }
+      } catch (_) { }
+      return;
     }
+    const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
+    const ks = await caches.keys();
+    await Promise.all(ks.filter(k => keep.indexOf(k) < 0).map(k => caches.delete(k)));
     await self.clients.claim();
-    // v285 (review): activation is the moment the new version really runs. Tell every open page, so the update
-    // dialog closes and reloads on this signal instead of waiting for a controllerchange that may never fire.
-    if (complete) { try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); cs.forEach(c => c.postMessage({ type: 'UPD_ACTIVE', cache: CACHE_NAME })); } catch (_) {} }
   })());
 });
-
-self.addEventListener('message', e => {
-  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
-});
-
-// Android share sheet (share_target): store shared files, then open the app which imports them
+self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+let upgrading = false;
 self.addEventListener('fetch', e => {
-  if (e.request.method === 'POST' && new URL(e.request.url).pathname.endsWith('/share-target')) {
+  if (e.request.method !== 'GET') return;
+  let u; try { u = new URL(e.request.url); } catch (_) { return; }
+  if (u.origin !== self.location.origin) return;
+  const p = u.pathname;
+  if (e.request.mode === 'navigate') {
     e.respondWith((async () => {
-      let failed = 0;
-      try {
-        const fd = await e.request.formData();
-        const c = await caches.open('sc-share');
-        const stamp = Date.now() + '-';
-        const tx = [fd.get('title'), fd.get('text'), fd.get('url')].filter(x => typeof x === 'string' && x.trim()).join('\n');
-        if (tx) await c.put(new Request('./shared/' + stamp + '0-' + encodeURIComponent('shared-text.txt')), new Response(new Blob([tx], { type: 'text/plain' })));
-        let i = 1;
-        for (const f of fd.getAll('files')) { if (f && f.name) { try { await c.put(new Request('./shared/' + stamp + (i++) + '-' + encodeURIComponent(f.name)), new Response(f)); } catch (_) { failed++; } } }
-      } catch (_) { failed++; }
-      return Response.redirect(failed ? './index.html?shared=1&sharefail=' + failed : './index.html?shared=1', 303);
+      await readyP;
+      const m = await manifest();
+      if (m && num(m.version) > num(served || BUNDLED)) { await installVersion(m); }
+      if (!served) { try { return await fetch(e.request); } catch (_) { return new Response('', { status: 503 }); } }
+      const c = await caches.open(cname(served));
+      const hit = (await c.match('./', { ignoreSearch: true })) || (await c.match('index.html', { ignoreSearch: true }));
+      if (hit) return hit;
+      try { return await fetch(e.request); } catch (_) { return new Response('', { status: 503 }); }
     })());
     return;
   }
-});
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-
-  // v252: private download folder is never cached or served by the app
-  if (url.pathname.indexOf('/dl-') === 0) return;
-
-  // Control files: network first, cache fallback (owner edits apply online).
-  if (url.origin === self.location.origin && url.pathname.includes('/config/')) {
-    e.respondWith(
-      fetch(e.request).then(resp => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy));
-        }
-        return resp;
-      }).catch(() => caches.match(e.request))
-    );
+  if (p.endsWith('/js/version.js') && u.searchParams.has('_')) {
+    e.respondWith((async () => {
+      await readyP;
+      const c = await caches.open(cname(served));
+      const hit = await c.match('js/version.js', { ignoreSearch: true });
+      return hit || fetch(e.request);
+    })());
     return;
   }
-
-  // Version probe (js/version.js?_=...): always the network, so a stale build can notice a newer one.
-  if (url.origin === self.location.origin && url.pathname.endsWith('/js/version.js') && url.searchParams.has('_')) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  if (p.includes('/vendor/')) {
+    e.respondWith(readyP.then(() => caches.open('sc-vendor').then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; })))));
     return;
   }
-
-  // Vendor (DWG reader, 8 MB): own persistent cache so app updates never re-download it; works offline after first use.
-  if (url.origin === self.location.origin && url.pathname.includes('/vendor/')) {
-    e.respondWith(caches.open('sc-vendor').then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }))));
-    return;
-  }
-
-  // v252: page loads (index.html) are network first with a 4 s limit, then the cached copy. A stale or broken cached page can never stick.
-  if (e.request.mode === 'navigate' && url.origin === self.location.origin) {
-    e.respondWith(new Promise(res => {
-      let done = false;
-      const fb = () => caches.match('./index.html', { ignoreSearch: true }).then(c => { if (!done && c) { done = true; res(c); } });
-      const t = setTimeout(fb, 4000);
-      fetch(e.request.url.split('?')[0], { cache: 'no-store' }).then(r => {
-        clearTimeout(t);
-        if (r && r.ok) { done = true; const cp = r.clone(); caches.open(CACHE_NAME).then(c => c.put('./index.html', cp)); res(r); } else fb();
-      }).catch(() => { clearTimeout(t); fb(); });
-    }));
-    return;
-  }
-
-  // App code: cache first, network fallback.
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(cached => {
-      if (cached) return cached;
-      return fetch(e.request).then(resp => {
-        if (resp && resp.ok && url.origin === self.location.origin) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy));
-        }
-        return resp;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+  e.respondWith(readyP.then(() => caches.open(cname(served)).then(c => c.match(e.request, { ignoreSearch: true }).then(m => m || (served ? fetch(e.request) : new Response('', { status: 503 }))))));
 });
