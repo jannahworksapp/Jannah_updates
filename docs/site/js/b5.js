@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3099';
+window.SC_VERSION = 'v3100';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4273,42 +4273,29 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 
-/* v3098: الصفوف السفلية في مكانها فوق إطارها، وأيقوناتها ترتفع داخل أزرارها */
+/* v3100: صفا التبويبات والأوامر ينتقلان كاملين إلى المكان الذي حدده مندو: التبويبات عند صف ٩٧ (٦١٦٫٥ من ٨٢٠) والأوامر تحتها، والأيقونات داخل الصفين لا تتغير */
 (function () {
-  var LIFT = 10;
   var css = document.createElement('style');
-  css.id = 'scRowLift';
-  css.textContent =
-    '#scDwgTabs{transform:none!important;z-index:59!important}' +
-    '#scCmdBar{transform:none!important;z-index:59!important}' +
-    '#scDwgTabs .t > *{display:inline-block!important;transform:translateY(-' + LIFT + 'px)!important}' +
-    '#scDwgTabs .p{line-height:12px!important}' +
-    '#scCmdBar .pr{transform:translateY(-' + LIFT + 'px)!important}' +
-    '#scCmdBar input{padding-bottom:' + (2 * LIFT) + 'px!important}' +
-    '#scCmdBar button span.sc-lift{display:inline-block!important;transform:translateY(-' + LIFT + 'px)!important}';
+  css.id = 'scRowMove';
   document.head.appendChild(css);
-  function wrapButtons() {
-    var all = document.querySelectorAll('#scCmdBar button');
-    for (var i = 0; i < all.length; i++) {
-      var b = all[i];
-      if (b.querySelector('span.sc-lift')) continue;
-      var sp = document.createElement('span');
-      sp.className = 'sc-lift';
-      sp.textContent = b.textContent;
-      b.textContent = '';
-      b.appendChild(sp);
-    }
-  }
   function setup() {
-    wrapButtons();
+    var tabs = document.getElementById('scDwgTabs'), cmd = document.getElementById('scCmdBar');
+    if (tabs && cmd) {
+      css.textContent = '';
+      var th = tabs.getBoundingClientRect().height, ch = cmd.getBoundingClientRect().height;
+      var y = 616.5 * window.innerHeight / 820;
+      css.textContent =
+        '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
+        '#scCmdBar{transform:none!important;z-index:59!important;top:' + (y + th + 1.5) + 'px!important;bottom:auto!important;height:' + ch + 'px!important}';
+    }
     var meas = null, all = document.querySelectorAll('button.sc-dk'), i;
     for (i = 0; i < all.length; i++) {
       if (/Measure/i.test(all[i].textContent) && all[i].offsetHeight) meas = all[i];
     }
     var sel = document.getElementById('tbSelect');
     if (meas && sel) {
-      var y = sel.getBoundingClientRect().top;
-      if (y > 0) meas.style.setProperty('top', (y - 47) + 'px', 'important');
+      var y2 = sel.getBoundingClientRect().top;
+      if (y2 > 0) meas.style.setProperty('top', (y2 - 47) + 'px', 'important');
     }
   }
   var t = null;
@@ -4316,8 +4303,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function boot() {
     setup();
     [300, 900, 1800, 3000, 5000, 8000, 12000].forEach(function (ms) { setTimeout(setup, ms); });
-    try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+    window.addEventListener('resize', later);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.addEventListener('resize', later);
 })();

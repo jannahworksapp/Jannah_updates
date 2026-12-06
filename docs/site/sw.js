@@ -1,4 +1,4 @@
-// JannahCAD worker shipped inside the APK (v3099).
+// JannahCAD worker shipped inside the APK (v3100).
 // It serves the app from its own cache and upgrades itself from the GitHub update channel.
 // Worker fetches bypass the shell's asset interception, so the channel is the only network source used.
 // v3099: every navigation is answered from the cache this worker owns. The page, config/updates.json and
@@ -6,8 +6,8 @@
 // so the shell serves the bundled assets instead.
 const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3099';
-const CACHE_NAME = 'sc-v3099';
+const BUNDLED = 'v3100';
+const CACHE_NAME = 'sc-v3100';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
