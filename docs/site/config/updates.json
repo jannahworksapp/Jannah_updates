@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3098",
-  "releaseNotes": "v3097: الصفوف السفلية بإطارها ثابتة وأيقوناتها مرتفعة، وزر Measure فوق Select.",
+  "latestVersion": "v3099",
+  "releaseNotes": "v3099: التحديث يعيد التحميل فقط ولا يمسح شيئا، وشريط التحديث لا يظهر داخل التطبيق، والأيقونات السفلية ترتفع ١٠ بكسل.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 39
+  "versionCode": 40
 }

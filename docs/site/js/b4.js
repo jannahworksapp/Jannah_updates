@@ -1511,7 +1511,9 @@ window.SC_acadText = function (t) {
             land();
         }).catch(() => fail(UPD_FAIL));
     }
+    function updVer(v) { return String(v == null ? '' : v).trim().replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
     function apply(reg) {
+        if (window.SCAndroid) return; // v3099: never inside the APK build
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
@@ -1536,6 +1538,7 @@ window.SC_acadText = function (t) {
     // v179: the service worker activates itself (skipWaiting), so there is often NO waiting worker: tell the open page that a new version is already active and let him reload when it suits him (asks to save first).
     let hadCtl = !!navigator.serviceWorker.controller; // false on the very first visit: the first take-over is the install itself, not an update
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (window.SCAndroid) return; // v3099
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
         pending = true;
@@ -1560,7 +1563,7 @@ window.SC_acadText = function (t) {
         // cheap probe only: read js/version.js (a few hundred bytes), never the app itself
         (window.SC_verText ? window.SC_verText() : fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' }).then(r => r.text())).then(t => {
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
-            if (m && m[1] && m[1] !== window.SC_VERSION) { window.SC_updAvail = m[1]; try { if (window.SC_homeRefresh) SC_homeRefresh(); } catch (_) {} apply(null); }
+            if (!window.SCAndroid && m && m[1] && updVer(m[1]) > updVer(window.SC_VERSION)) { window.SC_updAvail = m[1]; try { if (window.SC_homeRefresh) SC_homeRefresh(); } catch (_) {} apply(null); }
         }).catch(() => {});
         navigator.serviceWorker.getRegistration().then(reg => {
             if (!reg) return;

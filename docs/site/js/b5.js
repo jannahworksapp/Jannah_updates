@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3098';
+window.SC_VERSION = 'v3099';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1899,29 +1899,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tag); else tag();
 
-    // nuclear update: unregister service workers, clear the APP caches (never sc-vendor / sc-share), reload from the network
+    // v3099: an update is never destructive. This is a plain reload - no unregister, no cache clear,
+    // no download, no install. The service worker owns upgrading the files (it reads the channel manifest itself).
     window.SC_updateNow = async function (opts) {
-        // v259 (Main, 06:30): the 15 s reload guard must never swallow a TAP. Every user-facing update button passes
-        // {force:true} and always runs the whole update (save, cache cleanup, reload). Only an unforced call keeps the
-        // guard, which is there to stop automatic reload loops - never a deliberate update.
-        const force = !!(opts && opts.force);
-        if (!force) { try { if (Date.now() - (+sessionStorage.getItem('sc_rl') || 0) < 15000) return; } catch (_) {} }
-        // v259 (Main, 06:15): the old code wrote a backup ONLY under 3000 items, so a large drawing was updated with
-        // nothing saved. Now the project is saved in every case through saveProjectLocal, which is the drawings.js path:
-        // for a big drawing it starts the device-storage write immediately, and SC_reloadOnce (wrapped there since v255)
-        // flushes and waits for that write, and refuses to reload if it failed. A failed small-drawing save stops here.
         window.SC_saveOK = undefined;
-        // v259 (adversarial pass, 07:35): a storage write can also THROW (quota, private mode) instead of returning a
-        // false flag - in that case SC_saveOK is never written, so a thrown save counts as a failed save too.
         let saveThrew = false;
         try { if (typeof saveProjectLocal === 'function') saveProjectLocal(); } catch (_) { saveThrew = true; }
-        if (saveThrew || window.SC_saveOK === false) { try { if (window.SC_toast) window.SC_toast('\u2716 ' + (window.SC_t ? window.SC_t('Update cancelled: the project could not be saved. Nothing was changed.') : 'Update cancelled: the project could not be saved. Nothing was changed.'), 12000); } catch (_) {} return; }
-        try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch (_) {}
-        // v259 (Main, 06:15): app caches only. sc-vendor (18 MB of drawing libraries) and sc-share are version
-        // independent - sw.js's own cleanup already skips them - and deleting them made every update re-download 18 MB.
-        try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== 'sc-vendor' && k !== 'sc-share').map(k => caches.delete(k))); } catch (_) {}
-        // v259 (Main, 06:25): a deliberate update must never be swallowed by the 15 s reload guard (sc_rl). The guard
-        // exists to stop reload loops; this reload is the one the user asked for, so the window is cleared first.
+        if (saveThrew || window.SC_saveOK === false) { try { if (window.SC_toast) window.SC_toast('\u2716 Update cancelled: the project could not be saved. Nothing was changed.', 12000); } catch (_) {} return; }
         try { sessionStorage.removeItem('sc_rl'); } catch (_) {}
         SC_reloadOnce(location.pathname + '?u=' + Date.now());
     };
@@ -3609,7 +3593,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
         return true;
     }
+    function num(v) { return String(v == null ? '' : v).trim().replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
     async function check() {
+        // v3099: inside the APK build the update prompt never appears; the worker upgrades the files by itself.
+        if (window.SCAndroid) { window.SC_updCheck = 'ok'; return 'ok'; }
         // v286 (Main 04:06): the check now REPORTS its outcome. Before, a failed or offline check returned silently and the
         // Home Update button then said "You have the latest version" - a claim nothing had verified.
         if (busy) return 'busy';
@@ -3619,7 +3606,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const t = await (window.SC_verText ? window.SC_verText() : (await fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' })).text());
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (!m) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
-            if (m[1] === window.SC_VERSION) {
+            if (!(num(m[1]) > num(window.SC_VERSION))) {
                 // v292 (Main 05:47): the running build matching the live version file is NOT a finished check - the release
                 // feed (config/updates.json) is the other half. When the feed fails while the device is online, say the
                 // check could not be done instead of claiming "You have the latest version". The update logic itself is
@@ -3634,6 +3621,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             }
             try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (_) {}
             // visible at once, whatever the app is doing: a bar with an UPDATE button (the dialog below follows when it is safe)
+            if (!(num(m[1]) > num(window.SC_VERSION))) { window.SC_updCheck = 'ok'; busy = false; return 'ok'; }
             window.SC_updCheck = 'ok'; window.SC_updAvail = m[1]; try { if (window.SC_homeRefresh) SC_homeRefresh(); } catch (_) { }
             const go = () => {
                 if (document.getElementById('scNewVerDlg')) return;
@@ -4287,7 +4275,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 
 /* v3098: الصفوف السفلية في مكانها فوق إطارها، وأيقوناتها ترتفع داخل أزرارها */
 (function () {
-  var LIFT = 5;
+  var LIFT = 10;
   var css = document.createElement('style');
   css.id = 'scRowLift';
   css.textContent =

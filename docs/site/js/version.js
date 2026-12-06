@@ -1,5 +1,5 @@
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3098';
+window.SC_VERSION = 'v3099';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -17,29 +17,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tag); else tag();
 
-    // nuclear update: unregister service workers, clear the APP caches (never sc-vendor / sc-share), reload from the network
+    // v3099: an update is never destructive. This is a plain reload - no unregister, no cache clear,
+    // no download, no install. The service worker owns upgrading the files (it reads the channel manifest itself).
     window.SC_updateNow = async function (opts) {
-        // v259 (Main, 06:30): the 15 s reload guard must never swallow a TAP. Every user-facing update button passes
-        // {force:true} and always runs the whole update (save, cache cleanup, reload). Only an unforced call keeps the
-        // guard, which is there to stop automatic reload loops - never a deliberate update.
-        const force = !!(opts && opts.force);
-        if (!force) { try { if (Date.now() - (+sessionStorage.getItem('sc_rl') || 0) < 15000) return; } catch (_) {} }
-        // v259 (Main, 06:15): the old code wrote a backup ONLY under 3000 items, so a large drawing was updated with
-        // nothing saved. Now the project is saved in every case through saveProjectLocal, which is the drawings.js path:
-        // for a big drawing it starts the device-storage write immediately, and SC_reloadOnce (wrapped there since v255)
-        // flushes and waits for that write, and refuses to reload if it failed. A failed small-drawing save stops here.
         window.SC_saveOK = undefined;
-        // v259 (adversarial pass, 07:35): a storage write can also THROW (quota, private mode) instead of returning a
-        // false flag - in that case SC_saveOK is never written, so a thrown save counts as a failed save too.
         let saveThrew = false;
         try { if (typeof saveProjectLocal === 'function') saveProjectLocal(); } catch (_) { saveThrew = true; }
-        if (saveThrew || window.SC_saveOK === false) { try { if (window.SC_toast) window.SC_toast('\u2716 ' + (window.SC_t ? window.SC_t('Update cancelled: the project could not be saved. Nothing was changed.') : 'Update cancelled: the project could not be saved. Nothing was changed.'), 12000); } catch (_) {} return; }
-        try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch (_) {}
-        // v259 (Main, 06:15): app caches only. sc-vendor (18 MB of drawing libraries) and sc-share are version
-        // independent - sw.js's own cleanup already skips them - and deleting them made every update re-download 18 MB.
-        try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== 'sc-vendor' && k !== 'sc-share').map(k => caches.delete(k))); } catch (_) {}
-        // v259 (Main, 06:25): a deliberate update must never be swallowed by the 15 s reload guard (sc_rl). The guard
-        // exists to stop reload loops; this reload is the one the user asked for, so the window is cleared first.
+        if (saveThrew || window.SC_saveOK === false) { try { if (window.SC_toast) window.SC_toast('\u2716 Update cancelled: the project could not be saved. Nothing was changed.', 12000); } catch (_) {} return; }
         try { sessionStorage.removeItem('sc_rl'); } catch (_) {}
         SC_reloadOnce(location.pathname + '?u=' + Date.now());
     };

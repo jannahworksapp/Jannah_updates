@@ -3141,6 +3141,7 @@ window.addEventListener('load', () => {
 
     // ---------------- update banner ----------------
     function showUpdateBar(info, force) {
+        if (window.SCAndroid) return; // v3099
         const bar = document.createElement('div');
         bar.className = 'sc-update-bar';
         const note = info.releaseNotes ? (' - ' + info.releaseNotes) : '';
