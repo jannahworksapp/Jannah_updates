@@ -26,7 +26,7 @@ public final class QuranReaderScreen extends FrameLayout {
     private final TextView title;
     private boolean showingPage;
 
-    public QuranReaderScreen(Context c, MushafPages pages, MushafEngine engine) {
+    public QuranReaderScreen(Context c, MushafPages pages, MushafEngine engine, float textSizeSp) {
         super(c);
         this.pages = pages;
         float d = c.getResources().getDisplayMetrics().density;
@@ -48,7 +48,7 @@ public final class QuranReaderScreen extends FrameLayout {
         listScroll.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         column.addView(listScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        mushaf = new MushafView(c, pages, engine);
+        mushaf = new MushafView(c, pages, engine, textSizeSp);
         mushaf.setOnVerse((page, surah, ayah) -> {
             title.setText(pages.name(surah) + "  " + MushafTextBuilder.toArabicDigits(ayah) + "  \u00b7  "
                     + MushafTextBuilder.toArabicDigits(page) + "/" + MushafTextBuilder.toArabicDigits(pages.pageCount()));
