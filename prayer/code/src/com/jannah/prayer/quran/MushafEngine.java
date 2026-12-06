@@ -46,10 +46,13 @@ public final class MushafEngine {
     });
 
     private final Builder builder;
+    private volatile Runnable onBuilt;   // called on the main thread after any page is cached, prefetched or not
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicInteger generation = new AtomicInteger();
 
     public MushafEngine(Builder builder) { this.builder = builder; }
+
+    public void setOnBuilt(Runnable r) { onBuilt = r; }
 
     private static String key(int page, int width, float size) { return page + ":" + width + ":" + Math.round(size); }
 
@@ -85,6 +88,8 @@ public final class MushafEngine {
                 MushafPage p = builder.build(page, width, paint);
                 synchronized (CACHE) { CACHE.put(key(page, width, paint.getTextSize()), p); }
                 if (report && gen == generation.get()) main.post(() -> sink.onPage(page, p, null));
+                final Runnable cb = onBuilt;
+                if (cb != null) main.post(cb);
                 return;
             } catch (Throwable t) {
                 if (!report) return;
