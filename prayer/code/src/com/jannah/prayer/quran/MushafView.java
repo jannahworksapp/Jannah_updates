@@ -83,6 +83,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
         edge.setColor(0xFFD4AF37);
         band.setColor(0x33D4AF37);
         setBackgroundColor(0xFF0B1F1A);
+        engine.setOnBuilt(new Runnable() { @Override public void run() { invalidate(); } });
         layoutPages();
     }
 
