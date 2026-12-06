@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3100",
-  "releaseNotes": "v3100: صفا التبويبات والأوامر انتقلا كاملين تحت صف ٩٧، وأزيل رفع الأيقونات داخل الأزرار.",
+  "latestVersion": "v3101",
+  "releaseNotes": "v3101: أيقونتا تعريف نقطة وGPS انتقلتا إلى أقصى اليسار في المكان الذي حددته.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 41
+  "versionCode": 42
 }
