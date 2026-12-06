@@ -69,6 +69,7 @@ public final class MushafTextBuilder implements MushafEngine.Builder {
             posStart[pos] = b.length();
 
             String[] words = verse.split(" ");
+            int lastWordAt = -1;
             for (int i = 0; i < words.length; i++) {
                 String w = words[i];
                 if (w.length() == 0) continue;
@@ -81,7 +82,15 @@ public final class MushafTextBuilder implements MushafEngine.Builder {
                         b.append(' ');
                     }
                 }
+                lastWordAt = b.length();
                 b.append(w);
+            }
+            // the verse number must never stand alone on its own line: if it does not fit after the last word, the last
+            // word moves down with it
+            String marker = " \uFD3F" + toArabicDigits(a) + "\uFD3E";
+            if (lastWordAt > lineStart && paint.measureText(b.substring(lineStart) + marker) > width) {
+                b.insert(lastWordAt, '\n');
+                lineStart = lastWordAt + 1;
             }
             b.append(' ');
             int ns = b.length();
