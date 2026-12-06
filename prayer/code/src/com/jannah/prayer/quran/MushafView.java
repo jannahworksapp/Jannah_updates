@@ -42,8 +42,10 @@ public final class MushafView extends View implements MushafEngine.Sink {
     private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF box = new android.graphics.RectF();
     private final OverScroller scroller;
-    private final int slop, minFling, maxFling, pad, lineH;
+    private final int slop, minFling, maxFling, pad, inner, lineH;
 
     private VelocityTracker vt;
     private int offset, slotH, currentPage = 1, highlight = -1, downY, lastY;
@@ -57,20 +59,23 @@ public final class MushafView extends View implements MushafEngine.Sink {
         this.pages = pages;
         this.engine = engine;
         float d = c.getResources().getDisplayMetrics().density;
-        pad = Math.round(10 * d);
+        pad = Math.round(18 * d);
+        inner = Math.round(33 * d);
         scroller = new OverScroller(c);
         ViewConfiguration vc = ViewConfiguration.get(c);
         slop = vc.getScaledTouchSlop();
         minFling = vc.getScaledMinimumFlingVelocity();
         maxFling = vc.getScaledMaximumFlingVelocity();
 
-        textPaint.setTextSize(24 * d);
+        textPaint.setTextSize(26 * d);
         textPaint.setColor(0xFFF3EFE0);
         try { textPaint.setTypeface(Typeface.createFromAsset(c.getAssets(), "AmiriQuran-Regular.ttf")); } catch (Throwable t) { Log.e(TAG, "font", t); }
         Paint.FontMetricsInt fm = textPaint.getFontMetricsInt();
         lineH = fm.descent - fm.ascent;
         slotH = lineH * 18 + 2 * pad;
 
+        card.setStyle(Paint.Style.FILL);
+        card.setColor(0xFF0E2A24);
         frame.setStyle(Paint.Style.STROKE);
         frame.setStrokeWidth(Math.max(1f, 0.9f * d));
         band.setColor(0x33D4AF37);
@@ -82,7 +87,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     public int currentPage() { return currentPage; }
 
-    private int pageWidth() { return Math.max(120, getWidth() - 2 * pad); }
+    private int pageWidth() { return Math.max(120, getWidth() - 2 * pad - 2 * inner); }
 
     private int maxScroll() {
         int total = pages.pageCount() * slotH + 2 * pad;
@@ -149,7 +154,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
         if (p == null) return;
         int pos = p.positionOf(pendingSurah, pendingAyah);
         highlight = pos;
-        if (pos > 0) moveTo((page - 1) * slotH + p.topOfPosition(pos));
+        if (pos > 0) moveTo((page - 1) * slotH + Math.max(0, Math.min(p.topOfPosition(pos), Math.max(0, p.layout.getHeight() - slotH + pad))));
         Log.i(TAG, "STARTREADY surah=" + pendingSurah + " ayah=" + pendingAyah + " page=" + page + " pos=" + pos);
         pendingSurah = -1;
         pendingAyah = -1;
@@ -182,6 +187,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
+        if (h > 0) slotH = h;
         ensure(currentPage, true);
         prefetchNeighbours(currentPage);
     }
@@ -196,15 +202,19 @@ public final class MushafView extends View implements MushafEngine.Sink {
             int top = pad + (p - 1) * slotH - offset;
             if (top > getHeight() || top + slotH < 0) continue;
             MushafPage page = ready.get(p);
-            frame.setColor(page != null ? 0xFFD4AF37 : 0x33555F5A);
-            canvas.drawRect(pad * 0.5f, top + pad * 0.5f, getWidth() - pad * 0.5f, top + slotH - pad * 0.5f, frame);
+            float rad = 14 * d;
+            box.set(pad * 0.5f, top + pad * 0.5f, getWidth() - pad * 0.5f, top + slotH - pad * 0.5f);
+            canvas.drawRoundRect(box, rad, rad, card);
+            frame.setColor(page != null ? 0x66D4AF37 : 0x22FFFFFF);
+            canvas.drawRoundRect(box, rad, rad, frame);
             if (page == null) {
                 ensure(p, p == currentPage);
                 continue;
             }
-            canvas.drawRect(pad * 0.5f, top + pad * 0.5f, pad * 0.5f + 3 * d, top + slotH - pad * 0.5f, edge);
+            canvas.drawRect(box.left, box.top, box.left + 3 * d, box.bottom, edge);
             canvas.save();
-            canvas.translate(pad, top + pad);
+            canvas.clipRect(box.left + inner * 0.5f, box.top + pad * 0.4f, box.right - inner * 0.5f, box.bottom - pad * 0.4f);
+            canvas.translate(pad * 0.5f + inner, top + pad);
             if (highlight > 0 && p == currentPage && highlight <= page.positions) {
                 int l1 = page.layout.getLineForOffset(page.start[highlight]);
                 int l2 = page.layout.getLineForOffset(Math.max(page.start[highlight], page.end[highlight] - 1));
