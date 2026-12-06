@@ -187,7 +187,10 @@ public final class MushafView extends View implements MushafEngine.Sink {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        if (h > 0) slotH = h;
+        if (h > 0) {
+            slotH = h;
+            offset = (currentPage - 1) * slotH;   // the page size changed: put the current page back at the top
+        }
         ensure(currentPage, true);
         prefetchNeighbours(currentPage);
     }
