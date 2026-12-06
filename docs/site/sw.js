@@ -36,9 +36,14 @@ async function installVersion(m) {
     const c = await caches.open(cname(m.version));
     const base = baseOf(m);
     const res = await Promise.allSettled(m.files.map(f =>
-      fetch(base + f, { cache: 'no-store', mode: 'cors' }).then(r => {
+      fetch(base + f, { cache: 'no-store', mode: 'cors' }).then(async r => {
         if (!r || !r.ok) throw new Error(f);
-        return c.put(f, r);
+        // rebuild the response so it carries no channel URL: a stored cross-origin response makes the
+        // page resolve its relative URLs against the channel origin, which the app's own CSP blocks
+        const body = await r.blob();
+        const h = new Headers();
+        r.headers.forEach((v, k) => { if (k !== 'content-encoding' && k !== 'content-length') h.set(k, v); });
+        return c.put(f, new Response(body, { status: 200, statusText: 'OK', headers: h }));
       })));
     if (res.some(x => x.status === 'rejected')) { await caches.delete(cname(m.version)); return false; }
     const idx = m.files.filter(f => /(^|\/)index\.html$/.test(f))[0];
