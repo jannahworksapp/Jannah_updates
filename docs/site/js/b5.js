@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3101';
+window.SC_VERSION = 'v3102';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4278,6 +4278,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   var css = document.createElement('style');
   css.id = 'scRowMove';
   document.head.appendChild(css);
+  var sz = document.createElement('style');
+  sz.id = 'scIconShrink';
+  sz.textContent = '#scBtnColor,#scBtnSize,#scBtnText{transform:scale(.7)!important;transform-origin:50% 50%!important}#scOrthoPill{transform:scale(.6)!important;transform-origin:50% 50%!important}';
+  document.head.appendChild(sz);
+  /* the app's own placement code measures these four buttons with getBoundingClientRect; give it their unshrunk box so nothing is re-placed because of the shrink */
+  (function () {
+    var S = { scOrthoPill: 0.6, scBtnColor: 0.7, scBtnSize: 0.7, scBtnText: 0.7 };
+    var g = Element.prototype.getBoundingClientRect;
+    window.__scRawRect = g;
+    Element.prototype.getBoundingClientRect = function () {
+      var r = g.call(this), k = this.id && S[this.id];
+      if (!k) return r;
+      var w = r.width / k, h = r.height / k, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      return new DOMRect(cx - w / 2, cy - h / 2, w, h);
+    };
+  })();
   function setup() {
     var tabs = document.getElementById('scDwgTabs'), cmd = document.getElementById('scCmdBar');
     if (tabs && cmd) {

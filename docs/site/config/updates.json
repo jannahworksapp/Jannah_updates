@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3101",
-  "releaseNotes": "v3101: أيقونتا تعريف نقطة وGPS انتقلتا إلى أقصى اليسار في المكان الذي حددته.",
+  "latestVersion": "v3102",
+  "releaseNotes": "v3102: أيقونات اللون والحجم والنص صغرت ٣٠٪ وأيقونة متعامد صغرت ٤٠٪.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 42
+  "versionCode": 43
 }
