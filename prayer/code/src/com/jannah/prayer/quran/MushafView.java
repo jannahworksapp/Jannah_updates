@@ -69,7 +69,7 @@ public final class MushafView extends View implements MushafEngine.Sink {
         try { textPaint.setTypeface(Typeface.createFromAsset(c.getAssets(), "AmiriQuran-Regular.ttf")); } catch (Throwable t) { Log.e(TAG, "font", t); }
         Paint.FontMetricsInt fm = textPaint.getFontMetricsInt();
         lineH = fm.descent - fm.ascent;
-        slotH = lineH * 16 + 2 * pad;
+        slotH = lineH * 18 + 2 * pad;
 
         frame.setStyle(Paint.Style.STROKE);
         frame.setStrokeWidth(Math.max(1f, 0.9f * d));
@@ -109,8 +109,6 @@ public final class MushafView extends View implements MushafEngine.Sink {
         }
         long ms = SystemClock.elapsedRealtime() - requestAt;
         ready.put(page, p);
-        int need = p.layout.getHeight() + 2 * pad;
-        if (need > slotH) slotH = need;
         Log.i(TAG, "READY page=" + page + " ms=" + ms + " lines=" + p.layout.getLineCount() + " pos=" + p.positions);
         if (pendingSurah > 0 && page == pages.pageOf(pendingSurah, pendingAyah)) applyStart();
         prefetchNeighbours(page);
@@ -210,9 +208,18 @@ public final class MushafView extends View implements MushafEngine.Sink {
             if (highlight > 0 && p == currentPage && highlight <= page.positions) {
                 int l1 = page.layout.getLineForOffset(page.start[highlight]);
                 int l2 = page.layout.getLineForOffset(Math.max(page.start[highlight], page.end[highlight] - 1));
-                for (int line = l1; line <= l2; line++)
-                    canvas.drawRect(page.layout.getLineLeft(line), page.layout.getLineTop(line),
-                            page.layout.getLineRight(line), page.layout.getLineBottom(line), band);
+                for (int line = l1; line <= l2; line++) {
+                    float l = page.layout.getLineLeft(line), r = page.layout.getLineRight(line);
+                    if (line == l1) {
+                        float x = page.layout.getPrimaryHorizontal(page.start[highlight]);
+                        r = Math.min(r, Math.max(l, x));
+                    }
+                    if (line == l2) {
+                        float x = page.layout.getPrimaryHorizontal(Math.max(page.start[highlight], page.end[highlight] - 1));
+                        l = Math.max(l, Math.min(r, x));
+                    }
+                    if (r > l) canvas.drawRect(l, page.layout.getLineTop(line), r, page.layout.getLineBottom(line), band);
+                }
             }
             page.layout.draw(canvas);
             canvas.restore();
