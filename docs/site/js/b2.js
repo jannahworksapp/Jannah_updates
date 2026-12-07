@@ -1804,8 +1804,24 @@ window.addEventListener('load', () => {
         const gj = JSON.parse(raw);
         const feats = gj.type === 'FeatureCollection' ? gj.features : (gj.type === 'Feature' ? [gj] : []);
         const out = []; let nProj = 0, nBad = 0;
+        /* v3113 (FAIL 15): a file that declares EPSG:3857 (Web Mercator) was read as if its metres were UTM,
+           so every point landed in the wrong place with no warning. The declaration is now honoured: metres are
+           converted back to longitude/latitude and then into the drawing system. */
+        const _crsName = String((gj.crs && gj.crs.properties && gj.crs.properties.name) || '');
+        const _merc = /3857|900913|web.?mercator/i.test(_crsName);
+        let nMerc = 0;
+        const _R = 6378137;
+        const _mercToLL = (x, y) => ({ lon: x / _R * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / _R)) - Math.PI / 2) * 180 / Math.PI });
         // v263 (Main 20:11 item 16): coordinates outside lon/lat range are projected E,N (read as they are), never turned into null
-        const toGrid = c => { if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null; const x = +c[0], y = +c[1]; if (!isFinite(x) || !isFinite(y)) return null; if (Math.abs(x) <= 180 && Math.abs(y) <= 90) { const r = latLonToGrid(y, x, activeCoordSys); return (r && isFinite(r.e) && isFinite(r.n)) ? r : null; } nProj++; return { e: x, n: y }; };
+        const toGrid = c => {
+            if (_merc) {
+                if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null;
+                const ll0 = _mercToLL(+c[0], +c[1]);
+                if (!isFinite(ll0.lat) || !isFinite(ll0.lon)) return null;
+                const g0 = latLonToGrid(ll0.lat, ll0.lon, activeCoordSys);
+                nMerc++;
+                return g0;
+            } if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null; const x = +c[0], y = +c[1]; if (!isFinite(x) || !isFinite(y)) return null; if (Math.abs(x) <= 180 && Math.abs(y) <= 90) { const r = latLonToGrid(y, x, activeCoordSys); return (r && isFinite(r.e) && isFinite(r.n)) ? r : null; } nProj++; return { e: x, n: y }; };
         feats.forEach(f => {
             const g = f.geometry || {}, p = f.properties || {};
             const lay = p.layer || 'IMPORT';
@@ -1821,6 +1837,7 @@ window.addEventListener('load', () => {
                 out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
             }
         });
+        try { if (window.SC_toast && nMerc) window.SC_toast('GeoJSON: ' + nMerc + ' coordinate(s) were Web Mercator (EPSG:3857) and were converted to the drawing system. / ' + nMerc + ' \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a EPSG:3857 \u062a\u0645 \u062a\u062d\u0648\u064a\u0644\u0647\u0627 \u0625\u0644\u0649 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u0633\u0645.', 9000); } catch (_) { }
         try { if (window.SC_toast && (nProj || nBad)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported.' : ''), 9000); } catch (_) { }
         return out;
     }

@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3112",
-  "releaseNotes": "GSI/SDR export: a code longer than 16 characters is reported when it is shortened.",
+  "latestVersion": "v3113",
+  "releaseNotes": "GeoJSON: EPSG:3857 (Web Mercator) files are now converted to the drawing system instead of being read as UTM; a toast reports how many coordinates were converted.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 45
+  "versionCode": 46
 }
