@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3104",
-  "releaseNotes": "v3104: التصميم بحجم ثابت ٣٦٠×٨٢٠ يتكبر ويتصغر كله معا حسب الشاشة، وشريط الإعلان ٥٠ بكسل.",
+  "latestVersion": "v3105",
+  "releaseNotes": "Removed the per-second stylesheet rewrite; tap highlight off",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 45
+  "versionCode": 46
 }

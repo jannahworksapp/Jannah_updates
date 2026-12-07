@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3104';
+window.SC_VERSION = 'v3105';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4280,11 +4280,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   document.head.appendChild(css);
   var sz = document.createElement('style');
   sz.id = 'scIconShrink';
-  sz.textContent = '#scBtnColor,#scBtnSize,#scBtnText{transform:scale(.7)!important;transform-origin:50% 50%!important}#scOrthoPill{transform:scale(.6)!important;transform-origin:50% 50%!important}';
+  sz.textContent = '#scBtnColor,#scBtnSize,#scBtnText{transform:none!important}#scOrthoPill{transform:scale(.6)!important;transform-origin:50% 50%!important}';
   document.head.appendChild(sz);
   /* the app's own placement code measures these four buttons with getBoundingClientRect; give it their unshrunk box so nothing is re-placed because of the shrink */
   (function () {
-    var S = { scOrthoPill: 0.6, scBtnColor: 0.7, scBtnSize: 0.7, scBtnText: 0.7 };
+    var S = { scOrthoPill: 0.6, scBtnColor: 1, scBtnSize: 1, scBtnText: 1 };
     var g = Element.prototype.getBoundingClientRect;
     window.__scRawRect = g;
     Element.prototype.getBoundingClientRect = function () {
@@ -4294,15 +4294,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       return new DOMRect(cx - w / 2, cy - h / 2, w, h);
     };
   })();
+  var lastCss = '';
   function setup() {
     var tabs = document.getElementById('scDwgTabs'), cmd = document.getElementById('scCmdBar');
     if (tabs && cmd) {
-      css.textContent = '';
       var th = tabs.getBoundingClientRect().height, ch = cmd.getBoundingClientRect().height;
       var y = 616.5;
-      css.textContent =
+      var nx =
         '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
         '#scCmdBar{transform:none!important;z-index:59!important;top:' + (y + th + 1.5) + 'px!important;bottom:auto!important;height:' + ch + 'px!important}';
+      if (nx !== lastCss) { lastCss = nx; css.textContent = nx; }
     }
     var vh = window.innerHeight, fb = document.querySelectorAll('button.fab-btn, button.sc-dk'), k;
     for (k = 0; k < fb.length; k++) {
@@ -4326,9 +4327,57 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function boot() {
     setup();
     [300, 900, 1800, 3000, 5000, 8000, 12000].forEach(function (ms) { setTimeout(setup, ms); });
-    setInterval(setup, 1000);
     try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     window.addEventListener('resize', later);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+// ===== v3105: one icon size everywhere. Box 45x44 for every icon, labels 8.9px, glyphs 18px, text centred.
+// Only sizes are written here: no left/top is touched, so no icon changes place.
+(function () {
+    var LB = '8.9px', GL = '18px';
+    function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
+    function isIcon(e) {
+        if (!e || !e.tagName) return false;
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scOrthoPill)$/.test(e.id)) return false;
+        if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
+        var r = RAW(e);
+        return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
+    }
+    function glyph(n) {
+        if (!n) return;
+        if (/^(svg|IMG|CANVAS)$/i.test(n.tagName)) {
+            n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important');
+        }
+    }
+    function size(e) {
+        var s = e.style;
+        s.setProperty('width', '45px', 'important'); s.setProperty('min-width', '45px', 'important'); s.setProperty('max-width', '45px', 'important');
+        s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
+        s.setProperty('box-sizing', 'border-box', 'important'); s.setProperty('padding', '0', 'important');
+        s.setProperty('font-size', LB, 'important'); s.setProperty('line-height', '1.05', 'important');
+        s.setProperty('text-align', 'center', 'important');
+        s.setProperty('-webkit-tap-highlight-color', 'transparent', 'important');
+        var kids = e.children, i;
+        for (i = 0; i < kids.length; i++) {
+            var k = kids[i];
+            glyph(k); glyph(k.firstElementChild);
+            if (k.classList && (k.classList.contains('sc-tb-ic') || k.classList.contains('ic'))) {
+                k.style.setProperty('font-size', GL, 'important'); k.style.setProperty('line-height', '1', 'important');
+            }
+        }
+    }
+    function mark() {
+        var all = document.querySelectorAll('button,.sc-dk'), i;
+        for (i = 0; i < all.length; i++) if (isIcon(all[i])) size(all[i]);
+    }
+    var t = null;
+    function soon() { clearTimeout(t); t = setTimeout(mark, 300); }
+    function boot() {
+        mark(); [500, 1500, 3000, 5000].forEach(function (ms) { setTimeout(mark, ms); });
+        try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+        window.addEventListener('resize', soon);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
