@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3105",
-  "releaseNotes": "Removed the per-second stylesheet rewrite; tap highlight off",
+  "latestVersion": "v3106",
+  "releaseNotes": "Reverts the icon resizing; keeps the shake fixes: no per-second stylesheet rewrite, no tap highlight",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 46
+  "versionCode": 47
 }
