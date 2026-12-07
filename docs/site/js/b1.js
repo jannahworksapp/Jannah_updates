@@ -1671,7 +1671,7 @@ canvas.addEventListener('touchstart', e => {
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
             snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
-            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مقفول' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
             : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
             render();
         }
@@ -1704,7 +1704,7 @@ canvas.addEventListener('touchmove', e => {
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
             snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
-            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مقفول' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
             : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
             render();
         }
@@ -1773,7 +1773,7 @@ canvas.addEventListener('mousedown', e => {
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
         snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
-            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مقفول' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
             : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
         render();
     }
@@ -1797,7 +1797,7 @@ canvas.addEventListener('mousemove', e => {
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
         snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
-            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مقفول' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
             : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
         render();
     }
@@ -3045,7 +3045,7 @@ initDrawAndEditMenus();
   window.SC_orthoToggle = function () {
     window.SC_ortho = !window.SC_ortho; try { localStorage.sc_ortho = window.SC_ortho ? '1' : '0'; } catch (_) { }
     try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
-        ? ('متعامد: ' + (window.SC_ortho ? 'مفعّل' : 'مقفول'))
+        ? ('متعامد: ' + (window.SC_ortho ? 'مفعّل' : 'مغلق'))
         : ('ORTHO: ' + (window.SC_ortho ? 'ON' : 'OFF')); } catch (_) { }
     try { render(); } catch (_) { }
     pill();

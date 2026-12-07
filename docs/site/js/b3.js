@@ -398,7 +398,7 @@
         sec('Assign Layer', 'تنقل كل العناصر المحددة إلى الطبقة المختارة في القائمة. التراجع متاح.') +
         sec('Clear Sel / Close', 'Clear Sel تفرّغ التحديد. Close تغلق النافذة.') +
         sec('الملف', 'Export CSV يحفظ قائمة الطبقات (الاسم واللون والظهور وعدد العناصر). Import CSV يضيف أو يحدّث الطبقات من ملف كهذا (الاسم، اللون، الظهور).') +
-        sec('مثال', 'حدّد 5 نقاط على الشاشة، اختر الطبقة STAKE، اضغط Assign Layer.')];
+        sec('مثال', 'حدد 5 نقاط على الشاشة، اختر الطبقة STAKE، اضغط Assign Layer.')];
     D.points = [
         sec('Points (Project Data): what it does', 'The table of all points in the project, with the project save buttons.') +
         sec('Coordinate System / Zone', 'Sets the zone used for the project (for example UTM 35N). It changes the zone, it does not move the points.') +
@@ -482,7 +482,7 @@
         it(['Pick Points', 'tap the corners, then FINISH. Shows area, perimeter and Egyptian units.'], ['Pick Points', 'اضغط الأركان ثم إنهاء. يعرض المساحة والمحيط والوحدات المصرية.']),
         it(['Boundary', 'tap a closed polygon, rectangle or circle. Shows its area and perimeter.'], ['Boundary', 'اضغط مضلعًا أو مستطيلًا أو دائرة مغلقة. يعرض مساحته ومحيطه.']),
         it(['Multiple Parcels', 'tap each closed shape, then FINISH. Shows every parcel and the total, and writes P1, P2... labels on layer AREA.'], ['Multiple Parcels', 'اضغط كل شكل مغلق ثم إنهاء. يعرض كل قطعة والإجمالي ويكتب P1 وP2... في طبقة AREA.']),
-        it(['Area of Selected', 'first select closed shapes, then run it. Gives the total of the selected ones.'], ['Area of Selected', 'حدّد أشكالًا مغلقة أولًا ثم شغّله. يعطي إجمالي المحدد.']),
+        it(['Area of Selected', 'first select closed shapes, then run it. Gives the total of the selected ones.'], ['Area of Selected', 'حدد أشكالًا مغلقة أولًا ثم شغّله. يعطي إجمالي المحدد.']),
         it(['Subtract Areas', 'tap the outer parcel, then each hole, then FINISH. Shows the net area (outer minus holes).'], ['Subtract Areas', 'اضغط القطعة الخارجية ثم كل فتحة ثم إنهاء. يعرض الصافي (الخارجية ناقص الفتحات).']),
         it(['Area by Coordinates', 'type or paste E N corners. Its own ? explains it.'], ['Area by Coordinates', 'اكتب أو الصق أركان E N. زر ? الخاص به يشرحه.']),
         it(['Parcel Table', 'all closed shapes with areas, Save CSV.'], ['Parcel Table', 'كل الأشكال المغلقة مع المساحات وSave CSV.']),
@@ -846,7 +846,7 @@
                 .concat(ar ? ['Total area ' + f3(ar) + ' m\u00b2'] : []);
             var ARX = { line: 'خط', pline: 'بوليلاين', arc: 'قوس', circle: 'دائرة', rect: 'مستطيل', text: 'نص', point: 'نقطة' };
             var out = [idx.length + ' محدد', Object.keys(c).map(function(k){ return c[k] + ' ' + (ARX[k] || k); }).join('، ')];
-            if (len) out.push('الطول الكلي ' + f3(len) + ' م (خطوط، بوليلاين، أقواس، دواير)');
+            if (len) out.push('الطول الكلي ' + f3(len) + ' م (خطوط، بوليلاين، أقواس، دوائر)');
             if (ar) out.push('المساحة الكلية ' + f3(ar) + ' م\u00b2');
             return out; })();
         return a;
@@ -1536,7 +1536,7 @@
             cmd('⊥', 'Perp Dist to Line', 'Point to line distance', () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start'))
         ]));
         T.push((() => {
-            const hd = cmd('⬚', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع أو العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مقفول')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'))), 'Optional: adds Volume = Area x Height to area results', () => {
+            const hd = cmd('⬚', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع أو العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مغلق')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'))), 'Optional: adds Volume = Area x Height to area results', () => {
                 window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق (م)، القيمة السالبة = حفر، 0 = إيقاف', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
@@ -2076,7 +2076,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             near: sv('<path d="M2 12h20" opacity=".6"/><path d="M8 5h8L8 19h8z" stroke="#ffd33d"/>')
         };
         const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: 'Ortho (F8) / عمودي', get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
-        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = ((function(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })() ? ('سماكة الخطوط: ' + (window.SC_lwt ? 'مفعّل' : 'مقفول')) : ('LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'))); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
+        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = ((function(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })() ? ('سماكة الخطوط: ' + (window.SC_lwt ? 'مفعّل' : 'مغلق')) : ('LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'))); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
         return [orthoNode, lwtNode].concat(defs.map(d => ({ kind: 'tog', icon: SNAP_SVG[d[0]] || '🧲', title: d[1], get: () => d[0] === 'near' ? snapConfig.near === true : snapConfig[d[0]] !== false, run: () => {
             if (d[0] === 'enabled') snapConfig.enabled = snapConfig.enabled === false; else { snapConfig.enabled = true; snapConfig[d[0]] = d[0] === 'near' ? snapConfig.near !== true : snapConfig[d[0]] === false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
@@ -2118,7 +2118,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
                     if (got.length >= N || Date.now() - t0 > 20000 + N * 3000) {
                         clearInterval(tm); window.SC_gpsAvgBusy = false;
-                        if (!got.length) { say('GPS: no usable readings / مفيش قراءات صالحة'); return; }
+                        if (!got.length) { say('GPS: no usable readings / لا يوجد قراءات صالحة'); return; }
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
