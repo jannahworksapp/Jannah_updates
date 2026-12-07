@@ -3687,8 +3687,15 @@ window.SC_acadText = function (t) {
     if (!el) return;
     const s = el.style;
     if (el.classList.contains('sc-dk')) { s.setProperty('flex-direction', 'column', 'important'); s.setProperty('align-items', 'center', 'important'); s.setProperty('justify-content', 'center', 'important'); s.setProperty('background', '#161b22', 'important'); s.setProperty('border', '1px solid #30363d', 'important'); s.setProperty('border-radius', '8px', 'important'); }
-    s.setProperty('position', 'fixed', 'important'); s.setProperty('left', Math.round(x) + 'px', 'important'); s.setProperty('top', Math.round(y) + 'px', 'important');
-    s.setProperty('right', 'auto', 'important'); s.setProperty('bottom', 'auto', 'important'); s.setProperty('width', Math.round(w) + 'px', 'important');
+    /* v3227 (Main 20:15): left, top and width of the seven top tabs belong to spreadTop in b5.js alone. A button it has
+       stamped scTopOwned keeps those three numbers; position, height and the touch floor below still apply to it.
+       This is the second writer: with the owner only declared (v3222/v3226) this pass still wrote left = tx(i) + 2 and the
+       row flipped between 0/53/105/158/210/315 and 2/67/116/165/214/312. */
+    const _own = !!(el.dataset && el.dataset.scTopOwned === '1');
+    s.setProperty('position', 'fixed', 'important');
+    if (!_own) { s.setProperty('left', Math.round(x) + 'px', 'important'); s.setProperty('top', Math.round(y) + 'px', 'important'); }
+    s.setProperty('right', 'auto', 'important'); s.setProperty('bottom', 'auto', 'important');
+    if (!_own) s.setProperty('width', Math.round(w) + 'px', 'important');
     // v266 (Main 08:10): a finger target is never under 44 px high - ID POINT and DIST were laid out at 41
     // v287 (Main 04:46): the touch floor applies to every fixed button here, not only the fab ones. On a short screen
     // the right column computes 42 px; height stays the layout's number and min-height keeps the finger target at 44
