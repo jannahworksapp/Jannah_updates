@@ -6,13 +6,13 @@
 // so the shell serves the bundled assets instead.
 const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3103';
-const CACHE_NAME = 'sc-v3103';
+const BUNDLED = 'v3104';
+const CACHE_NAME = 'sc-v3104';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
 const APP_FILES = [
-  './', './index.html', './js/b1.js', './js/b2.js', './js/b3.js', './js/b4.js', './js/b5.js',
+  './', './index.html', './main.html', './js/b1.js', './js/b2.js', './js/b3.js', './js/b4.js', './js/b5.js',
   './js/version.js', './manifest.json', './css/theme.css', './lang/ar.js', './lang/zh.js',
   './lang/ru.js', './lang/es.js', './lang/fa.js', './icons/logo.svg',
   './fonts/AmiriQuran-Regular.woff2', './fonts/AmiriQuran-Regular.ttf', './js/dwgworker.js',
@@ -128,7 +128,8 @@ self.addEventListener('fetch', e => {
       const v = served;
       if (!v) return fetch(e.request);
       const c = await caches.open(cname(v));
-      const hit = (await c.match('./', { ignoreSearch: true })) || (await c.match('index.html', { ignoreSearch: true }));
+      const isMain = /\/main\.html$/.test(p);
+      const hit = isMain ? (await c.match('main.html', { ignoreSearch: true })) : ((await c.match('./', { ignoreSearch: true })) || (await c.match('index.html', { ignoreSearch: true })));
       if (hit) return hit;
       // inconsistent cache: step aside rather than proxy the page to the old origin
       try { await self.registration.unregister(); } catch (_) { }

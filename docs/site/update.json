@@ -1,5 +1,5 @@
 {
- "version": "v3103",
+ "version": "v3104",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -126,6 +126,7 @@
   "lang/fa.js",
   "lang/ru.js",
   "lang/zh.js",
+  "main.html",
   "manifest.json",
   "reset.html",
   "sw.js",
