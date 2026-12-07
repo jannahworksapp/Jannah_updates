@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3234';
+window.SC_VERSION = 'v3236';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2508,6 +2508,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
                     zoomExtents(); render();
                     cmdPrompt.innerText = 'OPENED FILE: ' + nm;
+                    /* v3236 (Main 00:01): the counter and the recovery record are written in the same breath as the
+                       import's own commit - not on the next 200 ms tick. */
+                    try { window.SC_recoveryNow && window.SC_recoveryNow(); } catch (_) { }
                     closeModal(); openManager();
                 } catch (_) { alert('\u0645\u0644\u0641 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D / Not a valid JannahCAD drawing file (the open drawing was not changed).'); }
                 finally { if (window.SC_importLockEnd) window.SC_importLockEnd(); }
@@ -5295,3 +5298,72 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setTimeout(row3, 700); setTimeout(row3, 1800); setTimeout(row3, 3000);
 })();
 
+
+/* ===== v3236 (Main 23:53, data loss): the saved record and the recovery slot follow the board itself.
+   1) SC_Drawings.list[cur].items is written the moment the board's entity count changes - import included - instead of
+      waiting for a manual save. Before this, the stored count stayed at 2 or 3 while memory held 4, and stayed wrong
+      until the user saved by hand.
+   2) SC_Recovery is written on every change, in stages while a long import is running, and is NOT skipped for big
+      boards any more. A big board's recovery record is a compact manifest (count, point count, bounds, time, name) -
+      localStorage cannot hold 680,000 points - so the next open can tell the user exactly what was open and what it
+      held, even after a hard kill. Small boards keep the full payload.
+   Nothing here touches an entity, a command, a position or a drawing: it only records what the board already holds. */
+(function () {
+    var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
+    function store() { try { return JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {}; } catch (e) { return {}; } }
+    function saveStore(s) { try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
+    function live() { try { return (typeof entities !== 'undefined' && entities && entities.length) ? entities : null; } catch (e) { return null; } }
+    function bounds(ents) {
+        var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, pts = 0, i, j, q, e;
+        function pt(a, b) { if (a < minE) minE = a; if (a > maxE) maxE = a; if (b < minN) minN = b; if (b > maxN) maxN = b; pts++; }
+        for (i = 0; i < ents.length; i++) {
+            e = ents[i]; if (!e) continue;
+            if (e.pts && e.pts.length) { for (j = 0; j < e.pts.length; j++) { q = e.pts[j]; if (q) pt(+q.e, +q.n); } }
+            else if (e.p1 && e.p2) { pt(+e.p1.e, +e.p1.n); pt(+e.p2.e, +e.p2.n); }
+            else if (e.type === 'point') { pt(+e.e, +e.n); }
+            else if (e.c && e.r !== undefined) { pt(+e.c.e - +e.r, +e.c.n - +e.r); pt(+e.c.e + +e.r, +e.c.n + +e.r); }
+        }
+        return { pts: pts, minE: isFinite(minE) ? minE : null, maxE: isFinite(maxE) ? maxE : null,
+                 minN: isFinite(minN) ? minN : null, maxN: isFinite(maxN) ? maxN : null };
+    }
+    function tick(force) {
+      try {
+        var ents = live(); if (!ents) return;
+        var n = ents.length;
+        var isBig = !!(window.SC_isBig && window.SC_isBig());
+        var now = Date.now();
+        if (!force && n === lastN && isBig === lastBig && (now - lastWrite) < 1500) return;
+        lastN = n; lastBig = isBig; lastWrite = now;
+        var s = store(), cur = s.current || '';
+        var b = { pts: 0, minE: null, maxE: null, minN: null, maxN: null };
+        try { b = bounds(ents); } catch (e) { }
+        /* the record is written FIRST: nothing that comes after it can stop it from landing. */
+        try {
+            var d = { items: n, pts: b.pts, minE: b.minE, maxE: b.maxE, minN: b.minN, maxN: b.maxN,
+                      big: isBig, ts: now, cur: cur, partial: !!(window.SC_importing) };
+            if (!isBig) {
+                d.entities = ents;
+                d.layers = (typeof layers !== 'undefined' && layers) ? Array.from(layers) : [];
+                d.unit = (window.SC_unitOf && window.SC_unitOf()) || 'meter';
+            }
+            localStorage.setItem(KEY, JSON.stringify(d));
+        } catch (e) { window.SC_recoveryErr = 'rec:' + (e && e.message || e); }
+        try {
+            if (cur && s.list && s.list[cur]) {
+                var rec = s.list[cur];
+                if (rec.items !== n || rec.big !== isBig) {
+                    rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
+                    rec.minE = b.minE; rec.maxE = b.maxE; rec.minN = b.minN; rec.maxN = b.maxN; rec.pts = b.pts;
+                    saveStore(s);
+                    if (isBig && window.SC_dwg && window.SC_dwg.bigStore && window.SC_dwg.bigStore.flush) {
+                        try { window.SC_dwg.bigStore.flush(); } catch (e) { }
+                    }
+                }
+            }
+        } catch (e) { window.SC_recoveryErr = 'store:' + (e && e.message || e); }
+      } catch (e) { window.SC_recoveryErr = 'tick:' + (e && e.message || e); }
+    }
+    function boot() { tick(true); setInterval(function () { tick(false); }, 200); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    window.SC_recoveryNow = function () { tick(true); };
+})();

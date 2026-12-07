@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3234",
-  "releaseNotes": "استقرار الأزرار: الزوم 40x44 بمالك واحد، ID 41x45 ثابت، scQtTog 22x30، وتراكب صفر بين مسافة وتعريف نقطة.",
+  "latestVersion": "v3236",
+  "releaseNotes": "إصلاح فقد البيانات: العدّاد المحفوظ وسجل SC_Recovery يُكتبان مع الاستيراد نفسه، واللوحة الكبيرة تُكتب في مخزنها فوراً.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 160
+  "versionCode": 161
 }
