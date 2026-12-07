@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3210';
+window.SC_VERSION = 'v3211';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5021,4 +5021,73 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.addEventListener('resize', () => setTimeout(place, 80));
     setTimeout(place, 900); setTimeout(place, 2600);
     try { if (window.ResizeObserver) { const p = document.getElementById('scPropBtns'); if (p) new ResizeObserver(() => place()).observe(p); } } catch (_) { }
+})();
+
+/* ===== v3211 (Main 16:50) RIGHT COLUMN STARTS 20% DOWN ==========================================
+   Measure, Select, Pan, Draw, Edit keep their order, their 45x44 size and the 47 px pitch between
+   them. Only the top of the column changes: 164 px on an 820 screen (20%), scaled with the height so
+   the same rule holds on any screen. Pan stays the active one and Select stays above it.
+   ========================================================================================== */
+(function () {
+    function col() {
+        try {
+            const H = window.innerHeight || document.documentElement.clientHeight || 0;
+            const W = window.innerWidth || document.documentElement.clientWidth || 0;
+            if (!H || !W) return;
+            const els = [document.getElementById('tbSelect'), document.getElementById('tbPan')].filter(Boolean);
+            const docks = [...document.querySelectorAll('#scDock .sc-dk')].filter(b => {
+                const t = (b.innerText || '');
+                return /Measure|قياس|Draw|رسم|Edit|تعديل/.test(t);
+            });
+            const all = els.concat(docks).filter(e => e.getClientRects().length);
+            if (all.length < 3) return;
+            all.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+            const step = 47;
+            let top = Math.round(H * 0.20);
+            const need = step * (all.length - 1) + 44;
+            if (top + need > H - 80) top = Math.max(8, H - 80 - need);
+            all.forEach((e, i) => {
+                const want = (top + i * step) + 'px';
+                if (e.style.getPropertyValue('top') !== want) e.style.setProperty('top', want, 'important');
+                if (e.style.getPropertyValue('bottom') !== 'auto') e.style.setProperty('bottom', 'auto', 'important');
+            });
+        } catch (_) { }
+    }
+    /* Cells 81 and 89 (Main 16:51, the 128-cell map: 8 columns x 16 rows, cell 45 x 48.75, no gap, origin top-left,
+       grid 360x780 anchored at the top). Cell 81 = row 11 col 1 -> x 0-45, y 487.5-536.25. Cell 89 = row 12 col 1 ->
+       x 0-45, y 536.25-585. Each button sits 2 px inside its cell, flush left. */
+    function cells() {
+        try {
+            const H = window.innerHeight || document.documentElement.clientHeight || 0;
+            const W = window.innerWidth || document.documentElement.clientWidth || 0;
+            if (!H || !W) return;
+            const cw = W / 8, chh = 780 / 16;   /* 45 x 48.75 on 360; the grid is 780 tall whatever the screen */
+            const put = (el, n) => {
+                if (!el) return;
+                const col = ((n - 1) % 8), row = Math.floor((n - 1) / 8);
+                /* flush with the left edge of the cell: the button is 45 wide, exactly the cell width, so a 2 px left inset
+                   would push it 2 px into the next column. The 2 px inset is vertical only, which is what gives the visible
+                   gap between cell 81 and cell 89. */
+                const x = Math.round(col * cw), y = Math.round(row * chh) + 2;
+                const w = Math.round(cw) - 4, h = Math.round(chh) - 4;
+                el.style.setProperty('position', 'fixed', 'important');
+                el.style.setProperty('left', x + 'px', 'important');
+                el.style.setProperty('top', y + 'px', 'important');
+                el.style.setProperty('right', 'auto', 'important');
+                el.style.setProperty('bottom', 'auto', 'important');
+                el.style.setProperty('width', w + 'px', 'important');
+                el.style.setProperty('min-width', w + 'px', 'important');
+                el.style.setProperty('max-width', w + 'px', 'important');
+                el.style.setProperty('height', h + 'px', 'important');
+                el.style.setProperty('min-height', h + 'px', 'important');
+                el.style.setProperty('max-height', h + 'px', 'important');
+                el.style.setProperty('transform', 'none', 'important');
+            };
+            put([...document.querySelectorAll('.fab-container .fab-btn')].find(b => !b.classList.contains('dist') && b.id !== 'scFabGps'), 81);
+            put(document.getElementById('scFabGps'), 89);
+        } catch (_) { }
+    }
+    setInterval(function () { col(); cells(); }, 250);
+    window.addEventListener('resize', () => setTimeout(col, 60));
+    setTimeout(function () { col(); cells(); }, 700); setTimeout(function () { col(); cells(); }, 1800);
 })();

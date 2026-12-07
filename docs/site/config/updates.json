@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3210",
-  "releaseNotes": "Layout: the zoom row icons 10% smaller (40x40) in their own place",
+  "latestVersion": "v3211",
+  "releaseNotes": "Layout: the right column starts 20% down the screen, order unchanged",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 140
+  "versionCode": 141
 }
