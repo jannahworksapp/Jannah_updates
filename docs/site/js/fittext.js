@@ -66,6 +66,10 @@
             try {
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
+                /* v3239 (Main 23:38): a label the bar's fit pass sized on its own (Measure 8.75) keeps it. This line used to
+                   REMOVE the inline size and let the bar's 10 px variable take over - that is why Measure stayed 2 px over
+                   no matter which pass wrote 8.75. */
+                if (lb.dataset && lb.dataset.scOwnSize) return;
                 if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;

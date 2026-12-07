@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3238';
+window.SC_VERSION = 'v3240';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2241,7 +2241,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const bigPend = {};
     function bigSchedule(name, data, now) {
         BigMem[name] = data; clearTimeout(bigTimers[name]); delete bigPend[name];
-        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { try { const _s = store(); if (_s.list[name]) { _s.list[name].bytes = JSON.stringify(data).length; saveStore(_s); } } catch (_) {} window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
+        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { try {
+            /* v3240 (Main 01:13): the list record is written again after the big write lands - the last polyline must
+               reach SC_Drawings - but with a NUMBER and a time only: no entities array, no live byte size. */
+            const _s = store();
+            if (_s.list[name]) {
+                const _n = (data && data.entities) ? data.entities.length : null;
+                if (_n !== null) _s.list[name].items = _n;
+                _s.list[name].updatedAt = Date.now();
+                delete _s.list[name].bytes;
+                saveStore(_s);
+            }
+        } catch (_) {} window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
     /* v3182 (Main 13:28): the list record is written to localStorage and the thumbnail was storing whole entities -
@@ -2305,7 +2316,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            so a 20.7 MB board read «4 items · 3 KB». The real board size is written into the record when the big store
            saves it; when it is not there (a board saved by an older build) the row drops the size rather than print a
            number that is off by a factor of thousands. */
-        const _bytes = (d && d.bytes > 0) ? d.bytes : (d && d.big ? 0 : JSON.stringify(d).length);
+        /* v3239 (Main 00:42): the row reports the size of the STORED record in SC_Drawings, never the live board.
+           v3236 had written the live board's own byte count into the record as d.bytes, so a 4-item, 20.6 MB board
+           read «4 items · 21167 KB» while SC_Drawings held 2,098 characters for it. */
+        const _bytes = JSON.stringify(d || {}).length;
         const kb = _bytes ? Math.max(1, Math.round(_bytes / 1024)) : 0;
         // v3084 (Main 06:51): the count leads the line; in Arabic mode the words are Arabic and the numbers keep ASCII digits.
         const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
@@ -4300,6 +4314,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
+                if (lb.dataset && lb.dataset.scOwnSize) return; /* v3239: a label the bar's fit pass sized on its own (Measure 8.75) keeps its size */
                 if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;
@@ -4366,7 +4381,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!lb || !bt || !bt.getBoundingClientRect().width || bt.dataset.n1) return; /* v312: railOneLine owns it at 260 px and narrower */
         /* v3125 (Main 08:24 item 4): the label is a state word now (OFF / ON / WAIT) and fits at the dock's 10 px like every
            other label, so it is not shrunk to 9 px any more. */
-        if (/^(OFF|ON|WAIT|FIX)$/i.test(String(lb.textContent || '').trim())) { lb.style.setProperty('font-size', '10px', 'important'); lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.removeProperty('max-width'); return; }
+        if (/^(OFF|ON|WAIT|FIX)$/i.test(String(lb.textContent || '').trim())) { lb.style.setProperty('font-size', '9px', 'important'); lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.removeProperty('max-width'); return; }
         var room = function () { return bt.getBoundingClientRect().width - 2; };
         var over = function () { return lb.scrollWidth > room() + 0.5 || lb.getBoundingClientRect().width > room() + 0.5 || lb.scrollWidth > lb.clientWidth + 0.5; };
         var fs = 9; lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.setProperty('max-width', room() + 'px', 'important'); lb.style.setProperty('font-size', fs + 'px', 'important');
@@ -4380,7 +4395,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps').forEach(function (b) {
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
-                if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
+                if (b.dataset.n1) return;
+                if (b.id === 'scFabGps') return; /* v3237: gpsFit is the only writer of the GPS label size */
+                if (b.querySelector && b.querySelector('.sc-dk-lb[data-sc-own-size]')) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
@@ -5416,4 +5433,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             round();
         });
     };
+})();
+
+/* ===== v3239 (Main 23:38): a label the bar's fit pass sized on its own keeps that size.
+   Measured: SC_fitBars writes Measure at 8.75, then other passes (fittext's dockFit, b4's uniform-label pass, the
+   containment pass) remove or overwrite it, so the label fell back to the bar's 10 px and stayed 2 px over its 43 px box.
+   They now skip a label that carries data-sc-own-size; this keeps the number in place if anything still strips the inline
+   value. It never fights a writer: it only restores the size when the inline value is missing or different. */
+(function () {
+    function keep() {
+        try {
+            var ls = document.querySelectorAll('#scDock .sc-dk-lb[data-sc-own-size]'), i, lb, own;
+            for (i = 0; i < ls.length; i++) {
+                lb = ls[i]; own = lb.getAttribute('data-sc-own-size');
+                if (own && lb.style.getPropertyValue('font-size') !== own + 'px') lb.style.setProperty('font-size', own + 'px', 'important');
+            }
+        } catch (e) { }
+    }
+    function boot() { keep(); setInterval(keep, 250); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
