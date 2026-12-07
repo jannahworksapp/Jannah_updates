@@ -4097,4 +4097,29 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     const wrapLang = () => { if (typeof window.SC_setLang === 'function' && !window.SC_setLang.__fl) { const o = window.SC_setLang; const w = function () { const r = o.apply(this, arguments); try { setTimeout(applyFabLabels, 30); setTimeout(applyFabLabels, 300); } catch (_) { } return r; }; w.__fl = 1; window.SC_setLang = w; } };
     wrapLang(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wrapLang(); setTimeout(applyFabLabels, 200); }); else setTimeout(applyFabLabels, 200);
     setInterval(() => { wrapLang(); applyFabLabels(); }, 2500);
+    /* v3121 (Main 08:13): one uniform font for every label in the dock and on the two floating buttons. The fit routine
+       shrank some labels below the dock's own size ("ID" sat at 8.4 px, "GPS: OFF" at 9 px), so every such label is put
+       back to the dock size. A label that would then overflow its box is left as the fit routine made it, and the change
+       never touches a button's size or position. */
+    (function () {
+        const SZ = 10;
+        function fix() {
+            try {
+                const all = document.querySelectorAll('#scDock .sc-dk-lb, .fab-container .fab-btn .lb');
+                all.forEach(lb => {
+                    const cur = parseFloat(getComputedStyle(lb).fontSize) || 0;
+                    if (Math.abs(cur - SZ) < 0.05) return;
+                    const prev = lb.style.fontSize, prevI = lb.style.getPropertyPriority('font-size');
+                    lb.style.setProperty('font-size', SZ + 'px', 'important');
+                    const lh = parseFloat(getComputedStyle(lb).lineHeight) || SZ * 1.2;
+                    const lines = Math.max(1, Math.round(lb.clientHeight / lh));
+                    const overW = lb.scrollWidth > lb.clientWidth + 1;
+                    if (lines > 1 || overW) { if (prev) lb.style.setProperty('font-size', prev, prevI || ''); else lb.style.removeProperty('font-size'); }
+                });
+            } catch (_) { }
+        }
+        window.SC_uniformLabels = fix;
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fix, 400)); else setTimeout(fix, 400);
+        setInterval(fix, 700);
+    })();
 })();

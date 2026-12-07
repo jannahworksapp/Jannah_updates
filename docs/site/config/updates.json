@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3120",
-  "releaseNotes": "Toolbar: the GPS label reads GPS and the ID POINT label reads ID (one line each, same box, font and command). Export: GSI/SDR warnings now stay in a fixed banner that the save confirmation cannot clear, and the status line keeps them.",
+  "latestVersion": "v3121",
+  "releaseNotes": "Every dock and floating label now uses the dock font size on one line (ID was 8.4px). Export warnings show in a banner that moves clear of every button, clears on tap and by itself, and keeps the status line.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 53
+  "versionCode": 54
 }

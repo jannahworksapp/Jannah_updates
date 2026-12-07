@@ -1547,10 +1547,22 @@ function SC_exportWarnBanner(lines) {
         d = document.createElement('div');
         d.id = 'scExportWarn';
         d.setAttribute('dir', 'auto');
-        d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:10070;background:#161b22;border:1px solid #d29922;border-radius:12px;padding:10px 12px;color:#e6edf3;font-size:12.5px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:pre-line;overflow-wrap:anywhere;';
+        /* v3121 (Main 08:13): the banner must never sit on a button. It starts near the top of the drawing and is moved
+           down until its rectangle touches no button, so every dock button stays tappable at its own coordinates. */
+        d.style.cssText = 'position:fixed;left:8px;right:8px;top:56px;z-index:10070;background:#161b22;border:1px solid #d29922;border-radius:12px;padding:10px 12px;color:#e6edf3;font-size:12.5px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:pre-line;overflow-wrap:anywhere;';
         d.textContent = arr.join('\n');
         d.onclick = () => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); };
         document.body.appendChild(d);
+        try {
+            const hits = () => {
+                const br = d.getBoundingClientRect();
+                return [...document.querySelectorAll('#scDock .sc-dk, .fab-container .fab-btn, #scDock button')].filter(e => {
+                    const r = e.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0 && !(r.right < br.left || r.left > br.right || r.bottom < br.top || r.top > br.bottom);
+                }).length;
+            };
+            for (let y = 56; y <= 520 && hits() > 0; y += 40) d.style.setProperty('top', y + 'px', 'important');
+        } catch (_) { }
         setTimeout(() => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); }, 30000);
         return d.textContent;
     } catch (_) { return ''; }
