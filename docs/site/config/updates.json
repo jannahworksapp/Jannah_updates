@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3167",
-  "releaseNotes": "recovery line Arabic only with the shared count; English lines take their own direction across all dialog containers",
+  "latestVersion": "v3168",
+  "releaseNotes": "one date shape in Arabic; the colloquial recovery title in the pack corrected",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 100
+  "versionCode": 101
 }
