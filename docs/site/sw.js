@@ -6,8 +6,8 @@
 // so the shell serves the bundled assets instead.
 const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3188';
-const CACHE_NAME = 'sc-v3188';
+const BUNDLED = 'v3189';
+const CACHE_NAME = 'sc-v3189';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
@@ -98,13 +98,14 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     await readyP;
     if (!served) {
-      // nothing to serve: step aside so the shell's bundled assets are used
-      try { await self.registration.unregister(); } catch (_) { }
-      try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && k !== 'sc-vendor' && k !== 'sc-share').map(k => caches.delete(k))); } catch (_) { }
-      try {
-        const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        for (const c of cs) { try { c.navigate(c.url); } catch (_) { } }
-      } catch (_) { }
+      /* v3189 (Main 14:35, the v3099 dead end): this branch used to unregister the worker and delete its caches whenever
+         nothing was cached yet - one failed download on one launch left the device with no worker at all, so no later
+         launch could ever check the channel again and the app stayed on the bundled build forever. The worker now stays
+         registered: it tries the channel immediately, and if that fails it stays passive and retries on every launch. */
+      const m0 = await manifest();
+      if (m0 && num(m0.version) >= num(BUNDLED) && await installVersion(m0)) {
+        try { await self.clients.claim(); } catch (_) { }
+      }
       return;
     }
     const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
@@ -120,8 +121,9 @@ self.addEventListener('fetch', e => {
   if (u.origin !== self.location.origin) return;
   const p = u.pathname;
   if (e.request.mode === 'navigate') {
-    // no cached version yet: do not intercept, so the shell serves the bundled assets
-    if (!served) return;
+    // no cached version yet: do not intercept, so the shell serves the bundled assets - but still check the channel,
+    // otherwise a device with nothing cached never learns that a newer build exists (v3189)
+    if (!served) { e.waitUntil(checkChannel()); return; }
     e.waitUntil(checkChannel());
     e.respondWith((async () => {
       await readyP;

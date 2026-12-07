@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3188",
-  "releaseNotes": "Dialog titles follow the app language the moment the dialog opens; GeoJSON import message in Arabic",
+  "latestVersion": "v3189",
+  "releaseNotes": "Stuck-device fix: the worker no longer unregisters itself into a dead state, and it checks the update channel on every launch even when nothing is cached",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 120
+  "versionCode": 121
 }
