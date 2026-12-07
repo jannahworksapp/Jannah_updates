@@ -1922,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3196';
+window.SC_VERSION = 'v3197';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4874,7 +4874,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    app's own 150 ms pass, so this runs faster and writes the same shorthand with the same priority. Size and colours:
    css/theme.css. Nothing in the drawing area is touched. */
 (function () {
-    var BG = { scBtnColor: '#3a2418', scBtnSize: '#152b3a', scBtnText: '#1b3324' };
+    /* v3197 (Main 15:11): dark backgrounds with the icons' own dark fills made every button read as an empty square.
+       Light tint per control keeps each one's own colour and lets the existing glyph show. */
+    var BG = { scBtnColor: '#f2e3d5', scBtnSize: '#dfeaf6', scBtnText: '#e0f0e4' };
     function place() {
         var w = document.getElementById('scPropBtns');
         if (!w) return;
@@ -4894,7 +4896,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             /* v3196 (Main 15:08): at 25 px a 13 px icon plus a 6 px label read as an empty square. The label is dropped
                and the icon fills the button, so the shape itself says what it is. */
             var sv = b.querySelector('svg');
-            if (sv) { sv.style.setProperty('width', '20px', 'important'); sv.style.setProperty('height', '20px', 'important'); }
+            /* v3196b (Main 15:11): the icon was in the markup but computed display:none, so the button painted as a bare
+               coloured square. The display is forced here, with the same priority the hiding rule uses. */
+            if (sv) {
+                sv.style.setProperty('display', 'block', 'important');
+                sv.style.setProperty('visibility', 'visible', 'important');
+                sv.style.setProperty('width', '20px', 'important');
+                sv.style.setProperty('height', '20px', 'important');
+                sv.setAttribute('width', '20'); sv.setAttribute('height', '20');
+            }
             [].forEach.call(b.querySelectorAll('.sc-pb-lb, span'), function (sp) {
                 if (sp.querySelector('svg')) return;
                 sp.style.setProperty('display', 'none', 'important');

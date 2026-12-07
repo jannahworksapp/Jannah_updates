@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3196",
-  "releaseNotes": "Update tap installs the new build into the cache itself and writes the served marker, then reloads - works even when the worker script cannot be replaced",
+  "latestVersion": "v3197",
+  "releaseNotes": "Left three buttons: glyphs render and read (light per-button tint, icon forced visible)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 127
+  "versionCode": 128
 }
