@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3131",
-  "releaseNotes": "v3131: the ORTHO pill's max-width has one writer (the 69px/45px write fight is gone; 812 -> 549 style writes in 12s idle, painted box unchanged)",
+  "latestVersion": "v3132",
+  "releaseNotes": "v3132: the dock GPS label has one writer - the state pass owns it, the dictionary and fit passes no longer touch it (was flipping between GPS and an Arabic ::after line)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 64
+  "versionCode": 65
 }

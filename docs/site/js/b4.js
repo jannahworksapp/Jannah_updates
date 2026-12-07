@@ -342,6 +342,10 @@
         document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t]) e.setAttribute('data-ar', AR[t]); });
         document.querySelectorAll(SEL).forEach(e => {
             if (e.children.length) return;
+            /* v3132 (Main 09:11): the dock GPS button's label is owned by the state pass further down this file (~3500): it is the
+               only writer that knows the GPS state, and its Arabic is its own text, not an ::after line. This dictionary pass used
+               to add data-ar="GPS" to it every ~1.5 s, which drew a second "GPS" line under the label. */
+            if (e.closest && e.closest('#scDock .sc-dk[data-i="6"]')) return;
             if (e.tagName === 'TD' && !/^[A-Za-z]/.test((e.textContent || '').trim())) { e.removeAttribute('data-ar'); return; }
             if (e.tagName === 'B' && e.parentElement && !e.closest('.sc-hm-opt') && e.parentElement.textContent.trim() !== (e.textContent || '').trim()) { e.removeAttribute('data-ar'); return; }
             const t = (e.textContent || '').trim(); let a = AR[t];
@@ -3491,8 +3495,14 @@ window.SC_acadText = function (t) {
     const on = typeof gpsWatchId !== 'undefined' && gpsWatchId !== null, fix = on && typeof liveGpsPos !== 'undefined' && !!liveGpsPos;
     const col = !on ? '#6e7681' : (fix ? '#3fb950' : '#d29922');
     el.style.setProperty('border-color', col, 'important'); el.style.setProperty('box-shadow', on ? 'inset 0 -3px 0 ' + col : 'none', 'important');
-    const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS' : (fix ? 'FIX' : 'WAIT'); /* v3122 (Main 08:16): state word only, same 10 px as every dock label */ /* v3120 (Main 08:08): visible label shortened - "GPS Options" wrapped to two lines in the 45 px box; size, position, font and command are unchanged */
+    const lb = el.querySelector('.sc-dk-lb'); const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+    /* v3132 (Main 09:11): this pass is the single source of the dock GPS label. It is the only pass that knows the GPS state,
+       so it writes the whole label: GPS when off, the state word when on, in the UI language, and 'GPS' stays latin because it
+       is a term. The bilingual ::after line is removed for this one button - the Arabic lives in the text now, not under it. */
+    const txt = !on ? 'GPS' : (fix ? (ar ? 'ثابت' : 'FIX') : (ar ? 'انتظار' : 'WAIT')); /* v3122 (Main 08:16): state word only, same 10 px as every dock label */ /* v3120 (Main 08:08): visible label shortened - "GPS Options" wrapped to two lines in the 45 px box; size, position, font and command are unchanged */
     if (lb && lb.textContent !== txt) lb.textContent = txt;
+    if (lb && lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
+    if (lb && lb.style.fontSize === '0px') { lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); }
   }, 700);
   window.SC_sketchApply = apply;
   [1600, 3500, 6000].forEach(t => setTimeout(apply, t));

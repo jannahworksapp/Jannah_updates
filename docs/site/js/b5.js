@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3131';
+window.SC_VERSION = 'v3132';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4179,6 +4179,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var tw = function (txt, ref, arabic) { var pr = document.createElement('span'), cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null; pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + (af ? af.fontWeight : cs.fontWeight) + ';font-family:' + (af ? af.fontFamily : cs.fontFamily) + ';font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn').forEach(function (b) {
             try {
+                /* v3132 (Main 09:11): the dock GPS button's label belongs to the state pass in b4.js - it is the only writer that
+                   knows the GPS state. This pass used to force the Arabic «خيارات» into an ::after line and hide the text, and the
+                   two fought (the label flipped between «خيارات» and "GPS" every few hundred ms). It now leaves that button alone
+                   and undoes anything it set on it earlier. */
+                if (b.matches('#scDock .sc-dk[data-i="6"]')) {
+                    if (b.dataset.n1) {
+                        delete b.dataset.n1;
+                        var _lb0 = b.querySelector('.sc-dk-lb');
+                        if (_lb0) { _lb0.style.removeProperty('font-size'); _lb0.style.removeProperty('line-height'); if (_lb0.dataset.ar0) _lb0.setAttribute('data-ar', _lb0.dataset.ar0); }
+                        b.style.removeProperty('--sc-fit-dock');
+                    }
+                    return;
+                }
                 var lb = b.querySelector('.sc-dk-lb') || b.querySelector('.lb'); if (!lb) return;
                 if (!lb.dataset.n1t && (lb.textContent || '').trim()) lb.dataset.n1t = (lb.textContent || '').trim();
                 if (!lb.dataset.ar0 && (lb.getAttribute('data-ar') || '')) lb.dataset.ar0 = lb.getAttribute('data-ar');
