@@ -1279,3 +1279,11 @@ html:not([data-sc-lang="ar"]) [data-ar]::after { content: none !important; displ
 body.sc-dock #scStrip.sc-vs .sc-st { min-height:36px !important; height:36px !important; padding:1px 10px !important; }
 body.sc-dock #scStrip.sc-vs .sc-st-x { min-height:34px !important; height:34px !important; }
 body #scStrip.sc-vs .sc-st .sc-st-lb { font-size:11.5px !important; line-height:1.1 !important; }
+
+/* v3165 (Main 12:00): inside the containers the app makes rtl, a text block whose own text is English still started its
+   wrapped line with the full stop, because the block inherited the container's direction. unicode-bidi: plaintext lets
+   each block take its direction from its own first strong character, and text-align stays right from the container rule. */
+html[data-sc-dir=rtl] #modalBody *, html[data-sc-dir=rtl] #modalBody,
+html[data-sc-dir=rtl] .sc-hm-dlg *, html[data-sc-dir=rtl] .sc-hm-dlg,
+html[data-sc-dir=rtl] #scToast, html[data-sc-dir=rtl] #scToast *,
+html[data-sc-dir=rtl] #scPrompt, html[data-sc-dir=rtl] #scPrompt * { unicode-bidi: plaintext; }

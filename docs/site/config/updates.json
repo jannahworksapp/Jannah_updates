@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3163",
-  "releaseNotes": "no dir on html at boot (direction per container); dialog buttons one language; height/depth negative = dig; GPS Close row one label",
+  "latestVersion": "v3166",
+  "releaseNotes": "English blocks inside rtl containers take their own direction",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 96
+  "versionCode": 99
 }

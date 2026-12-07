@@ -905,7 +905,21 @@
         if (skip(n)) return; const o = n.__scO !== undefined && n.nodeValue === n.__scT ? n.__scO : n.nodeValue; const r = _keepNums(o, tr(o));
         if (r != null && r !== n.nodeValue) { n.__scO = o; n.__scT = r; n.nodeValue = r; }
     }
+    /* v3164 (Main 11:54): inside the containers the CSS rule makes rtl, an English block kept the container's rtl, so its
+       full stop landed at the visual start of a wrapped line. Direction now follows each block's own text: dir=auto lets
+       the browser pick it from the first strong character, and text-align stays right from the container rule. Runs from
+       the same walk as the labels, so a first paint and a re-render get the same attribute. */
+    function _dirAuto(e) {
+        try {
+            if (!S || !e || e.nodeType !== 1 || e.children.length) return;
+            if (e.getAttribute('dir')) return;
+            const t = (e.textContent || '').trim(); if (!t) return;
+            if (!e.closest || !e.closest('#modalBody,.sc-hm-dlg,#scPrompt,.sc-toast')) return;
+            e.setAttribute('dir', 'auto');
+        } catch (_) { }
+    }
     function doEl(e) {
+        _dirAuto(e);
         if (skip(e)) return;
         ATTR.forEach(a => { const v = e.getAttribute && e.getAttribute(a); if (!v) return; const o = e['__scA' + a] !== undefined && v === e['__scT' + a] ? e['__scA' + a] : v; const r = tr(o); if (r != null && r !== v) { e['__scA' + a] = o; e['__scT' + a] = r; e.setAttribute(a, r); } });
     }
