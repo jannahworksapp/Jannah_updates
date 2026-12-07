@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3182",
-  "releaseNotes": "save: the drawings list no longer carries drawing geometry (thumbnail reduced to sampled vertices), so a board with two dense polylines saves; layer names no longer duplicate on DXF import",
+  "latestVersion": "v3183",
+  "releaseNotes": "save message: a board with no point entities no longer says 0 points; layer-name case now carries through save and reload",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 114
+  "versionCode": 115
 }

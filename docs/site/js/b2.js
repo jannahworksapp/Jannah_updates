@@ -761,6 +761,9 @@ window.SC_slotWrite = function (payload, force) {
            from a slot that is merely STALE. Without a time the restore used the entity count, and a delete could never
            win: the slot kept the old count, so every reload put the deleted item back. */
         try { if (payload && typeof payload === 'object') payload.at = Date.now(); } catch (_) { }
+        /* v3183 (Main 13:44): the slot wins the restore when it is newer than the list copy, so it must carry the
+           layer-name case map too - a slot without it restored the board and then re-saved the record with an empty map. */
+        try { if (payload && typeof payload === 'object' && !payload.layCase) payload.layCase = window.SC_layerCase || {}; } catch (_) { }
         localStorage.setItem('SurveyCAD_Backup', JSON.stringify(payload));
         return true;
     } catch (_) { return false; }
@@ -1001,7 +1004,7 @@ function handleFileImport(input) {
             try {
             saveHistory();
             entities = obj.entities || new Array();
-            idTags = obj.idTags || new Array(); if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+            idTags = obj.idTags || new Array(); if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {} window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             if (obj.sys) activeCoordSys = obj.sys;
             window.SC_dwgUnit = (typeof obj.unit === 'string') ? obj.unit : '';
             closeModal();
@@ -1771,7 +1774,7 @@ window.addEventListener('load', () => {
             if (window.SC_resetHistory) SC_resetHistory();
             if (obj.sys && COORD_SYSTEMS.has(obj.sys)) activeCoordSys = obj.sys;
             if (typeof obj.unit === 'string') window.SC_dwgUnit = obj.unit;
-            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {} window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             zoomExtents();
             try { if (obj.view && window.SC_viewSet) window.SC_viewSet(obj.view); } catch (_) { }
             cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';

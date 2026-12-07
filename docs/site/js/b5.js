@@ -1922,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3182';
+window.SC_VERSION = 'v3183';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2718,6 +2718,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (d.sys && typeof COORD_SYSTEMS !== 'undefined' && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
             if (typeof d.unit === 'string') window.SC_dwgUnit = d.unit;
             try { if (window.SC_restoreLayers) SC_restoreLayers(d.layers); } catch (_) {} RLT(d.ltypes);
+            /* v3183 (Main 13:44): the layer-name case map travels with the board like its layers - every restore route carries it. */
+            try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) {}
             try { if (window.SC_resetHistory) SC_resetHistory(); } catch (_) {}
             window.SC_dirty = true;
             try { zoomExtents(); render(); } catch (_) {}
@@ -4421,6 +4423,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : undefined),
                 unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter',
                 layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
+                layCase: (window.SC_layerCase || {}),
                 ts: Date.now(), cur: boardName()
             };
             localStorage.setItem(KEY, JSON.stringify(d));
@@ -4460,6 +4463,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
                 if (d.sys && typeof activeCoordSys !== 'undefined') activeCoordSys = d.sys;
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
+                try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) {}
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
                 window.SC_dirty = true; closeModal();
                 /* v3159 (Main 11:47): ONE recovery, ONE sentence. This path and the home-menu restore printed two different

@@ -3104,9 +3104,12 @@ window.SC_acadText = function (t) {
         /* v3155 (Main 11:25): one count rule, the same helper the delete line uses - ARN is not in this file's scope,
            which is why 3 read «3 عنصر» here. */
         const _arC = (k, kind) => window.SC_arCount ? window.SC_arCount(k, kind) : (k + (kind === 'point' ? ' نقطة' : ' عنصر'));
+        /* v3183 (Main 13:44): a board of two polylines with no point entities read «عنصران (0 نقطة)» - 80 vertices and the
+           line said zero points, which reads as nothing saved. The point count is printed only when the board has points;
+           with none, the line carries the items alone. */
         const _cnt = _arS
-            ? (_n === 0 ? 'لا عناصر بعد (0 نقطة)' : _arC(_n, 'item') + ' (' + _arC(_p, 'point') + ')')
-            : (_n === 0 ? 'no items yet (0 points)' : _n + (_n === 1 ? ' item' : ' items') + ' (' + _p + (_p === 1 ? ' point' : ' points') + ')');
+            ? (_n === 0 ? 'لا عناصر بعد' : _arC(_n, 'item') + (_p > 0 ? ' (' + _arC(_p, 'point') + ')' : ''))
+            : (_n === 0 ? 'no items yet' : _n + (_n === 1 ? ' item' : ' items') + (_p > 0 ? ' (' + _p + (_p === 1 ? ' point' : ' points') + ')' : ''));
         const msg = _arS
             ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '. لا توجد نسخة على الجهاز بعد؛ لحفظ نسخة على الجهاز اختر «حفظ باسم».')
             : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss() + '\nNo copy on the device yet. For a device copy, use Save As.');
