@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3126",
-  "releaseNotes": "Quick-row toggle no longer covers the SNAP readout; it sits under the GPS button, same 45x44.",
+  "latestVersion": "v3127",
+  "releaseNotes": "Toast now sits clear of the command row and covers no button.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 59
+  "versionCode": 60
 }

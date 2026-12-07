@@ -2102,7 +2102,13 @@ window.SC_acadText = function (t) {
         if (_arUI && !_hasAr(_txt) && window.SC_bi) { const _b = String(window.SC_bi(_txt)).split('\n')[0]; if (_hasAr(_b)) _txt = _b; }
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
-        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
+        /* v3127 (Main 08:18 item 4): the toast sat at bottom 86px, which on a 360x820 phone put it at y 671.7 and it covered
+           the command row (y 653..705): the whole status text and 40 of the Enter button's 45px. The bottom offset now clears
+           the command row's own top by 8px whenever that row is on screen; elsewhere it keeps the old 86px. It is also
+           104px narrower than the screen (52px clear on each side) so it sits in the corridor between the left and right
+           tool rails and covers no button at all. */
+        const _tb = (function () { try { const c = document.getElementById('scCmdBar'); const r = c && c.getClientRects().length ? c.getBoundingClientRect() : null; return r && r.height > 10 ? Math.max(86, Math.round((innerHeight || 820) - r.top + 8)) : 86; } catch (_) { return 86; } })();
+        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(calc(100vw - 104px),420px);bottom:calc(' + _tb + 'px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
         /* v3084 (Main 06:07): the text gets its own element - direction from the first strong character, and a long file name
            wraps inside the box instead of running past it. The box keeps its position, width and padding. */
