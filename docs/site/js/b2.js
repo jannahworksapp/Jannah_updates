@@ -1845,7 +1845,7 @@ window.addEventListener('load', () => {
         /* v3115 (FAIL 10): a feature whose geometry was a Multi* type or a GeometryCollection, or had no geometry at all,
            was dropped in silence - the file imported and the features simply were not there. Every geometry is now read
            (a Multi* is expanded, a collection is walked), and anything that still cannot be read is counted and reported. */
-        let nSkip = 0;
+        let nSkip = 0, nHoles = 0;
         const addGeom = (g, p, lay) => {
             if (!g || !g.type) { nSkip++; return; }
             const t = g.type;
@@ -1865,19 +1865,30 @@ window.addEventListener('load', () => {
                 return;
             }
             if ((t === 'LineString' || t === 'Polygon') && g.coordinates) {
-                const ring = t === 'Polygon' ? g.coordinates[0] : g.coordinates;
-                if (!Array.isArray(ring)) { nSkip++; return; }
-                const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean);
-                if (pts.length < ring.length) { nBad++; return; }
-                if (t === 'Polygon' && pts.length > 1) pts.pop();
-                out.push({ type: 'pline', pts: pts, closed: t === 'Polygon', layer: lay });
+                /* v3118 (FAIL 16): a Polygon was read from its outer ring only, so every interior ring (a courtyard, an
+                   excluded area) was dropped without a word and the plot imported as a solid block. Each interior ring is
+                   now imported as its own closed line - the same thing the KML reader does with the same shape - and the
+                   number of them is reported, because the drawing has no polygon-with-hole object to put them in. */
+                const rings = t === 'Polygon' ? g.coordinates : [g.coordinates];
+                if (!Array.isArray(rings) || !rings.length) { nSkip++; return; }
+                let drew = 0;
+                for (let ri = 0; ri < rings.length; ri++) {
+                    const ring = rings[ri];
+                    if (!Array.isArray(ring)) { nSkip++; continue; }
+                    const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean);
+                    if (pts.length < ring.length) { nBad++; continue; }
+                    if (t === 'Polygon' && pts.length > 1) pts.pop();
+                    out.push({ type: 'pline', pts: pts, closed: t === 'Polygon', layer: lay });
+                    drew++; if (ri > 0) nHoles++;
+                }
+                if (!drew) return;
                 return;
             }
             nSkip++;
         };
         feats.forEach(f => { const g = f.geometry || {}, p = f.properties || {}; addGeom(g, p, p.layer || 'IMPORT'); });
         try { if (window.SC_toast && nMerc) window.SC_toast('GeoJSON: ' + nMerc + ' coordinate(s) were Web Mercator (EPSG:3857) and were converted to the drawing system. / ' + nMerc + ' \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a EPSG:3857 \u062a\u0645 \u062a\u062d\u0648\u064a\u0644\u0647\u0627 \u0625\u0644\u0649 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u0633\u0645.', 9000); } catch (_) { }
-        try { if (window.SC_toast && (nProj || nBad || nSkip)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported. ' : '') + (nSkip ? nSkip + ' feature(s) had a geometry type this app cannot read and were not imported.' : ''), 9000); } catch (_) { }
+        try { if (window.SC_toast && (nProj || nBad || nSkip)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported. ' : '') + (nSkip ? nSkip + ' feature(s) had a geometry type this app cannot read and were not imported. ' : '') + (nHoles ? nHoles + ' interior ring(s) (holes) were imported as separate closed lines.' : ''), 9000); } catch (_) { }
         return out;
     }
 
