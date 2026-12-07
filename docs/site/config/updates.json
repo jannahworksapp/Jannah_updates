@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3199",
-  "releaseNotes": "Batch: stale command prompt after exit, Enter button hit-test, NOT IN THE LIST language, SNAP word with colour, floating yellow prompt box removed",
+  "latestVersion": "v3200",
+  "releaseNotes": "SNAP at the right of the coordinates row: the word SNAP alone, the colour carries on/off",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 130
+  "versionCode": 131
 }

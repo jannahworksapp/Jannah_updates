@@ -773,9 +773,9 @@
     // so no second Arabic line can appear next to them and the text cannot fall back to English.
     // v3199 (Main 15:08): the label is the word alone in both languages - the colour carries the state, so the row never
     // reads "SNAP ON" / "SNAP OFF" or an Arabic word for off.
-    const map = t => {
-        if (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar')) return 'الالتقاط';
-        return 'SNAP'; };
+    // v3200 (Main 15:25): the right end of the coordinates row shows the word SNAP alone in both languages - no state word
+    // and no Arabic word for it, because a small red Arabic word there read as "extinguishing". The colour says on/off.
+    const map = t => 'SNAP';
     const hook = () => {
         const el = document.getElementById('snapStatus'); if (!el) return setTimeout(hook, 300);
         let busy = false;
@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3199';
+window.SC_VERSION = 'v3200';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
