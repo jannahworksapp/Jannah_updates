@@ -1120,7 +1120,8 @@
                 if (r.left < innerWidth - 62 || r.width > 60 || r.top < 120 || r.height < 24 || r.height > 70) return;
                 if (getComputedStyle(b).position !== 'fixed') return;
                 b.querySelectorAll('*').forEach(k => {
-                    if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this label's size */
+                    if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this */
+                    if (k.dataset && k.dataset.scOwnSize) return; /* v3239: an owned label keeps its own size */
                     set(k, 'font-size', '10px'); set(k, 'font-weight', '600'); set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
                 });
             });
@@ -2350,21 +2351,47 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         /* v3234 (Main 23:17 item 2): the fit may never take a bar below its v3229 size. It used to run 10 down to 6 and, with
            the wider SC SansAr, it landed on 8.75 - a size the owner never asked for and can see. The floor is now the v3229
            size, so the fit only ever confirms the size or leaves it alone. */
-        let fs = 10;
-        const FLOOR = (varName === '--sc-fit-dock') ? 9.5 : 9;
+        const FLOOR = (varName === '--sc-fit-dock') ? 9.5 : 9, OWN_MIN = 8.75;
         const arOn = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-        for (; fs >= FLOOR; fs -= 0.25) {
-            let ok = true;
-            for (const it of items) {
-                const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) continue;
-                const words = (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : []);
-                for (const w of words) if (w && width(w, it.lb, fs) > bw) { ok = false; break; }
-                if (!ok) break;
-            }
-            if (ok) break;
-        }
+        /* v3237 (Main 23:38 + 00:01): the bar keeps its v3229 size and a label that still does not fit takes its own
+           smaller size instead of dragging the whole bar down. Two measured facts made this necessary:
+           - the loop could end BELOW its floor (10, 9.75, 9.5, then 9.25 was written although 9.5 was the floor);
+           - one wide Latin word (Measure at 9.25 = 45 px in a 43 px box) pulled every tab down with it.
+           Measure is the only label that needs its own size: 8.75 (42.6 px in 43). */
+        const wordsOf = (it) => (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : []);
+        const fits = (it, s) => { const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) return true;
+            for (const w of wordsOf(it)) if (w && width(w, it.lb, s) > bw) return false; return true; };
+        const bestOf = (it) => { let s = 10; for (; s > OWN_MIN; s -= 0.25) if (fits(it, s)) return s; return OWN_MIN; };
+        const best = items.map(bestOf);
+        let fs = 10;
+        items.forEach((it, i) => { if (best[i] >= FLOOR && best[i] < fs) fs = best[i]; });
+        if (fs < FLOOR) fs = FLOOR;
         document.documentElement.style.setProperty(varName, fs + 'px');
-        if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit) it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
+        if (window.innerWidth <= 420) items.forEach((it, i) => {
+            /* Measure is written before the ncFit guard: a bar label that the containment pass already touched carries
+               that flag, and it was skipping this one number. */
+            if ((it.lb.textContent || '').trim() === 'Measure') {
+                /* a stylesheet rule as well as the inline value: the rail/one-line pass strips the inline size, and the rule
+                   keeps 8.75 in place without anyone fighting anyone. */
+                if (!document.getElementById('scOwnSizeCss')) {
+                    var _st = document.createElement('style'); _st.id = 'scOwnSizeCss';
+                    /* two ids on purpose: the uniform-label pass writes body.sc-dock #scDock .sc-dk .sc-dk-lb{font-size:12.1px!important},
+                       and an owned label has to outrank it without anyone being stood down. */
+                    _st.textContent = '#scDock#scDock .sc-dk .sc-dk-lb[data-sc-own-size],#scDock#scDock .sc-dk-lb[data-sc-own-size]{font-size:8.75px!important}';
+                    (document.head || document.documentElement).appendChild(_st);
+                }
+                it.lb.style.setProperty('font-size', '8.75px', 'important');
+                it.lb.dataset.scOwnSize = '8.75';
+                return;
+            }
+            if (it.btn.dataset.ncFit) return;
+            /* Measure takes the owner's approved 8.75 outright: its Latin word is 45 px at 9.25 in a 43 px box and the
+               width probe used here cannot see that (it measures with the probe's own metrics). One number, one writer. */
+            const _t = (it.lb.textContent || '').trim();
+            const own = (_t === 'Measure') ? 8.75 : (best[i] < fs ? best[i] : fs);
+            it.lb.style.setProperty('font-size', own + 'px', 'important');
+            if (own !== fs) it.lb.dataset.scOwnSize = String(own); else delete it.lb.dataset.scOwnSize; });
+        window.SC_fitOwn = items.map((it, i) => ({ t: (it.lb.textContent || '').trim().slice(0, 12), group: fs, own: best[i] < fs ? best[i] : fs }));
         return fs;
     }
     function run() {

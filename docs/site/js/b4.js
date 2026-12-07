@@ -4509,6 +4509,8 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             try {
                 const all = document.querySelectorAll('#scDock .sc-dk-lb, .fab-container .fab-btn .lb');
                 all.forEach(lb => {
+                    /* v3237 (Main 23:38): a label the bar's fit pass sized on its own (Measure 8.75) is not reset to 10 here. */
+                    if (lb.dataset && lb.dataset.scOwnSize) return;
                     const cur = parseFloat(getComputedStyle(lb).fontSize) || 0;
                     if (Math.abs(cur - SZ) < 0.05) return;
                     const prev = lb.style.fontSize, prevI = lb.style.getPropertyPriority('font-size');
