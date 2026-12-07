@@ -2178,7 +2178,18 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const i = +b.dataset.i, n = nodes[i];
             if (n.kind === 'folder') { if (stack[level] === i) stack = stack.slice(0, level); else stack = stack.slice(0, level).concat([i]); render(); }
             else if (n.kind === 'tog' || n.keep) { n.run(); render(); }
-            else { close(); window.SC_launch(n.title, n.run, 'once'); }
+            else {
+                close();
+                /* v3142 (Main 10:39): a row that opens a dialog sets no prompt of its own, so the readout kept the
+                   PREVIOUS row's command ("2-Point Resection" showed "INTERSECT [1/4]"). Show this row's own command
+                   instead; the readout may show this row or nothing, never another row's command. */
+                const _p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+                window.SC_launch(n.title, n.run, 'once');
+                try {
+                    const _p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+                    if (cmdPrompt && _p1 === _p0) cmdPrompt.innerText = n.title;
+                } catch (_) { }
+            }
         });
     }
     function render() {

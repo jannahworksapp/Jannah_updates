@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3141",
-  "releaseNotes": "drawings manager row reads the live entity count on every change, not on save",
+  "latestVersion": "v3142",
+  "releaseNotes": "strip row that opens a dialog no longer leaves the previous command in the readout",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 74
+  "versionCode": 75
 }
