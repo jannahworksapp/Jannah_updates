@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3223",
-  "releaseNotes": "v3223: single owner for the top dock row (left, top, width)",
+  "latestVersion": "v3224",
+  "releaseNotes": "v3224: v3222 dock writing restored (guard removed)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 151
+  "versionCode": 152
 }
