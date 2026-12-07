@@ -3760,7 +3760,10 @@ window.SC_acadText = function (t) {
     /* v3130 (Main 09:00): this array placed DIST at [310,598] and the GPS folder at [310,692] - the dock layout's locked values are
        [310,552] and [2.5,539] - so every render wrote them away and the dock layout wrote them back, which is the out-and-back
        flick on every press. Those two are placed by the dock layout and colStyle now, so they are out of this pass. */
-    [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), null, null, q.fab('ID POINT'), null].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
+    /* v3218 (Main 17:49): the right column's five (Measure, Select, Pan, Draw, Edit) belong to the column pass in b5.js.
+       This line wrote Select back to the bottom-anchored by8 = 363 after every click, which is the flick 211 <-> 363. */
+    const _colOwned = el => !!(window.SC_colOwned && el && (el.id === 'tbSelect' || el.id === 'tbPan' || (el.classList && el.classList.contains('sc-dk') && /Measure|Draw|Edit|قياس|رسم|تعديل/.test(el.innerText || ''))));
+    [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), null, null, q.fab('ID POINT'), null].forEach((el, i) => { if (_colOwned(el)) return; P(el, RX, by8 + i * (bh8 + G), RW, bh8); });
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)

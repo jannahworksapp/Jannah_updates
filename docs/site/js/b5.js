@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3217';
+window.SC_VERSION = 'v3218';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4707,7 +4707,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return t ? ('t:' + t) : '';
     }
     function slot(e) {
-        if (e.dataset && e.dataset.scFluidW) return;   /* v3213: a fluid top-row cell is placed by spreadTop, not by a fixed slot */
+        if (e.dataset && e.dataset.scFluidW) return;
+        /* v3218 (Main 17:49): the right column's five are placed by the column pass; a fixed-slot wrapper around them takes
+           the position away from the button (the wrapper lays it out in flex flow), which is why Select painted at 313,345
+           while its own inset said 310,211. */
+        if (window.SC_colOwned && (e.id === 'tbSelect' || e.id === 'tbPan' || /^(Measure|Draw|Edit)$/.test(((e.innerText || '').trim().split(/\s+/)[0]) || ''))) return;   /* v3213: a fluid top-row cell is placed by spreadTop, not by a fixed slot */
         var sl = SLOT[key(e)];
         if (!sl || sl <= 45) return;
         var pos = getComputedStyle(e).position;
@@ -5067,27 +5071,37 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    the same rule holds on any screen. Pan stays the active one and Select stays above it.
    ========================================================================================== */
 (function () {
+    window.SC_colOwned = 1;   /* v3218: this pass owns the right column's five positions and sizes; other writers skip them */
     function col() {
         try {
             const H = window.innerHeight || document.documentElement.clientHeight || 0;
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
             if (!H || !W) return;
-            const els = [document.getElementById('tbSelect'), document.getElementById('tbPan')].filter(Boolean);
-            const docks = [...document.querySelectorAll('#scDock .sc-dk')].filter(b => {
-                const t = (b.innerText || '');
-                return /Measure|قياس|Draw|رسم|Edit|تعديل/.test(t);
-            });
-            const all = els.concat(docks).filter(e => e.getClientRects().length);
+            /* v3218 (Main 17:49): the order is FIXED - Measure, Select, Pan, Draw, Edit - instead of sorting by the current top.
+               Sorting by top was the bug: as soon as one button sat somewhere else the sort reordered them, so this pass kept
+               handing the five positions round and Select jumped. A fixed order cannot rotate. */
+            const pick = re => [...document.querySelectorAll('#scDock .sc-dk')].find(b => re.test((b.innerText || '').trim()));
+            const all = [pick(/^Measure|^قياس/), document.getElementById('tbSelect'), document.getElementById('tbPan'), pick(/^Draw|^رسم/), pick(/^Edit|^تعديل/)].filter(Boolean).filter(e => e.getClientRects().length);
             if (all.length < 3) return;
-            all.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
             const step = 47;
             let top = Math.round(H * 0.20);
             const need = step * (all.length - 1) + 44;
             if (top + need > H - 80) top = Math.max(8, H - 80 - need);
+            /* v3218 (Main 17:49): this pass is the OWNER of the whole right column - position AND size - so the column has
+               one writer. It used to write only the top, and left came from the app's bottom-anchored line, which is how
+               Select ended up flicking 211 <-> 363 on every click. */
+            const RX = W - 50;
+            /* a slot wrapper from an earlier pass still holds the button in flex flow - unwrap it so the inset is what paints */
+            all.forEach(e => { try { const pa = e.parentElement; if (pa && pa.classList && pa.classList.contains('scslot') && pa.parentElement) { pa.parentElement.insertBefore(e, pa); pa.remove(); } } catch (_) { } });
             all.forEach((e, i) => {
+                if (e.style.getPropertyValue('position') !== 'fixed') e.style.setProperty('position', 'fixed', 'important');
                 const want = (top + i * step) + 'px';
                 if (e.style.getPropertyValue('top') !== want) e.style.setProperty('top', want, 'important');
                 if (e.style.getPropertyValue('bottom') !== 'auto') e.style.setProperty('bottom', 'auto', 'important');
+                const lx = RX + 'px';
+                if (e.style.getPropertyValue('left') !== lx) { e.style.setProperty('left', lx, 'important'); e.style.setProperty('right', 'auto', 'important'); }
+                if (e.style.getPropertyValue('width') !== '45px') { e.style.setProperty('width', '45px', 'important'); e.style.setProperty('min-width', '45px', 'important'); e.style.setProperty('max-width', '45px', 'important'); }
+                if (e.style.getPropertyValue('height') !== '44px') { e.style.setProperty('height', '44px', 'important'); e.style.setProperty('min-height', '44px', 'important'); e.style.setProperty('max-height', '44px', 'important'); }
             });
         } catch (_) { }
     }

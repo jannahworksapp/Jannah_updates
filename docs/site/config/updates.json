@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3217",
-  "releaseNotes": "Row 3 spread edge to edge by its own owner: six items, equal gaps, ends at the right edge, no shake",
+  "latestVersion": "v3218",
+  "releaseNotes": "Right column steady: one owner for Measure/Select/Pan/Draw/Edit, fixed order, no jump on a click",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 145
+  "versionCode": 146
 }
