@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3229';
+window.SC_VERSION = 'v3232';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4647,7 +4647,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
-        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate)$/.test(e.id)) return false;
+        /* v3231 (Main 23:01 items 2 and 3): the four zoom buttons and ORTHO are NOT icons for this pass. It was sizing them to
+           45x44 and 8.9 px here while the icon-size pass (enforce) writes 40x40 for zoom and 31x31 with 7.9/8.2 px for ORTHO -
+           two !important writers, so the box and the font flipped once per pass. Excluded here; enforce is the one owner. */
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate|scOrthoPill|tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
@@ -5048,6 +5051,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const seen = {}; let minTop = 2, best = 0;
             rects.forEach(r => { const k = Math.round(r.top); seen[k] = (seen[k] || 0) + 1; if (seen[k] > best) { best = seen[k]; minTop = k; } });
             row.forEach((b, i) => {
+                /* v3230 (Main 20:37): a tab the user is dragging right now is left alone. This pass writes left and top with
+                   !important every 200 ms and was overwriting the drag's own park, so the button snapped back to 158,0 and
+                   end() read the rect in that instant. One line, prepared only - not published until the client's order. */
+                if (b.dataset.scDrag) return;
                 /* v3227 (Main 20:15): the stamp that makes this pass the ONE writer of left, top and width. The layout pass in
                    b4.js reads it and leaves those three numbers alone, so there is nothing left to flip the row. */
                 if (b.dataset.scTopOwned !== '1') b.dataset.scTopOwned = '1';
@@ -5236,17 +5243,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     } catch (_) { }
                     if (!lab) lab = String(ortho.textContent || '').trim();
                     if (ortho.style.getPropertyValue('white-space') !== 'nowrap') ortho.style.setProperty('white-space', 'nowrap', 'important');
-                    if (lab) {
-                        let fsO = 8.2;
-                        for (let i = 0; i < 6; i++) {
-                            q.style.font = '700 ' + fsO.toFixed(1) + 'px ' + (csO.fontFamily || 'system-ui,sans-serif');
-                            q.textContent = lab;
-                            if (q.getBoundingClientRect().width <= 26) break;
-                            fsO -= 0.4;
-                        }
-                        const want = fsO.toFixed(1) + 'px';
-                        if (ortho.style.getPropertyValue('font-size') !== want) ortho.style.setProperty('font-size', want, 'important');
-                    }
+                    /* v3231 (Main 23:01 item 3): the step-down that shrank the ORTHO label until it measured inside 26 px is
+                       gone. It started at 8.2 px and took 0.4 off per pass - that is the second writer behind the 7.9 <-> 6.2
+                       flip. The icon-size pass (enforce) is the one owner: 7.9 px for Latin ORTHO, 8.2 px for Arabic. */
                 } catch (_) { }
             }
         } catch (_) { }

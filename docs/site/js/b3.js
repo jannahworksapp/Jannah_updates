@@ -3417,7 +3417,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     let waiting = false;
     // v274 (Main 16:55): every size is read in ONE pass before anything is parked. Parking the first button re-flows the
     // dock row, so a button measured after it read 50x55 instead of its dock slot 49x44 (the +11 was the label wrapping).
-    const _els = [...document.querySelectorAll(SEL)];
+    /* v3230 (Main 20:36): the seven top tabs are NOT parked from the saved layout. spreadTop in b5.js is their one writer of
+       left/top/width, and this pass was the third writer: with a saved layout entry for a tab it re-parked that tab every
+       250 ms (and 3 s after any body class change), which is the shake that showed in one session and not in another.
+       Excluded here by name, in the code that writes - not filtered later and not by a flag. */
+    const _TOP7 = /^(\u{1F3E0}\s*)?(Home|Data|Area|COGO|Points|Layers|Field)\b/iu;
+    const _els = [...document.querySelectorAll(SEL)].filter(e => !(e.classList.contains('sc-dk') && _TOP7.test((e.innerText || '').trim())));
     const _sz = _els.map(e => [e.offsetWidth, e.offsetHeight]);
     _els.forEach((el, _i) => {
       const v = savedFor(L, el);

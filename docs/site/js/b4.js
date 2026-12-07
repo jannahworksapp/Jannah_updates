@@ -1416,6 +1416,16 @@ window.SC_acadText = function (t) {
         "@font-face{font-family:'SC Kufi';src:url(fonts/SCKufi.woff2) format('woff2'),local('Noto Kufi Arabic'),local('Droid Arabic Kufi'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:400 700;font-display:block;}" +
         "@font-face{font-family:'SC SansAr';src:url(fonts/SCSansAr.woff2) format('woff2'),local('Noto Sans Arabic'),local('Roboto'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:400 700;font-display:block;}";
     document.head.appendChild(css);
+
+    /* v3231 (Main 23:01 item 1): the four Arabic faces now load, but the board labels never asked for them - the Latin line
+       computed as Arial and the Arabic line as "Noto Naskh Arabic", a family that is not shipped, so the device picked its
+       own. One rule puts every board label on SC SansAr, the shipped face that suits a UI: the seven tabs, the right column,
+       the four zoom buttons, the palette (colour / size / text), the fabs (ID, GPS, DIST) and ORTHO, plus the Arabic line each
+       of them paints through [data-ar]::after. */
+    { const st = document.createElement('style'); st.id = 'scV3231Font';
+      st.textContent = "#scDock .sc-dk,#scDock .sc-dk .sc-dk-lb,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scBtnColor,#scBtnSize,#scBtnText,#scBtnColor span,#scBtnSize span,#scBtnText span,.fab-container .fab-btn,.fab-container .fab-btn .lb,#scFabGps,#scOrthoPill{font-family:'SC SansAr','Noto Sans Arabic',system-ui,sans-serif !important}"
+        + "#scDock .sc-dk .sc-dk-lb[data-ar]::after,.fab-container .fab-btn .lb[data-ar]::after,#scBtnColor [data-ar]::after,#scBtnSize [data-ar]::after,#scBtnText [data-ar]::after,#tbFit[data-ar]::after,#tbUndo[data-ar]::after,#tbRedo[data-ar]::after,#tbRedraw[data-ar]::after,#scOrthoPill[data-ar]::after{font-family:'SC SansAr','Noto Sans Arabic',system-ui,sans-serif !important}";
+      document.head.appendChild(st); }
     const FONTS = {
         auto:  { t: 'Auto (Arial + Arabic)', f: "Arial, 'SC Naskh', sans-serif", m: "monospace, 'SC Naskh'" },
         naskh: { t: 'Naskh (Arabic classic)', f: "'SC Naskh', Arial, serif", m: "'SC Naskh', monospace" },
@@ -3705,8 +3715,25 @@ window.SC_acadText = function (t) {
     // v287 (Main 04:46): the touch floor applies to every fixed button here, not only the fab ones. On a short screen
     // the right column computes 42 px; height stays the layout's number and min-height keeps the finger target at 44
     // (min-height beats height, so the box grows 2 px into the 3 px gap - no overlap, no clipping).
-    const _h = Math.round(h), _minh = (innerWidth <= 260) ? _h : Math.max(44, _h); // v308 (Main 13:33): at 240 wide on a short screen the 44 floor made neighbours overlap; there the box keeps the layout's own height. 320/360/412 unchanged
+    /* v3231 (Main 23:01 item 2): the four zoom buttons are 40x40 and were flipping to 40x44 because this floor lifted their
+       min-height to 44 while the icon-size pass writes 40. The floor does not apply to them: they keep the layout's own
+       height, so 40x40 has one writer and one size. Every other button keeps the 44 px finger floor. */
+    const _zoom = (el.id === 'tbFit' || el.id === 'tbUndo' || el.id === 'tbRedo' || el.id === 'tbRedraw');
+    const _h = Math.round(h), _minh = _zoom ? _h : ((innerWidth <= 260) ? _h : Math.max(44, _h)); // v308 (Main 13:33): at 240 wide on a short screen the 44 floor made neighbours overlap; there the box keeps the layout's own height. 320/360/412 unchanged
     s.setProperty('height', _h + 'px', 'important'); s.setProperty('min-height', _minh + 'px', 'important'); s.setProperty('min-width', '0', 'important');
+    s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
+  }
+  /* v3230 (Main 20:31): the seven top tabs have ONE writer of left, top and width - spreadTop in b5.js. This is not a flag
+     and not a filter any more: the top-row pass below never calls put(), it calls putBox(), which has no x, y or w to write.
+     So there is no code path here that can write those three numbers on a top tab, in any session and in any order. */
+  function putBox(el) {
+    if (!el) return;
+    const s = el.style;
+    if (el.classList.contains('sc-dk')) { s.setProperty('flex-direction', 'column', 'important'); s.setProperty('align-items', 'center', 'important'); s.setProperty('justify-content', 'center', 'important'); s.setProperty('background', '#161b22', 'important'); s.setProperty('border', '1px solid #30363d', 'important'); s.setProperty('border-radius', '8px', 'important'); }
+    s.setProperty('position', 'fixed', 'important');
+    s.setProperty('right', 'auto', 'important'); s.setProperty('bottom', 'auto', 'important');
+    const _minh = (innerWidth <= 260) ? 44 : 44;
+    s.setProperty('height', '44px', 'important'); s.setProperty('min-height', _minh + 'px', 'important'); s.setProperty('min-width', '0', 'important');
     s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
   }
   { const st = document.createElement('style'); st.textContent = '#scrPrec{display:none !important}' + (localStorage.getItem('sc_sketch') === '0' ? '' : '@media (orientation:portrait){body.sc-dock #scStrip{top:calc(126px + var(--sc-dy, 0px)) !important;bottom:auto !important;left:0 !important;right:66px !important;width:auto !important;height:auto !important;max-height:calc(100vh - 142px - var(--sc-dy, 0px)) !important;flex-direction:row !important;flex-wrap:wrap !important;align-content:flex-start !important;overflow-y:auto !important;overflow-x:hidden !important;padding:8px !important}body.sc-dock #scStrip .sc-st{flex:1 1 calc(50% - 6px) !important;max-width:calc(50% - 3px) !important;min-width:0 !important}#scDock .sc-dk-lb{font-size:9px !important;line-height:1.05 !important}}'); document.head.appendChild(st); try { const st2 = document.createElement('style'); st2.textContent = '@media (orientation:portrait) and (max-height:660px){body.sc-dock #scStrip{right:116px !important}}'; document.head.appendChild(st2); } catch (e) {} } // Precision now lives in Edit
@@ -3732,7 +3759,7 @@ window.SC_acadText = function (t) {
     // the row tightens to 1 px gaps and every cell (HOME too) becomes 44 px wide instead of 39.
     if (ow - 4 < 44) { const cell = Math.floor((W - 8) / 7); if (cell >= 44) { ow = cell; hw = Math.max(44, W - 6 * ow); tGap = 1; tCompact = true; } } // v273: HOME keeps the leftover width so its label never wraps (44 px wide cut "Home" into "Hom e")
     const tx = i => tCompact ? 1 + i * (ow + tGap) : (i === 0 ? 0 : hw + (i - 1) * ow), twd = i => (tCompact ? ow : (i === 0 ? hw : ow)) - (tCompact ? 0 : 4), top = [q.home(), q.dk(8), q.dk(11), q.dk(5), q.dk(3), q.dk(10), q.dk(7)];
-    top.forEach((el, i) => { const x = tx(i); if (WRAP) { const c4 = Math.floor(W / 4), c3 = Math.floor(W / 3); P(el, i < 4 ? i * c4 + 1 : (i - 4) * c3 + 1, i === 0 ? 0 : (i < 4 ? 2 : 50), (i < 4 ? c4 : c3) - 2, 44); } else P(el, x + (tCompact ? 0 : 2), i === 0 ? 0 : 2, twd(i), 44); if (el && !sv[K(el)]) { const s = el.style, home = i === 0; s.setProperty('background', home ? '#d9a521' : '#2b3340', 'important'); s.setProperty('border', home ? '1px solid #ffd45c' : '1px solid #46505f', 'important'); s.setProperty('border-radius', '6px', 'important'); if (home) { s.setProperty('color', '#10141a', 'important'); s.setProperty('font-weight', '700', 'important'); s.setProperty('box-shadow', '0 0 8px rgba(255,200,60,.45)', 'important'); el.querySelectorAll('*').forEach(c => { c.style.setProperty('color', '#10141a', 'important'); c.style.setProperty('fill', '#10141a', 'important'); c.style.setProperty('stroke', '#10141a', 'important'); }); } } });
+    top.forEach((el, i) => { const x = tx(i); /* v3230: no geometry here at all - putBox only. spreadTop owns left/top/width. */ putBox(el); if (el && !sv[K(el)]) { const s = el.style, home = i === 0; s.setProperty('background', home ? '#d9a521' : '#2b3340', 'important'); s.setProperty('border', home ? '1px solid #ffd45c' : '1px solid #46505f', 'important'); s.setProperty('border-radius', '6px', 'important'); if (home) { s.setProperty('color', '#10141a', 'important'); s.setProperty('font-weight', '700', 'important'); s.setProperty('box-shadow', '0 0 8px rgba(255,200,60,.45)', 'important'); el.querySelectorAll('*').forEach(c => { c.style.setProperty('color', '#10141a', 'important'); c.style.setProperty('fill', '#10141a', 'important'); c.style.setProperty('stroke', '#10141a', 'important'); }); } } });
     window.SC_panelTop = 126 + DY + Math.round(0.05 * H); // floating selection panel / chips start below the toolbar rows
     window.SC_notesX = W - 6; // GRID / ZOOM notes: far right of row 3
     // row 2 (y 48-80): Z35N chip centred in its own cell under HOME, E/N/Z readout in the middle cells, SNAP ON/OFF centred in its cell under FIELD

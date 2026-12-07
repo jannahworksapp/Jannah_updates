@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3229",
-  "releaseNotes": "v3229: Arabic font faces load from bundled woff2",
+  "latestVersion": "v3232",
+  "releaseNotes": "v3232: board labels on SC SansAr, zoom 40x40 and ORTHO one owner",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 157
+  "versionCode": 158
 }
