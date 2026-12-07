@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3119';
+window.SC_VERSION = 'v3120';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4438,7 +4438,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
     }
     function glyph(n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName)) { n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important'); } }
-    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":45,"tbRedo":45,"tbFit":45,"tbRedraw":45,"scFabGps":45,"t:ID POINT":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":38.4,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":35,"scBtnSize":35,"scBtnText":35,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
+    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":45,"tbRedo":45,"tbFit":45,"tbRedraw":45,"scFabGps":45,"t:ID POINT":50,"t:ID":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":38.4,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:GPS":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":35,"scBtnSize":35,"scBtnText":35,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
     function key(e) {
         if (e.id) return e.id;
         var t = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 20);

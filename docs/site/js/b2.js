@@ -1534,6 +1534,33 @@ function SC_asciiCodeNote(fmt, changed) {
     /* v3079: the bar carries one language (the UI's); the toast shows the English line with the Arabic line under it. */
     try { cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ar : en; } catch (_) { }
 }
+/* v3120 (FAIL 14, Main 08:09): the export warnings were toasts, and the save confirmation lands milliseconds after
+   them and replaces the toast - the user ended with "downloaded" and no warning at all. A warning about lost data has to
+   stay readable after the export, so it is written into its own fixed banner that no toast and no modal touches, and the
+   status bar line is written again after the download has finished. Tapping the banner closes it; it also clears itself. */
+function SC_exportWarnBanner(lines) {
+    try {
+        const arr = (lines || []).filter(x => x && String(x).trim());
+        if (!arr.length) return '';
+        let d = document.getElementById('scExportWarn');
+        if (d) d.remove();
+        d = document.createElement('div');
+        d.id = 'scExportWarn';
+        d.setAttribute('dir', 'auto');
+        d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:10070;background:#161b22;border:1px solid #d29922;border-radius:12px;padding:10px 12px;color:#e6edf3;font-size:12.5px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:pre-line;overflow-wrap:anywhere;';
+        d.textContent = arr.join('\n');
+        d.onclick = () => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); };
+        document.body.appendChild(d);
+        setTimeout(() => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); }, 30000);
+        return d.textContent;
+    } catch (_) { return ''; }
+}
+function SC_exportWarnStatus(txt) {
+    if (!txt) return;
+    const parts = String(txt).split(' | ').map(x => x.trim()).filter(Boolean);
+    const put = () => { try { const cur = String((cmdPrompt && cmdPrompt.innerText) || ''); const add = parts.filter(x => !cur.includes(x)); if (add.length) cmdPrompt.innerText = add.join(' | ') + ' | ' + cur.trim(); } catch (_) { } };
+    put(); setTimeout(put, 1500); setTimeout(put, 3000);
+}
 function exportLeicaGSI() {
     const list = getExportEntities().filter(x => x.type === 'point');
     let out = ''; const _chg = [];
@@ -1566,9 +1593,14 @@ function exportLeicaGSI() {
         if (_lg && window.SC_toast) SC_toast('GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
         if (_lc && window.SC_toast) SC_toast('GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
     };
-    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_chg.length ? ['GSI: ' + _chg.length + ' Arabic code(s) written as ASCII'] : []).concat(_lg ? ['GSI: ' + _lg + ' point id(s) shortened to 16 characters'] : []).concat(_lc ? ['GSI: ' + _lc + ' code(s) shortened to 16 characters'] : []);
+    const _gsiWarn = []
+        .concat(_chg.length ? ['GSI: ' + _chg.length + ' Arabic code(s) written as ASCII: ' + _chg.slice(0, 3).map(c => c[0] + ' -> ' + c[1]).join(', ')] : [])
+        .concat(_lg ? ['GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
+        .concat(_lc ? ['GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
+    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_gsiWarn);
     triggerDownload(out, 'JannahCAD_Leica.gsi');
     closeModal();
+    SC_exportWarnBanner(_gsiWarn); SC_exportWarnStatus(_gsiWarn.join(' | '));
     try { setTimeout(_gsiNotes, 1200); } catch (_) { _gsiNotes(); }
 }
 
@@ -1597,9 +1629,14 @@ function exportSokkiaSDR() {
         if (_slg && window.SC_toast) SC_toast('SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _slg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
         if (_slc && window.SC_toast) SC_toast('SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _slc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
     };
-    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_chg.length ? ['SDR: ' + _chg.length + ' Arabic code(s) written as ASCII'] : []).concat(_slg ? ['SDR: ' + _slg + ' point id(s) shortened to 16 characters'] : []).concat(_slc ? ['SDR: ' + _slc + ' code(s) shortened to 16 characters'] : []);
+    const _sdrWarn = []
+        .concat(_chg.length ? ['SDR: ' + _chg.length + ' Arabic code(s) written as ASCII: ' + _chg.slice(0, 3).map(c => c[0] + ' -> ' + c[1]).join(', ')] : [])
+        .concat(_slg ? ['SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
+        .concat(_slc ? ['SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
+    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_sdrWarn);
     triggerDownload(out, 'JannahCAD_Sokkia.sdr');
     closeModal();
+    SC_exportWarnBanner(_sdrWarn); SC_exportWarnStatus(_sdrWarn.join(' | '));
     try { setTimeout(_sdrNotes, 1200); } catch (_) { _sdrNotes(); }
 }
 

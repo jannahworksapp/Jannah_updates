@@ -3472,7 +3472,7 @@ window.SC_acadText = function (t) {
     const on = typeof gpsWatchId !== 'undefined' && gpsWatchId !== null, fix = on && typeof liveGpsPos !== 'undefined' && !!liveGpsPos;
     const col = !on ? '#6e7681' : (fix ? '#3fb950' : '#d29922');
     el.style.setProperty('border-color', col, 'important'); el.style.setProperty('box-shadow', on ? 'inset 0 -3px 0 ' + col : 'none', 'important');
-    const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT');
+    const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS' : (fix ? 'GPS: FIX' : 'GPS: WAIT'); /* v3120 (Main 08:08): visible label shortened - "GPS Options" wrapped to two lines in the 45 px box; size, position, font and command are unchanged */
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   }, 700);
   window.SC_sketchApply = apply;
@@ -4090,7 +4090,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
             };
             set(document.querySelector('.fab-container .fab-btn.dist'), 'DIST', 'مسافة');
-            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID POINT', 'تعريف نقطة');
+            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'تعريف نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
         } catch (_) { }
     }
     window.SC_fabLabels = applyFabLabels;

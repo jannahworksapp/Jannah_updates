@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3119",
-  "releaseNotes": "KML import: a Placemark with no geometry, or a shape too short to build, is counted and named on the status line instead of being dropped in silence.",
+  "latestVersion": "v3120",
+  "releaseNotes": "Toolbar: the GPS label reads GPS and the ID POINT label reads ID (one line each, same box, font and command). Export: GSI/SDR warnings now stay in a fixed banner that the save confirmation cannot clear, and the status line keeps them.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 52
+  "versionCode": 53
 }
