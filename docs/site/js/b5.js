@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3232';
+window.SC_VERSION = 'v3233';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5051,10 +5051,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const seen = {}; let minTop = 2, best = 0;
             rects.forEach(r => { const k = Math.round(r.top); seen[k] = (seen[k] || 0) + 1; if (seen[k] > best) { best = seen[k]; minTop = k; } });
             row.forEach((b, i) => {
-                /* v3230 (Main 20:37): a tab the user is dragging right now is left alone. This pass writes left and top with
-                   !important every 200 ms and was overwriting the drag's own park, so the button snapped back to 158,0 and
-                   end() read the rect in that instant. One line, prepared only - not published until the client's order. */
-                if (b.dataset.scDrag) return;
                 /* v3227 (Main 20:15): the stamp that makes this pass the ONE writer of left, top and width. The layout pass in
                    b4.js reads it and leaves those three numbers alone, so there is nothing left to flip the row. */
                 if (b.dataset.scTopOwned !== '1') b.dataset.scTopOwned = '1';

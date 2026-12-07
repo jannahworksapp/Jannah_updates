@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3232",
-  "releaseNotes": "v3232: board labels on SC SansAr, zoom 40x40 and ORTHO one owner",
+  "latestVersion": "v3233",
+  "releaseNotes": "v3233: withdraw the drag line from v3232, nothing else changed",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 158
+  "versionCode": 159
 }
