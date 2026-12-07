@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3155",
-  "releaseNotes": "one Arabic count rule for the save and delete lines (1, 2, 3-10, 11+)",
+  "latestVersion": "v3156",
+  "releaseNotes": "language attribute set at first paint and both GPS gates accept SC_lang()",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 88
+  "versionCode": 89
 }

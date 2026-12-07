@@ -1748,8 +1748,13 @@ window.addEventListener('load', () => {
         /* v3154 (Main 11:18): the slot wins only when it is NEWER than the list copy. It used to win whenever it held more
            items, which made every delete undo itself on the next reload: the slot kept the pre-delete count and the list
            copy could never catch up. A slot with no stamp (written by an older build) is treated as old, so the list wins. */
-        const _slotAt = (slotObj && +slotObj.at) || 0;
-        const _listAt = (obj && +obj.updatedAt) || 0;
+        /* v3156 (Main 11:28): read the stamp whatever shape it is in - milliseconds, seconds, or a date string - so a slot
+           written by any build is compared by time, never silently treated as zero and thrown away. */
+        const _ts = v => { if (v == null) return 0; if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
+            const n = Number(v); if (isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n;
+            const d = Date.parse(String(v)); return isFinite(d) ? d : 0; };
+        const _slotAt = _ts(slotObj && slotObj.at);
+        const _listAt = _ts(obj && obj.updatedAt);
         if (!obj && slotObj) obj = slotObj;
         else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt) {
             obj = slotObj; window.SC_notInList = true;

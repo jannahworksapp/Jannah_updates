@@ -1088,7 +1088,8 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     function geoHelp(code) {
         const ua = navigator.userAgent || '';
         /* v3137 (Main): the Arabic interface gets an Arabic-only message. English never appears in an Arabic toast. */
-        if (document.documentElement.getAttribute('data-sc-lang') === 'ar') {
+        /* v3156 (Main 11:14): the attribute is not the only witness - SC_lang() knows the setting even before the pack lands. */
+        if (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) {
             const samsung0 = /SamsungBrowser/i.test(ua), firefox0 = /Firefox|FxiOS/i.test(ua), ios0 = /iPhone|iPad|iPod/i.test(ua);
             const inApp0 = /FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|MiuiBrowser.*Mobile|; wv\)|\bwv\b/i.test(ua);
             if (!window.isSecureContext) return ['\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u064a\u062d\u062a\u0627\u062c HTTPS', '\u064a\u0639\u0645\u0644 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0641\u0642\u0637 \u0639\u0628\u0631 \u0631\u0627\u0628\u0637 https. \u0627\u0641\u062a\u062d \u0639\u0646\u0648\u0627\u0646 https.'];
@@ -2009,7 +2010,7 @@ window.SC_acadText = function (t) {
         note('ERR ' + code + ' ' + (NAMES[code] || '') + ' [' + ctx + '] ' + msg);
         const ps = await permState();
         const tail = ' [code ' + code + ' | ' + browser() + ']';
-        if (code === 1) say((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'GPS مقفول: لا يوجد إذن موقع لهذه الصفحة. اسمح بالموقع من إعدادات الموقع، ثم اضغط زر تحديد الموقع مرة أخرى. (رمز ' + code + ')' : ('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail));
+        if (code === 1) say((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'GPS مقفول: لا يوجد إذن موقع لهذه الصفحة. اسمح بالموقع من إعدادات الموقع، ثم اضغط زر تحديد الموقع مرة أخرى. (رمز ' + code + ')' : ('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail));
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
     }
