@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3102';
+window.SC_VERSION = 'v3103';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4299,7 +4299,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (tabs && cmd) {
       css.textContent = '';
       var th = tabs.getBoundingClientRect().height, ch = cmd.getBoundingClientRect().height;
-      var y = 616.5 * window.innerHeight / 820;
+      var band = Math.max(50, Math.min(90, 0.15 * window.innerHeight));
+      var ad = document.getElementById('scAdBand');
+      if (!ad) { ad = document.createElement('div'); ad.id = 'scAdBand'; document.body.appendChild(ad); }
+      ad.style.cssText = 'position:fixed;left:0;right:0;bottom:0;width:100%;height:' + band + 'px;z-index:58;margin:0;padding:0;border:0;background:transparent;pointer-events:auto';
+      var y = Math.min(616.5 * window.innerHeight / 820, window.innerHeight - band - th - 1.5 - ch);
       css.textContent =
         '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
         '#scCmdBar{transform:none!important;z-index:59!important;top:' + (y + th + 1.5) + 'px!important;bottom:auto!important;height:' + ch + 'px!important}';
