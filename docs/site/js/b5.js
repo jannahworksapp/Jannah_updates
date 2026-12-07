@@ -1412,7 +1412,15 @@
         if (cnt['\t'] > 0 && cnt['\t'] >= cnt[';'] && cnt['\t'] >= cnt[',']) d = '\t';
         else if (cnt[';'] > 0 && cnt[';'] >= cnt[',']) d = ';';
         else if (cnt[','] > 0) d = ',';
-        if (!d) return s.split(/\s+/).map(x => (/^[+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x));
+        if (!d) {
+            /* v3114 (FAIL 13): a space-delimited row with a missing value ("M1 500100.000  10.000 C1") collapsed to 4
+               fields, so every column after the gap moved one place and the elevation became the northing. A file that
+               writes the gap as a double space is split on single spaces, which keeps the empty field where it is. */
+            const wide = /[ \t]{2}/.test(s) && /[ \t]/.test(s) ? s.split(/[ ]/) : null;
+            const base = s.split(/\s+/);
+            const arr = (wide && wide.length > base.length) ? wide.filter((x, i, a) => !(x === '' && i === a.length - 1)) : base;
+            return arr.map(x => (/^[+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x));
+        }
         const out = []; let f = '', q = false, wq = false;
         for (let i = 0; i < s.length; i++) {
             const c = s[i];
@@ -1488,21 +1496,25 @@
         } else {
             // headerless numeric tables: same count on every row; the preview shows the detected mapping before anything imports
             const w = rows[0].length; if (rows.some(r => r.length !== w)) return null;
-            if (w >= 4 && w <= 6 && rows.every(r => /^\d{1,9}$/.test(r[0]) && NUM.test(r[1]) && NUM.test(r[2]) && NUM.test(r[3]))) {
+            /* v3114 (FAIL 13): a headerless row with a missing or non-numeric value was refused for the whole file, so the
+               file fell through to the line importers, which shift the columns. The mapping is now chosen from the rows
+               that do carry two numbers, and the others are skipped and counted. */
+            const nrows = rows.filter(r => NUM.test(r[1]) && NUM.test(r[2]));
+            if (w >= 4 && w <= 6 && nrows.length >= 1 && nrows.every(r => /^\d{1,9}$/.test(r[0]) && NUM.test(r[1]) && NUM.test(r[2]) && NUM.test(r[3]))) {
                 // integer number + 3 numeric columns: only when the magnitudes decide the axes on EVERY row (one value >=1e6 northing, the other <1e6 easting); otherwise the existing importers decide as before
-                if (!rows.every(r => { const a = Math.abs(+r[1]), b = Math.abs(+r[2]); return (a >= 1e6 && b < 1e6 && b >= 1000) || (b >= 1e6 && a < 1e6 && a >= 1000); })) return null;
+                if (!nrows.every(r => { const a = Math.abs(+r[1]), b = Math.abs(+r[2]); return (a >= 1e6 && b < 1e6 && b >= 1000) || (b >= 1e6 && a < 1e6 && a >= 1000); })) return null;
                 idC = 0; c1 = 1; c2 = 2; zC = 3; cdC = w > 4 ? 4 : -1;
-            } else if (w >= 4 && w <= 6 && rows.every(r => NUM.test(r[1]) && NUM.test(r[2]) && (!r[3] || NUM.test(r[3])) && /^[^,;\t"]{1,32}$/.test(String(r[0]).trim())) && rows.every(r => { const a = Math.abs(+r[1]), b = Math.abs(+r[2]); return (a >= 1e6 && b < 1e6 && b >= 1000) || (b >= 1e6 && a < 1e6 && a >= 1000); })) {
+            } else if (w >= 4 && w <= 6 && nrows.length >= 1 && nrows.every(r => NUM.test(r[1]) && NUM.test(r[2]) && (!r[3] || NUM.test(r[3])) && /^[^,;\t"]{1,32}$/.test(String(r[0]).trim())) && nrows.every(r => { const a = Math.abs(+r[1]), b = Math.abs(+r[2]); return (a >= 1e6 && b < 1e6 && b >= 1000) || (b >= 1e6 && a < 1e6 && a >= 1000); })) {
                 // v263+1: id + E + N + Z (+ code) with a short alphanumeric id, e.g. a 2-row CSV whose first cell is a code
                 idC = 0; c1 = 1; c2 = 2; zC = 3; cdC = w > 4 ? 4 : -1;
-            } else if (w === 3 && rows.every(r => NUM.test(r[0]) && NUM.test(r[1]) && NUM.test(r[2]))) {
-                const idLike = rows.every(r => /^\d{1,5}$/.test(r[0].trim()));
-                const coordSized = rows.every(r => Math.abs(+r[1]) >= 1000 || Math.abs(+r[2]) >= 1000);
-                const firstIsCoord = rows.every(r => /\d{6,}|\./.test(r[0]));
+            } else if (w === 3 && nrows.length >= 1 && nrows.every(r => NUM.test(r[0]) && NUM.test(r[1]) && NUM.test(r[2]))) {
+                const idLike = nrows.every(r => /^\d{1,5}$/.test(r[0].trim()));
+                const coordSized = nrows.every(r => Math.abs(+r[1]) >= 1000 || Math.abs(+r[2]) >= 1000);
+                const firstIsCoord = nrows.every(r => /\d{6,}|\./.test(r[0]));
                 if (idLike && coordSized) { idC = 0; c1 = 1; c2 = 2; zC = -1; cdC = -1; }
                 else if (firstIsCoord) { idC = -1; c1 = 0; c2 = 1; zC = 2; cdC = -1; }
                 else return null;
-            } else if (w === 2 && rows.every(r => NUM.test(r[0]) && NUM.test(r[1]) && r[0].indexOf('.') < 0 && r[1].indexOf('.') < 0 && (Math.abs(+r[0]) >= 1000 || Math.abs(+r[1]) >= 1000))) {
+            } else if (w === 2 && nrows.length >= 1 && nrows.every(r => NUM.test(r[0]) && NUM.test(r[1]) && r[0].indexOf('.') < 0 && r[1].indexOf('.') < 0 && (Math.abs(+r[0]) >= 1000 || Math.abs(+r[1]) >= 1000))) {
                 idC = -1; c1 = 0; c2 = 1; zC = -1; cdC = -1;
             } else return null;
         }
@@ -1510,9 +1522,12 @@
         const llMode = hdr ? (/^(lat|latitude)$/i.test(String(hdr.names[c1])) && /^(lon|long|longitude)$/i.test(String(hdr.names[c2])) ? 'latlon' : (/^(lon|long|longitude)$/i.test(String(hdr.names[c1])) && /^(lat|latitude)$/i.test(String(hdr.names[c2]))) ? 'lonlat' : '') : '';
         if (c1 === undefined || c2 === undefined) return null;
         const pts = [];
+        let skipRows = 0;
         for (let i = 0; i < rows.length; i++) {
             const r = rows[i], a = r[c1], b = r[c2];
-            if (!NUM.test(a) || !NUM.test(b)) return null;
+            /* v3114 (FAIL 13): one empty or non-numeric easting/northing refused the whole table, which dropped the file
+               into the line importers that shift the columns (elevation into northing) and lose rows without a count. */
+            if (!NUM.test(a) || !NUM.test(b)) { skipRows++; continue; }
             let A = +a, B = +b, e = A, n = B;
             if (llMode) { const la = llMode === 'latlon' ? A : B, lo = llMode === 'latlon' ? B : A; if (Math.abs(la) > 90 || Math.abs(lo) > 180) return null; const g2 = latLonToGrid(la, lo, activeCoordSys); e = g2.e; n = g2.n; }
             // axis order by magnitude: northing is the one in 1e6..1e7 while the other is under 1e6
@@ -1523,7 +1538,7 @@
         }
         let eName = '', nName = '', zName = '';
         if (pts.length && c1 !== undefined && c2 !== undefined) { const r0 = rows[0]; const nm = i => hdr ? hdr.names[i] : ('column ' + (i + 1)); eName = (pts[0].e === +r0[c1]) ? nm(c1) : nm(c2); nName = (eName === nm(c1)) ? nm(c2) : nm(c1); zName = zC >= 0 ? nm(zC) : ''; }
-        return pts.length >= (hdr ? 2 : 1) ? { pts, hdr: !!hdr, dropped: droppedRows, droppedRows, eName, nName, zName } : null;
+        return pts.length >= (hdr ? 2 : 1) ? { pts, hdr: !!hdr, dropped: droppedRows, droppedRows, skipped: skipRows, eName, nName, zName } : null;
     }
     window.SC_tableParse = parse;
     function dlg(res, accept) {
@@ -1534,7 +1549,7 @@
         const B = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-weight:bold;font-size:14px;">' + t + '</button>';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,340px);color:#e6edf3;font-size:13px;line-height:1.6;">' +
             '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">معاينة الاستيراد / Import preview</div>' +
-            '<div style="margin-top:8px;">' + res.pts.length + ' نقطة / points' + (res.hdr ? ' (header skipped / تم تخطي سطر العنوان)' : '') + (res.wrapped ? ' (broken lines rebuilt)' : '') + '</div>' + (res.dropped ? '<div style="color:#d29922;font-size:12px;">آخر سجل ناقص تم تجاهله / last incomplete record ignored (' + res.dropped + ' values)</div>' : '') +
+            '<div style="margin-top:8px;">' + res.pts.length + ' نقطة / points' + (res.hdr ? ' (header skipped / تم تخطي سطر العنوان)' : '') + (res.wrapped ? ' (broken lines rebuilt)' : '') + '</div>' + (res.skipped ? '<div style="color:#d29922;font-size:12px;">صفوف متخطاة / rows skipped: ' + res.skipped + '</div>' : '') + (res.dropped ? '<div style="color:#d29922;font-size:12px;">آخر سجل ناقص تم تجاهله / last incomplete record ignored (' + res.dropped + ' values)</div>' : '') +
             '<div style="font-family:monospace;">E: ' + mn(E).toFixed(3) + ' → ' + mx(E).toFixed(3) + '<br>N: ' + mn(N).toFixed(3) + ' → ' + mx(N).toFixed(3) + '</div>' +
             '<div style="font-family:monospace;color:#8b949e;">' + res.pts.slice(0, 3).map(p => p.id + '  ' + p.e.toFixed(3) + '  ' + p.n.toFixed(3) + '  ' + p.z.toFixed(3)).join('<br>') + '</div>' +
             (res.eName ? '<div style="color:#8b949e;font-size:11px;">Columns / \u0627\u0644\u0623\u0639\u0645\u062F\u0629: E \u2190 "' + String(res.eName).replace(/</g, '&lt;') + '", N \u2190 "' + String(res.nName).replace(/</g, '&lt;') + '"' + (res.zName ? ', Z \u2190 "' + String(res.zName).replace(/</g, '&lt;') + '"' : '') + '</div>' : '') +
@@ -1659,8 +1674,9 @@
             try { zoomExtents(); render(); } catch (_) {}
             // v263+1 (Main): nothing is dropped without a count and a reason
             const dropMsg = res.dropped ? (res.wrapped ? ' | last broken record ignored: ' + res.dropped + ' value(s) not imported' : ' | last incomplete line not imported: ' + res.dropped + (res.dropped === 1 ? ' line' : ' lines') + ' (fewer columns than the header)') : '';
+            const skipMsg = res.skipped ? ' | SKIPPED ' + res.skipped + ' ROW(S): EMPTY OR NON-NUMERIC E/N' : '';
             const _zwT = (window.scZoneOutWarn ? scZoneOutWarn(_okPts, entities.slice(0, entities.length - _okPts.length)) : ''); // v300: a table from another UTM zone is named
-            cmdPrompt.innerText = 'IMPORTED ' + _okPts.length + (_okPts.length === 1 ? ' POINT' : ' POINTS') + ' (table)' + (_refT ? ' | REFUSED ' + _refT + ' ROW(S): DUPLICATE ID ' + _dupT.slice(0, 6).join(', ') + (_dupT.length > 6 ? ' ...' : '') : '') + dropMsg + (_zwT ? ' | ' + _zwT : '');
+            cmdPrompt.innerText = 'IMPORTED ' + _okPts.length + (_okPts.length === 1 ? ' POINT' : ' POINTS') + ' (table)' + (_refT ? ' | REFUSED ' + _refT + ' ROW(S): DUPLICATE ID ' + _dupT.slice(0, 6).join(', ') + (_dupT.length > 6 ? ' ...' : '') : '') + skipMsg + dropMsg + (_zwT ? ' | ' + _zwT : '');
         });
     };
 })();
@@ -1881,7 +1897,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3113';
+window.SC_VERSION = 'v3114';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

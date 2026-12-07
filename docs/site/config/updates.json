@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3113",
-  "releaseNotes": "GeoJSON: EPSG:3857 (Web Mercator) files are now converted to the drawing system instead of being read as UTM; a toast reports how many coordinates were converted.",
+  "latestVersion": "v3114",
+  "releaseNotes": "Import: a row with an empty or non-numeric easting/northing is skipped and counted instead of shifting the elevation into the northing and dropping rows silently. Applies to CSV/TXT tables and PTS/XYZ space files.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 46
+  "versionCode": 47
 }

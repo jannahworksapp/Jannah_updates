@@ -991,8 +991,14 @@ function handleFileImport(input) {
             // v274 (Main 18:19): a space-delimited file may use a decimal comma ("500000,123"); parseDelimited read it as 500000 and lost the fraction without a word.
             // A token that is only digits, one comma and digits becomes a dot decimal. Semicolon/comma-delimited files are not touched.
             const dc = String(content).split(/\r\n|\r|\n/).map(l => (l.indexOf(';') < 0 && /[ \t]/.test(l.trim())) ? l.replace(/(^|[ \t])([+-]?\d+),(\d+)(?=[ \t]|$)/g, '$1$2.$3') : l).join('\n');
-            if (fname.endsWith('.xyz')) SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'XYZ' }), 'XYZ');
-            else SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'PENZC' }), 'PTS');
+            /* v3114 (FAIL 13): a space file with an empty column imported the good rows and lost the rest without a word.
+               The rows that did not become points are counted and named on the status line. */
+            const _isXyz = fname.endsWith('.xyz');
+            const _pl = SC_fmt.parseDelimited(dc, { delim: 'space', order: _isXyz ? 'XYZ' : 'PENZC' });
+            const _lines = dc.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
+            const _skipped = Math.max(0, _lines - ((_pl && _pl.length) || 0));
+            SC_importEntities(_pl, _isXyz ? 'XYZ' : 'PTS');
+            if (_skipped > 0) { const _m = ' | SKIPPED ' + _skipped + ' ROW(S): EMPTY OR NON-NUMERIC E/N'; try { cmdPrompt.innerText += _m; if (window.SC_toast) SC_toast(_skipped + (_skipped === 1 ? ' row' : ' rows') + ' skipped: empty or non-numeric E/N', 8000); } catch (_) { } }
         } else {
             window.SC_commentLines = 0; parseImportedText(content);
         }
