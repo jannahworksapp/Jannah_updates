@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3224",
-  "releaseNotes": "v3224: v3222 dock writing restored (guard removed)",
+  "latestVersion": "v3225",
+  "releaseNotes": "v3225: palette/Select/Pan/ORTHO single owners",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 152
+  "versionCode": 153
 }
