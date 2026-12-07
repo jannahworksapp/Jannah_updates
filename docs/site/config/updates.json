@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3189",
-  "releaseNotes": "Stuck-device fix: the worker no longer unregisters itself into a dead state, and it checks the update channel on every launch even when nothing is cached",
+  "latestVersion": "v3190",
+  "releaseNotes": "Export sheet banner follows the app language instead of showing both",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 121
+  "versionCode": 122
 }
