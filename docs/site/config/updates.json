@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3209",
-  "releaseNotes": "Layout: ORTHO label at 8.2 px, the largest size that fits its 31 px box without clipping",
+  "latestVersion": "v3210",
+  "releaseNotes": "Layout: the zoom row icons 10% smaller (40x40) in their own place",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 139
+  "versionCode": 140
 }
