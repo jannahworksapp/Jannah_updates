@@ -546,7 +546,11 @@ function recordGpsPoint() {
     saveHistory();
     const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
     entities.push({ type: 'point', id: id, e: liveGpsPos.e, n: liveGpsPos.n, z: liveGpsPos.z, gpsAcc: liveGpsPos.acc, gpsSys: activeCoordSys, code: 'GPS', layer: 'POINTS' });
-    cmdPrompt.innerText = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`;
+    /* v3192 (Main 14:43): this writer set the English line straight into #scPrompt while the rest of the app went
+       through SC_arPrompt, so the same element alternated between English and Arabic for the same event. One path now. */
+    { const _m = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`;
+      let _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar'); } catch (_) { }
+      cmdPrompt.innerText = (_ar && window.SC_arPrompt && (window.SC_arPrompt(_m) || '')) ? window.SC_arPrompt(_m) : _m; }
     render();
 }
 // =========================================================================

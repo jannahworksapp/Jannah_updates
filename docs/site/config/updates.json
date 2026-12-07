@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3191",
-  "releaseNotes": "Command bar: RECORDED <id> in Arabic (guard no longer drops id-suffixed tokens); build stamp in the page",
+  "latestVersion": "v3192",
+  "releaseNotes": "Auto-record: the direct command-bar writer now uses the same Arabic path as every other message",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 123
+  "versionCode": 124
 }
