@@ -3016,7 +3016,7 @@ initDrawAndEditMenus();
       if (!document.body) return;
       b = document.createElement('button'); b.id = 'scOrthoPill'; b.type = 'button';
       b.innerHTML = '<span>ORTHO</span><small class="sc-ar-only">\u0639\u0645\u0648\u062F\u064A</small>';
-      b.style.cssText = 'position:fixed;left:292px;top:82px;width:64px;height:30px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+      b.style.cssText = 'position:fixed;left:0px;top:392px;width:45px;height:44px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
       b.onclick = function (ev) { ev.stopPropagation(); window.SC_orthoToggle(); };
       document.body.appendChild(b);
       const sm = b.querySelector('small'); sm.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85';
@@ -3050,7 +3050,7 @@ initDrawAndEditMenus();
       }
     } catch (_) { }
   }
-  const _pill0 = pill; pill = function () { _pill0(); fitPillW(); clearPill(); }; window.SC_orthoPill = pill;
+  const _pill0 = pill; pill = function () { _pill0(); }; window.SC_orthoPill = pill;
   window.addEventListener('keydown', function (e) { if (e.key === 'F8') { e.preventDefault(); window.SC_orthoToggle(); } });
   setInterval(pill, 1500);
   window.addEventListener('load', function () { pill(); setTimeout(pill, 1500); });
