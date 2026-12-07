@@ -739,7 +739,7 @@
 '.sc-opt-on #scKpChip{display:none!important}',
 '.sc-opt-on .fab-container,.sc-opt-on #btnLocate{transition:none}'].join('');document.head.appendChild(s);})();
 
-(function(){const s=document.createElement('style');s.textContent='body:has(#universalModal[style*="display: block"]) #scToastHost{display:none!important}#scToastHost{top:auto!important;bottom:70px!important;left:8px!important;right:8px!important}#scToastHost .sc-toast{max-width:none!important;font-size:12px!important;line-height:1.5!important;white-space:pre-line}#scGpsTest{background:#21262d!important;color:#e6edf3!important;border:1px solid #58a6ff!important}';document.head.appendChild(s);})();
+(function(){const s=document.createElement('style');s.textContent='/* v3139 (Main 10:11): the notify layer is no longer hidden behind an open dialog - it is shifted below the dialog header instead */#scToastHost{top:auto!important;bottom:70px!important;left:8px!important;right:8px!important}#scToastHost .sc-toast{max-width:none!important;font-size:12px!important;line-height:1.5!important;white-space:pre-line}#scGpsTest{background:#21262d!important;color:#e6edf3!important;border:1px solid #58a6ff!important}';document.head.appendChild(s);})();
 
 // v40: standalone Snap button above Layers (tap = AUTO-SNAP on/off, long-press = snap types)
 (function(){
@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3138';
+window.SC_VERSION = 'v3139';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

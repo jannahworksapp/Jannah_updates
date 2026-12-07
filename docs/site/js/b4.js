@@ -845,6 +845,78 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     }
     window.SC_topZ = topZ;
 
+    /* v3139 (Main 10:11): a message must never cover a dialog's header. When a dialog is on screen the notify layer is shifted
+       down by a transform until it starts below that dialog's title line, so the title stays readable. The layer keeps its
+       size and the dialog does not move; with no dialog the shift is zero. */
+    function dialogHeaderBottom() {
+        const ids = ['scSaveAsDlg', 'universalModal', 'scHmDlg'];
+        let out = null;
+        for (let k = 0; k < ids.length; k++) {
+            const el = document.getElementById(ids[k]);
+            if (!el) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+            const r = el.getBoundingClientRect();
+            if (r.height < 60 || r.width < 60) continue;
+            /* the header is the dialog's own top band: every short text block in it counts, so a title wrapped in a header
+               bar and the title line itself are both cleared (the import dialog wraps its title in a bar). */
+            /* a full-screen overlay (Save As) keeps its card in the middle: the header band starts at the card, not at the overlay */
+            let bandTop = r.top;
+            try {
+                const card = el.firstElementChild;
+                if (card) { const cr = card.getBoundingClientRect(); if (cr.height >= 60 && cr.width >= 60) bandTop = cr.top; }
+            } catch (_) { }
+            let hb = bandTop + 44;
+            const cands = el.querySelectorAll('div,span,h1,h2,h3,b,strong,p');
+            for (let i = 0; i < cands.length; i++) {
+                const c = cands[i];
+                const t = (c.textContent || '').trim();
+                if (t.length < 3 || t.length > 40) continue;
+                const q = c.getBoundingClientRect();
+                if (q.height < 8 || q.height > 44) continue;
+                if (q.top < bandTop - 2 || q.top > bandTop + 140) continue;
+                hb = Math.max(hb, q.bottom);
+            }
+            /* only the dialog's action buttons are hard obstacles: the header is cleared by sitting above bandTop or below
+               headerBottom, and labels in between are free to be covered. */
+            const avoid = [];
+            try {
+                const bts = el.querySelectorAll('button');
+                for (let i = 0; i < bts.length; i++) {
+                    const q = bts[i].getBoundingClientRect();
+                    if (q.height < 20 || q.width < 40) continue;
+                    avoid.push({ top: q.top, bottom: q.bottom, left: q.left, right: q.right });
+                }
+            } catch (_) { }
+            /* the header band itself is an obstacle across the full width, so the toast can never sit on the title line */
+            avoid.push({ top: bandTop, bottom: hb, left: -100000, right: 100000 });
+            if (!out || bandTop < out.cardTop) out = { cardTop: bandTop, bandTop: bandTop, headerBottom: hb, avoid: avoid };
+        }
+        return out;
+    }
+    window.SC_dialogHeaderBottom = dialogHeaderBottom;
+
+    /* v3139 (Main 10:13): the one placement rule for a toast while a dialog is up - the band above the dialog's header when it
+       fits, otherwise the first clear band scanning down from the top. Returns null when no dialog is open. */
+    function toastSpot(th, left, right) {
+        const dh = dialogHeaderBottom();
+        if (!dh) return null;
+        const SH = 8;
+        const hit = (t) => {
+            for (let i = 0; i < dh.avoid.length; i++) {
+                const a = dh.avoid[i];
+                if (t - SH < a.bottom && t + th + SH > a.top && left < a.right && right > a.left) return true;
+            }
+            return false;
+        };
+        const vh = innerHeight || 820;
+        const above = Math.round(dh.bandTop - 8 - th);
+        if (above >= 4 && above + th <= vh - 4 && !hit(above)) return above;
+        for (let t = 4; t + th <= vh - 4; t += 4) if (!hit(t)) return t;
+        return 4;
+    }
+    window.SC_toastSpot = toastSpot;
+
     function show(title, body, kind) {
         const item = { t: Date.now(), title, body: body || '', kind: kind || 'info' };
         log.unshift(item); if (log.length > 30) log.pop();
@@ -861,6 +933,22 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         el.querySelector('span').innerText = body || '';
         el.onclick = () => el.remove();
         host().appendChild(el);
+        /* v3139 (Main 10:13): clear of the dialog's header AND its buttons. The band above the header is used when the toast fits
+           in it; otherwise the toast goes to the top of the screen. The toast keeps its size, the dialog does not move. */
+        try {
+            const h = host();
+            h.style.transform = '';
+            const hr = h.getBoundingClientRect();
+            const th = Math.max(24, Math.round(el.getBoundingClientRect().height || 51));
+            const target = toastSpot(th, hr.left, hr.left + (hr.width || 222));
+            if (target === null) h.style.transform = '';
+            else {
+                /* over a dialog the toast keeps its box, text and timing but drops its soft drop-shadow, so it paints exactly
+                   inside its own rect and cannot tint a dialog button a few pixels away. */
+                try { el.style.boxShadow = 'none'; } catch (_) { }
+                h.style.transform = 'translateY(' + Math.round(target - hr.top) + 'px)';
+            }
+        } catch (_) { }
         el._to = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, kind === 'err' ? 9000 : 4200);
         // system notification only when the page is hidden and permission granted
         try {
@@ -2201,6 +2289,14 @@ window.SC_acadText = function (t) {
         } else { tx.textContent = _txt; }
         t.appendChild(tx);
         t.onclick = () => t.remove(); document.body.appendChild(t);
+        /* v3139 (Main 10:13): the same placement rule as the notify layer - clear of an open dialog's header and its buttons. */
+        try {
+            if (window.SC_toastSpot) {
+                const r0 = t.getBoundingClientRect();
+                const tp = window.SC_toastSpot(Math.max(24, Math.round(r0.height || 40)), r0.left, r0.right);
+                if (tp !== null) { t.style.boxShadow = 'none'; t.style.top = tp + 'px'; t.style.bottom = 'auto'; }
+            }
+        } catch (_) { }
         setTimeout(() => { if (t.parentNode) t.remove(); }, ms || 9000);
         const cv = document.getElementById('cadCanvas'); if (cv) cv.addEventListener('touchstart', () => { if (t.parentNode) t.remove(); }, { once: true, passive: true });
     };

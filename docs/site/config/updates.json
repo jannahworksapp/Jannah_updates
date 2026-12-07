@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3138",
-  "releaseNotes": "toasts always visible: both toast layers sit above the highest layer on screen (home screen, Save As dialog)",
+  "latestVersion": "v3139",
+  "releaseNotes": "toasts clear of an open dialog's header and buttons; the notify layer is no longer hidden while a modal is open",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 71
+  "versionCode": 72
 }
