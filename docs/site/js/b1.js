@@ -1,3 +1,14 @@
+/* v3151 (Main 10:54): no destructive action may be silent. Every delete prints what went and the count after,
+   in the UI language, with ASCII digits in Arabic. */
+window.SC_sayDel = function (what, n, extra) {
+    try {
+        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
+        const w = (n === 1) ? '\u0639\u0646\u0635\u0631' : (n === 2) ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (n >= 3 && n <= 10) ? '\u0639\u0646\u0627\u0635\u0631' : '\u0639\u0646\u0635\u0631';
+        const tail = extra ? ' ' + extra : '';
+        cmdPrompt.innerText = ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + what + tail + ' \u00b7 ' + n + ' ' + w)
+                                 : ('DELETED ' + what + tail + ' \u00b7 ' + n + (n === 1 ? ' item' : ' items'));
+    } catch (_) { }
+};
 window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
     const p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
     fn();
@@ -1619,7 +1630,7 @@ function deleteIdTagAt(worldPt) {
         if (Math.hypot(tag.e - worldPt.e, tag.n - worldPt.n) < tol) {
             idTags.splice(i, 1);
             try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
-            cmdPrompt.innerText = 'ID POINT TAG DELETED';
+            try { window.SC_sayDel('ID POINT TAG', idTags.length); } catch (_) { }
             render();
             return true;
         }
@@ -2593,8 +2604,8 @@ toolHandlers.set('delete', pt => {
     if (idx !== -1) {
         saveHistory();
         const g = entities[idx].grp;
-        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); cmdPrompt.innerText = 'DELETED the whole block / dimension (' + (n0 - entities.length) + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : ''); }
-        else { entities.splice(idx, 1); selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { } }
+        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar'); const _rm = n0 - entities.length; const _w2 = (entities.length === 1) ? '\u0639\u0646\u0635\u0631' : (entities.length === 2) ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (entities.length >= 3 && entities.length <= 10) ? '\u0639\u0646\u0627\u0635\u0631' : '\u0639\u0646\u0635\u0631'; cmdPrompt.innerText = _ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + _rm + ' \u062c\u0632\u0621 \u0645\u0646 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u00b7 ' + entities.length + ' ' + _w2 + (hid ? ' (' + hid + ' \u062c\u0632\u0621 \u0645\u062e\u0641\u064a \u0645\u062d\u0641\u0648\u0638)' : '')) : ('DELETED the whole block / dimension (' + _rm + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : '') + ' \u00b7 ' + entities.length + (entities.length === 1 ? ' item' : ' items')); } }
+        else { const _w = entities[idx]; entities.splice(idx, 1); selectedIndices.clear(); try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { } try { window.SC_sayDel((_w && (_w.id || _w.text || String(_w.type || 'item').toUpperCase())) || 'item', entities.length); } catch (_) { } }
     } else {
         cmdPrompt.innerText = 'No item found at tap';
     }

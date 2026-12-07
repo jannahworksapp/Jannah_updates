@@ -2812,6 +2812,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         });
         [...rm].sort((a, b) => b - a).forEach(i => entities.splice(i, 1));
         try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
+        try { window.SC_sayDel('the selection', entities.length); } catch (_) { }
         out.forEach(o => entities.push(o));
         selectedIndices.clear();
         enterSelectMode(); if (arcDone) joinMsg('JOIN DONE: ' + arcDone + ' arc(s) into ' + arcOut + ' arc(s)' + arcNote + ' and ' + used + ' line item(s) into ' + out.length + ' polyline(s)', 'تم الدمج'); else joinMsg('JOIN DONE: ' + used + ' item(s) into ' + out.length + ' polyline(s)', 'تم دمج ' + used + ' عنصر في ' + out.length + ' خط متعدد');
