@@ -2541,7 +2541,8 @@ window.SC_acadText = function (t) {
             const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
             d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;width:min(92vw,360px);max-height:92vh;overflow:auto;color:#e6edf3;">' +
                 '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">استيراد / Import</div><div style="font-size:11px;color:#8b949e;direction:ltr;word-break:break-all;">' + esc(file.name) + ' | ' + Math.round(file.size / 1024 * 10) / 10 + ' KB</div>' +
-                '<div style="font-size:11px;color:#8b949e;">Command: Data > Open / Import (OPEN)</div>' +
+                /* v3170 (Main 12:16, row 213): the breadcrumb named the command the user is already in, drifted with the
+                   command tree, and stacked a third grey line under the file name. Removed. */
                 (isText ? '<div style="font-size:11px;color:#8b949e;margin-top:8px;">البيانات / DATA (first rows):</div><pre id="scIoPrev" style="margin:2px 0;padding:6px;background:#0d1117;border-radius:8px;font-size:11px;direction:ltr;overflow:auto;max-height:110px;">' + esc(rows.join('\n')) + '</pre><div id="scIoParsed" style="font-size:11px;color:#3fb950;"></div>' : '') +
                 '<label style="' + lab + '">اسم المشروع / Project name</label><input id="scIoName" dir="auto" style="' + inp + '" value="' + esc(baseName(file.name)).replace(/"/g, '&quot;') + '">' +
                 (isText ? '<label style="' + lab + '">ترتيب الأعمدة / Column order</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
@@ -3892,7 +3893,7 @@ window.SC_acadText = function (t) {
             sl('scLls', 'Line spacing / المسافة بين السطور', 0.8, 3, 0.05, c.ls, '') +
             sl('scLox', 'Offset X from point (px) / إزاحة س من النقطة (px)', -60, 60, 1, c.ox, 'px') +
             sl('scLoy', 'Offset Y from point (px) / إزاحة ص من النقطة (px)', -60, 60, 1, c.oy, 'px') +
-            row('scLb', 'Bold text', c.bold) + '</div>' +
+            row('scLb', 'Bold text / \u0646\u0635 \u0639\u0631\u064a\u0636', c.bold) + '</div>' +
             '<button id="scLcx" style="width:100%;min-height:42px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">Cancel / إلغاء</button><button id="scLok" style="width:100%;min-height:46px;margin-top:10px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">OK</button></div>';
         document.body.appendChild(d);
         const g = id => document.getElementById(id);
