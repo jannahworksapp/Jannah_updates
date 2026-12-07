@@ -2891,19 +2891,27 @@ window.addEventListener('load', () => {
         let lab = /1256/.test(c) ? 'windows-1256' : /1251/.test(c) ? 'windows-1251' : /1250/.test(c) ? 'windows-1250' : /1252/.test(c) ? 'windows-1252' : /gb|936/.test(c) ? 'gbk' : /8859-?6/.test(c) ? 'iso-8859-6' : (LD[u8[29]] || 'windows-1252');
         try { return new TextDecoder(lab).decode(bytes); } catch (_) { return new TextDecoder('windows-1252').decode(bytes); }
     }
-    function readDbfNames(u8, cpg, rx) {
+    function readDbfNames(u8, cpg, rx, firstText) {
+        /* v3122 (FAIL 11): the code field was read only when its name was CODE/DESC/DESCRIPTION or similar, so a
+           shapefile whose code column is called anything else (TYPE, MATERIAL, CLASS...) imported every point with an
+           empty code and said nothing. With firstText set, the first text field that is not an id field is used when no
+           named code field exists. */
         const NM = rx || /^(NAME|POINT_?ID|PT_?ID|POINT|PNT|LABEL|ID|NO|NUMBER|NUM)$/i;
+        const IDN = /^(NAME|POINT_?ID|PT_?ID|POINT|PNT|LABEL|ID|NO|NUMBER|NUM|Z|E|N|X|Y|EASTING|NORTHING|ELEV|ELEVATION|ELEV_|HEIGHT)$/i;
         const names = [];
         try {
             const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
             const nrec = dv.getUint32(4, true), hLen = dv.getUint16(8, true), rLen = dv.getUint16(10, true);
             let nameOff = -1, nameLen = 0, off = 32, nameKey = '';
+            let altOff = -1, altLen = 0, altKey = '';
             while (off + 32 <= hLen && dv.getUint8(off) !== 0x0D) {
                 const fname = new TextDecoder().decode(u8.subarray(off, off + 11)).replace(/\0.*$/, '');
                 const flen = dv.getUint8(off + 16);
                 if (NM.test(fname) && (nameOff < 0 || /^(NAME|CODE)$/i.test(fname))) { nameOff = off - 32; nameLen = flen; nameKey = fname.toUpperCase(); }
+                else if (firstText && altOff < 0 && String.fromCharCode(dv.getUint8(off + 11)).toUpperCase() === 'C' && flen >= 1 && !IDN.test(fname)) { altOff = off - 32; altLen = flen; altKey = fname.toUpperCase(); }
                 off += 32;
             }
+            if (nameOff < 0 && altOff >= 0) { nameOff = altOff; nameLen = altLen; nameKey = altKey; }
             if (nameOff < 0) return names;
             // field offsets are cumulative from byte 1 of each record
             let cum = 1, off2 = 32;
@@ -2998,7 +3006,7 @@ window.addEventListener('load', () => {
                 const { recs } = parseShp(entries[sn]);
                 const dbfName = sn.replace(/\.shp$/i, '.dbf');
                 const cpgE = entries[dbfName.replace(/\.dbf$/i, '.cpg')]; const names = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '') : [];
-                const codesAll = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '', /^(CODE|DESC|DESCRIPT|DESCRIPTION|FEATURE|FEATURECODE|FC|REMARK|REMARKS)$/i) : [];
+                const codesAll = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '', /^(CODE|DESC|DESCRIPT|DESCRIPTION|FEATURE|FEATURECODE|FC|REMARK|REMARKS)$/i, true) : [];
                 const zsAll = entries[dbfName] ? readDbfZ(entries[dbfName]) : [];
                 recs.forEach((r, i) => {
                     const nm = names[i] || '';

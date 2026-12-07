@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3121",
-  "releaseNotes": "Every dock and floating label now uses the dock font size on one line (ID was 8.4px). Export warnings show in a banner that moves clear of every button, clears on tap and by itself, and keeps the status line.",
+  "latestVersion": "v3122",
+  "releaseNotes": "Shapefile: a code column with any other name (TYPE, MATERIAL, CLASS...) is read instead of being dropped. Labels: the floating GPS button shows OFF/ON/WAIT, so every dock and floating label is 10px on one line.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 54
+  "versionCode": 55
 }
