@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3175",
-  "releaseNotes": "import error line Arabic only with the count rule; Lat/Lon note in Arabic",
+  "latestVersion": "v3176",
+  "releaseNotes": "GPS test panel values in Arabic, watch row states its own state",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 108
+  "versionCode": 109
 }

@@ -2083,17 +2083,21 @@ window.SC_acadText = function (t) {
         // Arabic line in the Arabic interface (inline, so the value stays on the same line); values stay as they are.
         const ARU = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
         const L = (en, ar) => ARU ? en + ' / ' + ar : en;
+        /* v3176 (Main 12:29): the seven values in this panel were raw booleans and English state words. Keys stay, values
+           are Arabic; the watch row states its own state instead of printing true/false. */
+        const V = (en, ar) => ARU ? ar : en;
+        const _psAr = (v) => ARU ? ({ granted: 'مسموح', denied: 'محظور', prompt: 'يسأل' }[v] || v) : v;
         return [
             L('App version', '\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u062a\u0637\u0628\u064a\u0642') + ': ' + (window.SC_VERSION || '?'),
-            L('Secure context (HTTPS)', '\u0627\u062a\u0635\u0627\u0644 \u0622\u0645\u0646 (HTTPS)') + ': ' + (window.isSecureContext ? 'YES' : 'NO  <- GPS is blocked without HTTPS'),
-            L('navigator.geolocation', '\u0648\u062c\u0648\u062f \u062e\u062f\u0645\u0629 \u0627\u0644\u0645\u0648\u0642\u0639') + ': ' + ('geolocation' in navigator ? 'present' : 'MISSING'),
-            L('Permission state', '\u062d\u0627\u0644\u0629 \u0627\u0644\u0625\u0630\u0646') + ': ' + ps,
+            L('Secure context (HTTPS)', '\u0627\u062a\u0635\u0627\u0644 \u0622\u0645\u0646 (HTTPS)') + ': ' + (window.isSecureContext ? V('YES', 'نعم') : V('NO  <- GPS is blocked without HTTPS', 'لا  <- GPS محظور بدون HTTPS')),
+            L('navigator.geolocation', '\u0648\u062c\u0648\u062f \u062e\u062f\u0645\u0629 \u0627\u0644\u0645\u0648\u0642\u0639') + ': ' + ('geolocation' in navigator ? V('present', 'موجود') : V('MISSING', 'مفقود')),
+            L('Permission state', '\u062d\u0627\u0644\u0629 \u0627\u0644\u0625\u0630\u0646') + ': ' + _psAr(ps),
             L('Browser', '\u0627\u0644\u0645\u062a\u0635\u0641\u062d') + ': ' + browser() + (isRealChrome() ? '' : '  (not plain Chrome)'),
-            L('Online', '\u0645\u062a\u0635\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a') + ': ' + navigator.onLine,
-            L('Watch active', '\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0634\u063a\u0627\u0644\u0629') + ': ' + (gpsWatchId !== null) + ' | ' + L('mode', '\u0627\u0644\u0646\u0645\u0637') + ': ' + S.mode,
-            L('Last error', '\u0622\u062e\u0631 \u062e\u0637\u0623') + ': ' + (e ? e.code + ' ' + e.name + ' [' + e.ctx + '] ' + (e.msg || '') + ' (' + fmtAge(e.ts) + (e.cleared ? ', later cleared by a fix' : '') + ')' : 'none'),
+            L('Online', '\u0645\u062a\u0635\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a') + ': ' + (navigator.onLine ? V('YES', 'نعم') : V('NO', 'لا')),
+            (ARU ? ((gpsWatchId !== null) ? 'المتابعة نشطة' : 'المتابعة متوقفة') : L('Watch active', '\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0634\u063a\u0627\u0644\u0629') + ': ' + (gpsWatchId !== null)) + ' | ' + L('mode', '\u0627\u0644\u0646\u0645\u0637') + ': ' + S.mode,
+            L('Last error', '\u0622\u062e\u0631 \u062e\u0637\u0623') + ': ' + (e ? e.code + ' ' + e.name + ' [' + e.ctx + '] ' + (e.msg || '') + ' (' + fmtAge(e.ts) + (e.cleared ? ', later cleared by a fix' : '') + ')' : V('none', 'لا يوجد')),
             L('First fix in', '\u0623\u0648\u0644 \u0625\u0634\u0627\u0631\u0629 \u0628\u0639\u062f') + ': ' + (S.ttff ? (S.ttff / 1000).toFixed(1) + 's' : '-'),
-            L('Last fix', '\u0622\u062e\u0631 \u0625\u0634\u0627\u0631\u0629') + ': ' + (f ? f.lat.toFixed(6) + ', ' + f.lon.toFixed(6) + ' \u00b1' + f.acc.toFixed(0) + 'm (' + f.mode + ', ' + fmtAge(f.ts) + ')' : 'none yet'),
+            L('Last fix', '\u0622\u062e\u0631 \u0625\u0634\u0627\u0631\u0629') + ': ' + (f ? f.lat.toFixed(6) + ', ' + f.lon.toFixed(6) + ' \u00b1' + f.acc.toFixed(0) + 'm (' + f.mode + ', ' + fmtAge(f.ts) + ')' : V('none yet', 'لا يوجد بعد')),
             L('UA', '\u0628\u0631\u0646\u0627\u0645\u062c \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645') + ': ' + ua,
             L('--- log ---', '--- \u0627\u0644\u0633\u062c\u0644 ---')
         ].concat(S.log.slice(-10)).join('\n');
