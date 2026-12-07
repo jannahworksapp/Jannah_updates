@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3208",
-  "releaseNotes": "Layout: light buttons 23x22 and ORTHO 31x31, container width equal to the button size",
+  "latestVersion": "v3209",
+  "releaseNotes": "Layout: ORTHO label at 8.2 px, the largest size that fits its 31 px box without clipping",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 138
+  "versionCode": 139
 }

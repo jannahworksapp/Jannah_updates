@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3208';
+window.SC_VERSION = 'v3209';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4733,7 +4733,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : [45, 44];
         var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
         var _small = !!(e.id && SZ[e.id]);
-        var _fs = _small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB;
+        /* v3209 (Main 16:29): the label is NOT scaled with the box - 6.1 px was unreadable. Measured against the 29 px inside the
+           31 px pill, «متعامد» is 25.9 px wide at 8.2 px and 27.2 px at 8.6 px, so 8.2 px is the largest size that fits without
+           clipping. The three 23x22 buttons carry no label at all, so only ORTHO takes this value. */
+        var _fs = (e.id === 'scOrthoPill') ? '8.2px' : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB);
         var _gl = _small ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         if (s.getPropertyValue('width') !== _bw) s.setProperty('width', _bw, 'important');
         if (s.getPropertyValue('min-width') !== _bw) s.setProperty('min-width', _bw, 'important');
