@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3240",
-  "releaseNotes": "list record written after big save + row shows stored size",
+  "latestVersion": "v3238",
+  "releaseNotes": "تأكيد المخزن قبل إعلان اكتمال الاستيراد: الكتابة تُقرأ وتُقارن بالذاكرة قبل رسالة الفتح.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 164
+  "versionCode": 162
 }
