@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3222';
+window.SC_VERSION = 'v3223';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5032,17 +5032,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const seen = {}; let minTop = 2, best = 0;
             rects.forEach(r => { const k = Math.round(r.top); seen[k] = (seen[k] || 0) + 1; if (seen[k] > best) { best = seen[k]; minTop = k; } });
             row.forEach((b, i) => {
-                /* v3222 (Main 19:08): this pass is the SINGLE owner of left and width for the seven top tabs. The width is
-                   always declared (also at 45) so the app's slot() leaves these buttons alone, and scTopOwned tells the
-                   icon-size pass not to write their width back. That is what stopped the 200/250 ms fight. */
-                /* v3222: ownership NOT taken in this build - the 50 ms sampler still showed two states with it, so the dock
-                   keeps its old behaviour until the second writer is found. */
+                /* v3223 (Main 19:18): this pass is the single OWNER of left/width for the seven top tabs. The width travels on
+                   the button as data-sc-fluid-w, and the value owned here is stamped so the guard below can put it back the
+                   moment another pass writes a different one. That is what ends the 200/250 ms fight. */
+                if (b.dataset.scTopOwned !== '1') b.dataset.scTopOwned = '1';
                 if (w < 45) { if (b.dataset.scFluidW !== String(w)) b.dataset.scFluidW = String(w); }
                 else if (b.dataset.scFluidW) { delete b.dataset.scFluidW; }
                 const want = Math.round(i * step) + 'px';
+                b.dataset.scTopL = want; b.dataset.scTopW = w + 'px';
                 if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
-                /* a button the app had already dropped to a second line is pulled back onto the row */
-                if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                /* v3223 (Main 19:18): top is owned here too. Before, this line wrote top only when a button had already wrapped, so
+                   the row's top went 2 px -> 50 px -> 2 px as the other pass put the wrap back: the same shake on a second property. */
+                const wantT = minTop + 'px';
+                b.dataset.scTopT = wantT;
+                if (b.style.getPropertyValue('top') !== wantT) b.style.setProperty('top', wantT, 'important');
                 const ww = w + 'px';
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
                 /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
@@ -5054,6 +5057,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             });
         } catch (_) { }
     }
+    /* v3223 (Main 19:18): the guard. Whatever writes a different left/width on one of the seven is put back to the owned
+       value before the next paint - a MutationObserver callback runs before rendering, so the other spread is never painted. */
+    (function () {
+        var mo = new MutationObserver(function (recs) {
+            for (var i = 0; i < recs.length; i++) {
+                var b = recs[i].target;
+                if (!b || !b.dataset || b.dataset.scTopOwned !== '1') continue;
+                var L = b.dataset.scTopL, Wd = b.dataset.scTopW, T = b.dataset.scTopT;
+                if (L && b.style.getPropertyValue('left') !== L) b.style.setProperty('left', L, 'important');
+                if (T && b.style.getPropertyValue('top') !== T) b.style.setProperty('top', T, 'important');
+                if (Wd && b.style.getPropertyValue('width') !== Wd) { b.style.setProperty('width', Wd, 'important'); b.style.setProperty('min-width', Wd, 'important'); b.style.setProperty('max-width', Wd, 'important'); }
+            }
+        });
+        function arm() {
+            var row = [...document.querySelectorAll('#scDock .sc-dk')];
+            row.forEach(function (b) { try { mo.observe(b, { attributes: true, attributeFilter: ['style'] }); } catch (_) { } });
+        }
+        setTimeout(arm, 900); setTimeout(arm, 2500); setInterval(arm, 4000);
+        window.__scTopGuard = mo;
+    })();
     setInterval(spreadTop, 200);
     window.addEventListener('resize', () => setTimeout(spreadTop, 60));
     setTimeout(spreadTop, 600); setTimeout(spreadTop, 1800);

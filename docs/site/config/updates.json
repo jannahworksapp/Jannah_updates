@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3222",
-  "releaseNotes": "v3222: Arabic kept when the language pack is late; cancel message, ORTHO pill fit, palette back to 45x44 with labels",
+  "latestVersion": "v3223",
+  "releaseNotes": "v3223: single owner for the top dock row (left, top, width)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 150
+  "versionCode": 151
 }

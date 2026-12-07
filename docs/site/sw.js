@@ -6,8 +6,8 @@
 // so the shell serves the bundled assets instead.
 const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3222';
-const CACHE_NAME = 'sc-v3222';
+const BUNDLED = 'v3223';
+const CACHE_NAME = 'sc-v3223';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
