@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3123';
+window.SC_VERSION = 'v3124';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4347,8 +4347,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     for (k = 0; k < fb.length; k++) {
       var tx = fb[k].textContent.replace(/\s+/g, ' ').trim();
       if (!fb[k].offsetHeight) continue;
-      if (/ID POINT|تعريف نقطة/i.test(tx) && !/DIST/i.test(tx)) { fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 490 + 'px', 'important'); }
-      if (/GPS Options/i.test(tx)) { fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 539 + 'px', 'important'); }
+      if (/^(ID POINT|ID)\b|تعريف نقطة/i.test(tx) && !/DIST/i.test(tx)) { /* v3124: the label is "ID" now - the old text-only test stopped matching and the button lost its locked place */ fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 490 + 'px', 'important'); }
+      if (/^(GPS Options|GPS)$/i.test(tx)) { /* v3124: the label is "GPS" now */ fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 539 + 'px', 'important'); }
     }
     var meas = null, all = document.querySelectorAll('button.sc-dk'), i;
     for (i = 0; i < all.length; i++) {

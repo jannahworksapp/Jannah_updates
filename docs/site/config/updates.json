@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3123",
-  "releaseNotes": "Export warning: the full source code is shown (start, ellipsis, end) instead of being cut at 16 characters, and the warning banner moves clear of any visible toast as well as of every button.",
+  "latestVersion": "v3124",
+  "releaseNotes": "Restore the locked places of the GPS and ID buttons: their placement rules matched the old label text, so the shorter labels let them drift. Nothing else changes.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 56
+  "versionCode": 57
 }
