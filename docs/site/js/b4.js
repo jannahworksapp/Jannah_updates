@@ -2011,6 +2011,9 @@ window.SC_acadText = function (t) {
         if (S.retry) { clearTimeout(S.retry); S.retry = null; }   /* v3137: one watch at a time - a pending retry never adds a second */
         const mode = high ? 'high' : 'low';
         const gen = S.gen;
+        /* v3149 (Main 10:53): one watch at a time. Several paths reach this (menu row, panel row, accuracy fallback),
+           and each used to add a watch of its own. Every start first closes every recorded watch, so one ON = one watch. */
+        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         note('watch start ' + mode);
         gpsWatchId = navigator.geolocation.watchPosition(p => onFix(p, mode, gen), e => {
             onErr(e, 'watch/' + mode, gen);
@@ -2019,6 +2022,7 @@ window.SC_acadText = function (t) {
             // low accuracy also failed: keep the watch, retry in 8s (clears stale watcher first)
             S.retry = setTimeout(() => { if (gpsWatchId !== null) startWatch(true); }, 8000);
         }, high ? { enableHighAccuracy: true, maximumAge: 2000, timeout: 12000 } : { enableHighAccuracy: false, maximumAge: 60000, timeout: 30000 });
+        try { if (window.SC_gpsWatch && gpsWatchId != null && window.SC_gpsWatch.ids.indexOf(gpsWatchId) < 0) window.SC_gpsWatch.ids.push(gpsWatchId); } catch (_) { }
     }
     S.startWatch = startWatch;
 

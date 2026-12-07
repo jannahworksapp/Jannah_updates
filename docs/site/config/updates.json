@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3148",
-  "releaseNotes": "drawings list row reads the live count even at 0, repainted on every mutation; live count readable on window; compact strip rows",
+  "latestVersion": "v3149",
+  "releaseNotes": "one GPS watch at a time: every start closes the previous, board switch closes all",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 81
+  "versionCode": 82
 }

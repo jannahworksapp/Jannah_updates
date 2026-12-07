@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3148';
+window.SC_VERSION = 'v3149';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2319,6 +2319,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        really done. A large drawing (d.big) loads through bigGet and the replace happens inside that promise, so the
        release sits on the promise - not on the next task. */
     function openDrawing(name) {
+        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         if (!window.SC_importLockStart) return openDrawingCore(name);
         window.SC_importLockStart();
         const rel = () => { try { if (window.SC_importLockEnd) window.SC_importLockEnd(); } catch (_) { } };
@@ -3249,6 +3250,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // ---- actions ----
     function enter(name) { if (name) window.SC_dwg.openDrawing(name); hide(); }
     function newBoard(then) {
+        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         askName('New board / لوحة جديدة', 'Site ' + fmtDate(Date.now()), v => {
             const s = window.SC_dwg.store(); if (s.list[v]) return 'Name exists';
             window.SC_dwg.newBoard(v); if (inFolder) { const m = meta(); m.folder[v] = inFolder; saveMeta(m); }
