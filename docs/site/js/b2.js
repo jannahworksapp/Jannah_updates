@@ -1546,6 +1546,8 @@ function exportLeicaGSI() {
     });
     { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('GSI: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
     SC_asciiCodeNote('GSI', _chg);
+    { const lc = list.filter(p => SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')).length > 16).length;
+      if (lc && window.SC_toast) SC_toast('GSI: ' + lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000); }
     triggerDownload(out, 'JannahCAD_Leica.gsi');
     closeModal();
 }
@@ -1569,6 +1571,8 @@ function exportSokkiaSDR() {
     });
     { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('SDR: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
     SC_asciiCodeNote('SDR', _chg);
+    { const lc = list.filter(p => SC_asciiCode(String(p.code || '')).length > 16).length;
+      if (lc && window.SC_toast) SC_toast('SDR: ' + lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000); }
     triggerDownload(out, 'JannahCAD_Sokkia.sdr');
     closeModal();
 }

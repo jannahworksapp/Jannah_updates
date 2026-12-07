@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3111",
-  "releaseNotes": "Text import: short and non-numeric rows are rejected and counted instead of shifting columns silently; empty elevation fields are preserved.",
+  "latestVersion": "v3112",
+  "releaseNotes": "GSI/SDR export: a code longer than 16 characters is reported when it is shortened.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 44
+  "versionCode": 45
 }
