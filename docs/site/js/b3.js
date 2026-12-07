@@ -1508,7 +1508,7 @@
         ]));
         T.push((() => {
             const hd = cmd('⬚', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع أو العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مقفول')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'))), 'Optional: adds Volume = Area x Height to area results', () => {
-                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق (م)، القيمة السالبة = قطع، 0 = إيقاف', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
+                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق (م)، القيمة السالبة = حفر، 0 = إيقاف', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
             return folder('⬠', 'Area & Volume', 'Areas, parcels, volumes and quantities', [
@@ -2199,7 +2199,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dock.querySelectorAll('.sc-dk').forEach(b => b.classList.toggle('on', +b.dataset.i === cur));
         let h = '';
         levels[0].forEach((n, i) => { h += rowHtml(n, i); });
-        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
+        /* v3160 (Main 11:51): the Close row is written in ONE language when it is created, the same way the base-pick
+           button is. It used to carry "Close / إغلاق" and depend on the later label pass, so the first paint showed
+           «Close» in an Arabic app and the same row turned into «إغلاق» on the next rebuild. */
+        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">' + ((window.SC_lang && window.SC_lang() === 'ar') ? 'إغلاق' : 'Close') + '</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
         /* v3145 (Main 10:46): the blank dock chevron (a .sc-dk with no label) sat at 243,132 over the open list and
            swallowed taps on a row. While a strip is open it is hidden and takes no pointer events. */

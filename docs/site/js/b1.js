@@ -9,7 +9,7 @@ window.SC_arCount = function (n, kind) {
     if (n === 2) return item ? '\u0639\u0646\u0635\u0631\u0627\u0646' : '\u0646\u0642\u0637\u062a\u0627\u0646';
     if (n === 0) return item ? '\u0644\u0627 \u0639\u0646\u0627\u0635\u0631' : '0 \u0646\u0642\u0637\u0629';
     if (n >= 3 && n <= 10) return n + (item ? ' \u0639\u0646\u0627\u0635\u0631' : ' \u0646\u0642\u0627\u0637');
-    return n + (item ? ' \u0639\u0646\u0635\u0631' : ' \u0646\u0642\u0637\u0629');
+    return n + (item ? ' \u0639\u0646\u0635\u0631\u0627' : ' \u0646\u0642\u0637\u0629');
 };
 window.SC_sayDel = function (what, n, extra) {
     try {
@@ -3417,6 +3417,7 @@ initDrawAndEditMenus();
         return v;
     }
     const OPEN = []; // open input dialogs: a cancelled or replaced command closes its own dialog (resolves null)
+    const _ARUI2 = () => { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }; // v3162
     window.SC_askCancelAll = function () { OPEN.slice().forEach(f => { try { f(null); } catch (_) { } }); };
     try { const bc0 = document.getElementById('btnCancel'); if (bc0) bc0.addEventListener('click', () => { window.SC_askCancelAll(); if (window.SC_offReset) window.SC_offReset(); }); } catch (_) { } // the Cancel button (and Back, which presses it) closes an open input dialog and clears a half-done offset
     function ask(msg, def, opts) {
@@ -3429,8 +3430,12 @@ initDrawAndEditMenus();
             if (opts.num) inp.setAttribute('inputmode', 'text'); // allows minus sign on all keyboards
             const err = document.createElement('div'); err.className = 'sc-hm-err';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-            const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = 'Cancel / إلغاء';
-            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+            /* v3162 (Main 11:54): the dialog writes its own label in the chosen language, once. Two label passes were both
+               rewriting these buttons ("Cancel / إلغاء" to English + data-ar by one, to Arabic by the other) and whichever
+               fired last won, so the same dialog read one way on the first open and the other way on the second. */
+            const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = _ARUI2() ? 'إلغاء' : 'Cancel';
+            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+            bc.setAttribute('data-no-i18n', '1'); bo.setAttribute('data-no-i18n', '1');
             bar.append(bc, bo); box.append(t, inp, err, bar); d.appendChild(box); document.body.appendChild(d);
             inp.focus(); inp.select();
             const done = v => { d.remove(); const k = OPEN.indexOf(done); if (k >= 0) OPEN.splice(k, 1); res(v); }; OPEN.push(done);
@@ -3455,8 +3460,9 @@ initDrawAndEditMenus();
         const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_bi(msg);
         const box = document.createElement('div'); box.className = 'sc-hm-dbox';
         const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-        const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = 'Cancel / إلغاء';
-        const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+        const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = _ARUI2() ? 'إلغاء' : 'Cancel';
+        const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+        bc.setAttribute('data-no-i18n', '1'); bo.setAttribute('data-no-i18n', '1');
         bar.append(bc, bo); box.append(t, bar); d.appendChild(box); document.body.appendChild(d);
         bc.onclick = () => { d.remove(); res(false); }; bo.onclick = () => { d.remove(); res(true); };
     });
@@ -3467,7 +3473,8 @@ initDrawAndEditMenus();
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_bi(String(msg));
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+            bo.setAttribute('data-no-i18n', '1');
             bar.append(bo); box.append(t, bar); d.appendChild(box); document.body.appendChild(d);
             bo.onclick = () => d.remove();
         } catch (e) { try { console.log(msg); } catch (_) {} }

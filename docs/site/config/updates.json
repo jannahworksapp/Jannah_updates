@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3158",
-  "releaseNotes": "crash dialog: one language, Arabic whole with counts, date dd/mm/yyyy from any stamp format",
+  "latestVersion": "v3163",
+  "releaseNotes": "no dir on html at boot (direction per container); dialog buttons one language; height/depth negative = dig; GPS Close row one label",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 91
+  "versionCode": 96
 }

@@ -6,7 +6,8 @@
    the whole fetch on a cold phone. This runs before every other script and sets lang, dir and data-sc-lang from storage. */
 (function(){try{var c=localStorage.getItem('sc_lang')||'en';var h=document.documentElement;
 h.setAttribute('data-sc-lang',c);h.setAttribute('lang',c);h.setAttribute('data-sc-dir',c==='ar'?'rtl':'ltr');
-if(c==='ar'){h.setAttribute('dir','rtl');}}catch(e){}})();
+/* v3163 (Main 11:56): no dir on <html> at boot. Direction belongs to the containers the CSS rule names, the same as
+   an in-session switch produced; setting dir here made every English block rtl for a returning Arabic user. */}catch(e){}})();
 </script>
 <script>try{if(top!==window&&top.__scQ&&top.__scQ.length){window.__scQ=(window.__scQ||[]).concat(top.__scQ.splice(0));}}catch(e){}</script>
 <style id="scBootBg">html{min-height:100%;background:#0c1f2b radial-gradient(120% 90% at 50% 18%,#143a3a 0%,#0c1f2b 45%,#070b12 100%) fixed no-repeat!important}body{background:transparent!important}</style>
