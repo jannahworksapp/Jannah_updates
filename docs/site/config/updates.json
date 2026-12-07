@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3115",
-  "releaseNotes": "GeoJSON import: MultiPoint, MultiLineString, MultiPolygon and GeometryCollection features are read instead of being dropped silently, and any geometry that still cannot be read is counted and reported.",
+  "latestVersion": "v3116",
+  "releaseNotes": "Import: a header whose column names are not recognised (Arabic names) is skipped as a header instead of being reported as a lost row; a headerless file in N,E,Z order is no longer read as E,N,Z (range check on the easting).",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 48
+  "versionCode": 49
 }

@@ -1275,7 +1275,11 @@
                         pushAll(mk(a => { const g = latLonToGrid(+a[0], +a[1], activeCoordSys); const hasId = a.length >= 4 && String(a[3]).trim() !== ''; return { id: hasId ? a[3] : '', fromFile: hasId ? undefined : true, e: g.e, n: g.n, z: +a[2], code: '' }; }), 'LL'); return;
                     }
                 }
-                const NE = a => ({ e: +a[0], n: +a[1], z: +a[2] });
+                /* v3116 (FAIL 12): a headerless file written N,E,Z,Code was read as E,N,Z,Code, so the northing became the
+                   easting with no warning (3000000,500000,10,C0 imported as e=3000000 n=500000). When the first number is
+                   not a UTM easting (100,000 to 900,000) and the second one is, the two are swapped. */
+                const _e1 = a => { const x = +a[0], y = +a[1]; const pE = v => isFinite(v) && v >= 100000 && v <= 900000; return (/^UTM/i.test(String(activeCoordSys || '')) && !pE(x) && pE(y)) ? { e: y, n: x } : { e: x, n: y }; };
+                const NE = a => Object.assign(_e1(a), { z: +a[2] });
                 if (R.every(a => a.length >= 4 && isNum(a[0]) && isNum(a[1]) && isNum(a[2]) && !isNum(a[3]))) { pushAll(mk(a => Object.assign(NE(a), { id: a[3], code: a.slice(4).join(' ') })), 'ENZ+ID'); return; }
                 if (R.every(a => a.length === 3 && isNum(a[0]) && isNum(a[1]) && isNum(a[2]))) {
                     const idLike = R.every(a => /^\d{1,5}$/.test(a[0]));
@@ -1480,6 +1484,10 @@
             h0.forEach((t, i) => { h0[i] = t.replace(/[^A-Za-z0-9\u0600-\u06FF]/g, ''); });
             const roles = h0.map(t => ID.test(t) ? 'id' : EN.test(t) ? 'en' : ZZ.test(t) ? 'z' : CD.test(t) ? 'code' : '?');
             if (roles.includes('en') && roles.filter(r => r === 'en').length >= 2) { hdr = { names: h0, roles }; start = 1; }
+            /* v3116 (FAIL 13 follow-up, Main 07:35): a header whose names are not recognised (Arabic column names, for
+               example) was counted as a broken data row. A first line with no number in it at all is a header: it is
+               skipped as a header, not reported as a lost row. */
+            else if (h0.length >= 2 && !h0.some(t => NUM.test(t)) && !h0.some(t => /\d/.test(t))) { start = 1; }
         }
         const rows = [];
         let droppedRows = 0;
@@ -1517,6 +1525,20 @@
             } else if (w === 2 && nrows.length >= 1 && nrows.every(r => NUM.test(r[0]) && NUM.test(r[1]) && r[0].indexOf('.') < 0 && r[1].indexOf('.') < 0 && (Math.abs(+r[0]) >= 1000 || Math.abs(+r[1]) >= 1000))) {
                 idC = -1; c1 = 0; c2 = 1; zC = -1; cdC = -1;
             } else return null;
+        }
+        /* v3116 (FAIL 12): a headerless file written N,E,Z,Code was imported as E,N,Z,Code - the northing became the
+           easting with no warning, while the same numbers in 3 or 5 columns read correctly. When the column chosen as
+           easting is not a UTM easting (100,000 to 900,000) and the other one is, the two are swapped; and a column that
+           holds a northing (1,000,000 and up) is not taken as a point id. */
+        if (!hdr && rows.length) {
+            const r0 = rows[0];
+            const nm0 = v => NUM.test(v || '') ? Math.abs(+v) : NaN;
+            const plausibleE = v => isFinite(v) && v >= 100000 && v <= 900000;
+            if (/^UTM/i.test(String(activeCoordSys || ''))) {
+                const _a = nm0(r0[c1]), _b = nm0(r0[c2]);
+                if (isFinite(_a) && isFinite(_b) && !plausibleE(_a) && plausibleE(_b)) { const _t = c1; c1 = c2; c2 = _t; }
+                if (idC >= 0 && nm0(r0[idC]) >= 1e6) idC = -1;
+            }
         }
         // v274 (Main 12:25, LL-1): a header that names lat/lon columns means degrees - convert to the active zone (export round trip)
         const llMode = hdr ? (/^(lat|latitude)$/i.test(String(hdr.names[c1])) && /^(lon|long|longitude)$/i.test(String(hdr.names[c2])) ? 'latlon' : (/^(lon|long|longitude)$/i.test(String(hdr.names[c1])) && /^(lat|latitude)$/i.test(String(hdr.names[c2]))) ? 'lonlat' : '') : '';
@@ -1897,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3115';
+window.SC_VERSION = 'v3116';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
