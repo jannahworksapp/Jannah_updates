@@ -1095,8 +1095,12 @@ function openDynamicModal(key) {
 
 function showModal(title, htmlContent) {
     const _mt = document.getElementById('modalTitle');
-    _mt.innerText = title;
+    // v3188 (Main 14:27): this copy of showModal is the one the page ends up with, so the title was left to a pass that
+    // had already run at load: a dialog opened later showed its English title over an Arabic body. Written at creation now.
     { const _ar = (window.SC_arLabel ? SC_arLabel(title) : '') || (window.SC_AR && SC_AR[title]) || '';
+      let _isAr = false;
+      try { _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar'); } catch (_) {}
+      _mt.innerText = (_ar && _isAr && /[A-Za-z]/.test(title)) ? _ar : title;
       if (_ar && /[A-Za-z]/.test(title)) { _mt.setAttribute('data-ar', _ar); _mt.setAttribute('data-no-i18n', '1'); }
       else { _mt.removeAttribute('data-ar'); _mt.removeAttribute('data-no-i18n'); } }
     document.getElementById('modalBody').innerHTML = htmlContent;

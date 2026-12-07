@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3187",
-  "releaseNotes": "command bar: the per-point GPS record line carries Arabic like the rest of the bar",
+  "latestVersion": "v3188",
+  "releaseNotes": "Dialog titles follow the app language the moment the dialog opens; GeoJSON import message in Arabic",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 119
+  "versionCode": 120
 }

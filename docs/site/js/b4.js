@@ -149,6 +149,7 @@
         .replace(/WARNING: the file is about (\d+) (km|m) from the nearest point in this drawing - check before saving/g, (m, a, b) => 'تحذير: الملف بعيد عن أقرب نقطة في هذا الرسم بحوالي ' + a + ' ' + (b === 'km' ? 'كيلومتر' : 'متر') + ' - راجع قبل الحفظ')
         .replace(/WARNING: file is geographic \(lat\/lon degrees, positions fall in UTM ([^)]+)\) - projected into the drawing zone UTM (\S+)/g, (m, a, b) => 'تحذير: الملف جغرافي (خط طول/عرض) ونقاطه في UTM ' + a + ' - تم إسقاطه على نطاق الرسم UTM ' + b)
         .replace(/^(\d+) duplicate line\(s\) skipped$/g, (m, n) => 'تم تخطي ' + ARN(n, 'خط مكرر', 'خطان مكرران', 'خطوط مكررة'))
+        .replace(/^(\d+) lat\/lon value\(s\): not degrees$/g, (m, n) => 'تم تخطي ' + ARN(n, 'قيمة', 'قيمتان', 'قيم') + ' خط/عرض: ليست درجات')
         .replace(/^(\d+) duplicate point\(s\) skipped$/g, (m, n) => 'تم تخطي ' + ARN(n, 'نقطة مكررة', 'نقطتان مكررتان', 'نقاط مكررة'))
         .replace(/ \| (\d+) duplicate point\(s\) skipped/g, (m, x) => ' | تم تخطي ' + ARN(x, 'نقطة مكررة', 'نقطتان مكررتان', 'نقاط مكررة'));
     const tailAr = t => arTail(t)
@@ -311,7 +312,7 @@
         { const m = o.match(/^([A-Z][A-Z0-9 \/\-]{1,22}?)\s*(\[[^\]]*\])?\s*:\s*/); if (m && CMDAR[m[1].trim()]) { pre = CMDAR[m[1].trim()] + (m[2] ? ' ' + m[2] : '') + ': '; o = o.slice(m[0].length); hit++; } }
         { const k = o.trim(); if (ARP[k]) { o = ARP[k]; hit++; } else { for (let i = 0; i < PRX.length; i++) { const r = PRX[i][0]; r.lastIndex = 0; if (r.test(o)) { r.lastIndex = 0; o = o.replace(r, PRX[i][1]); hit++; } } } }
         // v266: never hand back a half-translated line - if Latin words are left, show the English alone
-        const ACR = /\b(GPS|DXF|JSON|ZIP|PDF|CSV|TXT|KML|GPX|SDR|GSI|XML|SCAD|UTM|OCR|DWG|APK|P1|P2|P3|ID|3D|2D|DMS|LIST|QSAVE|ORTHO|SNAP|GRID|ZOOM|PLOT|HATCH|AREA|DIST|POINT|LINE|POLYLINE|CIRCLE|RECTANGLE|LEADER|TEXT|AZIMUTH|TRAVERSE|LEVELING|OFFSET|COPY|MOVE|ROTATE|UNDO|REDO|SAVE|OPEN|NEW)\b/g;
+        const ACR = /\b(GPS|DXF|JSON|GEOJSON|SHP|KMZ|GML|LAS|JSON|ZIP|PDF|CSV|TXT|KML|GPX|SDR|GSI|XML|SCAD|UTM|OCR|DWG|APK|P1|P2|P3|ID|3D|2D|DMS|LIST|QSAVE|ORTHO|SNAP|GRID|ZOOM|PLOT|HATCH|AREA|DIST|POINT|LINE|POLYLINE|CIRCLE|RECTANGLE|LEADER|TEXT|AZIMUTH|TRAVERSE|LEVELING|OFFSET|COPY|MOVE|ROTATE|UNDO|REDO|SAVE|OPEN|NEW)\b/g;
         if (hit && /(^|[^A-Za-z])[A-Za-z]{2,}([^A-Za-z]|$)/.test(o.replace(/\[[^\]]*\]/g, '').replace(ACR, ' '))) return '';
         return hit ? (pre + o) : '';
     };
