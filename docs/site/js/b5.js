@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3180';
+window.SC_VERSION = 'v3181';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2168,8 +2168,42 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('IndexedDB open failed'));
         });
     }
-    function bigPut(name, data) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readwrite'); tx.objectStore('d').put(data, name); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('write aborted (storage full?)')); }; })); }
-    function bigGet(name) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readonly'), q = tx.objectStore('d').get(name); q.onsuccess = () => { db.close(); res(q.result); }; q.onerror = () => { db.close(); rej(q.error); }; })); }
+    /* v3181 (Main 12:53): a polyline's vertices are 54 bytes each as {e,n,z} JSON and can be most of a board. In the
+       big store only, each such polyline's points become one base64 Float64 buffer (three doubles per point, 24 bytes,
+       no precision lost) and are unpacked back to the same {e,n,z} objects on read. In-memory entities never change.
+       An entity whose points carry any field other than e, n and z is stored unpacked and counted in SC_packSkipped. */
+    function packPts(e) {
+        const p = e && e.pts;
+        if (!p || !p.length) return e;
+        for (let i = 0; i < p.length; i++) {
+            const q = p[i];
+            if (!q || q.e === undefined || q.n === undefined || q.z === undefined || Object.keys(q).length !== 3) { window.SC_packSkipped = (window.SC_packSkipped || 0) + 1; return e; }
+        }
+        try {
+            const a = new Float64Array(p.length * 3);
+            for (let i = 0, j = 0; i < p.length; i++) { const q = p[i]; a[j++] = q.e; a[j++] = q.n; a[j++] = q.z; }
+            const u8 = new Uint8Array(a.buffer); let bin = '';
+            for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+            const o = Object.assign({}, e); delete o.pts; o.ptsB64 = btoa(bin); o.ptsN = p.length;
+            return o;
+        } catch (_) { return e; }
+    }
+    function unpackPts(e) {
+        if (!e || !e.ptsB64) return e;
+        try {
+            const bin = atob(e.ptsB64), u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            const a = new Float64Array(u8.buffer), n = e.ptsN || Math.floor(a.length / 3), pts = new Array(n);
+            for (let i = 0, j = 0; i < n; i++) pts[i] = { e: a[j++], n: a[j++], z: a[j++] };
+            const o = Object.assign({}, e); delete o.ptsB64; delete o.ptsN; o.pts = pts;
+            return o;
+        } catch (_) { return e; }
+    }
+    function packBoard(d) { try { if (!d || !d.entities || !d.entities.length) return d; return Object.assign({}, d, { entities: d.entities.map(packPts), ptsPacked: 1 }); } catch (_) { return d; } }
+    function unpackBoard(d) { try { if (!d || !d.entities || !d.ptsPacked) return d; return Object.assign({}, d, { entities: d.entities.map(unpackPts) }); } catch (_) { return d; } }
+    window.SC_packBoard = packBoard; window.SC_unpackBoard = unpackBoard;
+    function bigPut(name, data) { data = packBoard(data); return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readwrite'); tx.objectStore('d').put(data, name); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('write aborted (storage full?)')); }; })); }
+    function bigGet(name) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readonly'), q = tx.objectStore('d').get(name); q.onsuccess = () => { db.close(); res(unpackBoard(q.result)); }; q.onerror = () => { db.close(); rej(q.error); }; })); }
     function bigDel(name) { return idb().then(db => new Promise(res => { const tx = db.transaction('d', 'readwrite'); tx.objectStore('d').delete(name); tx.oncomplete = tx.onerror = () => { db.close(); res(); }; })).catch(() => {}); }
     const bigPend = {};
     function bigSchedule(name, data, now) {
@@ -2205,8 +2239,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function resetLayers() { try { if (window.SC_tempMarks) window.SC_tempMarks.length = 0; } catch (_) {} try { layers.clear(); layers.set('0', { color: '#8b949e', visible: true, locked: false }); layers.set('POINTS', { color: '#ffd54f', visible: true, locked: false }); layers.set('LINES', { color: '#58a6ff', visible: true, locked: false }); layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false }); } catch (_) {} }
     window.SC_resetLayers = resetLayers;
     function snapshot() {
-        if (isBigBoard()) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
-        return { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
+        if (isBigBoard()) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null), updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
+        return { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null), updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
     }
     function drawingInfo(d, isCur) {
         /* v3141: the manager row shows the LIVE entity count for the open drawing, not the last saved one. */
@@ -2255,7 +2289,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
         if (s.list[nm].big) {
-            bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }, !!window.SC_bigNow);
+            bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
@@ -2304,10 +2338,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (window.SC_resetHistory) SC_resetHistory();
             selectedIndices.clear();
             if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys;
-            resetLayers(); RL(dd.layers); RLT(dd.ltypes);
+            resetLayers(); RL(dd.layers); RLT(dd.ltypes); try { window.SC_layerCase = Object.assign({}, dd.layCase || {}); } catch (_) {}
             const s2 = store(); s2.current = name; saveStore(s2);
             zoomExtents();
             render();
+            try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {}
             cmdPrompt.innerText = 'OPENED: ' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
         };
         const chk = dd => warnCount(name, d.items, dd);
@@ -2563,12 +2598,27 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     };
     migrate();
     window.SC_dwg.bigStore = { mem: BigMem, flush: function () { Object.keys(bigTimers).forEach(k => clearTimeout(bigTimers[k])); window.SC_bigNow = true; try { saveCurrent(); } finally { window.SC_bigNow = false; } } };
+    /* v3181 (Main 13:09): the view travels with the drawing, and several routes restore a board at start-up
+       (the big store, the list, the legacy backup). One hook re-applies the saved view after whichever of them ran,
+       so the board opens where it was left instead of fitted. A drawing with no saved view keeps the fitted one. */
+    window.addEventListener('load', () => {
+        let done = false;
+        const applyView = () => {
+            if (done) return;
+            try {
+                const st = store(), cd = st.current && st.list[st.current];
+                const v = cd && cd.view;
+                if (v && window.SC_viewSet && typeof entities !== 'undefined' && entities && entities.length && window.SC_viewSet(v)) done = true;
+            } catch (_) { }
+        };
+        [600, 1500, 2600, 4000].forEach(ms => setTimeout(applyView, ms));
+    });
     window.addEventListener('load', () => {
         const restoreCur = () => { try {
             const st = store(), cd = st.current && st.list[st.current];
             if (cd && cd.big && !entities.length) {
                 const nm = st.current;
-                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = unitFor(dd, cd); entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { zoomExtents(); render(); } catch (_) {} cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
+                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = unitFor(dd, cd); try { window.SC_layerCase = Object.assign({}, dd.layCase || {}); } catch (_) {} entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { zoomExtents(); render(); } catch (_) {} try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {} cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
             }
         } catch (_) {} };
         recoverOrphans().then(restoreCur, restoreCur);
@@ -2595,7 +2645,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // ============================================================================
 (function () {
     const DRAFT_KEY = 'SC_DraftV1';
-    window.SC_autodraftClear = function () { try { localStorage.removeItem(DRAFT_KEY); } catch (_) {} };
+    window.SC_autodraftClear = function () { try { localStorage.removeItem(DRAFT_KEY); } catch (_) {} try { window.SC_dwgBig && window.SC_dwgBig.del && window.SC_dwgBig.del('__draft'); } catch (_) {} };
     let timer = null;
     window.SC_autodraftTick = function () {
         if (timer) clearTimeout(timer);
@@ -2603,7 +2653,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 if (!entities || !entities.length || !window.SC_dirty) return;
                 const nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '(unsaved)';
-                localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, ts: Date.now(), nm: nm, entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }));
+                const dft = { v: 1, ts: Date.now(), nm: nm, entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) };
+                /* v3181 (Main 13:01): a heavy board's draft does not fit in localStorage, so the draft write threw
+                   QuotaExceededError and a heavy board had no draft at all. The draft follows the board: big boards
+                   write it to the big store, small boards keep the localStorage copy. */
+                if (window.SC_isBig && window.SC_isBig() && window.SC_dwgBig && window.SC_dwgBig.put) {
+                    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+                    window.SC_dwgBig.put('__draft', dft).catch(() => {});
+                    return;
+                }
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(dft));
             } catch (_) {}
         }, 1500);
     };
@@ -2615,7 +2674,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 // clear only when this save holds the draft's work: Home re-saves the board that was loaded at start-up,
                 // and that must not discard a draft waiting for his tap
-                if (r) { const raw = localStorage.getItem(DRAFT_KEY); if (raw) { const d = JSON.parse(raw); if (JSON.stringify(d.entities) === JSON.stringify(entities)) localStorage.removeItem(DRAFT_KEY); } }
+                if (r) { const raw = localStorage.getItem(DRAFT_KEY); if (raw) { const d = JSON.parse(raw); if (JSON.stringify(d.entities) === JSON.stringify(entities)) localStorage.removeItem(DRAFT_KEY); } try { window.SC_dwgBig && window.SC_dwgBig.del && window.SC_dwgBig.del('__draft'); } catch (_) {} }
             } catch (_) {}
             return r;
         };
@@ -2623,7 +2682,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_autodraftCheck = async function (force) {
         try {
             if (window.SC_testing && !force) return false; // never prompt inside tests
-            const raw = localStorage.getItem(DRAFT_KEY); if (!raw) return false;
+            let raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw && window.SC_dwgBig && window.SC_dwgBig.get) { try { const bd = await window.SC_dwgBig.get('__draft'); if (bd) raw = JSON.stringify(bd); } catch (_) {} }
+            if (!raw) return false;
             const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) { localStorage.removeItem(DRAFT_KEY); return false; }
             const when = new Date(d.ts).toLocaleString();
             const ok = await window.SC_confirm('An unsaved draft from ' + when + ' (' + d.entities.length + ' item(s)) was found. Restore it?\nوُجدت مسودة غير محفوظة من ' + when + ' (' + d.entities.length + ' عنصر). استرجاعها؟');

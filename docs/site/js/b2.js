@@ -1767,6 +1767,7 @@ window.addEventListener('load', () => {
             if (typeof obj.unit === 'string') window.SC_dwgUnit = obj.unit;
             if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             zoomExtents();
+            try { if (obj.view && window.SC_viewSet) window.SC_viewSet(obj.view); } catch (_) { }
             cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
             try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
         }

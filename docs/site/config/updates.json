@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3180",
-  "releaseNotes": "DWG save: the big-drawing store now triggers on size as well as item count, so a heavy board saves instead of failing on storage quota",
+  "latestVersion": "v3181",
+  "releaseNotes": "save: polyline vertices packed losslessly in the big store (40% smaller), layer case, view and draft travel with the drawing, and the heavy-board save message now tells the truth",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 112
+  "versionCode": 113
 }

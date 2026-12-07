@@ -3083,7 +3083,10 @@ window.SC_acadText = function (t) {
         try {
             const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
             const _d = _o && _o.list && _o.list[nm];
-            _persisted = (_d && _d.entities) ? _d.entities.length : null;
+            /* v3181 (Main 13:03): a big drawing keeps only a stub in the list - entities empty, the count in items and the
+               board itself in the big store - so comparing the stub's entity array with memory always said "not in the
+               list" for a heavy board that was in the list and restored from Home. The count of a big record is items. */
+            _persisted = !_d ? null : (_d.big ? (typeof _d.items === 'number' ? _d.items : null) : ((_d.entities || []).length));
         } catch (_) { _persisted = null; }
         window.SC_saveDeviceOnly = (_persisted !== entities.length);
         if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }

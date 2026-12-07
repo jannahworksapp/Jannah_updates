@@ -828,6 +828,14 @@ const btnCancel = document.getElementById('btnCancel');
 let width = 0, height = 0;
 let offsetX = 0, offsetY = 0;
 let scale = 10;
+/* v3181 (Main 13:09): the view was never saved, so a board came back fitted instead of where it was left.
+   These two read and restore the three globals that define the view; a record with no view keeps the fitted one. */
+window.SC_viewGet = function () { try { return { s: +scale, x: +offsetX, y: +offsetY }; } catch (_) { return null; } };
+window.SC_viewSet = function (v) { try {
+    if (!v || !isFinite(v.s) || v.s <= 0 || !isFinite(v.x) || !isFinite(v.y)) return false;
+    scale = v.s; offsetX = v.x; offsetY = v.y;
+    try { if (window.SC_forceRender) window.SC_forceRender(); else if (typeof render === 'function') render(); } catch (_) { }
+    return true; } catch (_) { return false; } };
 let PRECISION = 3;
 // Every measure in the app is in metres. A unit declared by a file header or an old save is remembered but never applied:
 // the numbers are used exactly as stored (no scaling), and the user is told once.
