@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3212';
+window.SC_VERSION = 'v3213';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4429,7 +4429,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
                     lb.style.setProperty('font-size', '0px', 'important');
                     lb.style.setProperty('line-height', '0', 'important');
-                    b.style.setProperty('--sc-fit-dock', '10px');
+                    /* v3213: this pass owns --sc-fit-dock in one-line mode, so the label size is decided HERE, against the room
+                       the button actually has. In the fluid row a cell can be 30 px wide and «الرئيسية» is 29.8 px at 10 px, so
+                       a fixed 10 px cut it. Never below 6 px. */
+                    var _f = 10;
+                    try { var _need = a ? tw(a, lb, true) : 0; if (_need > room - 1 && room > 6) _f = Math.max(6, Math.round(10 * (room - 1) / _need * 10) / 10); } catch (_) { }
+                    b.style.setProperty('--sc-fit-dock', _f + 'px');
                 } else {
                     var s = orig; if (tw(s, lb, false) > room + 0.5) s = word(s);
                     if (lb.textContent !== s) lb.textContent = s;
@@ -4975,15 +4980,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    deliberately in the layout itself, which is the next step.
    ============================================================================================ */
 (function () {
-    const ARFAM = '"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
-    function txtW(txt, fam) {
-        try {
-            const s = document.createElement('span');
-            s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-size:10px;font-family:' + (fam || ARFAM);
-            s.textContent = txt; document.body.appendChild(s);
-            const q = s.getBoundingClientRect().width; s.remove(); return q;
-        } catch (_) { return 0; }
-    }
     function spreadTop() {
         try {
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -5024,15 +5020,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                    Latin label and the Arabic ::after line with !important. A 30 px cell therefore cannot be fixed by a rule of
                    its own - the variable is set on the BUTTON, where it covers only this cell, and the label is measured and
                    scaled to the cell, never below 6 px. */
-                const lb = b.querySelector('.sc-dk-lb');
-                if (w < 45 && lb) {
-                    const needAr = (lb.getAttribute('data-ar') || '') ? txtW(lb.getAttribute('data-ar'), ARFAM) : 0;
-                    const enT = (lb.textContent || '').trim();
-                    const needEn = enT ? txtW(enT, getComputedStyle(lb).fontFamily) : 0;
-                    const need = Math.max(needAr, needEn);
-                    const fs = need > w - 2 ? Math.max(6, Math.round(10 * (w - 2) / need * 10) / 10) : 10;
-                    if (b.style.getPropertyValue('--sc-fit-dock') !== fs + 'px') b.style.setProperty('--sc-fit-dock', fs + 'px');
-                } else if (b.style.getPropertyValue('--sc-fit-dock')) { b.style.removeProperty('--sc-fit-dock'); }
+                /* the label size in a fluid cell belongs to the one-line pass in this file (it owns --sc-fit-dock), so this
+                   pass does not write it. */
             });
         } catch (_) { }
     }

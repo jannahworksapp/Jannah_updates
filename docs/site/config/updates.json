@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3212",
-  "releaseNotes": "Fluid: the top three rows stay on one line at every width, cells shrink instead of wrapping",
+  "latestVersion": "v3213",
+  "releaseNotes": "fluid row label fits the cell at 240",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 142
+  "versionCode": 143
 }
