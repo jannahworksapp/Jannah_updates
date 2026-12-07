@@ -1828,23 +1828,42 @@ window.addEventListener('load', () => {
                 nMerc++;
                 return g0;
             } if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null; const x = +c[0], y = +c[1]; if (!isFinite(x) || !isFinite(y)) return null; if (Math.abs(x) <= 180 && Math.abs(y) <= 90) { const r = latLonToGrid(y, x, activeCoordSys); return (r && isFinite(r.e) && isFinite(r.n)) ? r : null; } nProj++; return { e: x, n: y }; };
-        feats.forEach(f => {
-            const g = f.geometry || {}, p = f.properties || {};
-            const lay = p.layer || 'IMPORT';
-            if (g.type === 'Point' && g.coordinates) {
+        /* v3115 (FAIL 10): a feature whose geometry was a Multi* type or a GeometryCollection, or had no geometry at all,
+           was dropped in silence - the file imported and the features simply were not there. Every geometry is now read
+           (a Multi* is expanded, a collection is walked), and anything that still cannot be read is counted and reported. */
+        let nSkip = 0;
+        const addGeom = (g, p, lay) => {
+            if (!g || !g.type) { nSkip++; return; }
+            const t = g.type;
+            if (t === 'GeometryCollection') { const gs = Array.isArray(g.geometries) ? g.geometries : []; if (!gs.length) { nSkip++; return; } gs.forEach(x => addGeom(x, p, lay)); return; }
+            if (t === 'MultiPoint' || t === 'MultiLineString' || t === 'MultiPolygon') {
+                const cs = Array.isArray(g.coordinates) ? g.coordinates : [];
+                if (!cs.length) { nSkip++; return; }
+                const inner = t === 'MultiPoint' ? 'Point' : (t === 'MultiLineString' ? 'LineString' : 'Polygon');
+                cs.forEach(c => addGeom({ type: inner, coordinates: c }, p, lay));
+                return;
+            }
+            if (t === 'Point' && g.coordinates) {
                 const gr = toGrid(g.coordinates); if (!gr) { nBad++; return; }
                 if (p.radius_m) out.push({ type: 'circle', center: { e: gr.e, n: gr.n }, radius: p.radius_m, layer: lay });
                 else if (p.text) out.push({ type: 'text', e: gr.e, n: gr.n, text: p.text, layer: lay });
                 else out.push({ type: 'point', id: p.id || p.name || ('GJ' + (out.length + 1)), e: gr.e, n: gr.n, z: g.coordinates[2] || 0, code: p.code || '', layer: 'POINTS' });
-            } else if ((g.type === 'LineString' || g.type === 'Polygon') && g.coordinates) {
-                const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates;
-                const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean); /* v310 (Main 13:54): a third coordinate is the vertex z, none stays 0 */ if (pts.length < ring.length) { nBad++; return; }
-                if (g.type === 'Polygon' && pts.length > 1) pts.pop();
-                out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
+                return;
             }
-        });
+            if ((t === 'LineString' || t === 'Polygon') && g.coordinates) {
+                const ring = t === 'Polygon' ? g.coordinates[0] : g.coordinates;
+                if (!Array.isArray(ring)) { nSkip++; return; }
+                const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean);
+                if (pts.length < ring.length) { nBad++; return; }
+                if (t === 'Polygon' && pts.length > 1) pts.pop();
+                out.push({ type: 'pline', pts: pts, closed: t === 'Polygon', layer: lay });
+                return;
+            }
+            nSkip++;
+        };
+        feats.forEach(f => { const g = f.geometry || {}, p = f.properties || {}; addGeom(g, p, p.layer || 'IMPORT'); });
         try { if (window.SC_toast && nMerc) window.SC_toast('GeoJSON: ' + nMerc + ' coordinate(s) were Web Mercator (EPSG:3857) and were converted to the drawing system. / ' + nMerc + ' \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a EPSG:3857 \u062a\u0645 \u062a\u062d\u0648\u064a\u0644\u0647\u0627 \u0625\u0644\u0649 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u0633\u0645.', 9000); } catch (_) { }
-        try { if (window.SC_toast && (nProj || nBad)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported.' : ''), 9000); } catch (_) { }
+        try { if (window.SC_toast && (nProj || nBad || nSkip)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported. ' : '') + (nSkip ? nSkip + ' feature(s) had a geometry type this app cannot read and were not imported.' : ''), 9000); } catch (_) { }
         return out;
     }
 
