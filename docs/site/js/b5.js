@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3156';
+window.SC_VERSION = 'v3157';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3729,11 +3729,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
                 d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:18px;width:min(88vw,330px);color:#e6edf3;text-align:center;">' +
                     '<div style="font-size:17px;font-weight:bold;color:#58a6ff;">تحديث جديد / New update</div>' +
-                    '<div style="font-size:13px;margin:10px 0;">' + window.SC_VERSION + ' → ' + m[1] + '<br><span style="font-size:11px;color:#8b949e;">يُحفظ عملك أولاً / Your work is saved first</span></div>' +
+                    '<div id="scNvVer" style="font-size:13px;margin:10px 0;">' + window.SC_VERSION + ' → ' + m[1] + '<br><span style="font-size:11px;color:#8b949e;">يُحفظ عملك أولاً / Your work is saved first</span></div>' +
                     '<button id="scNvUp" style="width:100%;min-height:48px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">تحديث الآن / Update now</button>' +
                     '<button id="scNvLater" style="width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">لاحقاً / Later</button>' +
                     '<div id="scNvSt" style="font-size:12px;margin-top:8px;min-height:16px;color:#8b949e;"></div></div>';
                 document.body.appendChild(d);
+                /* v3157 (Main 11:01): the line is drawn from the version the app is offering RIGHT NOW, not from the one
+                   captured when the notice appeared. The badge could move on to a newer build while this dialog sat open,
+                   and the dialog kept naming the old target. It repaints while it is on screen and stops when it closes. */
+                const nvPaint = () => {
+                    const el = document.getElementById('scNvVer'); if (!el) return false;
+                    const t = window.SC_updAvail || m[1];
+                    const line = window.SC_VERSION + ' → ' + t;
+                    if (el.firstChild && el.firstChild.nodeValue !== line) el.firstChild.nodeValue = line;
+                    return true;
+                };
+                window.SC_nvPaint = nvPaint;
+                nvPaint();
+                try { clearInterval(window.__scNvTimer); } catch (_) { }
+                window.__scNvTimer = setInterval(() => { if (!nvPaint()) { clearInterval(window.__scNvTimer); window.__scNvTimer = null; } }, 1000);
                 document.getElementById('scNvLater').onclick = () => { d.remove(); localStorage.setItem('sc_upd_snooze', String(Date.now() + 30 * 60000)); busy = false; };
                 // v283 (Main 02:22): the tap shows its own state, activates the waiting worker, reloads only when the
                 // NEW worker really controls the page, and says so when it fails. Nothing is deleted before that.

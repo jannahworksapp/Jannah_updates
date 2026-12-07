@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3156",
-  "releaseNotes": "language attribute set at first paint and both GPS gates accept SC_lang()",
+  "latestVersion": "v3157",
+  "releaseNotes": "update dialog reads the offered version at display time and repaints while it is open",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 89
+  "versionCode": 90
 }
