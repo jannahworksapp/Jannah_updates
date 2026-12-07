@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3205",
-  "releaseNotes": "Layout: the fab stack laid out in flow below the light commands with an 8 px gap; GPS keeps its own place",
+  "latestVersion": "v3206",
+  "releaseNotes": "Remove the fake size override that told the layout engine four buttons were smaller than they render",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 135
+  "versionCode": 136
 }
