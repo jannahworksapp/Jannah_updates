@@ -1040,19 +1040,33 @@
             if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
             if (sn && vis(sn) && !home) {
                 const r = sn.getBoundingClientRect();
-                let tx = r.left - 2;
-                try { const rg = document.createRange(); rg.selectNodeContents(sn); const q = rg.getBoundingClientRect(); if (q.width > 0) tx = Math.min(tx, q.left - 26); } catch (_) { }
-                let ty = r.top + (r.height - 30) / 2;
+                /* v3126 (Main 08:29): the tap-target pass inflates this toggle to 45x44, but the maths below was written for
+                   22x30, so its right half sat on the SNAP readout and the user read "P OFF". Measure the toggle's real box,
+                   and when the left-of-the-readout slot is too narrow for it, put it just under the readout instead. */
+                let tW = 22, tH = 30, dy = 0;
+                try { const tr0 = t.getBoundingClientRect(); if (tr0.width > 4) tW = tr0.width; if (tr0.height > 4) tH = tr0.height; dy = tr0.top - (parseFloat(t.style.top) || 0); } catch (_) { }
+                let tx = r.left - 2 - Math.max(0, tW - 22);
+                try { const rg = document.createRange(); rg.selectNodeContents(sn); const q = rg.getBoundingClientRect(); if (q.width > 0) tx = Math.min(tx, q.left - 4 - tW); } catch (_) { }
+                let ty = r.top + (r.height - tH) / 2;
+                if (tx + tW > r.left - 2 && ty < r.bottom + 1 && ty + tH > r.top - 1) {
+                    /* v3126 (Main 08:29): the status row has no free slot for the 45x44 box (zone chip 6-50, coords 50-292,
+                       SNAP 292-356) and the strip just under the readout carries the canvas GRID/ZOOM readout, so the toggle
+                       drops into the empty canvas under the GPS button column, left edges aligned with that button. */
+                    const fab = document.getElementById('scFabGps');
+                    const fb = fab && vis(fab) ? fab.getBoundingClientRect() : null;
+                    if (fb) { tx = fb.left; ty = fb.bottom + 6; }
+                    else { const cd = document.getElementById('coordDisplay'); const cdr = cd && vis(cd) ? cd.getBoundingClientRect() : null; tx = cdr ? cdr.right - tW - 4 : r.left - tW; ty = r.bottom + 52; }
+                }
                 // v296: the toggle (22x30) must not sit on another button: below a top dock row, and left of the Color/Size/Text column when it would overlap it
                 try {
                     const hit = (a, b) => Math.min(a.r, b.right) - Math.max(a.l, b.left) > 1 && Math.min(a.b, b.bottom) - Math.max(a.t, b.top) > 1;
                     const dk = document.getElementById('scDock'), dq = dk && vis(dk) ? dk.getBoundingClientRect() : null;
                     if (dq && dq.top < 5 && ty < dq.bottom + 1) ty = dq.bottom + 1;
                     const pbs = [...document.querySelectorAll('#scPropBtns button')].filter(vis).map(b => b.getBoundingClientRect());
-                    const clash = pbs.filter(b => hit({ l: tx, r: tx + 22, t: ty, b: ty + 30 }, b));
-                    if (clash.length) tx = Math.min.apply(null, clash.map(b => b.left)) - 24;
+                    const clash = pbs.filter(b => hit({ l: tx, r: tx + tW, t: ty, b: ty + tH }, b));
+                    if (clash.length) tx = Math.min.apply(null, clash.map(b => b.left)) - tW - 2;
                 } catch (_) { }
-                set(t, 'left', Math.round(tx) + 'px'); set(t, 'top', Math.round(ty) + 'px'); set(t, 'display', 'flex');
+                set(t, 'left', Math.round(tx) + 'px'); set(t, 'top', Math.round(ty - dy) + 'px'); set(t, 'display', 'flex');
             } else set(t, 'display', 'none');
             // one label size for the whole right column
             const pb = document.getElementById('scPropBtns');
