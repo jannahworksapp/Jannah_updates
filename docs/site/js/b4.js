@@ -3474,7 +3474,10 @@ window.SC_acadText = function (t) {
     const RW = 50, RX = W - RW, bh = 41, G = 3, by = H - 7 * (bh + G) - 14 - Math.round(0.2 * 7 * (bh + G));
     // Select added above Pan: 8 buttons, same bottom edge; shrink only if the screen is short
     const bot = H - 84, bh8 = Math.min(44, Math.floor((bot - 130 - DY) / 8) - G), by8 = bot - 8 * (bh8 + G) + G; // v273 (Main 09:21): 41 -> 44 where 8 x 44 still fits; on short screens the 41 px button keeps a 44 px touch area (theme.css v273)
-    [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), q.dk(2), q.fab('DIST'), q.fab('ID POINT'), q.dk(6)].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
+    /* v3130 (Main 09:00): this array placed DIST at [310,598] and the GPS folder at [310,692] - the dock layout's locked values are
+       [310,552] and [2.5,539] - so every render wrote them away and the dock layout wrote them back, which is the out-and-back
+       flick on every press. Those two are placed by the dock layout and colStyle now, so they are out of this pass. */
+    [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), null, null, q.fab('ID POINT'), null].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)

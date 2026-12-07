@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3129",
-  "releaseNotes": "No 500ms placement loops; one writer per button; coordinates row clear of the tools row.",
+  "latestVersion": "v3130",
+  "releaseNotes": "v3130: one placement pass owns the right column (Measure and GPS no longer flick on a press); an open Data menu no longer covers the GPS and quick-tools buttons",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 62
+  "versionCode": 63
 }

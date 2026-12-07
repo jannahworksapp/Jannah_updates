@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3129';
+window.SC_VERSION = 'v3130';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4579,4 +4579,35 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function go() { place(); window.addEventListener('orientationchange', place); window.addEventListener('resize', place); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+/* v3130 (Main 08:56): an open Data menu (#scStrip.sc-vs, z-index 80) covered the GPS fab [243,82,45,44] (10x15, 10x27 of it)
+   and the quick-tools toggle [243,132,45,44] (10x11, 10x31). While the menu is open those two paint above it; neither is moved
+   and neither changes size, and each one's own z-index is restored the moment the menu closes. */
+(function () {
+  function sync() {
+    var st = document.getElementById('scStrip');
+    if (!st) return;
+    var open = st.classList.contains('sc-vs') && st.getBoundingClientRect().width > 0;
+    ['scFabGps', 'scQtTog'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (open) {
+        if (el.dataset.scZ == null) el.dataset.scZ = el.style.zIndex || '';
+        if (el.style.zIndex !== '85') el.style.setProperty('z-index', '85', 'important');
+      } else if (el.dataset.scZ != null) {
+        if (el.dataset.scZ) el.style.setProperty('z-index', el.dataset.scZ, 'important'); else el.style.removeProperty('z-index');
+        delete el.dataset.scZ;
+      }
+    });
+  }
+  function boot() {
+    var st = document.getElementById('scStrip');
+    if (!st) { setTimeout(boot, 400); return; }
+    var opts = { attributes: true, attributeFilter: ['class', 'style'] };
+    try { new MutationObserver(sync).observe(st, opts); } catch (e) {}
+    ['scFabGps', 'scQtTog'].forEach(function (id) { var el = document.getElementById(id); if (el) { try { new MutationObserver(sync).observe(el, opts); } catch (e) {} } });
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
