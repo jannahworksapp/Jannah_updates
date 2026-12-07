@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3190",
-  "releaseNotes": "Export sheet banner follows the app language instead of showing both",
+  "latestVersion": "v3191",
+  "releaseNotes": "Command bar: RECORDED <id> in Arabic (guard no longer drops id-suffixed tokens); build stamp in the page",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 122
+  "versionCode": 123
 }

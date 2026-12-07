@@ -313,7 +313,10 @@
         { const k = o.trim(); if (ARP[k]) { o = ARP[k]; hit++; } else { for (let i = 0; i < PRX.length; i++) { const r = PRX[i][0]; r.lastIndex = 0; if (r.test(o)) { r.lastIndex = 0; o = o.replace(r, PRX[i][1]); hit++; } } } }
         // v266: never hand back a half-translated line - if Latin words are left, show the English alone
         const ACR = /\b(GPS|DXF|JSON|GEOJSON|SHP|KMZ|GML|LAS|JSON|ZIP|PDF|CSV|TXT|KML|GPX|SDR|GSI|XML|SCAD|UTM|OCR|DWG|APK|P1|P2|P3|ID|3D|2D|DMS|LIST|QSAVE|ORTHO|SNAP|GRID|ZOOM|PLOT|HATCH|AREA|DIST|POINT|LINE|POLYLINE|CIRCLE|RECTANGLE|LEADER|TEXT|AZIMUTH|TRAVERSE|LEVELING|OFFSET|COPY|MOVE|ROTATE|UNDO|REDO|SAVE|OPEN|NEW)\b/g;
-        if (hit && /(^|[^A-Za-z])[A-Za-z]{2,}([^A-Za-z]|$)/.test(o.replace(/\[[^\]]*\]/g, '').replace(ACR, ' '))) return '';
+        /* v3191 (Main 14:41): the bar line «RECORDED GPS2 (±5.0m)» stayed English because this guard counted the id
+           GPS2 as leftover Latin - ACR matches the bare acronym, not an id with a number on it - and threw away the
+           vetted translation. Ids are data, so an acronym followed by digits is stripped like an acronym. */
+        if (hit && /(^|[^A-Za-z])[A-Za-z]{2,}([^A-Za-z]|$)/.test(o.replace(/\[[^\]]*\]/g, '').replace(ACR, ' ').replace(/\b[A-Z]{2,}[0-9]+\b/g, ' ').replace(/\b[A-Za-z]{1,2}[0-9]{1,4}\b/g, ' '))) return '';
         return hit ? (pre + o) : '';
     };
     Object.assign(AR, {"Settings": "الإعدادات", "Display": "العرض", "Top icon row": "صف الأيقونات العلوي", "Bottom tabs": "التبويبات السفلية", "Appearance": "المظهر", "Main screen": "الشاشة الرئيسية", "Light": "فاتح", "Dark": "داكن", "Drawing board": "لوحة الرسم", "High Contrast": "تباين عالٍ", "Drawing display": "عرض الرسم", "Default": "افتراضي", "Off": "إيقاف", "Normal": "عادي", "Medium": "متوسط", "Thick": "سميك", "App": "التطبيق", "Layout": "التخطيط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Loupe (magnifier)": "العدسة (المكبّر)", "Show loupe when holding in a draw command": "إظهار العدسة عند الضغط المطوّل في أمر الرسم", "Help": "مساعدة", "Locked by default so a touch never moves a button. Turn Lock OFF to rearrange: drag any button (top row, left commands, Draw, Edit, Precision, GPS POINT / ID POINT / DIST) anywhere on the board.": "مقفل افتراضياً حتى لا يحرّك اللمس أي زر. أوقف القفل لإعادة الترتيب: اسحب أي زر إلى أي مكان على اللوحة."});
