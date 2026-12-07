@@ -495,6 +495,7 @@ function toggleOfflineGPS() {
     if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
+        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         liveGpsPos = null;
         locatePending = false;
         followGps = false;

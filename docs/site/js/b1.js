@@ -1000,6 +1000,7 @@ function undo() {
     redoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
     render();
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
 
 function redo() {
@@ -1007,6 +1008,7 @@ function redo() {
     undoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
     render();
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
 
 // A different drawing was opened / created / imported: its history starts empty,
@@ -1608,6 +1610,7 @@ function deleteIdTagAt(worldPt) {
         const tag = idTags.at(i);
         if (Math.hypot(tag.e - worldPt.e, tag.n - worldPt.n) < tol) {
             idTags.splice(i, 1);
+            try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
             cmdPrompt.innerText = 'ID POINT TAG DELETED';
             render();
             return true;
@@ -2150,7 +2153,7 @@ function initDrawAndEditMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridDraw.appendChild(btn);
         });
     }
@@ -2173,7 +2176,7 @@ function initDrawAndEditMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridEdit.appendChild(btn);
         });
     }
@@ -2583,7 +2586,7 @@ toolHandlers.set('delete', pt => {
         saveHistory();
         const g = entities[idx].grp;
         if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); cmdPrompt.innerText = 'DELETED the whole block / dimension (' + (n0 - entities.length) + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : ''); }
-        else { entities.splice(idx, 1); selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; }
+        else { entities.splice(idx, 1); selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { } }
     } else {
         cmdPrompt.innerText = 'No item found at tap';
     }
@@ -2758,6 +2761,7 @@ toolHandlers.set('trimLine', pt => {
     if (SC_tol.above(tLow, SC_tol.M.PARAM)) rem.push(mk({ e: target.p1.e, n: target.p1.n, z: target.p1.z || 0 }, ptAt(tLow)));
     if (SC_tol.below(tHigh, 1 - SC_tol.M.PARAM)) rem.push(mk(ptAt(tHigh), { e: target.p2.e, n: target.p2.n, z: target.p2.z || 0 }));
     entities.splice(idx, 1, ...rem);
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
     selectedIndices.clear();
     cmdPrompt.innerText = 'LINE TRIMMED';
 });
@@ -3473,11 +3477,22 @@ function initMeasureAndCogoMenus() {
             { label: 'Area (Boundary)', fn: () => activateTool('areaBound', 'AREA: Tap closed Polygon or Circle') },
             { label: 'Perp Dist to Line', fn: () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start') }
         );
+        /* v3143 (Main 10:43): a row that opens a dialog must not leave ANOTHER row's command on the readout.
+           General rule for every menu row: after the row runs, if it did not set a prompt of its own, the readout
+           shows that row's own label. */
+        window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
+            const p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+            fn();
+            try {
+                const p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+                if (cmdPrompt && p1 === p0) cmdPrompt.innerText = label;
+            } catch (_) { }
+        });
         measTools.forEach(t => {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridMeas.appendChild(btn);
         });
     }
@@ -3504,7 +3519,7 @@ function initMeasureAndCogoMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridCogo.appendChild(btn);
         });
     }

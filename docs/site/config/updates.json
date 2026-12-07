@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3142",
-  "releaseNotes": "strip row that opens a dialog no longer leaves the previous command in the readout",
+  "latestVersion": "v3148",
+  "releaseNotes": "drawings list row reads the live count even at 0, repainted on every mutation; live count readable on window; compact strip rows",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 75
+  "versionCode": 81
 }

@@ -1140,6 +1140,31 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             return wid;
         };
     }
+    /* v3143 (Main 10:28): one registry for every geolocation watch this app opens, whichever module opened it.
+       Two GPS modules are loaded (b2 toggleOfflineGPS and this file's engine); each used to clear only its own id,
+       so watches piled up across On/Off toggles. Now every open id is recorded and OFF clears all of them. */
+    try {
+        const GW = window.SC_gpsWatch = window.SC_gpsWatch || { ids: [] };
+        if (!window.SC_gpsStopAll) {
+            const _w = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+            const _c = navigator.geolocation.clearWatch.bind(navigator.geolocation);
+            navigator.geolocation.watchPosition = function (ok, err, opts) {
+                const id = _w(ok, err, opts);
+                try { if (GW.ids.indexOf(id) < 0) GW.ids.push(id); } catch (_) { }
+                return id;
+            };
+            navigator.geolocation.clearWatch = function (id) {
+                try { const k = GW.ids.indexOf(id); if (k >= 0) GW.ids.splice(k, 1); } catch (_) { }
+                return _c(id);
+            };
+            window.SC_gpsStopAll = function () {
+                const ids = GW.ids.slice(); GW.ids.length = 0;
+                ids.forEach(id => { try { _c(id); } catch (_) { } });
+                return ids.length;
+            };
+        }
+    } catch (_) { }
+
     // export finished (any anchor download)
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
@@ -1978,7 +2003,7 @@ window.SC_acadText = function (t) {
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
     }
-    function clear() { if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} } gpsWatchId = null; if (S.retry) { clearTimeout(S.retry); S.retry = null; } S.started = 0; S.ttff = 0; }
+    function clear() { if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} } gpsWatchId = null; try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { } if (S.retry) { clearTimeout(S.retry); S.retry = null; } S.started = 0; S.ttff = 0; }
 
     // watch with automatic downgrade high -> low accuracy, retry, no stale watcher
     function startWatch(high) {
@@ -3388,9 +3413,11 @@ window.SC_acadText = function (t) {
         const rows = a.map(n => '<div style="display:flex;gap:6px;margin-top:6px;"><button class="scDwSw" data-n="' + esc(n) + '" style="flex:1;text-align:left;min-height:48px;border-radius:10px;border:1px solid ' + (n === s.current ? '#238636' : '#30363d') + ';background:#21262d;color:#e6edf3;font-size:14px;padding:4px 10px;">' + (n === s.current ? '\u25CF ' : '') + esc(n) + '<br><span style="font-size:11px;color:#8b949e;">' + (function (_c) { /* v3085 (Main 07:26): one language at the source - the bilingual label lost the number in Arabic. */
             const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
             return _ar ? (typeof ARN === 'function' ? ARN(_c, 'عنصر', 'عنصران', 'عناصر') : (_c + ' عنصر'))
-                       : (_c + (_c === 1 ? ' item' : ' items')); })( (n === s.current && entities.length ? entities.length : ((s.list[n] || {}).big ? (s.list[n].items || 0) : ((s.list[n] || {}).entities || []).length))) + '</span></button><button class="scDwCl" data-n="' + esc(n) + '" style="width:48px;border-radius:10px;border:1px solid #b62324;background:#21262d;color:#f85149;font-size:18px;">\u2715</button></div>').join('');
+                       : (_c + (_c === 1 ? ' item' : ' items')); })( (n === s.current) ? entities.length : ((s.list[n] || {}).big ? (s.list[n].items || 0) : ((s.list[n] || {}).entities || []).length)) + '</span></button><button class="scDwCl" data-n="' + esc(n) + '" style="width:48px;border-radius:10px;border:1px solid #b62324;background:#21262d;color:#f85149;font-size:18px;">\u2715</button></div>').join('');
         const d = overlay('scDwList', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('DRAWINGS (' + a.length + ')', 'الرسومات (' + a.length + ')') + '</div><div style="font-size:12px;color:#8b949e;margin-top:6px;">' + BI('Tap to switch. \u2715 saves and closes that drawing.', 'اضغط للتبديل. \u2715 يحفظ ويغلق الرسم.') + '</div>' + (rows || '<div style="color:#8b949e;margin-top:8px;">None open.</div>') + BTN('scDwNew', BI('New', 'جديد'), '#238636') + BTN('scDwOpen', BI('Open', 'فتح'), '#1f6feb') + BTN('scDwX', BI('Close list', 'إغلاق'), '#21262d'));
         d.querySelectorAll('.scDwSw').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) return; D().openDrawing(n); toast('SWITCHED to ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')', 3000); });
+        /* v3148 (Main 10:49): the open list repaints from live state on every mutation, so the count moves on the change. */
+        window.SC_dwListRepaint = function () { try { if (document.getElementById('scDwList')) window.SC_drawingsList(); } catch (_) { } };
         d.querySelectorAll('.scDwCl').forEach(b => b.onclick = () => {
             const n = b.getAttribute('data-n'), isCur = n === cur();
             

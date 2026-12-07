@@ -1267,3 +1267,15 @@ html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn:not(.dist):no
 /* v3084 (Main 06:26): the Arabic line under a label ([data-ar]::after) was drawn in EVERY language, so English screens
    carried Arabic words («متعامد», «متعدد», dock labels). The Arabic line belongs to the Arabic UI only. */
 html:not([data-sc-lang="ar"]) [data-ar]::after { content: none !important; display: none !important; }
+
+/* v3145 (Main 10:46): with a dock strip open, every row must be reachable without scrolling and the sticky Close
+   row must not cover one. Compact rows in the vertical list so 13 rows + Close fit above the board tab strip. */
+#scStrip.sc-vs .sc-st { min-height: 36px !important; height: 36px !important; padding: 2px 10px !important; }
+#scStrip.sc-vs .sc-st-lb { font-size: 11.5px; line-height: 1.12; }
+#scStrip.sc-vs .sc-st-x { min-height: 34px !important; height: 34px !important; }
+
+/* v3148 (Main 10:46): the earlier compact rule lost to body.sc-dock #scStrip .sc-st{min-height:46px!important}.
+   Same specificity here, so 13 rows + Close fit above the board tab strip and no row hides behind Close. */
+body.sc-dock #scStrip.sc-vs .sc-st { min-height:36px !important; height:36px !important; padding:1px 10px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-x { min-height:34px !important; height:34px !important; }
+body #scStrip.sc-vs .sc-st .sc-st-lb { font-size:11.5px !important; line-height:1.1 !important; }

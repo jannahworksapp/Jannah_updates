@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3142';
+window.SC_VERSION = 'v3148';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3306,6 +3306,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         });
     }
     // v150: ONE place for file actions, each with the exact place it reads from / writes to
+    /* v3144 (Main 10:44): ONE helper for every count the user can read. Called from the mutation itself,
+       so the row and the table agree the moment an entity is added, deleted, undone, redone, imported or restored -
+       never on save. It reads the live entities length, not the stored record. */
+    window.SC_homeForceRefresh = () => { try { if (root && typeof render === 'function') render(); } catch (_) { } };
+    window.SC_rowSync = () => {
+        try { if (window.SC_homeForceRefresh) window.SC_homeForceRefresh(); } catch (_) { }
+        try { if (window.SC_dwgListRefresh) window.SC_dwgListRefresh(); } catch (_) { }
+        try { if (window.SC_dwListRepaint) window.SC_dwListRepaint(); } catch (_) { }
+    };
+    /* v3148 (Main 10:49): the live entity count of the open drawing, readable from outside for measurement.
+       window.entities is undefined in this build, so the tester had no live source to compare against. */
+    window.SC_liveCount = () => { try { return entities.length; } catch (_) { return null; } };
     window.SC_homeRefresh = () => { try { if (root && root.style.display !== 'none' && typeof render === 'function') render(); } catch (_) { } };
     function fileMenu() {
         const apk = !!(window.SCAndroid && SCAndroid.saveFile), sd = window.SC_dwg.store(), cur = sd.current;

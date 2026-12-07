@@ -2155,7 +2155,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         } catch (_) { }
     }
     function cascEls() { return Array.prototype.slice.call(document.querySelectorAll('.sc-cas')); }
-    function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); }
+    function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); try { if (dock) dock.querySelectorAll('.sc-dk[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } try { document.querySelectorAll('#scQtTog[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } }
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
     function arOf(title) {
@@ -2201,6 +2201,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         levels[0].forEach((n, i) => { h += rowHtml(n, i); });
         h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
+        /* v3145 (Main 10:46): the blank dock chevron (a .sc-dk with no label) sat at 243,132 over the open list and
+           swallowed taps on a row. While a strip is open it is hidden and takes no pointer events. */
+        try { dock.querySelectorAll('.sc-dk').forEach(b2 => { const lb = b2.querySelector('.sc-dk-lb'); const blank = !lb || !(lb.innerText || '').trim(); if (blank) { b2.setAttribute('data-sc-hide-strip', '1'); b2.style.visibility = 'hidden'; b2.style.pointerEvents = 'none'; } }); } catch (_) { }
+        /* v3146 (Main 10:46): #scQtTog, the quick-tools chevron (z 85, blank 45x44 at 243,132), sat OVER the open
+           strip (z 80) and swallowed the tap on "Stakeout (Delta dE,dN)". Hidden and pointer-free while a strip is open. */
+        try { const qt = document.getElementById('scQtTog'); if (qt) { qt.setAttribute('data-sc-hide-strip', '1'); qt.style.visibility = 'hidden'; qt.style.pointerEvents = 'none'; } } catch (_) { }
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
             nt.style.cssText = 'flex:none;font:10px system-ui,sans-serif;color:#8b949e;text-align:center;padding:2px 6px 4px;line-height:1.35;white-space:normal';
@@ -2805,6 +2811,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             o.pts = pts; o.closed = closed; return o;
         });
         [...rm].sort((a, b) => b - a).forEach(i => entities.splice(i, 1));
+        try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
         out.forEach(o => entities.push(o));
         selectedIndices.clear();
         enterSelectMode(); if (arcDone) joinMsg('JOIN DONE: ' + arcDone + ' arc(s) into ' + arcOut + ' arc(s)' + arcNote + ' and ' + used + ' line item(s) into ' + out.length + ' polyline(s)', 'تم الدمج'); else joinMsg('JOIN DONE: ' + used + ' item(s) into ' + out.length + ' polyline(s)', 'تم دمج ' + used + ' عنصر في ' + out.length + ' خط متعدد');
