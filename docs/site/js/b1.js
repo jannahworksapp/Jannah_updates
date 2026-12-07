@@ -1,3 +1,11 @@
+window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
+    const p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+    fn();
+    try {
+        const p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+        if (cmdPrompt && p1 === p0) cmdPrompt.innerText = label;
+    } catch (_) { }
+});
 // v273 bundle 1/5 - concatenated in index.html order; each file below is unchanged.
 
 // ===== js/flags.js =====

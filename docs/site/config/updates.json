@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3149",
-  "releaseNotes": "one GPS watch at a time: every start closes the previous, board switch closes all",
+  "latestVersion": "v3150",
+  "releaseNotes": "fix: SC_rowGuard defined before its first use (load error that could drop the command bar)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 82
+  "versionCode": 83
 }
