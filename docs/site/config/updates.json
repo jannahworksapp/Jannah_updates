@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3218",
-  "releaseNotes": "Right column steady: one owner for Measure/Select/Pan/Draw/Edit, fixed order, no jump on a click",
+  "latestVersion": "v3219",
+  "releaseNotes": "v3219: 3D Slope step 2 in Arabic; Z-missing message stays on the bar",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 146
+  "versionCode": 147
 }

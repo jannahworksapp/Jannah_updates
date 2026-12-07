@@ -177,7 +177,9 @@
         [/^AREA: (\d+) pts \(Tap FINISH\)$/, (m, n) => 'AREA: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' (اضغط إنهاء)'],
         [/^CHAINAGE: (\d+) pts\. Pick next point in order; FINISH shows segment and total distances in metres\.$/, (m, n) => 'CHAINAGE: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + '. اختر النقطة التالية بالترتيب؛ إنهاء يعرض مسافات الأجزاء والإجمالي بالمتر.'],
         [/^Command failed: ?(.*)$/, (m, e) => 'فشل الأمر' + (e ? ': ' + e : '')],
-        [/^DIST 3D: Z is missing at (.+)\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, w, d, u) => 'DIST 3D: المنسوب Z غير موجود عند ' + w + '. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + u],
+        /* v3219 (Main 18:27): the "which" part stayed English ("both points"), so the line was half Arabic. */
+        [/^DIST 3D: Z is missing at both points\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, d, u) => 'DIST 3D: المنسوب Z غير موجود عند النقطتين. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + u],
+        [/^DIST 3D: Z is missing at the (1st|2nd) point\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, w, d, u) => 'DIST 3D: المنسوب Z غير موجود عند ' + (w === '1st' ? 'النقطة الأولى' : 'النقطة الثانية') + '. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + u],
         [/^DIST: Distance = (\S+), Azimuth = (\S+), Delta X = (\S+), Delta Y = (\S+)  \(display only, nothing saved\)$/, (m, d, az, de, dn) => 'DIST: المسافة = ' + d + '، السمت = ' + az + '، فرق الشرقي = ' + de + '، فرق الشمالي = ' + dn + ' (للعرض فقط، لا يُحفظ شيء)'],
         [/^DIVIDED INTO (\d+) PARTS$/, (m, n) => 'تم التقسيم إلى ' + ARN(n, 'جزء', 'جزءان', 'أجزاء')],
         [/^DRAFT RESTORED \((\d+) items\) - tap Save to keep it$/, (m, n) => 'تمت استعادة المسودة (' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ') - اضغط حفظ للاحتفاظ بها'],
@@ -497,6 +499,9 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         [/^GPS: accuracy ±([\s\S]+)$/, 'GPS: الدقة ±$1'],
         [/^GPS: reading ([\s\S]+)$/, 'GPS: قراءة $1'],
         [/^GPS: this browser has no geolocation at all \[([\s\S]*)$/, 'GPS: هذا المتصفح لا يدعم تحديد الموقع [$1'],
+        /* v3219 (Main 18:27): same sentence on the short-message path; the "which" part is Arabic now. */
+        [/^DIST 3D: Z is missing at both points\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, d, u) => 'مسافة 3D: المنسوب Z غير موجود عند النقطتين. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + u],
+        [/^DIST 3D: Z is missing at the (1st|2nd) point\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, w, d, u) => 'مسافة 3D: المنسوب Z غير موجود عند ' + (w === '1st' ? 'النقطة الأولى' : 'النقطة الثانية') + '. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + u],
         [/^DIST 3D: Z is missing at ([\s\S]+)$/, 'مسافة 3D: المنسوب Z غير موجود عند $1'],
         [/^COPY ended: ?([\s\S]*)$/, 'انتهى النسخ: $1'],
         [/^Could not restore: ?([\s\S]*)$/, 'تعذرت الاستعادة: $1'],
@@ -4042,6 +4047,7 @@ window.SC_acadText = function (t) {
             if (first) {
                 const de = pt.e - first.e, dn = pt.n - first.n, d = Math.hypot(de, dn);
                 let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
+            let _held = false;
                 { const lm = marks[marks.length - 1]; if (!(lm && lm.b && lm.b.e === pt.e && lm.b.n === pt.n)) marks.push({ a: first, b: { e: pt.e, n: pt.n }, dist: f(d) + ' ' + UL(), text: '' }); }
                 try { const dz = (pt.z || 0) - (stepPoints.z0 || 0); cmdPrompt.innerText = 'DIST: Distance = ' + f(d) + ', Azimuth = ' + az + ', Delta X = ' + f(de) + ', Delta Y = ' + f(dn) + '  (display only, nothing saved)'; } catch (_) {}
                 pill(); try { render(); } catch (_) {}
@@ -4185,11 +4191,16 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         return function (pt) {
             stepPoints.push({ e: pt.e, n: pt.n, z: zAt(pt) });
             const T = kind === '2d' ? 'DIST 2D' : 'DIST 3D (SLOPE)';
-            if (stepPoints.length === 1) { cmdPrompt.innerText = T + ' [2/2]: Pick 2nd point'; return; }
+            /* v3219 (Main 18:27): step 2 used "(SLOPE)" in the command name and a lower-case "point", so neither the
+               command-name translation nor the phrase table matched and the line stayed English after an Arabic step 1.
+               Step 2 now carries the same command name as step 1, so it goes through the same translator. */
+            const T2 = kind === '2d' ? 'DIST 2D' : '3D DIST'; // v3219: same command name step 1 shows
+            if (stepPoints.length === 1) { cmdPrompt.innerText = T2 + ' [2/2]: Pick 2nd Point'; return; }
             const a = stepPoints[0], b = stepPoints[1]; stepPoints = new Array();
             const de = b.e - a.e, dn = b.n - a.n, hd = Math.hypot(de, dn), p = Pr();
             if (SC_tol.below(hd, SC_tol.M.POINT)) { stepPoints = [a]; cmdPrompt.innerText = T + ': ZERO DISTANCE - the two points are the same. Pick the 2nd point again'; return; } // keep the 1st point armed so the completion wrapper does not wipe the message and drop to select
             let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
+            let _held = false;
             if (kind === '2d') {
                 if (!putMark(a, b, hd.toFixed(p) + ' ' + UL())) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL(), 'MEASURE-2D', '#00e5ff'); }
                 cmdPrompt.innerText = 'DIST 2D = ' + hd.toFixed(p) + ' ' + UL() + ' | Az ' + az + ' | dE ' + fz(de, p) + ' dN ' + fz(dn, p) + ' ' + UL() + '. Pick 1st point for the next, or FINISH';
@@ -4200,9 +4211,31 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
                 if (!putMark(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)')) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
-                cmdPrompt.innerText = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
+                /* v3219 (Main 18:27): the line was written and then the completion wrapper put the bar back to «تحريك»
+                   before it could be read, so the failure looked silent. Hold the line, the way the readout does. */
+                const _zl = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
+                cmdPrompt.innerText = _zl;
+                _held = true;
+                try { window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 8000); } catch (_) {}
+                const _keepZ = function () {
+                    try {
+                        if ((window.SC_sayUntil || 0) <= Date.now()) return;
+                        const cur = String(cmdPrompt.innerText || '').trim();
+                        if (cur === _zl || /المنسوب/.test(cur)) return;
+                        cmdPrompt.innerText = _zl;
+                    } catch (_) {}
+                };
+                try { [150, 400, 800, 1400, 2200, 3400, 5200].forEach(function (ms) { setTimeout(_keepZ, ms); }); } catch (_) {}
+                /* v3219 (Main 18:27): the toast was fired before the bar's translation landed, so the Arabic UI toasted
+                   the English sentence. Wait for the Arabic line, then toast exactly what the bar shows. */
+                try { (function _toastZ(n) {
+                    if (document.documentElement.getAttribute('data-sc-lang') !== 'ar' && !(window.SC_lang && window.SC_lang() === 'ar')) { try { if (window.SC_toast) SC_toast(_zl, 7000); } catch (_) {} return; }
+                    var cur = String(cmdPrompt.innerText || '').trim();
+                    if (/[\u0600-\u06FF]/.test(cur) || n <= 0) { try { if (window.SC_toast) SC_toast(cur, 7000); } catch (_) {} return; }
+                    setTimeout(function () { _toastZ(n - 1); }, 120);
+                })(10); } catch (_) {}
             }
-            try { if (window.SC_toast) SC_toast(cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
+            try { if (!_held && window.SC_toast) SC_toast(cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
             try { render(); } catch (_) {}
         };
     }
