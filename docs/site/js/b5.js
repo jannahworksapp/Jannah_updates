@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3236';
+window.SC_VERSION = 'v3238';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2507,7 +2507,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     RL(obj.layers); RLT(obj.ltypes);
                     const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
                     zoomExtents(); render();
-                    cmdPrompt.innerText = 'OPENED FILE: ' + nm;
+                    /* v3238 (Main 00:09): the import is NOT declared done until the board is actually IN the store: the
+                       IndexedDB write is awaited, then read back, and the stored entity count must equal the in-memory
+                       count. Measured on v3236: counter 4 and recovery 4 while the store held 2 or 3, so the next open
+                       lost PL4 or PL3+PL4. The message waits for the store, not the other way round. */
+                    if (window.SC_bigEnsure) {
+                        window.SC_bigEnsure(nm, (typeof entities !== 'undefined' ? entities.length : 0)).then(function (ok) {
+                            /* Arabic, and only when the store did NOT confirm - never on a normal open. */
+                            cmdPrompt.innerText = 'OPENED FILE: ' + nm + (ok ? '' : '  [المخزن: لم يُؤكَّد]');
+                            try { window.SC_recoveryNow && window.SC_recoveryNow(); } catch (_) { }
+                        }, function () { cmdPrompt.innerText = 'OPENED FILE: ' + nm; });
+                    } else cmdPrompt.innerText = 'OPENED FILE: ' + nm;
                     /* v3236 (Main 00:01): the counter and the recovery record are written in the same breath as the
                        import's own commit - not on the next 200 ms tick. */
                     try { window.SC_recoveryNow && window.SC_recoveryNow(); } catch (_) { }
@@ -5366,4 +5376,44 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function boot() { tick(true); setInterval(function () { tick(false); }, 200); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     window.SC_recoveryNow = function () { tick(true); };
+})();
+
+
+/* ===== v3238 (Main 00:09): prove the board is in the store before anyone is told the import finished.
+   SC_bigEnsure(name, n) flushes the big store, reads the record back, and resolves true only when the stored entity
+   count equals n. It retries for up to ~20 s, flushing again each round, so a slow pack/put still lands. */
+(function () {
+    function idbGet(name) {
+        return new Promise(function (res, rej) {
+            if (!window.indexedDB) return rej(new Error('no idb'));
+            var r = indexedDB.open('sc_big', 1);
+            r.onupgradeneeded = function () { try { r.result.createObjectStore('d'); } catch (e) { } };
+            r.onsuccess = function () {
+                try {
+                    var tx = r.result.transaction('d', 'readonly'), q = tx.objectStore('d').get(name);
+                    q.onsuccess = function () { var v = q.result || null; try { r.result.close(); } catch (e) { } res(v); };
+                    q.onerror = function () { try { r.result.close(); } catch (e) { } rej(q.error); };
+                } catch (e) { rej(e); }
+            };
+            r.onerror = function () { rej(r.error); };
+        });
+    }
+    window.SC_bigEnsure = function (name, n) {
+        return new Promise(function (resolve) {
+            var tries = 0;
+            function round() {
+                try {
+                    if (window.SC_dwg && window.SC_dwg.bigStore && window.SC_dwg.bigStore.flush) window.SC_dwg.bigStore.flush();
+                } catch (e) { }
+                idbGet(name).then(function (d) {
+                    var got = (d && d.entities) ? d.entities.length : -1;
+                    window.SC_bigStored = got;
+                    if (got === n) return resolve(true);
+                    if (++tries < 40) return setTimeout(round, 500);
+                    resolve(false);
+                }, function () { if (++tries < 40) return setTimeout(round, 500); resolve(false); });
+            }
+            round();
+        });
+    };
 })();
