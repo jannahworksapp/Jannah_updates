@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3171",
-  "releaseNotes": "one recovery prompt on load (the translated one); its stamp accepts seconds, ISO or ms and never prints Invalid Date; one language in the body",
+  "latestVersion": "v3174",
+  "releaseNotes": "leveling, grid volumes and the import sheet strings in Arabic; no diacritics",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 104
+  "versionCode": 107
 }
