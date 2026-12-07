@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3195",
-  "releaseNotes": "Layout 1: Color/Aa Size/Text into the left column at half size with their own colours; the shell no longer reserves the ad band while ads are off, so the app lays out at full viewport",
+  "latestVersion": "v3196",
+  "releaseNotes": "Update tap installs the new build into the cache itself and writes the served marker, then reloads - works even when the worker script cannot be replaced",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 126
+  "versionCode": 127
 }

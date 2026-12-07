@@ -1922,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3195';
+window.SC_VERSION = 'v3196';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1942,6 +1942,34 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 
     // v3099: an update is never destructive. This is a plain reload - no unregister, no cache clear,
     // no download, no install. The service worker owns upgrading the files (it reads the channel manifest itself).
+    /* v3196 (Main 15:06): the update tap used to wait for a NEW service worker to take control. On a device whose app
+       origin still serves an old worker script, that never happens - the worker script cannot be replaced there - so the
+       tap always ended in "failed". This installs the build the channel lists into the cache itself and writes the marker
+       the worker reads at startup ('/served' in sc-meta), then reloads. The old worker then serves the new build. */
+    window.SC_installFromChannel = async function (onStep) {
+        const base = 'https://jannahworksapp.github.io/Jannah_updates/site/';
+        const say = t => { try { if (onStep) onStep(t); } catch (_) { } };
+        const m = await (await fetch(base + 'update.json?_=' + Date.now(), { cache: 'no-store' })).json();
+        if (!m || !m.version || !Array.isArray(m.files) || !m.files.length) throw new Error('no manifest');
+        const c = await caches.open('sc-' + m.version);
+        let i = 0;
+        for (const f of m.files) {
+            i++;
+            if (i % 20 === 0) say(i + ' / ' + m.files.length);
+            const r = await fetch(base + f, { cache: 'no-store' });
+            if (!r || !r.ok) throw new Error(f);
+            const body = await r.blob();
+            const h = new Headers();
+            r.headers.forEach((v, k) => { if (k !== 'content-encoding' && k !== 'content-length') h.set(k, v); });
+            await c.put(f, new Response(body, { status: 200, statusText: 'OK', headers: h }));
+        }
+        const idx = await c.match('index.html', { ignoreSearch: true });
+        if (idx) await c.put('./', idx.clone());
+        const meta = await caches.open('sc-meta');
+        await meta.put('/served', new Response(m.version));
+        return m.version;
+    };
+
     window.SC_updateNow = async function (opts) {
         window.SC_saveOK = undefined;
         let saveThrew = false;
@@ -3873,6 +3901,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     };
                     navigator.serviceWorker.addEventListener('controllerchange', land);
                     setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لسه على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
+                    /* v3196 (Main 15:06): install it here, in the page. On a device whose worker script cannot be replaced
+                       there is no controllerchange to wait for, so the tap used to end in failure. This downloads the
+                       channel build into its own cache and writes the marker the worker reads at startup. */
+                    (async () => {
+                        try {
+                            const v = await window.SC_installFromChannel(t => nvSay('تحميل: ' + t));
+                            if (!done) { nvSay('تم تنزيل ' + v + '. جاري إعادة التحميل…', '#3fb950'); land(); }
+                        } catch (e) {
+                            if (!done) nvFail('فشل التحديث: تعذر تنزيل ' + ((e && e.message) ? e.message : 'الملفات') + ' — لسه على ' + (window.SC_VERSION || '') + '.');
+                        }
+                    })();
                     // v285 (Main 03:23): the new worker can already be ACTIVE before the tap (nothing is waiting then,
                     // and the old cache is already gone). That state is not a failure: the new build is here, so the tap
                     // reloads onto it and the version check confirms it. Only a tap with NO new build anywhere fails.
@@ -4852,10 +4891,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             b.style.setProperty('padding', '0', 'important');
             b.style.setProperty('border-radius', '7px', 'important');
             if (BG[b.id]) b.style.setProperty('background', BG[b.id], 'important');
+            /* v3196 (Main 15:08): at 25 px a 13 px icon plus a 6 px label read as an empty square. The label is dropped
+               and the icon fills the button, so the shape itself says what it is. */
             var sv = b.querySelector('svg');
-            if (sv) { sv.style.setProperty('width', '13px', 'important'); sv.style.setProperty('height', '13px', 'important'); }
-            var lb = b.querySelector('.sc-pb-lb');
-            if (lb) lb.style.setProperty('font-size', '6px', 'important');
+            if (sv) { sv.style.setProperty('width', '20px', 'important'); sv.style.setProperty('height', '20px', 'important'); }
+            [].forEach.call(b.querySelectorAll('.sc-pb-lb, span'), function (sp) {
+                if (sp.querySelector('svg')) return;
+                sp.style.setProperty('display', 'none', 'important');
+            });
         });
     }
     setInterval(place, 60);
