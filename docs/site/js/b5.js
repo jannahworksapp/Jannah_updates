@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3132';
+window.SC_VERSION = 'v3133';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2146,7 +2146,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             // v3084 (Main 06:51): one language, no raw exception in the toast - the browser string goes to the console only.
             window.SC_lastSaveError = String((e && e.message) || e);
             try { console.warn('[SC] save failed:', window.SC_lastSaveError); } catch (_) {}
-            try { if (window.SC_toast) { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+            try { if (window.SC_toast && !window.SC_saveQuiet) { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
                 window.SC_toast(_ar ? '\u274c \u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u2014 \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 \u0623\u0648 \u0645\u062d\u0638\u0648\u0631\u0629'
                                        : '\u274c NOT SAVED \u2014 device storage is full or blocked', 9000); } } catch (_) {}
             return false;
@@ -2241,7 +2241,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
-        const okStore = saveStore(s);
+        /* v3133 (Main 09:21): saveStore's own toast cannot know that the recovery slot will accept the data a line later, so it stays
+           quiet here and SC_qsave says the true thing (device only, not in the list) after reading the persisted list back. */
+        let okStore; window.SC_saveQuiet = true;
+        try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
         if (s.list[nm].big) {
@@ -2251,7 +2254,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
         let okBk = true; try { localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} })); } catch (_) { okBk = false; }
-        if (!okStore && okBk) { window.SC_saveOK = true; window.SC_dirty = false; }
+        /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
+           drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
+           failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
+        try { window.__dbg = { okStore: okStore, okBk: okBk, before: window.SC_saveOK }; } catch (_) {}
+        if (!okStore && okBk) { window.SC_saveOK = false; window.SC_saveDeviceOnly = true; }
+        else if (okStore) { window.SC_saveDeviceOnly = false; }
         if (!okStore && !okBk) window.SC_saveOK = false;
         return nm;
     }

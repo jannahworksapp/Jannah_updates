@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3132",
-  "releaseNotes": "v3132: the dock GPS label has one writer - the state pass owns it, the dictionary and fit passes no longer touch it (was flipping between GPS and an Arabic ::after line)",
+  "latestVersion": "v3133",
+  "releaseNotes": "v3133: quick save no longer says it saved when the drawings list refused the write - it reads the stored list back and, when the data is only in the recovery slot, says so in one honest message",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 65
+  "versionCode": 66
 }

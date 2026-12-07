@@ -2873,6 +2873,16 @@ window.SC_acadText = function (t) {
         const nm = cur();
         if (!nm) { window.SC_saveAs(); return; }
         window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
+        /* v3133 (Main 09:24): no internal flag decides this any more - read back what was actually persisted and compare it with
+           memory. The stored string is the only witness that cannot lie; the manager's in-session list is a cache. */
+        let _persisted = null;
+        try {
+            const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+            const _d = _o && _o.list && _o.list[nm];
+            _persisted = (_d && _d.entities) ? _d.entities.length : null;
+        } catch (_) { _persisted = null; }
+        window.SC_saveDeviceOnly = (_persisted !== entities.length);
+        if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; }
         const pts = entities.filter(e => e.type === 'point').length;
         window.SC_lastSaved = { name: nm, at: Date.now(), items: entities.length };
         /* v3085 (Main 07:29): one language per toast. The Arabic line is written whole at the source (numbers in bdi),
@@ -2886,6 +2896,17 @@ window.SC_acadText = function (t) {
             : ('SAVED: ' + nm + '\n' + entities.length + (entities.length === 1 ? ' item' : ' items') + ' (' + pts + (pts === 1 ? ' point' : ' points') + ') at ' + hhmmss() + '\nWhere: this device (app storage). For a copy on the device, use Save As.');
         if (window.SC_saveOK === false) {
             window.SC_lastSaved = null;
+            /* v3133 (Main 09:21): the drawings-list write failed but the recovery slot took the data and restores it on the next open.
+               Say exactly that: on the device only, not in the drawings list, with the failure styling. Never «محفوظ» on its own. */
+            if (window.SC_saveDeviceOnly) {
+                if (window.SC_toast) window.SC_toast(_arS
+                    ? '\u274c \u062d\u064f\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637\u060c \u0648\u0644\u0645 \u064a\u064f\u062d\u0641\u0638 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a \u2014 \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 \u0623\u0648 \u0645\u062d\u0638\u0648\u0631\u0629'
+                    : '\u26a0 SAVED ON THE DEVICE ONLY, NOT IN THE DRAWINGS LIST \u2014 device memory is full or blocked', 9000);
+                try { cmdPrompt.innerText = _arS
+                    ? ('\u062d\u064f\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637: ' + nm + ' \u2014 \u0644\u064a\u0633 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a')
+                    : ('DEVICE ONLY: ' + nm + ' \u2014 not in the drawings list'); } catch (_) {}
+                return nm;
+            }
             if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
             try { cmdPrompt.innerText = 'QSAVE FAILED: ' + nm + ' not saved'; } catch (_) {}
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
