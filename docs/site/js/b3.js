@@ -2514,7 +2514,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const HINT = /^(PAN:|SELECT:|SNAP:|MODE:|Options hidden|Type a command|READY)/i;
             const STEP = /\[\s*\d+\s*\/\s*\d+\s*\]|then tap|continues by itself/i;
             const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT|Cannot|cannot|not possible|JOIN|Nothing|NOTHING|No |nothing|Invalid|STOPPED|FAILED|parallel|Tap closer|too large|is zero|Offset=|PROJECTED|STAKED|RESULT|FOUND)/;
-            const _keep = _cur && !HINT.test(_cur) && !STEP.test(_cur) && RESULT.test(_cur);
+            /* v3154 (Main 11:21): RESULT is a list of English words, so an Arabic result line (the delete confirmation)
+               counted as neither hint nor result and the PAN hint replaced it in the same call - the confirmation never
+               reached the screen in Arabic. A delete stamps SC_sayUntil, and that stamp keeps its line. */
+            const _keep = (_cur && !HINT.test(_cur) && !STEP.test(_cur) && RESULT.test(_cur)) || (window.SC_sayUntil && Date.now() < window.SC_sayUntil);
             if (msg || !_keep) cmdPrompt.innerText = msg || 'PAN: drag to move the view. Tap an item to select it.';
         }
         if (/then tap|continues by itself/i.test(msg || '') && window.SC_cancelBar) window.SC_cancelBar();

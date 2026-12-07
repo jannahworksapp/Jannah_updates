@@ -7,6 +7,10 @@ window.SC_sayDel = function (what, n, extra) {
         const tail = extra ? ' ' + extra : '';
         cmdPrompt.innerText = ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + what + tail + ' \u00b7 ' + n + ' ' + w)
                                  : ('DELETED ' + what + tail + ' \u00b7 ' + n + (n === 1 ? ' item' : ' items'));
+        /* v3154 (Main 11:21): hold this line for a moment. The tool hands control back to pan mode right after a delete,
+           and setPanMode's "a command finished" test only knew English words, so in Arabic it replaced this line with
+           the idle line within a frame. The stamp is what keeps it on screen, in both languages. */
+        try { window.SC_sayUntil = Date.now() + 3000; } catch (_) { }
     } catch (_) { }
 };
 window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
@@ -1899,7 +1903,8 @@ function setPanMode() {
     showCrosshair = false;
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'none';
-    const _done = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT)/.test(cmdPrompt.innerText || '');
+    const _done = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT)/.test(cmdPrompt.innerText || '')
+        || (window.SC_sayUntil && Date.now() < window.SC_sayUntil)   /* v3154: a delete just printed its result - keep it */;
     if (!_done || _kept)     cmdPrompt.innerText = _kept ? 'POLYLINE KEPT. MODE: PAN & ZOOM' : 'MODE: PAN & ZOOM';
     render();
 }

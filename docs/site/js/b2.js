@@ -757,6 +757,10 @@ window.SC_slotCount = function () { try { const r = localStorage.getItem('Survey
 window.SC_slotWrite = function (payload, force) {
     try {
         if (!force) { const cur = window.SC_slotCount(); if (cur != null && payload && Array.isArray(payload.entities) && payload.entities.length < cur) return false; }
+        /* v3154 (Main 11:18): the slot carries the time it was written, so the restore can tell a slot that is AHEAD
+           from a slot that is merely STALE. Without a time the restore used the entity count, and a delete could never
+           win: the slot kept the old count, so every reload put the deleted item back. */
+        try { if (payload && typeof payload === 'object') payload.at = Date.now(); } catch (_) { }
         localStorage.setItem('SurveyCAD_Backup', JSON.stringify(payload));
         return true;
     } catch (_) { return false; }
@@ -1741,10 +1745,13 @@ window.addEventListener('load', () => {
         try { const st = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); if (st && st.current && st.list && st.list[st.current]) obj = st.list[st.current]; } catch (e) {}
         const raw = localStorage.getItem('SurveyCAD_Backup');
         let slotObj = null; try { slotObj = raw ? JSON.parse(raw) : null; } catch (_) {}
+        /* v3154 (Main 11:18): the slot wins only when it is NEWER than the list copy. It used to win whenever it held more
+           items, which made every delete undo itself on the next reload: the slot kept the pre-delete count and the list
+           copy could never catch up. A slot with no stamp (written by an older build) is treated as old, so the list wins. */
+        const _slotAt = (slotObj && +slotObj.at) || 0;
+        const _listAt = (obj && +obj.updatedAt) || 0;
         if (!obj && slotObj) obj = slotObj;
-        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && slotObj.entities.length > obj.entities.length) {
-            /* v3134 (Main 09:27): the list copy is behind the recovery slot (a quick save whose list write threw leaves the extra
-               items only in the slot). Restore the slot and remember that this drawing is not in the list. */
+        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt) {
             obj = slotObj; window.SC_notInList = true;
         }
         if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {

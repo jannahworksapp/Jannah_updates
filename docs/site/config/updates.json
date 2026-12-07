@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3153",
-  "releaseNotes": "qsave toast: saved in app memory, no device copy yet, zero items reads no items yet",
+  "latestVersion": "v3154",
+  "releaseNotes": "delete survives reload: the recovery slot wins only when its stamp is newer than the drawings-list copy",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 86
+  "versionCode": 87
 }
