@@ -2107,7 +2107,17 @@ window.SC_acadText = function (t) {
            the command row's own top by 8px whenever that row is on screen; elsewhere it keeps the old 86px. It is also
            104px narrower than the screen (52px clear on each side) so it sits in the corridor between the left and right
            tool rails and covers no button at all. */
-        const _tb = (function () { try { const c = document.getElementById('scCmdBar'); const r = c && c.getClientRects().length ? c.getBoundingClientRect() : null; return r && r.height > 10 ? Math.max(86, Math.round((innerHeight || 820) - r.top + 8)) : 86; } catch (_) { return 86; } })();
+        const _tb = (function () {
+            try {
+                const tops = [];
+                ['scCmdBar', 'scDwgTabs'].forEach(function (id) {
+                    const e = document.getElementById(id); if (!e || !e.getClientRects().length) return;
+                    const r = e.getBoundingClientRect(); if (r.height > 6 && r.top > 40) tops.push(r.top);
+                });
+                if (!tops.length) return 86;
+                return Math.max(86, Math.round((innerHeight || 820) - Math.min.apply(null, tops) + 8));
+            } catch (_) { return 86; }
+        })();
         t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(calc(100vw - 104px),420px);bottom:calc(' + _tb + 'px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
         /* v3084 (Main 06:07): the text gets its own element - direction from the first strong character, and a long file name

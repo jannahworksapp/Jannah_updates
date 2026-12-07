@@ -3271,8 +3271,13 @@ initDrawAndEditMenus();
     }
     function colStyle() {
         try { if (!KB.locked) { const pp = document.getElementById('scPrompt'); if (pp && pp.getBoundingClientRect().width > 0) KB.pt = Math.round(pp.getBoundingClientRect().top); } } catch (_) { }
-        const W = document.documentElement.clientWidth || innerWidth, CW = 50, X = W - CW;
-        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left > W - 90 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
+        const W = document.documentElement.clientWidth || innerWidth, CW = 50;
+        /* v3128 (Main 08:43): DIST drifted 31 design px to the screen edge because this loop wrote left = clientWidth - 50
+           from a live measurement; one pass that read 365 instead of 360 pinned DIST at 315 and every later pass kept it there.
+           The rail constant is now captured ONCE per orientation and never recomputed from a measured width. */
+        try { if (!window.SC_railX) window.SC_railX = {}; const _o = (innerWidth > innerHeight) ? 'l' : 'p'; if (!window.SC_railX[_o]) window.SC_railX[_o] = W - CW; } catch (_) { }
+        const X = (window.SC_railX && window.SC_railX[(innerWidth > innerHeight) ? 'l' : 'p']) || (W - CW);
+        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left > X - 40 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
         els.forEach(e => {
             const r = e.getBoundingClientRect();
             if (Math.abs(r.left - X) > 0.5 || Math.abs(r.width - CW) > 0.5) { ['left', 'width', 'min-width', 'max-width'].forEach(p => e.style.setProperty(p, p === 'left' ? X + 'px' : CW + 'px', 'important')); e.style.setProperty('right', 'auto', 'important'); e.style.setProperty('padding-left', '0', 'important'); e.style.setProperty('padding-right', '0', 'important'); }
