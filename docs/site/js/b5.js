@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3170';
+window.SC_VERSION = 'v3171';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4359,6 +4359,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const _cnt = k => (window.SC_arCount ? window.SC_arCount(k, 'point') : k + ' نقطة');
         const _cntI = k => (window.SC_arCount ? window.SC_arCount(k, 'item') : k + ' عنصر');
         const _nm = String(d.cur || ( _arRec ? 'لوحة بلا اسم' : 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        try { window.SC_recHandled = 1; } catch (_) { } /* v3171: this is the one recovery prompt allowed to auto-fire */
         showModal(_arRec ? 'استرجاع لوحة غير محفوظة' : 'Recover unsaved board',
             '<div class="sc-note"><b>' + _nm + '</b><br>' + (_arRec ? (_cnt(pts) + '، ' + _cntI(n)) : (pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items'))) + '' + (_when ? '<br>' + _when : '') + '</div>' +
             '<div class="sc-note">' + (_arRec ? 'تم إغلاق التطبيق قبل حفظ هذه اللوحة. الاسترجاع يضعها في الذاكرة، ولا يمس الرسومات المحفوظة.' : 'The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.') + '</div>' +

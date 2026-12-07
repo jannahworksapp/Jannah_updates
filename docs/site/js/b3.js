@@ -747,11 +747,26 @@
     // next launch: offer the recovery copy
     window.addEventListener('load', () => setTimeout(async () => {
         try {
+            /* v3171 (Main 12:19): two recovery prompts fired on the same load - this one (untranslated body, English sentence
+               built in code) and the translated dialog in b5.js. Only the translated one may auto-fire; if it showed, this
+               one stays out of the way. */
+            if (window.SC_recHandled) return;
             if (!D()) return; const r = await D().get(RK); if (!r || !r.entities || !r.entities.length) return;
+            window.SC_recHandled = 1;
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecDlg';
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Recovery copy found / \u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0646\u0633\u062E\u0629 \u0627\u0633\u062A\u0631\u062C\u0627\u0639';
-            const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;'; m.textContent = r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + new Date(r.ts).toLocaleString() + '. Your last saved drawing was not changed. / \u0644\u0645 \u064A\u062A\u063A\u064A\u0631 \u0622\u062E\u0631 \u062D\u0641\u0638.';
+            /* v3171 (Main 12:19): the stamp may be seconds, an ISO string or milliseconds - the old code fed it straight to
+               Date(), so a seconds stamp printed "Invalid Date". Same three shapes the recovery guard accepts. */
+            const _ts = (t) => { let x = t; if (typeof x === 'string') { x = isNaN(+x) ? Date.parse(x) : +x; } x = +x; if (!isFinite(x) || x <= 0) return null; if (x < 1e12) x *= 1000; return new Date(x); };
+            const _dt = _ts(r.ts) || _ts(r.when) || _ts(r.savedAt) || null;
+            const _ds = _dt ? (_dt.getDate() + '/' + (_dt.getMonth() + 1) + '/' + _dt.getFullYear() + ' ' + String(_dt.getHours()).padStart(2, '0') + ':' + String(_dt.getMinutes()).padStart(2, '0')) : '';
+            const _isAr = (function () { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })();
+            const _m = document.createElement('div'); _m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
+            _m.textContent = _isAr
+                ? ((window.SC_arCount ? window.SC_arCount(r.entities.length, 'item') : r.entities.length + ' عنصر') + (_ds ? '، ' + _ds : '') + '. لم يتغير آخر حفظ.')
+                : (r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + (_ds ? ', ' + _ds : '') + '. Your last saved drawing was not changed.');
+            const m = _m;
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
             const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; bar.appendChild(b); };
             mk('Restore recovery / \u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0646\u0633\u062E\u0629', () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; const _rl = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; cmdPrompt.innerText = _rl; try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { } [150, 450, 900].forEach(ms => setTimeout(() => { try { if (window.SC_sayUntil && Date.now() < window.SC_sayUntil && cmdPrompt.innerText !== _rl) cmdPrompt.innerText = _rl; } catch (_) { } }, ms)); });

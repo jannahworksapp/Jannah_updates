@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3170",
-  "releaseNotes": "label dialog Bold text row gets its Arabic; import sheet breadcrumb removed",
+  "latestVersion": "v3171",
+  "releaseNotes": "one recovery prompt on load (the translated one); its stamp accepts seconds, ISO or ms and never prints Invalid Date; one language in the body",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 103
+  "versionCode": 104
 }
