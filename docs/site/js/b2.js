@@ -748,10 +748,20 @@ function openDataModal() {
 }
 modalHandlers.set('data', openDataModal);
 
+/* v3134 (Main 09:27): the recovery slot is the only copy of a drawing whose drawings-list write failed. Two rules, so it can
+   never be lost: a writer may not shrink it, and the restore must prefer it when it is ahead of the list copy. */
+window.SC_slotCount = function () { try { const r = localStorage.getItem('SurveyCAD_Backup'); if (!r) return null; const o = JSON.parse(r); return Array.isArray(o.entities) ? o.entities.length : null; } catch (_) { return null; } };
+window.SC_slotWrite = function (payload, force) {
+    try {
+        if (!force) { const cur = window.SC_slotCount(); if (cur != null && payload && Array.isArray(payload.entities) && payload.entities.length < cur) return false; }
+        localStorage.setItem('SurveyCAD_Backup', JSON.stringify(payload));
+        return true;
+    } catch (_) { return false; }
+};
 function saveProjectLocal() {
     if (window.SC_importBusy) { window.SC_importBusySay(); return; }
     if (window.SC_isBig && SC_isBig()) { const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar'; cmdPrompt.innerText = (_arS ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062d\u0641\u0638 (' : 'SAVING... (') + entities.length + (_arS ? (entities.length === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631') : (entities.length === 1 ? ' item' : ' items')) + (_arS ? ') - \u064a\u062a\u0623\u0643\u062f \u0628\u0631\u0633\u0627\u0644\u0629 SAVED' : ') - confirmed by the SAVED message'); closeModal(); return; }
-    localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers) }));
+    window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers) });
     cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
     closeModal();
 }
@@ -1711,7 +1721,13 @@ window.addEventListener('load', () => {
         let obj = null;
         try { const st = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); if (st && st.current && st.list && st.list[st.current]) obj = st.list[st.current]; } catch (e) {}
         const raw = localStorage.getItem('SurveyCAD_Backup');
-        if (!obj && raw) obj = JSON.parse(raw);
+        let slotObj = null; try { slotObj = raw ? JSON.parse(raw) : null; } catch (_) {}
+        if (!obj && slotObj) obj = slotObj;
+        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && slotObj.entities.length > obj.entities.length) {
+            /* v3134 (Main 09:27): the list copy is behind the recovery slot (a quick save whose list write threw leaves the extra
+               items only in the slot). Restore the slot and remember that this drawing is not in the list. */
+            obj = slotObj; window.SC_notInList = true;
+        }
         if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
             entities = obj.entities;
             idTags = obj.idTags || new Array();

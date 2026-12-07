@@ -2883,6 +2883,7 @@ window.SC_acadText = function (t) {
         } catch (_) { _persisted = null; }
         window.SC_saveDeviceOnly = (_persisted !== entities.length);
         if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; }
+        else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
         const pts = entities.filter(e => e.type === 'point').length;
         window.SC_lastSaved = { name: nm, at: Date.now(), items: entities.length };
         /* v3085 (Main 07:29): one language per toast. The Arabic line is written whole at the source (numbers in bdi),

@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3133",
-  "releaseNotes": "v3133: quick save no longer says it saved when the drawings list refused the write - it reads the stored list back and, when the data is only in the recovery slot, says so in one honest message",
+  "latestVersion": "v3134",
+  "releaseNotes": "v3134: a drawing whose drawings-list write failed is restored from the recovery slot on open instead of being lost - the slot is never shrunk and is preferred when it is ahead of the list",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 66
+  "versionCode": 67
 }

@@ -1692,7 +1692,7 @@
             const _refT = res.pts.length - _okPts.length;
             _okPts.forEach(p => entities.push({ type: 'point', id: phBack(p.id), e: p.e, n: p.n, z: p.z, code: phBack(p.code), layer: 'POINTS', fmt: 'TABLE' }));
             window.SC_importPending = false;
-            try { if (entities.length < 3000) localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers) })); } catch (_) {}
+            try { if (entities.length < 3000) window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers) }); } catch (_) {}
             try { zoomExtents(); render(); } catch (_) {}
             // v263+1 (Main): nothing is dropped without a count and a reason
             const dropMsg = res.dropped ? (res.wrapped ? ' | last broken record ignored: ' + res.dropped + ' value(s) not imported' : ' | last incomplete line not imported: ' + res.dropped + (res.dropped === 1 ? ' line' : ' lines') + ' (fewer columns than the header)') : '';
@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3133';
+window.SC_VERSION = 'v3134';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2253,7 +2253,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
-        let okBk = true; try { localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} })); } catch (_) { okBk = false; }
+        let okBk = true; try { window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }); } catch (_) { okBk = false; }
         /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
            drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
            failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
