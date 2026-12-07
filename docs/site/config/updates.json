@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3227",
-  "releaseNotes": "v3227: top tab row single owner (spreadTop) with no guard",
+  "latestVersion": "v3226",
+  "releaseNotes": "v3226: palette/Select-Pan/ORTHO single owners, Home 45x44",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 155
+  "versionCode": 154
 }

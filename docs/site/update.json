@@ -1,5 +1,5 @@
 {
- "version": "v3227",
+ "version": "v3228",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -12,6 +12,12 @@
   "fonts/AmiriQuran-Regular.ttf",
   "fonts/AmiriQuran-Regular.woff2",
   "fonts/OFL-AmiriQuran.txt",
+  "fonts/OFL-NotoKufiArabic.txt",
+  "fonts/OFL-NotoNaskhArabic.txt",
+  "fonts/OFL-NotoSansArabic.txt",
+  "fonts/SCKufi.woff2",
+  "fonts/SCNaskh.woff2",
+  "fonts/SCSansAr.woff2",
   "get/calc-version.json",
   "get/calc.html",
   "get/download.html",

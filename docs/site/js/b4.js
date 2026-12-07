@@ -1407,9 +1407,14 @@ window.SC_acadText = function (t) {
 (function () {
     const css = document.createElement('style');
     css.textContent =
-        "@font-face{font-family:'SC Naskh';src:local('Noto Naskh Arabic'),local('Droid Naskh Arabic'),local('Droid Arabic Naskh'),local('Traditional Arabic'),local('Geeza Pro'),local('Damascus'),local('Arial');font-weight:bold;}" +
-        "@font-face{font-family:'SC Kufi';src:local('Noto Kufi Arabic'),local('Droid Arabic Kufi'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:bold;}" +
-        "@font-face{font-family:'SC SansAr';src:local('Noto Sans Arabic'),local('Roboto'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:bold;}";
+        /* v3228 (Main 20:25 item 1): the three Arabic faces were declared with local() sources ONLY, so on any phone that does
+           not carry Noto Naskh / Noto Kufi / Noto Sans Arabic under exactly that name the face failed to load and document.fonts
+           reported an error - the Arabic then painted in the system font. The woff2 files are now in the app (fonts/SCNaskh.woff2,
+           SCKufi.woff2, SCSansAr.woff2, OFL) and are the first source, with the old local() names kept as a fallback.
+           font-weight:400 700 so one file serves both weights and document.fonts.load('bold ...') resolves. */
+        "@font-face{font-family:'SC Naskh';src:url(fonts/SCNaskh.woff2) format('woff2'),local('Noto Naskh Arabic'),local('Droid Naskh Arabic'),local('Droid Arabic Naskh'),local('Traditional Arabic'),local('Geeza Pro'),local('Damascus'),local('Arial');font-weight:400 700;font-display:block;}" +
+        "@font-face{font-family:'SC Kufi';src:url(fonts/SCKufi.woff2) format('woff2'),local('Noto Kufi Arabic'),local('Droid Arabic Kufi'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:400 700;font-display:block;}" +
+        "@font-face{font-family:'SC SansAr';src:url(fonts/SCSansAr.woff2) format('woff2'),local('Noto Sans Arabic'),local('Roboto'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:400 700;font-display:block;}";
     document.head.appendChild(css);
     const FONTS = {
         auto:  { t: 'Auto (Arial + Arabic)', f: "Arial, 'SC Naskh', sans-serif", m: "monospace, 'SC Naskh'" },
