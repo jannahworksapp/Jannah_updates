@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3157';
+window.SC_VERSION = 'v3158';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4342,11 +4342,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
         if (document.getElementById('scRecYes')) return;
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
-        const when = d.ts ? new Date(d.ts).toLocaleString() : '';
-        showModal('Recover unsaved board',
-            '<div class="sc-note"><b>' + String(d.cur || 'Untitled').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) + '</b><br>' + pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items') + '' + (when ? '<br>' + when : '') + '</div>' +
-            '<div class="sc-note">The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.</div>' +
-            '<div class="m-row"><button class="m-btn" id="scRecNo">Discard</button><button class="m-btn ok" id="scRecYes">Recover unsaved board</button></div>');
+        /* v3158 (Main 11:42): the slot's time is read with the same normaliser as the restore, so a seconds stamp is not
+           shown as 1970; and the date is written dd/mm/yyyy HH:MM in Latin digits, in both languages, instead of the
+           browser's US string. */
+        const _rts = v => { if (v == null) return 0; if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
+            const q = Number(v); if (isFinite(q) && q > 0) return q < 1e12 ? q * 1000 : q;
+            const p2 = Date.parse(String(v)); return isFinite(p2) ? p2 : 0; };
+        const _when = (() => { const t = _rts(d.ts); if (!t) return ''; const D = new Date(t);
+            const z = x => (x < 10 ? '0' : '') + x;
+            return z(D.getDate()) + '/' + z(D.getMonth() + 1) + '/' + D.getFullYear() + ' ' + z(D.getHours()) + ':' + z(D.getMinutes()); })();
+        /* v3158 (Main 11:42): the crash dialog is the worst moment to show English to an Arabic user - one language,
+           Arabic whole, counts through SC_arCount. */
+        const _arRec = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
+        const _cnt = k => (window.SC_arCount ? window.SC_arCount(k, 'point') : k + ' نقطة');
+        const _cntI = k => (window.SC_arCount ? window.SC_arCount(k, 'item') : k + ' عنصر');
+        const _nm = String(d.cur || ( _arRec ? 'لوحة بلا اسم' : 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        showModal(_arRec ? 'استرجاع لوحة غير محفوظة' : 'Recover unsaved board',
+            '<div class="sc-note"><b>' + _nm + '</b><br>' + (_arRec ? (_cnt(pts) + '، ' + _cntI(n)) : (pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items'))) + '' + (_when ? '<br>' + _when : '') + '</div>' +
+            '<div class="sc-note">' + (_arRec ? 'أُغلق التطبيق قبل حفظ هذه اللوحة. الاسترجاع يحمّلها في الذاكرة، ولا يمس الرسومات المحفوظة.' : 'The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.') + '</div>' +
+            '<div class="m-row"><button class="m-btn" id="scRecNo">' + (_arRec ? 'تجاهل' : 'Discard') + '</button><button class="m-btn ok" id="scRecYes">' + (_arRec ? 'استرجاع اللوحة' : 'Recover unsaved board') + '</button></div>');
         document.getElementById('scRecYes').onclick = () => {
             try {
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
@@ -4354,7 +4368,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
                 window.SC_dirty = true; closeModal();
-                cmdPrompt.innerText = 'RECOVERED ' + n + ' item(s) from the recovery slot - save the board when ready';
+                cmdPrompt.innerText = _arRec
+                    ? ('تم استرجاع ' + _cntI(n) + ' من نسخة الطوارئ — احفظ اللوحة عند الانتهاء')
+                    : ('RECOVERED ' + n + ' item(s) from the recovery slot - save the board when ready');
             } catch (_) {}
         };
         document.getElementById('scRecNo').onclick = () => { del(); closeModal(); };

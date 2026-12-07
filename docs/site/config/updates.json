@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3157",
-  "releaseNotes": "update dialog reads the offered version at display time and repaints while it is open",
+  "latestVersion": "v3158",
+  "releaseNotes": "crash dialog: one language, Arabic whole with counts, date dd/mm/yyyy from any stamp format",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 90
+  "versionCode": 91
 }
