@@ -9,7 +9,8 @@
 </head><body>
 <div id="scAdBand"></div>
 <iframe id="scFrame" allow="geolocation; camera; microphone; clipboard-read; clipboard-write; fullscreen"></iframe>
-<script>/* v3104: fixed 360x820 design canvas. This page only scales it uniformly; the app (main.html) runs unchanged inside the frame, so every size, media query and innerWidth/innerHeight is 360x820 on every phone. The 50.5px ad band is outside the scaled canvas. */
+<script>/* v3104: fixed 360x820 design canvas. v3195 (Mando 15:02): the 50.5 px ad band is only reserved when ads are on
+   (window.SC_AD_BAND); with ads off the app lays out at the full viewport, scale 1, no side bands and no shrunken icons. This page only scales it uniformly; the app (main.html) runs unchanged inside the frame, so every size, media query and innerWidth/innerHeight is 360x820 on every phone. The 50.5px ad band is outside the scaled canvas. */
 (function(){
 if(window.top!==window){ /* an older worker answered the frame request with this page: load the app text instead of nesting */
   fetch('main.html',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){document.open();document.write(t);document.close();}).catch(function(){});
@@ -20,7 +21,7 @@ var f=document.getElementById('scFrame'),lw=0,hm=0;
 var cur={x:0,y:0,s:1};
 function vis(){var H=window.innerHeight;try{if(window.visualViewport)H=Math.min(H,window.visualViewport.height);}catch(e){}return H;}
 function fit(){var W=window.innerWidth,H=window.innerHeight;if(W!==lw){lw=W;hm=H;}else if(H>hm){hm=H;}
-var AH=hm-50.5,s=Math.min(W/360,AH/820),x=(W-360*s)/2,y=(AH-820*s)/2;cur={x:x,y:y,s:s};
+var ADB=(window.SC_AD_BAND?50.5:0);var AH=hm-ADB,s=Math.min(W/360,AH/820),x=(W-360*s)/2,y=(AH-820*s)/2;cur={x:x,y:y,s:s};
 var sh=0,V=vis();
 if(V<hm-120){ /* keyboard is open: keep the focused input above it */
   try{var d=f.contentDocument,e=d&&d.activeElement;if(e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)){var r=e.getBoundingClientRect(),bot=y+r.bottom*s;sh=Math.max(0,bot-(V-6));sh=Math.min(sh,y+820*s);}}catch(er){}

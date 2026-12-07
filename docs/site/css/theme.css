@@ -1299,3 +1299,13 @@ html[data-sc-dir=rtl] .sc-modal, html[data-sc-dir=rtl] .sc-modal *,
 html[data-sc-dir=rtl] #universalModal, html[data-sc-dir=rtl] #universalModal *,
 html[data-sc-dir=rtl] #scRecDlg, html[data-sc-dir=rtl] #scRecDlg *,
 html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi: plaintext; }
+
+/* v3194 LAYOUT PROPOSAL (Mando 14:51, not published): Color / Aa Size / Text move out of the drawing area into the
+   left column, at half size, each with its own colour. Nothing in the drawing itself is touched. */
+#scPropBtns{left:4px!important;right:auto!important;width:25px!important;gap:3px!important;z-index:35!important}
+#scPropBtns>button{width:25px!important;max-width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:7px!important;border:1px solid #2a3644!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#scPropBtns>button svg{width:13px!important;height:13px!important}
+#scPropBtns>button .sc-pb-lb{font-size:6px!important;line-height:1.1!important}
+#scBtnColor{background:#3a2418!important}
+#scBtnSize{background:#152b3a!important}
+#scBtnText{background:#1b3324!important}

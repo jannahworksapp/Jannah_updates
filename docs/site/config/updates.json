@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3193",
-  "releaseNotes": "Auto-save off (Mando's order): the 2 s interval and the pagehide/hidden writes are removed, with a guard flag",
+  "latestVersion": "v3195",
+  "releaseNotes": "Layout 1: Color/Aa Size/Text into the left column at half size with their own colours; the shell no longer reserves the ad band while ads are off, so the app lays out at full viewport",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 125
+  "versionCode": 126
 }

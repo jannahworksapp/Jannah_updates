@@ -1922,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3193';
+window.SC_VERSION = 'v3195';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4828,4 +4828,36 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     sync();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* v3194 LAYOUT PROPOSAL (Mando 14:51): Color / Aa Size / Text belong in the LEFT column, not over the drawing.
+   The container and its buttons are positioned by inline !important writes (inset shorthand + width), re-applied by the
+   app's own 150 ms pass, so this runs faster and writes the same shorthand with the same priority. Size and colours:
+   css/theme.css. Nothing in the drawing area is touched. */
+(function () {
+    var BG = { scBtnColor: '#3a2418', scBtnSize: '#152b3a', scBtnText: '#1b3324' };
+    function place() {
+        var w = document.getElementById('scPropBtns');
+        if (!w) return;
+        w.style.setProperty('inset', '266px auto auto 4px', 'important');
+        w.style.setProperty('width', '25px', 'important');
+        w.style.setProperty('max-width', '25px', 'important');
+        w.style.setProperty('gap', '3px', 'important');
+        [].forEach.call(w.children, function (b) {
+            b.style.setProperty('width', '25px', 'important');
+            b.style.setProperty('max-width', '25px', 'important');
+            b.style.setProperty('min-width', '25px', 'important');
+            b.style.setProperty('height', '25px', 'important');
+            b.style.setProperty('min-height', '25px', 'important');
+            b.style.setProperty('padding', '0', 'important');
+            b.style.setProperty('border-radius', '7px', 'important');
+            if (BG[b.id]) b.style.setProperty('background', BG[b.id], 'important');
+            var sv = b.querySelector('svg');
+            if (sv) { sv.style.setProperty('width', '13px', 'important'); sv.style.setProperty('height', '13px', 'important'); }
+            var lb = b.querySelector('.sc-pb-lb');
+            if (lb) lb.style.setProperty('font-size', '6px', 'important');
+        });
+    }
+    setInterval(place, 60);
+    window.addEventListener('load', place);
 })();
