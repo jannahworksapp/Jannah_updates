@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3216';
+window.SC_VERSION = 'v3217';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4816,8 +4816,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
     var css = document.createElement('style');
     css.textContent = '#scCmdBar{outline:1px solid #30363d!important;outline-offset:1px!important}' +
-        '#scZoneChip,#coordDisplay,#snapStatus,#scQtTog{transform:translateY(-6px)!important}' +
-        '#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps{transform:translateY(-12px)!important}';   /* v3216: restored - with the spread reverted, the app writes top 94 for this row and this translate is what puts it at 82, exactly as in v3211 */
+        '#scZoneChip,#coordDisplay,#snapStatus,#scQtTog{transform:translateY(-6px)!important}';   /* v3217: the -12 px lift on the zoom row is gone - the owner (b4.js apply) writes top 82 itself */
     (document.head || document.documentElement).appendChild(css);
     function place() {
         var d = null, all = document.querySelectorAll('button.sc-dk, button');
@@ -5139,6 +5138,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    so it reads as a button instead of blending into the canvas.
    ============================================================================================== */
 (function () {
+    window.SC_row3Owned = 1;   /* v3217: b4.js apply() owns row 3; b1.js quick row steps aside; this pass writes no position */
     function row3() {
         try {
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -5155,10 +5155,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                the right is better than a row that moves, so this pass writes NO position at all: the app's own layout
                keeps the row exactly where it was in v3211, and this pass only gives ORTHO a surface so it is visible. */
             void els; void W;
-            /* Snap sits 12 px lower than the row because the app writes top 94 for it and nothing lifts it. Lifting it by a
-               paint transform (not a layout write) keeps ONE writer of its position: the app keeps writing 94, this only
-               moves what is painted, so it cannot race. */
-            if (snap && snap.style.getPropertyValue('transform') !== 'translateY(-12px)') snap.style.setProperty('transform', 'translateY(-12px)', 'important');
+            /* v3217: Snap and ORTHO are positioned by the row owner in b4.js now; this pass adds no position and no lift. */
             if (ortho) {
                 if (ortho.style.getPropertyValue('background-color') !== 'rgb(43, 51, 64)') {
                     ortho.style.setProperty('background', '#2b3340', 'important');

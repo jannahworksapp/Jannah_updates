@@ -3725,7 +3725,32 @@ window.SC_acadText = function (t) {
     fx(document.getElementById('snapStatus'), W - 68, RY + 6, 64, 32, [['font-size', '9.5px'], ['color', ((typeof snapConfig !== 'undefined' && snapConfig.enabled === false) ? '#ff4d4d' : '#3fb950')], ['overflow', 'visible'], ['text-overflow', 'clip'], ['letter-spacing', '0'], ['justify-content', 'center'], ['padding-right', '0']]); /* v3017: the colour carries the state (green on, red off) */
     // row 3: UNDO REDO REDRAW under DATA/AREA/COGO, SNAP under LAYERS, GPS ON/OFF under FIELD
     const R3 = 82, h3 = 38;
-    { let qw = Math.floor((W - 64 - 3 * 7) / 6); const cap = Math.floor((W - 21) / 6); if (qw < 44) qw = Math.min(44, cap); [q.id('tbFit'), q.id('tbUndo'), q.id('tbRedo'), q.id('tbRedraw'), q.dk(4), q.id('scFabGps')].forEach((el, i) => P(el, 3 + i * (qw + 3), 82 + DY, qw, 46)); } // v144: same geometry as pastel.js, so the two never fight. v273: never narrower than 44
+    /* v3217 (Main 17:42): this pass is the OWNER of row 3, so it writes the spread itself: the six items that are in the
+       row sit on one top edge (82), with equal gaps, and the last one ends exactly at the right edge. No new writer was
+       added - the numbers changed here, in the pass that already owns the row. ORTHO is placed here too, with its own
+       31x31 box: put() applies the 44 px finger floor and would lose the size he set. */
+    { const _r3 = [q.id('tbFit'), q.id('tbUndo'), q.id('tbRedo'), q.id('tbRedraw'), q.dk(4), q.id('scOrthoPill')];
+      const _w3 = [40, 40, 40, 40, 45, 31];
+      const _tw = _w3.reduce((a, b) => a + b, 0);
+      const _gp = _r3.length > 1 ? (W - _tw) / (_r3.length - 1) : 0;
+      let _x = 0;
+      _r3.forEach((el, i) => {
+        const _l = Math.round(_x); _x += _w3[i] + _gp;
+        if (!el || savedFor(sv, el)) return;
+        if (i === 5) {
+          const o = el.style;
+          o.setProperty('position', 'fixed', 'important');
+          o.setProperty('left', _l + 'px', 'important'); o.setProperty('top', '82px', 'important');
+          o.setProperty('right', 'auto', 'important'); o.setProperty('bottom', 'auto', 'important');
+          o.setProperty('width', '31px', 'important'); o.setProperty('height', '31px', 'important');
+          o.setProperty('min-width', '31px', 'important'); o.setProperty('max-width', '31px', 'important');
+          o.setProperty('min-height', '31px', 'important'); o.setProperty('max-height', '31px', 'important');
+          o.setProperty('z-index', '75', 'important'); o.setProperty('transform', 'none', 'important');
+          return;
+        }
+        P(el, _l, 82, _w3[i], 44);
+      });
+    }
     // left column: ZOOM ALL under the zone chip, precision below it
 
     // right column, bottom: PAN, DRAW, EDIT, MEAS, DIST, ID, GPS folder
