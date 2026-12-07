@@ -1922,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3184';
+window.SC_VERSION = 'v3185';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2211,7 +2211,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const bigPend = {};
     function bigSchedule(name, data, now) {
         BigMem[name] = data; clearTimeout(bigTimers[name]); delete bigPend[name];
-        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
+        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { try { const _s = store(); if (_s.list[name]) { _s.list[name].bytes = JSON.stringify(data).length; saveStore(_s); } } catch (_) {} window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
     /* v3182 (Main 13:28): the list record is written to localStorage and the thumbnail was storing whole entities -
@@ -2271,7 +2271,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3141: the manager row shows the LIVE entity count for the open drawing, not the last saved one. */
         const _lv = (isCur && typeof entities !== 'undefined' && entities) ? entities : null;
         const n = _lv ? _lv.length : (d.big ? d.items : (d.entities || []).length);
-        const kb = Math.max(1, Math.round(JSON.stringify(d).length / 1024));
+        /* v3185 (Main 14:07): the row printed the size of the stored RECORD, which for a heavy board is the small stub,
+           so a 20.7 MB board read «4 items · 3 KB». The real board size is written into the record when the big store
+           saves it; when it is not there (a board saved by an older build) the row drops the size rather than print a
+           number that is off by a factor of thousands. */
+        const _bytes = (d && d.bytes > 0) ? d.bytes : (d && d.big ? 0 : JSON.stringify(d).length);
+        const kb = _bytes ? Math.max(1, Math.round(_bytes / 1024)) : 0;
         // v3084 (Main 06:51): the count leads the line; in Arabic mode the words are Arabic and the numbers keep ASCII digits.
         const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         /* v3084 (Main 06:54): full Arabic line. Every numeric field sits in its own <bdi dir="ltr"> so the Latin
@@ -2280,9 +2285,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (_ar) {
             const w = (n === 1) ? '\u0639\u0646\u0635\u0631' : (n === 2) ? '\u0639\u0646\u0635\u0631\u0627\u0646'
                     : (n >= 3 && n <= 10) ? '\u0639\u0646\u0627\u0635\u0631' : '\u0639\u0646\u0635\u0631';
-            return iso(n) + ' ' + w + ' \u00b7 ' + iso(kb) + ' \u0643\u064a\u0644\u0648\u0628\u0627\u064a\u062a';
+            return iso(n) + ' ' + w + (_bytes ? ' \u00b7 ' + iso(kb) + ' \u0643\u064a\u0644\u0648\u0628\u0627\u064a\u062a' : '');
         }
-        return iso(n) + (n === 1 ? ' item' : ' items') + ' \u00b7 ' + iso(kb) + ' KB';
+        return iso(n) + (n === 1 ? ' item' : ' items') + (_bytes ? ' \u00b7 ' + iso(kb) + ' KB' : '');
     }
     // migrate the legacy single slot into a named drawing once
     function migrate() {

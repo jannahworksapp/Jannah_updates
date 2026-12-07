@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3184",
-  "releaseNotes": "snap: each snap type now switches only itself, and Auto-Snap is its own switch - turning a type off no longer leaves the master on behind it",
+  "latestVersion": "v3185",
+  "releaseNotes": "drawings list: a heavy board shows its real size instead of the size of its small record",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 116
+  "versionCode": 117
 }
