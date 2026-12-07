@@ -1268,8 +1268,14 @@ async function parseDXF(raw) {
     let closed = false, lwElev = null;
     const num = v => { if (v === undefined || v === '') return 0; const x = parseFloat(v); return isNaN(x) ? NaN : x; };
     const layerTbl0 = {}; // v274 (Main 14:26): colours from the LAYER table (true colour 420 wins over ACI 62)
+    /* v3182 (Main 13:31): the layer table of a DXF arrives in the file's own case while entities are keyed upper-case,
+       so this created a second layer for every mixed-case name ("Tavolo" next to "TAVOLO") and the export wrote both.
+       The key is always upper-case; the file's own spelling is remembered for display. */
     const ensureLayer = name => {
-        if (!layers.has(name)) { const L0 = { color: layerTbl[name] || '#8b949e', visible: true, locked: false }; if (layerLt[name]) L0.ltype = layerLt[name]; if (layerLw[name] !== undefined) L0.lw = layerLw[name]; layers.set(name, L0); }
+        const raw = String(name == null || name === '' ? '0' : name);
+        const k = raw.toUpperCase();
+        try { const LC = (window.SC_layerCase = window.SC_layerCase || {}); if (raw !== k && !LC[k]) LC[k] = raw; } catch (_) { }
+        if (!layers.has(k)) { const L0 = { color: layerTbl[k] || '#8b949e', visible: true, locked: false }; if (layerLt[k]) L0.ltype = layerLt[k]; if (layerLw[k] !== undefined) L0.lw = layerLw[k]; layers.set(k, L0); }
     };
     /* v274: full AutoCAD ACI table (1..255): 1-9 fixed, 10-249 = 24 hues x (S 100/50 x V 100/80/60/50/30), 250-255 greys */
     window.SC_ACITBL = window.SC_ACITBL || (function () {

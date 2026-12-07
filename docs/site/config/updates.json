@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3181",
-  "releaseNotes": "save: polyline vertices packed losslessly in the big store (40% smaller), layer case, view and draft travel with the drawing, and the heavy-board save message now tells the truth",
+  "latestVersion": "v3182",
+  "releaseNotes": "save: the drawings list no longer carries drawing geometry (thumbnail reduced to sampled vertices), so a board with two dense polylines saves; layer names no longer duplicate on DXF import",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 113
+  "versionCode": 114
 }

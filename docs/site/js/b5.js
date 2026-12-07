@@ -32,9 +32,12 @@
     const g = (c, v) => c + '\n' + v + '\n';
     const U = () => (window.SC_unitOf ? window.SC_unitOf() : (window.SC_dwgUnit || '')); // v256: the unit the file declares
     window.SC_buildDXF = function (list) {
-        const used = new Set(['0']); list.forEach(e => used.add(lay(e.layer)));
+        /* v3182 (Main 13:31): layer identity is the upper-case key everywhere; the display case is applied once, when the
+           name is written. Mixing the two (a mixed-case name from the entity and an upper-case name from the layer table)
+           put both "Tavolo" and "TAVOLO" in the exported LAYER table. */
+        const used = new Set(['0']); list.forEach(e => used.add(String((e && e.layer) || '0').toUpperCase()));
         const NAMES = 'POINT-NAMES', TH = (typeof txtHeightM === 'number' && txtHeightM > 0) ? txtHeightM : 2.0;
-        try { if (list.length >= entities.length) layers.forEach((v, n) => { if (n !== 'POINT-NAMES' && n !== 'CODES') used.add(lay(n)); }); } catch (e) { } // v274: a whole-drawing export keeps every layer, also the ones nothing is drawn on yet
+        try { if (list.length >= entities.length) layers.forEach((v, n) => { const k = String(n).toUpperCase(); if (k !== 'POINT-NAMES' && k !== 'CODES') used.add(k); }); } catch (e) { } // v274: a whole-drawing export keeps every layer, also the ones nothing is drawn on yet
         if (list.some(e => e.type === 'point' && e.id != null && String(e.id) !== '')) used.add(NAMES);
         if (list.some(e => e.type === 'point' && e.code != null && String(e.code).trim() !== '')) used.add('CODES');
         const LTU = []; try { const want = new Set(); list.forEach(e => { if (e.ltype) want.add(e.ltype); }); used.forEach(n => { const L = layers.get(n) || layers.get(n.toUpperCase()); if (L && L.ltype) want.add(L.ltype); }); want.forEach(n => { if (window.SC_ltypes && window.SC_ltypes[n]) LTU.push(n); }); } catch (e) { } // v274: dash definitions kept from the file
@@ -45,7 +48,7 @@
             let col = 7; try { const L = layers.get(n) || layers.get(n.toUpperCase()); if (L) col = aci(L.color); } catch (e) { }
             let tc = ''; try { const L2 = layers.get(n) || layers.get(n.toUpperCase()); const m = L2 && /^#?([0-9a-f]{6})$/i.exec(L2.color || ''); if (m) tc = g(420, parseInt(m[1], 16)); } catch (e) { }
             let Lx = null; try { Lx = layers.get(n) || layers.get(n.toUpperCase()); } catch (e) { }
-            o += g(0, 'LAYER') + g(2, n) + g(70, 0) + g(62, col) + tc + g(6, (Lx && Lx.ltype && window.SC_ltypes && window.SC_ltypes[Lx.ltype]) ? Lx.ltype : 'CONTINUOUS') + ((Lx && Lx.lw !== undefined) ? g(370, Lx.lw) : '');
+            o += g(0, 'LAYER') + g(2, lay(n)) + g(70, 0) + g(62, col) + tc + g(6, (Lx && Lx.ltype && window.SC_ltypes && window.SC_ltypes[Lx.ltype]) ? Lx.ltype : 'CONTINUOUS') + ((Lx && Lx.lw !== undefined) ? g(370, Lx.lw) : '');
         });
         o += g(0, 'ENDTAB');
         o += g(0, 'TABLE') + g(2, 'STYLE') + g(70, 1) + g(0, 'STYLE') + g(2, 'STANDARD') + g(70, 0) + g(40, 0) + g(41, 1) + g(50, 0) + g(71, 0) + g(42, 2.5) + g(3, 'txt') + g(4, '') + g(0, 'ENDTAB') + g(0, 'ENDSEC') + g(0, 'SECTION') + g(2, 'ENTITIES');
@@ -1919,7 +1922,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3181';
+window.SC_VERSION = 'v3182';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2211,7 +2214,29 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
-    function thumbSample(ents) { const k = Math.max(1, Math.floor(ents.length / 150)), out = []; for (let i = 0; i < ents.length && out.length < 150; i += k) { const e = ents[i]; if (e.type === 'point' || e.type === 'line' || e.type === 'pline') out.push(e); } return out; }
+    /* v3182 (Main 13:28): the list record is written to localStorage and the thumbnail was storing whole entities -
+       150 of them with every vertex, which put 5.19 MB of a 5.7 MB board back into the list and left the next, slightly
+       larger file with no save at all. The thumbnail now carries only what a 160x110 picture needs: points as one pair,
+       lines as their two ends, a polyline as at most 12 evenly spaced vertices, circles by centre and radius.
+       The list record no longer grows with the drawing's vertex count. */
+    function thumbSample(ents) {
+        const MAXE = 60, MAXP = 12, out = [];
+        const k = Math.max(1, Math.floor(ents.length / MAXE));
+        for (let i = 0; i < ents.length && out.length < MAXE; i += k) {
+            const e = ents[i]; if (!e) continue; const t = e.type;
+            try {
+                if (t === 'point') out.push({ type: 'point', e: +e.e, n: +e.n });
+                else if (t === 'line' && e.p1 && e.p2) out.push({ type: 'line', p1: { e: +e.p1.e, n: +e.p1.n }, p2: { e: +e.p2.e, n: +e.p2.n } });
+                else if ((t === 'pline' || t === 'rect') && e.pts && e.pts.length) {
+                    const p = e.pts, step = Math.max(1, Math.ceil(p.length / MAXP)), q = [];
+                    for (let j = 0; j < p.length && q.length < MAXP; j += step) q.push({ e: +p[j].e, n: +p[j].n });
+                    out.push({ type: 'pline', closed: !!e.closed, pts: q });
+                }
+                else if ((t === 'circle' || t === 'arc') && e.center) out.push({ type: t, center: { e: +e.center.e, n: +e.center.n }, radius: +e.radius || 0 });
+            } catch (_) { }
+        }
+        return out;
+    }
     window.SC_dwgBig = { put: bigPut, get: bigGet, del: bigDel };
     // v255: a reload (update, refresh) must never cut a large-drawing write to device storage. Flush the delayed write now and wait for every write to finish before reloading; if a write failed, do not reload.
     (function () {
