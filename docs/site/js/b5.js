@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3203';
+window.SC_VERSION = 'v3205';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4975,4 +4975,35 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setInterval(spreadTop, 200);
     window.addEventListener('resize', () => setTimeout(spreadTop, 60));
     setTimeout(spreadTop, 600); setTimeout(spreadTop, 1800);
+})();
+
+/* ===== v3205 (Main 15:32) THE FAB STACK, LAID OUT IN FLOW ========================================
+   The two fabs are no longer positioned one by one on top of the app's layout: the container itself is
+   made a column, 10 px under the last light command, with an 8 px gap, so the stack cannot overlap the
+   light commands or itself. GPS keeps its own fixed place in the top row and is not part of the column.
+   ============================================================================================== */
+(function () {
+    try {
+        const st = document.createElement('style'); st.id = 'scV3205';
+        st.textContent = '.fab-container{position:fixed !important;left:4px !important;right:auto !important;top:auto !important;bottom:auto !important;display:flex !important;flex-direction:column !important;align-items:flex-start !important;gap:8px !important;width:auto !important}' +
+            '.fab-container .fab-btn{position:static !important;margin:0 !important;transform:none !important}' +
+            '.fab-container #scFabGps{position:fixed !important}';
+        document.head.appendChild(st);
+    } catch (_) { }
+    function place() {
+        try {
+            const H = window.innerHeight || document.documentElement.clientHeight || 0;
+            if (!H) return;
+            const c = document.querySelector('.fab-container'); if (!c) return;
+            const p = document.getElementById('scPropBtns');
+            const pr = p ? p.getBoundingClientRect() : null;
+            let top = pr && pr.height ? Math.round(pr.bottom + 10) : 300;
+            const need = c.getBoundingClientRect().height || 100;
+            if (top + need > H - 64) top = Math.max(8, Math.round(H - 64 - need));
+            c.style.setProperty('top', Math.max(8, top) + 'px', 'important');
+        } catch (_) { }
+    }
+    window.addEventListener('resize', () => setTimeout(place, 80));
+    setTimeout(place, 900); setTimeout(place, 2600);
+    try { if (window.ResizeObserver) { const p = document.getElementById('scPropBtns'); if (p) new ResizeObserver(() => place()).observe(p); } } catch (_) { }
 })();

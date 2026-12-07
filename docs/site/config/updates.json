@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3203",
-  "releaseNotes": "Layout: top row spread edge to edge; the fab clamp removed after it overlapped the Text button",
+  "latestVersion": "v3205",
+  "releaseNotes": "Layout: the fab stack laid out in flow below the light commands with an 8 px gap; GPS keeps its own place",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 133
+  "versionCode": 135
 }
