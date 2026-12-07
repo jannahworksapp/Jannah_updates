@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3207';
+window.SC_VERSION = 'v3208';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4695,7 +4695,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
     }
     function glyph(n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName)) { n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important'); } }
-    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":45,"tbRedo":45,"tbFit":45,"tbRedraw":45,"scFabGps":45,"t:ID POINT":50,"t:ID":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":38.4,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:GPS":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":35,"scBtnSize":35,"scBtnText":35,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
+    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":45,"tbRedo":45,"tbFit":45,"tbRedraw":45,"scFabGps":45,"t:ID POINT":50,"t:ID":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":31,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:GPS":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":23,"scBtnSize":23,"scBtnText":23,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
     function key(e) {
         if (e.id) return e.id;
         var t = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -4726,13 +4726,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function enforce(e) {
         var s = e.style;
-        if (s.getPropertyValue('width') !== '45px') s.setProperty('width', '45px', 'important');
-        if (s.getPropertyValue('min-width') !== '45px') s.setProperty('min-width', '45px', 'important');
-        if (s.getPropertyValue('max-width') !== '45px') s.setProperty('max-width', '45px', 'important');
-        if (s.getPropertyValue('height') !== '44px') s.setProperty('height', '44px', 'important');
-        if (s.getPropertyValue('min-height') !== '44px') s.setProperty('min-height', '44px', 'important');
-        if (s.getPropertyValue('max-height') !== '44px') s.setProperty('max-height', '44px', 'important');
-        if (s.getPropertyValue('font-size') !== LB) s.setProperty('font-size', LB, 'important');
+        /* v3208 (Main 16:25): the real size of the four small controls is written HERE, the one place that enforces it, so the
+           layout engine and every hit-test see the same box. Color / Aa / Text are half size (23x22); ORTHO is 30% smaller
+           (31x31). The label and the glyph scale with the box in the same write, so nothing clips. */
+        var SZ = { scBtnColor: [23, 22], scBtnSize: [23, 22], scBtnText: [23, 22], scOrthoPill: [31, 31] };
+        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : [45, 44];
+        var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
+        var _small = !!(e.id && SZ[e.id]);
+        var _fs = _small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB;
+        var _gl = _small ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
+        if (s.getPropertyValue('width') !== _bw) s.setProperty('width', _bw, 'important');
+        if (s.getPropertyValue('min-width') !== _bw) s.setProperty('min-width', _bw, 'important');
+        if (s.getPropertyValue('max-width') !== _bw) s.setProperty('max-width', _bw, 'important');
+        if (s.getPropertyValue('height') !== _bh) s.setProperty('height', _bh, 'important');
+        if (s.getPropertyValue('min-height') !== _bh) s.setProperty('min-height', _bh, 'important');
+        if (s.getPropertyValue('max-height') !== _bh) s.setProperty('max-height', _bh, 'important');
+        if (s.getPropertyValue('font-size') !== _fs) s.setProperty('font-size', _fs, 'important');
         if (s.getPropertyValue('line-height') !== '1.05') s.setProperty('line-height', '1.05', 'important');
         if (s.getPropertyValue('box-sizing') !== 'border-box') s.setProperty('box-sizing', 'border-box', 'important');
         if (s.getPropertyValue('padding') !== '0px') s.setProperty('padding', '0', 'important');
@@ -4743,8 +4752,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var k = kids[i];
             if (k.style.getPropertyValue('flex') !== '0 0 auto') k.style.setProperty('flex', '0 0 auto', 'important');
             glyph(k); glyph(k.firstElementChild);
+            if (_small) { [k, k.firstElementChild].forEach(function (n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName || '')) { n.style.setProperty('width', _gl, 'important'); n.style.setProperty('height', _gl, 'important'); } }); }
             if (k.classList && (k.classList.contains('sc-tb-ic') || k.classList.contains('ic'))) {
-                if (k.style.getPropertyValue('font-size') !== GL) k.style.setProperty('font-size', GL, 'important');
+                if (k.style.getPropertyValue('font-size') !== _gl) k.style.setProperty('font-size', _gl, 'important');
                 if (k.style.getPropertyValue('line-height') !== '1') k.style.setProperty('line-height', '1', 'important');
             }
         }
@@ -4881,16 +4891,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function place() {
         var w = document.getElementById('scPropBtns');
         if (!w) return;
+        /* v3208: the container is exactly as wide as the buttons it holds (23 px), so the children no longer overflow it. */
         w.style.setProperty('inset', '266px auto auto 4px', 'important');
-        w.style.setProperty('width', '25px', 'important');
-        w.style.setProperty('max-width', '25px', 'important');
+        w.style.setProperty('width', '23px', 'important');
+        w.style.setProperty('max-width', '23px', 'important');
         w.style.setProperty('gap', '3px', 'important');
         [].forEach.call(w.children, function (b) {
-            b.style.setProperty('width', '25px', 'important');
-            b.style.setProperty('max-width', '25px', 'important');
-            b.style.setProperty('min-width', '25px', 'important');
-            b.style.setProperty('height', '25px', 'important');
-            b.style.setProperty('min-height', '25px', 'important');
+            b.style.setProperty('width', '23px', 'important');
+            b.style.setProperty('max-width', '23px', 'important');
+            b.style.setProperty('min-width', '23px', 'important');
+            b.style.setProperty('height', '22px', 'important');
+            b.style.setProperty('min-height', '22px', 'important');
             b.style.setProperty('padding', '0', 'important');
             b.style.setProperty('border-radius', '7px', 'important');
             if (BG[b.id]) b.style.setProperty('background', BG[b.id], 'important');
