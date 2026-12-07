@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3106';
+window.SC_VERSION = 'v3107';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4280,11 +4280,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   document.head.appendChild(css);
   var sz = document.createElement('style');
   sz.id = 'scIconShrink';
-  sz.textContent = '#scBtnColor,#scBtnSize,#scBtnText{transform:scale(.7)!important;transform-origin:50% 50%!important}#scOrthoPill{transform:scale(.6)!important;transform-origin:50% 50%!important}';
+  sz.textContent = '#scBtnColor,#scBtnSize,#scBtnText,#scOrthoPill{transform:none!important}';
   document.head.appendChild(sz);
   /* the app's own placement code measures these four buttons with getBoundingClientRect; give it their unshrunk box so nothing is re-placed because of the shrink */
   (function () {
-    var S = { scOrthoPill: 0.6, scBtnColor: 0.7, scBtnSize: 0.7, scBtnText: 0.7 };
+    var S = { scOrthoPill: 1, scBtnColor: 1, scBtnSize: 1, scBtnText: 1 };
     var g = Element.prototype.getBoundingClientRect;
     window.__scRawRect = g;
     Element.prototype.getBoundingClientRect = function () {
@@ -4340,7 +4340,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
-        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal)$/.test(e.id)) return false;
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
@@ -4380,6 +4380,65 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function soon() { clearTimeout(t); t = setTimeout(mark, 300); }
     function boot() {
         mark(); [500, 1500, 3000, 5000].forEach(function (ms) { setTimeout(mark, ms); });
+        try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+        window.addEventListener('resize', soon);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+// ===== v3107: one icon size everywhere. Box 45x44, labels 8.9px, glyphs 18px.
+// The app re-writes width/height with inline !important from its own fit code, so this watches the style
+// attribute of every icon and puts the size back. No position is ever written, so nothing moves.
+(function () {
+    var LB = '8.9px', GL = '18px', seen = [];
+    function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
+    function isIcon(e) {
+        if (!e || !e.tagName) return false;
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate)$/.test(e.id)) return false;
+        if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
+        var r = RAW(e);
+        return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
+    }
+    function glyph(n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName)) { n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important'); } }
+    function enforce(e) {
+        var s = e.style;
+        if (s.getPropertyValue('width') !== '45px') s.setProperty('width', '45px', 'important');
+        if (s.getPropertyValue('min-width') !== '45px') s.setProperty('min-width', '45px', 'important');
+        if (s.getPropertyValue('max-width') !== '45px') s.setProperty('max-width', '45px', 'important');
+        if (s.getPropertyValue('height') !== '44px') s.setProperty('height', '44px', 'important');
+        if (s.getPropertyValue('min-height') !== '44px') s.setProperty('min-height', '44px', 'important');
+        if (s.getPropertyValue('max-height') !== '44px') s.setProperty('max-height', '44px', 'important');
+        if (s.getPropertyValue('font-size') !== LB) s.setProperty('font-size', LB, 'important');
+        if (s.getPropertyValue('line-height') !== '1.05') s.setProperty('line-height', '1.05', 'important');
+        if (s.getPropertyValue('box-sizing') !== 'border-box') s.setProperty('box-sizing', 'border-box', 'important');
+        if (s.getPropertyValue('padding') !== '0px') s.setProperty('padding', '0', 'important');
+        if (s.getPropertyValue('text-align') !== 'center') s.setProperty('text-align', 'center', 'important');
+        if (s.getPropertyValue('-webkit-tap-highlight-color') !== 'transparent') s.setProperty('-webkit-tap-highlight-color', 'transparent', 'important');
+        var kids = e.children, i;
+        for (i = 0; i < kids.length; i++) {
+            var k = kids[i];
+            if (k.style.getPropertyValue('flex') !== '0 0 auto') k.style.setProperty('flex', '0 0 auto', 'important');
+            glyph(k); glyph(k.firstElementChild);
+            if (k.classList && (k.classList.contains('sc-tb-ic') || k.classList.contains('ic'))) {
+                if (k.style.getPropertyValue('font-size') !== GL) k.style.setProperty('font-size', GL, 'important');
+                if (k.style.getPropertyValue('line-height') !== '1') k.style.setProperty('line-height', '1', 'important');
+            }
+        }
+    }
+    var mo = null;
+    function watch(e) {
+        if (e.__scW) return; e.__scW = 1;
+        if (!mo) mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.style) enforce(t); } });
+        mo.observe(e, { attributes: true, attributeFilter: ['style'] });
+    }
+    function pass() {
+        var all = document.querySelectorAll('button,.sc-dk'), i, e;
+        for (i = 0; i < all.length; i++) { e = all[i]; if (!isIcon(e)) continue; watch(e); enforce(e); }
+    }
+    var t = null;
+    function soon() { clearTimeout(t); t = setTimeout(pass, 250); }
+    function boot() {
+        pass(); [400, 1200, 3000, 6000].forEach(function (ms) { setTimeout(pass, ms); });
         try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
         window.addEventListener('resize', soon);
     }
