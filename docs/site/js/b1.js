@@ -3149,6 +3149,18 @@ initDrawAndEditMenus();
         bar.innerHTML = '<span class="pr"></span><input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command"><button type="button">Enter</button>';
         document.body.appendChild(tabs); document.body.appendChild(bar);
         pr = bar.querySelector('.pr'); inp = bar.querySelector('input');
+        /* v3222 (Main 19:02): the placeholder follows the CHOSEN language even when the pack has not arrived yet (one missed
+           fetch of lang/ar.js after an update left it English), and it is short enough not to be cut inside the input. */
+        try {
+            const phFix = () => {
+                try {
+                    const _arP = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (function () { try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
+                    const _want = _arP ? 'اكتب أمرًا' : 'Type a command';
+                    if (inp && inp.placeholder !== _want) inp.placeholder = _want;
+                } catch (e) { }
+            };
+            phFix(); setInterval(phFix, 1500);
+        } catch (e) { }
         // v295: v296: the tabs strip stands exactly on the command bar, whatever its height (52 px normally, taller when the prompt wraps at 240 px); the old fixed 44 px left the bar covering the lower 8 px of every tab.
         const syncTabsBottom = () => { try { const h = bar.offsetHeight; if (h > 0) tabs.style.setProperty('bottom', h + 'px', 'important'); } catch (_) { } };
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }

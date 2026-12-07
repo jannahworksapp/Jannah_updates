@@ -961,13 +961,28 @@
     function apply(code) {
         const h = document.documentElement; revert(); cur = code; S = null; stripAr = code !== 'ar';
         if (code !== 'en' && packs[code]) { S = packs[code].strings; h.setAttribute('data-sc-dir', packs[code].dir); h.setAttribute('data-sc-lang', code); h.setAttribute('lang', code); }
+        /* v3222 (Main 19:02): a pack that has not arrived yet used to drop the whole app to English and keep it there -
+           one failed fetch of lang/ar.js after an update and every Arabic-only string went English until the next launch.
+           The chosen language is kept now, so the retry below fills the strings in when the file arrives. */
+        else if (code !== 'en') { const _d = (code === 'ar' || code === 'fa') ? 'rtl' : 'ltr'; h.setAttribute('data-sc-dir', _d); h.setAttribute('data-sc-lang', code); h.setAttribute('lang', code); }
         else { h.removeAttribute('data-sc-dir'); h.setAttribute('data-sc-lang', 'en'); h.setAttribute('lang', 'en'); } // v274: <html lang> follows the active language
         if (S || stripAr) { walk(document.body); start(); }
         try { if (window.SC_homeRefresh) window.SC_homeRefresh(); } catch (_) { } // the Home screen is drawn again in the new language
     }
     function load(code, cb) {
         if (code === 'en' || packs[code]) return cb();
-        const s = document.createElement('script'); s.src = 'lang/' + code + '.js?v=' + (window.SC_VERSION || ''); s.onload = cb; s.onerror = () => { cb(); }; document.head.appendChild(s);
+        /* v3222 (Main 19:02): one attempt was not enough - a cache miss right after an update left the app English for the
+           whole session. Three attempts, spaced, then give up and let the caller apply what it has. */
+        let n = 0;
+        const tryOne = () => {
+            n++;
+            const s = document.createElement('script');
+            s.src = 'lang/' + code + '.js?v=' + (window.SC_VERSION || '') + '&r=' + n;
+            s.onload = () => cb();
+            s.onerror = () => { try { s.remove(); } catch (_) {} if (n < 3) setTimeout(tryOne, 1200 * n); else cb(); };
+            document.head.appendChild(s);
+        };
+        tryOne();
     }
     window.SC_setLang = code => { try { localStorage.setItem(KEY, code); } catch (_) { } load(code, () => apply(code)); };
     window.SC_langReview = () => LANGS.filter(l => l[0] !== 'en').map(l => l[0]);
@@ -1300,7 +1315,7 @@
             bar.querySelector('.sc-opt-pc').onclick = () => { if (activeTool === 'pline' && stepPoints.length >= 3) { const f = stepPoints[0]; toolHandlers.get('pline')({ e: f.e, n: f.n, z: f.z || 0 }); render(); refreshBarChrome(); } };
             setInterval(() => { try { refreshBarChrome(); if (!activeTool && /^Options hidden/.test(cmdPrompt.innerText || '')) cmdPrompt.innerText = 'PAN: drag to move the view. Tap an item to select it.'; } catch (_) {} }, 300);
             bar.querySelector('.sc-opt-coll').onclick = () => { barCollapsed = !barCollapsed; refreshBarChrome(); };
-            bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = 'Command cancelled. Nothing was changed.'; };
+            bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar')) ? 'أُلغي الأمر. لم يتغيّر شيء.' : 'Command cancelled. Nothing was changed.'; };
             // keep the in-bar FINISH in sync with the app's own FINISH button
             new MutationObserver(() => refreshBarChrome()).observe(btnFinish, { attributes: true, attributeFilter: ['style'] });
             // Esc anywhere exits the active command to pan mode (real apps: Esc cancels).

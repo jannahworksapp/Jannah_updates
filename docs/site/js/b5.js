@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3220';
+window.SC_VERSION = 'v3222';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4599,7 +4599,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var tabs = document.getElementById('scDwgTabs'), cmd = document.getElementById('scCmdBar');
     if (tabs && cmd) {
       var th = tabs.getBoundingClientRect().height, ch = cmd.getBoundingClientRect().height;
-      var y = 616.5;
+      /* v3222 (Main 19:08): the stack was pinned at y=616.5, so the gap under it grew and shrank with the screen (64 px too
+         much at 820, and at 520 the bar fell below the visible area). It is anchored to the bottom edge instead: the command
+         bar's bottom sits 51 px above the viewport bottom, and the drawing tabs stand on top of the bar. */
+      var GAP = 51;
+      var y = Math.max(0, (window.innerHeight || document.documentElement.clientHeight || 820) - GAP - ch - th - 1.5);
       var nx =
         '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
         '#scCmdBar{transform:none!important;z-index:59!important;top:' + (y + th + 1.5) + 'px!important;bottom:auto!important;height:' + ch + 'px!important}';
@@ -4776,11 +4780,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (k.style.getPropertyValue('line-height') !== '1') k.style.setProperty('line-height', '1', 'important');
             }
         }
+        try { window.__scEnfAt = Date.now(); } catch (_) { }
     }
     var mo = null;
     function watch(e) {
         if (e.__scW) return; e.__scW = 1;
-        if (!mo) mo = new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.style) enforce(t); } });
+        /* v3222 (Main 19:08): enforce wrote a style, its own observer saw that write and called enforce again - a permanent
+           CPU loop on every screen (about 90 rewrites a second per dock button). A mutation that lands right after this
+           pass wrote is its own and is ignored. */
+        if (!mo) mo = new MutationObserver(function (ms) {
+            if (Date.now() - (window.__scEnfAt || 0) < 120) return;
+            for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.style) enforce(t); }
+        });
         mo.observe(e, { attributes: true, attributeFilter: ['style'] });
     }
     function pass() {
@@ -4908,19 +4919,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function place() {
         var w = document.getElementById('scPropBtns');
         if (!w) return;
-        /* v3208: the container is exactly as wide as the buttons it holds (23 px), so the children no longer overflow it. */
+        /* v3222 (Main 19:03): his answer «زي الباقي» - the three palette buttons are dock-sized again, 45x44 with their
+           labels under the icons, and the container is 45 wide with its height following the three. */
         w.style.setProperty('inset', '266px auto auto 4px', 'important');
-        w.style.setProperty('width', '23px', 'important');
-        w.style.setProperty('max-width', '23px', 'important');
-        w.style.setProperty('gap', '3px', 'important');
+        w.style.setProperty('width', '45px', 'important');
+        w.style.setProperty('max-width', '45px', 'important');
+        w.style.setProperty('gap', '4px', 'important');
+        w.style.setProperty('height', 'auto', 'important');
         [].forEach.call(w.children, function (b) {
-            b.style.setProperty('width', '23px', 'important');
-            b.style.setProperty('max-width', '23px', 'important');
-            b.style.setProperty('min-width', '23px', 'important');
-            b.style.setProperty('height', '22px', 'important');
-            b.style.setProperty('min-height', '22px', 'important');
-            b.style.setProperty('padding', '0', 'important');
-            b.style.setProperty('border-radius', '7px', 'important');
+            b.style.setProperty('width', '45px', 'important');
+            b.style.setProperty('max-width', '45px', 'important');
+            b.style.setProperty('min-width', '45px', 'important');
+            b.style.setProperty('height', '44px', 'important');
+            b.style.setProperty('min-height', '44px', 'important');
+            b.style.setProperty('max-height', '44px', 'important');
+            b.style.setProperty('padding', '2px 0 3px', 'important');
+            b.style.setProperty('border-radius', '8px', 'important');
             if (BG[b.id]) b.style.setProperty('background', BG[b.id], 'important');
             /* v3196 (Main 15:08): at 25 px a 13 px icon plus a 6 px label read as an empty square. The label is dropped
                and the icon fills the button, so the shape itself says what it is. */
@@ -4930,13 +4944,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (sv) {
                 sv.style.setProperty('display', 'block', 'important');
                 sv.style.setProperty('visibility', 'visible', 'important');
-                sv.style.setProperty('width', '20px', 'important');
-                sv.style.setProperty('height', '20px', 'important');
-                sv.setAttribute('width', '20'); sv.setAttribute('height', '20');
+                sv.style.setProperty('width', '19px', 'important');
+                sv.style.setProperty('height', '19px', 'important');
+                sv.setAttribute('width', '19'); sv.setAttribute('height', '19');
             }
-            [].forEach.call(b.querySelectorAll('.sc-pb-lb, span'), function (sp) {
-                if (sp.querySelector('svg')) return;
-                sp.style.setProperty('display', 'none', 'important');
+            /* v3222 (Main 19:03): the label is back under the icon, one line, inside the 45 px button. */
+            [].forEach.call(b.querySelectorAll('.sc-pb-lb'), function (sp) {
+                sp.style.setProperty('display', 'block', 'important');
+                sp.style.setProperty('font-size', '8px', 'important');
+                sp.style.setProperty('line-height', '1.1', 'important');
+                sp.style.setProperty('max-width', '43px', 'important');
+                sp.style.setProperty('overflow', 'hidden', 'important');
+                sp.style.setProperty('white-space', 'nowrap', 'important');
+                sp.style.setProperty('text-align', 'center', 'important');
             });
         });
     }
@@ -5012,6 +5032,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const seen = {}; let minTop = 2, best = 0;
             rects.forEach(r => { const k = Math.round(r.top); seen[k] = (seen[k] || 0) + 1; if (seen[k] > best) { best = seen[k]; minTop = k; } });
             row.forEach((b, i) => {
+                /* v3222 (Main 19:08): this pass is the SINGLE owner of left and width for the seven top tabs. The width is
+                   always declared (also at 45) so the app's slot() leaves these buttons alone, and scTopOwned tells the
+                   icon-size pass not to write their width back. That is what stopped the 200/250 ms fight. */
+                /* v3222: ownership NOT taken in this build - the 50 ms sampler still showed two states with it, so the dock
+                   keeps its old behaviour until the second writer is found. */
                 if (w < 45) { if (b.dataset.scFluidW !== String(w)) b.dataset.scFluidW = String(w); }
                 else if (b.dataset.scFluidW) { delete b.dataset.scFluidW; }
                 const want = Math.round(i * step) + 'px';
@@ -5178,6 +5203,32 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     ortho.style.setProperty('color', '#e6edf3', 'important');
                 }
                 if (ortho.style.getPropertyValue('z-index') !== '75') ortho.style.setProperty('z-index', '75', 'important');
+                /* v3222 (Main 19:02): the word must sit inside the 31 px pill. Latin "ORTHO" at 8.2 px is wider than the box,
+                   so it ran off the screen edge. The size steps down until the label measures inside the pill. */
+                try {
+                    if (!window.__scOrthoProbe) { const q = document.createElement('span'); q.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-999px;top:-999px'; document.body.appendChild(q); window.__scOrthoProbe = q; }
+                    const q = window.__scOrthoProbe, csO = getComputedStyle(ortho);
+                    /* v3222: the pill holds the Latin word AND the Arabic one (one of them hidden), so textContent is the two
+                       of them run together and the fit shrank the font to 4.6 px. Only a label that is actually painted counts. */
+                    let lab = '';
+                    try {
+                        const vis = [].filter.call(ortho.querySelectorAll('*'), function (n) { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (n.textContent || '').trim(); });
+                        if (vis.length) lab = String(vis[vis.length - 1].textContent || '').trim();
+                    } catch (_) { }
+                    if (!lab) lab = String(ortho.textContent || '').trim();
+                    if (ortho.style.getPropertyValue('white-space') !== 'nowrap') ortho.style.setProperty('white-space', 'nowrap', 'important');
+                    if (lab) {
+                        let fsO = 8.2;
+                        for (let i = 0; i < 6; i++) {
+                            q.style.font = '700 ' + fsO.toFixed(1) + 'px ' + (csO.fontFamily || 'system-ui,sans-serif');
+                            q.textContent = lab;
+                            if (q.getBoundingClientRect().width <= 26) break;
+                            fsO -= 0.4;
+                        }
+                        const want = fsO.toFixed(1) + 'px';
+                        if (ortho.style.getPropertyValue('font-size') !== want) ortho.style.setProperty('font-size', want, 'important');
+                    }
+                } catch (_) { }
             }
         } catch (_) { }
     }
