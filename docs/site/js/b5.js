@@ -771,13 +771,15 @@
     // v169: the label shows only the SNAP switch (ON/OFF). It no longer flips with the transient search result.
     // v3012 (Main 16:23): the status line was English in Arabic mode. The two labels are written here directly,
     // so no second Arabic line can appear next to them and the text cannot fall back to English.
-    const map = t => { const off = (typeof snapConfig !== 'undefined' && snapConfig.enabled === false);
-        if (document.documentElement.getAttribute('data-sc-lang') === 'ar') return 'الالتقاط'; // v3017 (Main): the word says the mode, the colour says the state
-        return off ? (window.SC_t ? SC_t('SNAP OFF') : 'SNAP OFF') : (window.SC_t ? SC_t('SNAP ON') : 'SNAP ON'); };
+    // v3199 (Main 15:08): the label is the word alone in both languages - the colour carries the state, so the row never
+    // reads "SNAP ON" / "SNAP OFF" or an Arabic word for off.
+    const map = t => {
+        if (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar')) return 'الالتقاط';
+        return 'SNAP'; };
     const hook = () => {
         const el = document.getElementById('snapStatus'); if (!el) return setTimeout(hook, 300);
         let busy = false;
-        const fix = () => { if (busy) return; const v = map(el.innerText); if (v !== el.innerText) { busy = true; el.innerText = v; busy = false; } const a = window.SC_arLabel ? SC_arLabel(el.innerText) : ''; if (a && el.getAttribute('data-ar') !== a) { el.setAttribute('data-ar', a); el.setAttribute('data-no-i18n', '1'); } };
+        const fix = () => { if (busy) return; const v = map(el.innerText); if (v !== el.innerText) { busy = true; el.innerText = v; busy = false; } try { const on = !(typeof snapConfig !== 'undefined' && snapConfig.enabled === false); const col = on ? '#3fb950' : '#f85149'; if (el.style.color !== col) el.style.color = col; } catch (_) { } const a = window.SC_arLabel ? SC_arLabel(el.innerText) : ''; if (a && el.getAttribute('data-ar') !== a) { el.setAttribute('data-ar', a); el.setAttribute('data-no-i18n', '1'); } };
         new MutationObserver(fix).observe(el, { childList: true, characterData: true, subtree: true }); fix(); setInterval(fix, 400);
     };
     hook();
@@ -1922,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3198';
+window.SC_VERSION = 'v3199';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4913,4 +4915,37 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     setInterval(place, 60);
     window.addEventListener('load', place);
+})();
+
+/* ===== v3199 (Main 15:08 and 15:14) ============================================================
+   1) The dock prompt banner (#scPrompt) floated a yellow box over the drawing with the same line the
+      bottom command bar already shows, so every hint appeared twice on the board. The bar is the one
+      prompt surface; the floating copy is removed here.
+   2) SNAP in the coordinates row must be the word alone, with the colour carrying the state - never a
+      state word. One normaliser covers every writer of #snapStatus in b1/b2/b3/b5.
+   3) A command that ended without going through enterSelectMode left its "pick" line on the bar while
+      the next tap already ran SELECT. Whenever the app is resting, a line that still reads like an
+      armed command step is replaced by the resting line; a result line and a fresh message are kept.
+   ============================================================================================ */
+(function () {
+    try { const s = document.createElement('style'); s.id = 'scV3199'; s.textContent = '#scPrompt{display:none !important}'; document.head.appendChild(s); } catch (_) { }
+
+    const ARMED = /\[\s*\d+\s*\/\s*\d+\s*\]|^COMMAND:|^\u0627\u0644\u0623\u0645\u0631:|REPEAT:|Touch & drag crosshair|\u0627\u0644\u0645\u0633 \u0648\u0627\u0633\u062d|Pick (START|END|CENTER|RADIUS|points?|1st|2nd|OPPOSITE|Base|Width|Mid|corner)|\u0627\u062e\u062a\u0631 (\u0646\u0642\u0637\u0629|\u0646\u0642\u0627\u0637)|E,N,Z|\u062b\u0645 \u0627\u0636\u063a\u0637/i;
+    const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT|cannot|not possible|DONE|SAVED|PLOTTED|IMPORTED|FAILED|Cancelled|cancelled|\u062a\u0645 |\u062a\u0639\u0630\u0631|\u0644\u0627 \u064a\u0645\u0643\u0646|\u062e\u0637\u0623|\u0625\u0644\u063a\u0627\u0621)/;
+    const REST = 'PAN: drag to move the view. Tap an item to select it.';
+    function restFix() {
+        try {
+            if (!(window.SC_isResting && window.SC_isResting())) return;
+            const m = document.getElementById('universalModal');
+            if (m && m.style.display === 'block') return;
+            if (window.SC_sayUntil && Date.now() < window.SC_sayUntil) return;
+            const p = document.getElementById('cmdPrompt'); if (!p) return;
+            const t = String(p.innerText || '').trim();
+            if (!t || t === REST) return;
+            if (!ARMED.test(t) || RESULT.test(t)) return;
+            p.innerText = REST;
+        } catch (_) { }
+    }
+    setInterval(restFix, 300);
+    setTimeout(restFix, 800);
 })();

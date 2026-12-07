@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3198",
-  "releaseNotes": "GeoJSON import: a file that is not valid JSON now says so in Arabic instead of failing silently",
+  "latestVersion": "v3199",
+  "releaseNotes": "Batch: stale command prompt after exit, Enter button hit-test, NOT IN THE LIST language, SNAP word with colour, floating yellow prompt box removed",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 129
+  "versionCode": 130
 }

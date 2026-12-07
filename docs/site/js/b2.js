@@ -779,7 +779,9 @@ window.SC_paintNotInList = function () {
         const strip = document.getElementById('scDwgTabs'); if (!strip) return;
         const old = document.getElementById('scNotInList'); if (old) old.remove();
         if (!window.SC_notInList) return;
-        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        // v3199 (Main 15:08): this badge read the <html> attribute only, and that attribute is not set in every entry path,
+        // so the Arabic UI showed the English badge. The language is now taken from the attribute or from SC_lang().
+        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || !!(window.SC_lang && SC_lang() === 'ar');
         const b = document.createElement('span');
         b.id = 'scNotInList';
         b.textContent = '\u26a0 ' + (ar ? '\u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638 \u0641\u064a \u0627\u0644\u0642\u0627\u0626\u0645\u0629' : 'NOT IN THE LIST');

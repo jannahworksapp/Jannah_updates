@@ -3161,6 +3161,20 @@ initDrawAndEditMenus();
         const sg = document.createElement('div'); sg.id = 'scCmdSug';
         sg.style.cssText = 'position:fixed;left:6px;right:6px;bottom:78px;max-height:200px;overflow:auto;background:#0d1117;border:1px solid #f0c040;border-radius:8px;z-index:99998;display:none';
         document.body.appendChild(sg);
+        // v3199 (Main 15:19, category 6): the suggestion list was pinned 78 px above the bottom of the screen, so on a
+        // command bar taller than that (a wrapped prompt) the list lay over the Enter button: typing "dist" and tapping
+        // Enter with a finger ran the suggestion under the finger ("Stakeout (Az & Dist)") while the keyboard's Enter ran
+        // 2D DIST. The list now stands above the bar and the tabs strip whatever their height, and a touch on Enter takes
+        // the tap and clears the list first.
+        const placeSug = () => { try { const bt = bar.getBoundingClientRect().top; const h = (window.innerHeight || document.documentElement.clientHeight || 0); sg.style.bottom = Math.max(60, Math.round(h - bt + 4)) + 'px'; } catch (_) { } };
+        window.SC_placeCmdSug = placeSug;
+        try { if (window.ResizeObserver) new ResizeObserver(placeSug).observe(bar); } catch (_) { }
+        window.addEventListener('resize', () => setTimeout(placeSug, 60));
+        setTimeout(placeSug, 400); setTimeout(placeSug, 2000);
+        { const _ent = bar.querySelector('button');
+          if (_ent) { const _hide = () => { try { sg.style.display = 'none'; sg.innerHTML = ''; } catch (_) { } };
+            _ent.addEventListener('pointerdown', _hide, true);
+            _ent.addEventListener('touchstart', _hide, { passive: true, capture: true }); } }
         const hasAr = t => /[\u0600-\u06FF]/.test(t);
         const arn = t => String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').replace(/[\u06A9]/g, '\u0643').replace(/[\u06CC]/g, '\u064A').replace(/[^\u0600-\u06FF0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
         const ARAL = { 'مساحه': 'area', 'خط': 'line', 'دايره': 'circle', 'دائره': 'circle', 'قياس': 'dist', 'مسافه': 'dist', 'نص': 'text', 'كتابه': 'text', 'طبقه': 'layers', 'طبقات': 'layers', 'نقطه': 'point', 'نقاط': 'point', 'مستطيل': 'rectangle', 'قوس': 'arc', 'تراجع': 'undo', 'اعاده': 'redo', 'نسخ': 'copy', 'تحريك': 'move', 'نقل': 'move', 'مسح': 'erase', 'حذف': 'erase', 'دوران': 'rotate', 'تدوير': 'rotate', 'انعكاس': 'mirror', 'مرآه': 'mirror', 'تكبير': 'scale', 'ازاحه': 'offset', 'قص': 'trim', 'تمديد': 'extend', 'زاويه': 'angle', 'حجم': 'volume', 'كميات': 'volume', 'توقيع': 'stakeout', 'تخطيط': 'stakeout', 'ميزانيه': 'leveling', 'مضلع': 'traverse', 'تقاطع': 'intersect', 'تحويل': 'converter', 'احداثيات': 'converter', 'جدول': 'table', 'تقسيم': 'divide', 'منسوب': 'height', 'ارتفاع': 'height', 'انحدار': 'slope', 'محطه': 'station', 'قطعه': 'parcel', 'حدود': 'boundary', 'متعدد الاضلاع': 'polyline', 'بوليلاين': 'polyline', 'تسميات': 'labels' };
@@ -3173,7 +3187,7 @@ initDrawAndEditMenus();
                 sg.innerHTML = ''; const LA = leaves(window.SC_cmdTree ? window.SC_cmdTree() : [], []), ah = arHits(LA, inp.value).slice(0, 6);
                 ah.forEach(c => { const d = document.createElement('div'); d.textContent = c.title; const ar = window.SC_arLabel ? SC_arLabel(c.title) : ''; if (ar) { const s2 = document.createElement('div'); s2.textContent = ar; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); } d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px;border-bottom:1px solid #21262d'; d.onclick = () => { inp.value = ''; sg.style.display = 'none'; try { cmdPrompt.innerText = 'COMMAND: ' + c.title; c.run(); } catch (_) { } }; sg.appendChild(d); });
                 if (!ah.length) { const d = document.createElement('div'); d.className = 'sc-nomatch'; d.textContent = 'No match'; const s2 = document.createElement('div'); s2.textContent = '\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px'; sg.appendChild(d); }
-                sg.style.display = 'block'; return;
+                placeSug(); sg.style.display = 'block'; return;
             }
             let q = norm2(inp.value); sg.innerHTML = ''; if (AL[q]) q = AL[q];
             if (!q || /^[-\d]/.test(q)) { sg.style.display = 'none'; return; }
@@ -3181,7 +3195,7 @@ initDrawAndEditMenus();
             const hit = L.filter(c => norm2(c.title).includes(q)).sort((a, b) => (norm2(a.title).startsWith(q) ? 0 : 1) - (norm2(b.title).startsWith(q) ? 0 : 1)).slice(0, 6);
             hit.forEach(c => { const d = document.createElement('div'); d.textContent = c.title; d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px;border-bottom:1px solid #21262d'; d.onclick = () => { inp.value = ''; sg.style.display = 'none'; try { cmdPrompt.innerText = 'COMMAND: ' + c.title; c.run(); } catch (_) { } }; sg.appendChild(d); });
             if (!hit.length) { const d = document.createElement('div'); d.className = 'sc-nomatch'; d.textContent = 'No match'; const s2 = document.createElement('div'); s2.textContent = '\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px'; sg.appendChild(d); }
-            sg.style.display = 'block';
+            placeSug(); sg.style.display = 'block';
         });
         
         ['touchstart', 'mousedown', 'click'].forEach(ev => { sg.addEventListener(ev, e => e.stopPropagation()); });
