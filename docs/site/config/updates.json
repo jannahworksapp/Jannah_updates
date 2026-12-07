@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3177",
-  "releaseNotes": "no dialect words: اختر, حدد, مغلق, لا يوجد, التالي, دوائر, نطاق; the duplicated-points title is a real word again",
+  "latestVersion": "v3178",
+  "releaseNotes": "language pack: no dialect words, Snap as الالتقاط, the MOVE rejection line in the right order",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 110
+  "versionCode": 111
 }
