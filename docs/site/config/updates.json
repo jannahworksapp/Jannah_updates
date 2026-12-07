@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3201",
-  "releaseNotes": "Layout: the Point ID fab pulled back inside the viewport; top row spread edge to edge",
+  "latestVersion": "v3203",
+  "releaseNotes": "Layout: top row spread edge to edge; the fab clamp removed after it overlapped the Text button",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 132
+  "versionCode": 133
 }

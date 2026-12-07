@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3201';
+window.SC_VERSION = 'v3203';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4950,42 +4950,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setTimeout(restFix, 800);
 })();
 
-/* ===== v3201 (Main 15:28) LAYOUT PASS - controls only, the drawing is untouched ======================
-   1) The Point ID fab («تعريف نقطة») sat at y 834 in an 820 px viewport, so it was entirely below the
-      screen and could not be tapped. Every fab is now pulled back inside the viewport with a transform,
-      which moves the hit area with it and never rewrites the layout's own coordinates.
-   2) The top dock row (Home, Data, Area, COGO, Points, Layers, Field) is spread edge to edge: the gaps
-      are equal and the last button ends at the right edge, so no empty space is left after it and no
-      pair carries a double gap.
-   ==================================================================================================== */
+/* ===== v3203 (Main 15:28 item 3, and Main 15:32 on the regression) ==============================
+   The top dock row is spread edge to edge: equal gaps, last button ends at the right edge.
+   The fab clamp that v3201 added is gone: it lifted the whole fab stack and put the DIST fab on top of
+   the Text button. The fabs stay where the app's own layout puts them until that stack is placed
+   deliberately in the layout itself, which is the next step.
+   ============================================================================================ */
 (function () {
-    function clampFabs() {
-        try {
-            const H = window.innerHeight || document.documentElement.clientHeight || 0;
-            const W = window.innerWidth || document.documentElement.clientWidth || 0;
-            if (!H) return;
-            document.querySelectorAll('.fab-btn').forEach(b => {
-                b.style.transform = '';
-                const r = b.getBoundingClientRect();
-                if (!r.width || !r.height) return;
-                let dy = 0;
-                if (r.bottom > H - 10) dy = (H - 10) - r.bottom;
-                if (r.top + dy < 6) dy = 6 - r.top;
-                let dx = 0;
-                if (r.right > W - 4) dx = (W - 4) - r.right;
-                if (r.left + dx < 4) dx = 4 - r.left;
-                if (r.bottom > H - 8 || r.top < 4) {
-                    // the button's own layout put it off the screen: pin it inside the viewport instead
-                    b.style.setProperty('position', 'fixed', 'important');
-                    b.style.setProperty('top', Math.max(4, Math.round(H - r.height - 12)) + 'px', 'important');
-                    b.style.setProperty('left', '4px', 'important');
-                    b.style.setProperty('transform', 'none', 'important');
-                    return;
-                }
-                if (dy || dx) b.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
-            });
-        } catch (_) { }
-    }
     function spreadTop() {
         try {
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -5001,8 +4972,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             });
         } catch (_) { }
     }
-    function all() { clampFabs(); spreadTop(); }
-    setInterval(all, 80);
-    window.addEventListener('resize', () => setTimeout(all, 60));
-    setTimeout(all, 600); setTimeout(all, 1800);
+    setInterval(spreadTop, 200);
+    window.addEventListener('resize', () => setTimeout(spreadTop, 60));
+    setTimeout(spreadTop, 600); setTimeout(spreadTop, 1800);
 })();
