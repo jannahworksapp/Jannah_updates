@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3122",
-  "releaseNotes": "Shapefile: a code column with any other name (TYPE, MATERIAL, CLASS...) is read instead of being dropped. Labels: the floating GPS button shows OFF/ON/WAIT, so every dock and floating label is 10px on one line.",
+  "latestVersion": "v3123",
+  "releaseNotes": "Export warning: the full source code is shown (start, ellipsis, end) instead of being cut at 16 characters, and the warning banner moves clear of any visible toast as well as of every button.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 55
+  "versionCode": 56
 }

@@ -1556,12 +1556,16 @@ function SC_exportWarnBanner(lines) {
         try {
             const hits = () => {
                 const br = d.getBoundingClientRect();
-                return [...document.querySelectorAll('#scDock .sc-dk, .fab-container .fab-btn, #scDock button')].filter(e => {
+                const obs = [...document.querySelectorAll('#scDock .sc-dk, .fab-container .fab-btn, #scDock button, #scToast, [id*="oast"], .sc-toast')];
+                return obs.filter(e => {
+                    if (e === d || d.contains(e)) return false;
                     const r = e.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0 && !(r.right < br.left || r.left > br.right || r.bottom < br.top || r.top > br.bottom);
+                    return r.width > 0 && r.height > 0 && !(r.right <= br.left || r.left >= br.right || r.bottom <= br.top || r.top >= br.bottom);
                 }).length;
             };
-            for (let y = 56; y <= 520 && hits() > 0; y += 40) d.style.setProperty('top', y + 'px', 'important');
+            const place = () => { for (let y = 56; y <= 520 && hits() > 0; y += 40) d.style.setProperty('top', y + 'px', 'important'); };
+            place();
+            [300, 800, 1600, 2600, 4000].forEach(t => setTimeout(() => { if (document.getElementById('scExportWarn')) place(); }, t));
         } catch (_) { }
         setTimeout(() => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); }, 30000);
         return d.textContent;
@@ -1570,8 +1574,16 @@ function SC_exportWarnBanner(lines) {
 function SC_exportWarnStatus(txt) {
     if (!txt) return;
     const parts = String(txt).split(' | ').map(x => x.trim()).filter(Boolean);
-    const put = () => { try { const cur = String((cmdPrompt && cmdPrompt.innerText) || ''); const add = parts.filter(x => !cur.includes(x)); if (add.length) cmdPrompt.innerText = add.join(' | ') + ' | ' + cur.trim(); } catch (_) { } };
+    const oneLine = () => { try { cmdPrompt.style.setProperty('white-space', 'nowrap', 'important'); cmdPrompt.style.setProperty('overflow', 'hidden', 'important'); cmdPrompt.style.setProperty('text-overflow', 'ellipsis', 'important'); cmdPrompt.style.setProperty('max-height', (parseFloat(getComputedStyle(cmdPrompt).lineHeight) || 16) + 'px', 'important'); } catch (_) { } };
+    const put = () => { try { const cur = String((cmdPrompt && cmdPrompt.innerText) || ''); const add = parts.filter(x => !cur.includes(x)); if (add.length) cmdPrompt.innerText = add.join(' | ') + ' | ' + cur.trim(); oneLine(); } catch (_) { } };
     put(); setTimeout(put, 1500); setTimeout(put, 3000);
+}
+/* v3123 (Main 08:18 item 4): the warning cut the source code at 16 characters, so two codes sharing that prefix were
+   indistinguishable. A code that fits is shown whole; a longer one shows its start, an ellipsis and its end. */
+function SC_warnCode(t) {
+    const s = String(t == null ? '' : t).trim();
+    if (s.length <= 24) return s;
+    return s.slice(0, 12) + '\u2026' + s.slice(-8);
 }
 function exportLeicaGSI() {
     const list = getExportEntities().filter(x => x.type === 'point');
@@ -1605,8 +1617,9 @@ function exportLeicaGSI() {
         if (_lg && window.SC_toast) SC_toast('GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
         if (_lc && window.SC_toast) SC_toast('GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
     };
+    const _codeChg = list.filter(p => String(p.code || '').trim() && SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')) !== String(p.code || '').replace(/\s+/g, '_')).map(p => String(p.code || ''));
     const _gsiWarn = []
-        .concat(_chg.length ? ['GSI: ' + _chg.length + ' Arabic code(s) written as ASCII: ' + _chg.slice(0, 3).map(c => c[0] + ' -> ' + c[1]).join(', ')] : [])
+        .concat(_codeChg.length ? ['GSI: ' + _codeChg.length + ' Arabic code(s) written as ASCII: ' + _codeChg.slice(0, 3).map(c => SC_warnCode(c) + ' -> ' + SC_asciiCode(c).slice(0, 16)).join(', ')] : [])
         .concat(_lg ? ['GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
         .concat(_lc ? ['GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
     window.SC_exportWarn = (window.SC_exportWarn || []).concat(_gsiWarn);
@@ -1641,8 +1654,9 @@ function exportSokkiaSDR() {
         if (_slg && window.SC_toast) SC_toast('SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _slg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
         if (_slc && window.SC_toast) SC_toast('SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _slc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
     };
+    const _codeChg = list.filter(p => String(p.code || '').trim() && SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')) !== String(p.code || '').replace(/\s+/g, '_')).map(p => String(p.code || ''));
     const _sdrWarn = []
-        .concat(_chg.length ? ['SDR: ' + _chg.length + ' Arabic code(s) written as ASCII: ' + _chg.slice(0, 3).map(c => c[0] + ' -> ' + c[1]).join(', ')] : [])
+        .concat(_codeChg.length ? ['SDR: ' + _codeChg.length + ' Arabic code(s) written as ASCII: ' + _codeChg.slice(0, 3).map(c => SC_warnCode(c) + ' -> ' + SC_asciiCode(c).slice(0, 16)).join(', ')] : [])
         .concat(_slg ? ['SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
         .concat(_slc ? ['SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
     window.SC_exportWarn = (window.SC_exportWarn || []).concat(_sdrWarn);
