@@ -2884,8 +2884,9 @@ window.SC_acadText = function (t) {
             _persisted = (_d && _d.entities) ? _d.entities.length : null;
         } catch (_) { _persisted = null; }
         window.SC_saveDeviceOnly = (_persisted !== entities.length);
-        if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; }
+        if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
         else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
+        try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
         const pts = entities.filter(e => e.type === 'point').length;
         window.SC_lastSaved = { name: nm, at: Date.now(), items: entities.length };
         /* v3085 (Main 07:29): one language per toast. The Arabic line is written whole at the source (numbers in bdi),
@@ -2908,6 +2909,8 @@ window.SC_acadText = function (t) {
                 try { cmdPrompt.innerText = _arS
                     ? ('\u062d\u064f\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637: ' + nm + ' \u2014 \u0644\u064a\u0633 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a')
                     : ('DEVICE ONLY: ' + nm + ' \u2014 not in the drawings list'); } catch (_) {}
+                /* v3136 (Main 09:21): offer the useful next action the same way the full failure does - a real file somewhere. */
+                if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) { } }
                 return nm;
             }
             if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);

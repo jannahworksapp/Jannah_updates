@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3135",
-  "releaseNotes": "v3135: an open session now sees a new publish within a minute (the worker serves js/version.js from the network, not its cache, and the check runs every 60s); the home Update button no longer shows the Arabic word twice",
+  "latestVersion": "v3136",
+  "releaseNotes": "علامة «غير محفوظ في القائمة» على شريط اسم الرسم + عرض «حفظ باسم» عند الحفظ على الجهاز فقط",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 68
+  "versionCode": 69
 }

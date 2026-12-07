@@ -3203,6 +3203,7 @@ initDrawAndEditMenus();
         if (sig !== tabs.__sig) {
             tabs.__sig = sig;
             tabs.innerHTML = (ph ? '<div class="t on" data-n=""><span class="n">Untitled</span></div>' : '') + open.map(n => '<div class="t' + (n === cur ? ' on' : '') + '" data-n="' + esc(n) + '"><span class="x" data-x="1">\u2715</span><span class="n">' + esc(n) + '</span></div>').join('') + '<div class="p" data-p="1">+</div>';
+            try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
             tabs.querySelectorAll('.t').forEach(t => {
                 const n = t.dataset.n; if (!n) { t.onclick = null; return; }
                 t.onclick = e => {

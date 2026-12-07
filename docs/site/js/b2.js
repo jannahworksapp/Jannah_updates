@@ -758,6 +758,22 @@ window.SC_slotWrite = function (payload, force) {
         return true;
     } catch (_) { return false; }
 };
+/* v3136 (Main 09:27): the strip marker for a drawing that is on the device only. One flag drives it, a confirmed list write
+   clears it, and it sits after the tabs so it never reflows a tab or moves a button. */
+window.SC_paintNotInList = function () {
+    try {
+        const strip = document.getElementById('scDwgTabs'); if (!strip) return;
+        const old = document.getElementById('scNotInList'); if (old) old.remove();
+        if (!window.SC_notInList) return;
+        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        const b = document.createElement('span');
+        b.id = 'scNotInList';
+        b.textContent = '\u26a0 ' + (ar ? '\u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638 \u0641\u064a \u0627\u0644\u0642\u0627\u0626\u0645\u0629' : 'NOT IN THE LIST');
+        b.title = ar ? '\u062d\u064f\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637\u060c \u0648\u0644\u0645 \u064a\u064f\u062d\u0641\u0638 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a' : 'Saved on the device only, not in the drawings list';
+        b.style.cssText = 'flex:0 0 auto;font:700 9px system-ui,sans-serif;color:#f85149;background:#2d1114;border:1px solid #f85149;border-radius:6px;padding:1px 5px;margin:0 2px;white-space:nowrap;direction:' + (ar ? 'rtl' : 'ltr');
+        strip.appendChild(b);
+    } catch (_) { }
+};
 function saveProjectLocal() {
     if (window.SC_importBusy) { window.SC_importBusySay(); return; }
     if (window.SC_isBig && SC_isBig()) { const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar'; cmdPrompt.innerText = (_arS ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062d\u0641\u0638 (' : 'SAVING... (') + entities.length + (_arS ? (entities.length === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631') : (entities.length === 1 ? ' item' : ' items')) + (_arS ? ') - \u064a\u062a\u0623\u0643\u062f \u0628\u0631\u0633\u0627\u0644\u0629 SAVED' : ') - confirmed by the SAVED message'); closeModal(); return; }
@@ -1737,6 +1753,7 @@ window.addEventListener('load', () => {
             if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             zoomExtents();
             cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
+            try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
         }
     } catch (err) { /* corrupted backup: start empty */ }
     window.SC_restored = true;
