@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3239",
-  "releaseNotes": "row size + Measure 8.75 + tabs + COGO/ID/GPS",
+  "latestVersion": "v3238",
+  "releaseNotes": "تأكيد المخزن قبل إعلان اكتمال الاستيراد: الكتابة تُقرأ وتُقارن بالذاكرة قبل رسالة الفتح.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 163
+  "versionCode": 162
 }
