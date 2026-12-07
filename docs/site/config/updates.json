@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3152",
-  "releaseNotes": "GPS: one native watch per ON enforced in the watchPosition wrapper; every open and close logged with its call site",
+  "latestVersion": "v3153",
+  "releaseNotes": "qsave toast: saved in app memory, no device copy yet, zero items reads no items yet",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 85
+  "versionCode": 86
 }

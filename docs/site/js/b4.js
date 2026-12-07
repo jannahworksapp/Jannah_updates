@@ -3082,11 +3082,17 @@ window.SC_acadText = function (t) {
            the English line is unchanged. */
         const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         const _bd = v => String(v); /* the toast renders text, not HTML - a bdi tag would print literally; the toast's own dir=auto handles the order */
+        /* v3153 (Main 11:09): the line says what is true - saved in app memory, no device copy yet - and never
+           opens with a failure word. Zero items reads «لا عناصر بعد» instead of «0 عنصر». */
+        const _n = entities.length, _p = pts;
+        const _cnt = _arS
+            ? (_n === 0 ? 'لا عناصر بعد (0 نقطة)'
+               : (typeof ARN === 'function' ? ARN(_n, 'عنصر', 'عنصران', 'عناصر') : _bd(_n) + ' عنصر')
+                 + ' (' + (typeof ARN === 'function' ? ARN(_p, 'نقطة', 'نقطتان', 'نقاط') : _bd(_p) + ' نقطة') + ')')
+            : (_n === 0 ? 'no items yet (0 points)' : _n + (_n === 1 ? ' item' : ' items') + ' (' + _p + (_p === 1 ? ' point' : ' points') + ')');
         const msg = _arS
-            ? ('تم الحفظ: ' + nm + ' \u2014 ' + (typeof ARN === 'function' ? ARN(entities.length, '\u0639\u0646\u0635\u0631', '\u0639\u0646\u0635\u0631\u0627\u0646', '\u0639\u0646\u0627\u0635\u0631') : _bd(entities.length) + ' \u0639\u0646\u0635\u0631')
-               + ' (' + (typeof ARN === 'function' ? ARN(pts, '\u0646\u0642\u0637\u0629', '\u0646\u0642\u0637\u062a\u0627\u0646', '\u0646\u0642\u0627\u0637') : _bd(pts) + ' \u0646\u0642\u0637\u0629')
-               + ') \u0627\u0644\u0633\u0627\u0639\u0629 ' + _bd(hhmmss()) + '. \u0627\u0644\u0645\u0643\u0627\u0646: \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062a\u0637\u0628\u064a\u0642. \u0644\u062d\u0641\u0638 \u0646\u0633\u062e\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0627\u062e\u062a\u0627\u0631 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb.')
-            : ('SAVED: ' + nm + '\n' + entities.length + (entities.length === 1 ? ' item' : ' items') + ' (' + pts + (pts === 1 ? ' point' : ' points') + ') at ' + hhmmss() + '\nWhere: this device (app storage). For a copy on the device, use Save As.');
+            ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '. لا توجد نسخة على الجهاز بعد؛ لحفظ نسخة على الجهاز اختار «حفظ باسم».')
+            : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss() + '\nNo copy on the device yet. For a device copy, use Save As.');
         if (window.SC_saveOK === false) {
             window.SC_lastSaved = null;
             /* v3133 (Main 09:21): the drawings-list write failed but the recovery slot took the data and restores it on the next open.
