@@ -1686,7 +1686,8 @@
         host.querySelectorAll('.sc-snap-row').forEach(r => {
             r.onclick = () => {
                 const k = r.getAttribute('data-k');
-                if (k === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
+                if (window.SC_snapToggle) window.SC_snapToggle(k);
+                else if (k === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
                 else { snapConfig.enabled = true; snapConfig[k] = snapConfig[k] === false ? true : false; }
                 if (typeof populateSnapMenu === 'function') populateSnapMenu();
                 const st = document.getElementById('snapStatus');

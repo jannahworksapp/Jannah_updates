@@ -909,6 +909,16 @@ layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false });
 let activeLayer = 'POINTS';
 
 let snapConfig = { enabled: false, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
+/* v3184 (Main 14:03): the snap switches were one-way. Tapping any type forced the master on, and nothing turned it back off,
+   so a sweep left two settings on that were off before. The rule is now symmetric in the only way that holds both ways:
+   a type tap changes that type and nothing else, and the master (Auto-Snap) is its own switch. Turning a type off can no
+   longer leave the master on behind it, because turning a type on never turned it on. */
+window.SC_snapToggle = function (k) {
+    try {
+        if (k === 'enabled') { snapConfig.enabled = (snapConfig.enabled === false); return; }
+        snapConfig[k] = (snapConfig[k] === false);
+    } catch (_) { }
+};
 
 let activeTool = 'pan';
 let stepPoints = new Array();
@@ -1866,10 +1876,9 @@ function populateSnapMenu() {
         btn.className = 'drop-btn' + (snapConfig[it.k] === false ? '' : ' on');
         btn.innerText = it.t;
         btn.onclick = () => {
-            snapConfig.enabled = true;
-            const cur = Reflect.get(snapConfig, it.k);
-            Reflect.set(snapConfig, it.k, !cur);
-            btn.classList.toggle('on', !cur);
+            if (window.SC_snapToggle) window.SC_snapToggle(it.k);
+            else { snapConfig.enabled = true; snapConfig[it.k] = (snapConfig[it.k] === false); }
+            btn.classList.toggle('on', snapConfig[it.k] !== false);
             snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
         };
         grid.appendChild(btn);

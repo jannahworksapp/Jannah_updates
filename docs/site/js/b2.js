@@ -3699,7 +3699,8 @@ window.SC_pickLayout = function (v) {
         sec3.querySelectorAll('.sc-chip').forEach(b => {
             b.onclick = () => {
                 const k = b.getAttribute('data-v');
-                if (k === 'enabled') { snapConfig.enabled = snapConfig.enabled === false ? true : false; }
+                if (window.SC_snapToggle) window.SC_snapToggle(k);
+                else if (k === 'enabled') { snapConfig.enabled = snapConfig.enabled === false ? true : false; }
                 else { snapConfig.enabled = true; snapConfig[k] = snapConfig[k] === false ? true : false; }
                 if (typeof populateSnapMenu === 'function') populateSnapMenu();
                 const st = document.getElementById('snapStatus');
@@ -4017,7 +4018,8 @@ window.SC_pickLayout = function (v) {
         else if (k === 'txtH') { txtHeightM = parseFloat(v); setPref('txtH', txtHeightM); render(); }
         else if (k === 'decl') { txtDeclutter = !txtDeclutter; setPref('txtDeclutter', txtDeclutter); render(); }
         else if (k === 'snap') {
-            if (v === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
+            if (window.SC_snapToggle) window.SC_snapToggle(v);
+            else if (v === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
             else { snapConfig.enabled = true; snapConfig[v] = snapConfig[v] === false ? true : false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
             const st = document.getElementById('snapStatus');

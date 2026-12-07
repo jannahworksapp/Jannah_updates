@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3183",
-  "releaseNotes": "save message: a board with no point entities no longer says 0 points; layer-name case now carries through save and reload",
+  "latestVersion": "v3184",
+  "releaseNotes": "snap: each snap type now switches only itself, and Auto-Snap is its own switch - turning a type off no longer leaves the master on behind it",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 115
+  "versionCode": 116
 }
