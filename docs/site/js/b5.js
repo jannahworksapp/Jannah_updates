@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3233';
+window.SC_VERSION = 'v3234';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4616,8 +4616,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     for (k = 0; k < fb.length; k++) {
       var tx = fb[k].textContent.replace(/\s+/g, ' ').trim();
       if (!fb[k].offsetHeight) continue;
-      if (/^(ID POINT|ID)\b|تعريف نقطة/i.test(tx) && !/DIST/i.test(tx)) { /* v3124: the label is "ID" now - the old text-only test stopped matching and the button lost its locked place */ fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 490 + 'px', 'important'); }
-      if (/^(GPS Options|GPS)$/i.test(tx)) { /* v3124: the label is "GPS" now */ fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important'); fb[k].style.setProperty('top', 539 + 'px', 'important'); }
+      /* v3234 (Main 23:18): ID and DIST overlapped by 42.5 x 18 px in Arabic. DIST's own box is 3,464,45x44 (bottom 508) and
+         ID was pinned at 490, so the green button covered the last 18 px of the blue one. The two are now 4 px apart and GPS
+         follows ID: DIST 3,464 -> ID 0,512 -> GPS 0,560, all 45x44, overlap 0. Numbers only, nothing else about them changes. */
+      if (/^(ID POINT|ID)\b|تعريف نقطة/i.test(tx) && !/DIST/i.test(tx)) {
+        fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important');
+        fb[k].style.setProperty('top', '512px', 'important');
+        fb[k].dataset.scIdOwned = '1';   /* v3234 (Main 23:21 item 2): the cell grid is ID's only size writer */
+      }
+      if (/^(GPS Options|GPS)\b/i.test(tx)) {
+        /* v3234 (Main 23:21 item 4): ID is 41x45 at top 512 (bottom 557), so GPS starts 4 px under it at 561. */
+        fb[k].style.setProperty('left', '0px', 'important'); fb[k].style.setProperty('right', 'auto', 'important');
+        fb[k].style.setProperty('top', '561px', 'important');
+      }
     }
     var meas = null, all = document.querySelectorAll('button.sc-dk'), i;
     for (i = 0; i < all.length; i++) {
@@ -4647,10 +4658,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
+        if (e.dataset && e.dataset.scIdOwned === '1') return false;   /* v3234 (Main 23:21 item 2) */
         /* v3231 (Main 23:01 items 2 and 3): the four zoom buttons and ORTHO are NOT icons for this pass. It was sizing them to
            45x44 and 8.9 px here while the icon-size pass (enforce) writes 40x40 for zoom and 31x31 with 7.9/8.2 px for ORTHO -
            two !important writers, so the box and the font flipped once per pass. Excluded here; enforce is the one owner. */
-        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate|scOrthoPill|tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id)) return false;
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate|scOrthoPill|tbFit|tbUndo|tbRedo|tbRedraw|scQtTog)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
@@ -4704,6 +4716,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
+        if (e.dataset && e.dataset.scIdOwned === '1') return false;   /* v3234 (Main 23:21 item 2) */
         if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
@@ -4757,8 +4770,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            45x44 with their labels and is their only writer; this pass used to write 23x22 and a 4.5 px label on top of it,
            so each button flipped between the two sizes about twice a second (16 position changes in 5 s, measured). */
         if (e.id === 'scBtnColor' || e.id === 'scBtnSize' || e.id === 'scBtnText') return;
+        /* v3234 (Main 23:21 item 3): scQtTog's box is its CSS in b3.js (22x30). This pass wrote 45x44 on it (it is not in
+           the SZ map, so it took the 45x44 default) - that is the size flip. No dimension from here. */
+        if (e.id === 'scQtTog') return;
         var SZ = { scOrthoPill: [31, 31],
-                   tbFit: [40, 40], tbUndo: [40, 40], tbRedo: [40, 40], tbRedraw: [40, 40] };
+                   /* v3234 (Main 23:28): the zoom row's order was 10% narrower in WIDTH only; the height stays like every
+                      other button. 40x44, written here and nowhere else - 40x40 cut the bottom of «إعادة رسم». */
+                   tbFit: [40, 44], tbUndo: [40, 44], tbRedo: [40, 44], tbRedraw: [40, 44] };
         /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
            data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
         var _fl = parseFloat(e.dataset && e.dataset.scFluidW);
@@ -4776,12 +4794,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _lat = /^[\x20-\x7E]+$/.test(((_pl.textContent || '').trim()));
         var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
+        /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
+           (label and glyph rules below still apply). */
+        var _idOwned = !!(e.dataset && e.dataset.scIdOwned === '1');
+        if (!_idOwned) {
         if (s.getPropertyValue('width') !== _bw) s.setProperty('width', _bw, 'important');
         if (s.getPropertyValue('min-width') !== _bw) s.setProperty('min-width', _bw, 'important');
         if (s.getPropertyValue('max-width') !== _bw) s.setProperty('max-width', _bw, 'important');
         if (s.getPropertyValue('height') !== _bh) s.setProperty('height', _bh, 'important');
         if (s.getPropertyValue('min-height') !== _bh) s.setProperty('min-height', _bh, 'important');
         if (s.getPropertyValue('max-height') !== _bh) s.setProperty('max-height', _bh, 'important');
+        }
         if (s.getPropertyValue('font-size') !== _fs) s.setProperty('font-size', _fs, 'important');
         if (s.getPropertyValue('line-height') !== '1.05') s.setProperty('line-height', '1.05', 'important');
         if (s.getPropertyValue('box-sizing') !== 'border-box') s.setProperty('box-sizing', 'border-box', 'important');
@@ -5182,8 +5205,29 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 el.style.setProperty('max-height', h + 'px', 'important');
                 el.style.setProperty('transform', 'none', 'important');
             };
-            put([...document.querySelectorAll('.fab-container .fab-btn')].find(b => !b.classList.contains('dist') && b.id !== 'scFabGps'), 81);
-            put(document.getElementById('scFabGps'), 89);
+            /* v3234 (Main 23:19 item 2): the ID button is NOT laid out by the cell grid any more. put() wrote 41x45 at
+               top 490 on it every tick while enforce() writes 45x44 and setup() writes top 512 - that is the
+               45x44 <-> 41x45 flip. setup owns its position, enforce owns its size. The grid keeps DIST and GPS only. */
+            var _idBtn = [...document.querySelectorAll('.fab-container .fab-btn')].find(b => !b.classList.contains('dist') && b.id !== 'scFabGps');
+            if (_idBtn) {
+                _idBtn.style.setProperty('position', 'fixed', 'important');
+                _idBtn.style.setProperty('transform', 'none', 'important');
+                /* v3234 (Main 23:21 item 2): the cell grid writes ID at 41x45 and nothing else writes a dimension on it. */
+                _idBtn.style.setProperty('width', '41px', 'important');
+                _idBtn.style.setProperty('min-width', '41px', 'important');
+                _idBtn.style.setProperty('max-width', '41px', 'important');
+                _idBtn.style.setProperty('height', '45px', 'important');
+                _idBtn.style.setProperty('min-height', '45px', 'important');
+                _idBtn.style.setProperty('max-height', '45px', 'important');
+            }
+            /* v3234 (Main 23:21 item 4): GPS takes no size from the grid (it wrote 41x45 while enforce writes 45x44, so its
+               bottom flipped 582<->583 and scQtTog, placed 6 px under it, flipped 588<->589). enforce is its size owner,
+               setup() is its position owner; the grid only makes it fixed. */
+            var _gpsBtn = document.getElementById('scFabGps');
+            if (_gpsBtn) {
+                _gpsBtn.style.setProperty('position', 'fixed', 'important');
+                _gpsBtn.style.setProperty('transform', 'none', 'important');
+            }
         } catch (_) { }
     }
     setInterval(function () { col(); cells(); }, 250);

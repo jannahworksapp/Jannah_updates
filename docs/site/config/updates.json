@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3233",
-  "releaseNotes": "v3233: withdraw the drag line from v3232, nothing else changed",
+  "latestVersion": "v3234",
+  "releaseNotes": "استقرار الأزرار: الزوم 40x44 بمالك واحد، ID 41x45 ثابت، scQtTog 22x30، وتراكب صفر بين مسافة وتعريف نقطة.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 159
+  "versionCode": 160
 }

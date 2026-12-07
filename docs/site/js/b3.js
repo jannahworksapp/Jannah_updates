@@ -2347,9 +2347,13 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function fitGroup(items, varName) {
         // items: [{lb, btn}]; the longest unbreakable word of each label (English and Arabic) must fit the button width
+        /* v3234 (Main 23:17 item 2): the fit may never take a bar below its v3229 size. It used to run 10 down to 6 and, with
+           the wider SC SansAr, it landed on 8.75 - a size the owner never asked for and can see. The floor is now the v3229
+           size, so the fit only ever confirms the size or leaves it alone. */
         let fs = 10;
+        const FLOOR = (varName === '--sc-fit-dock') ? 9.5 : 9;
         const arOn = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-        for (; fs >= 6; fs -= 0.25) {
+        for (; fs >= FLOOR; fs -= 0.25) {
             let ok = true;
             for (const it of items) {
                 const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) continue;

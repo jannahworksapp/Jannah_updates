@@ -3720,7 +3720,11 @@ window.SC_acadText = function (t) {
        height, so 40x40 has one writer and one size. Every other button keeps the 44 px finger floor. */
     const _zoom = (el.id === 'tbFit' || el.id === 'tbUndo' || el.id === 'tbRedo' || el.id === 'tbRedraw');
     const _h = Math.round(h), _minh = _zoom ? _h : ((innerWidth <= 260) ? _h : Math.max(44, _h)); // v308 (Main 13:33): at 240 wide on a short screen the 44 floor made neighbours overlap; there the box keeps the layout's own height. 320/360/412 unchanged
-    s.setProperty('height', _h + 'px', 'important'); s.setProperty('min-height', _minh + 'px', 'important'); s.setProperty('min-width', '0', 'important');
+    /* v3234 (Main 23:19 item 1): the four zoom buttons have ONE size owner - enforce() in b5.js writes their 40x40.
+       This pass wrote height 44 / min-height 44 on them, which is the 40x40 <-> 40x44 flip. It no longer writes their
+       height or min-height; width 40 stays (same number enforce writes). */
+    if (!_zoom) { s.setProperty('height', _h + 'px', 'important'); s.setProperty('min-height', _minh + 'px', 'important'); }
+    s.setProperty('min-width', '0', 'important');
     s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
   }
   /* v3230 (Main 20:31): the seven top tabs have ONE writer of left, top and width - spreadTop in b5.js. This is not a flag
