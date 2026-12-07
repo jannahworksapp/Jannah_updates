@@ -474,6 +474,7 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         'SAVED COPY: Download > ': 'حُفظت نسخة: التنزيل > ', 'SELECTED (hold): ': 'المحدد (مع الاستمرار): ',
         'SUBTRACT [2/2]: OUTER ': 'الطرح [2/2]: الخارجي ', 'DIST: Distance = ': 'المسافة = ',
         'DIST 3D: Z is missing at ': 'مسافة 3D: المنسوب Z غير موجود عند ',
+        'ZERO DISTANCE - the two points are the same. Pick the 2nd point again': 'المسافة صفرية، النقطتان متطابقتان. اختر النقطة الثانية مرة أخرى',
         'IMPORT PREVIEW: tap Import to add ': 'معاينة الاستيراد: اضغط استيراد لإضافة ',
         'KML: not exported (KML has no such geometry) - ': 'KML: لم يُصدَّر (KML لا يدعم هذا الشكل) - ',
         'SAVING... / جارٍ الحفظ (': 'جارٍ الحفظ... (',
@@ -4198,7 +4199,15 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             if (stepPoints.length === 1) { cmdPrompt.innerText = T2 + ' [2/2]: Pick 2nd Point'; return; }
             const a = stepPoints[0], b = stepPoints[1]; stepPoints = new Array();
             const de = b.e - a.e, dn = b.n - a.n, hd = Math.hypot(de, dn), p = Pr();
-            if (SC_tol.below(hd, SC_tol.M.POINT)) { stepPoints = [a]; cmdPrompt.innerText = T + ': ZERO DISTANCE - the two points are the same. Pick the 2nd point again'; return; } // keep the 1st point armed so the completion wrapper does not wipe the message and drop to select
+            /* v3220 (Main 18:36): this prompt carried the "(SLOPE)" command name, so it stayed English like step 2 did. */
+            if (SC_tol.below(hd, SC_tol.M.POINT)) {
+                stepPoints = [a];
+                /* v3220 (Main 18:36): the command name now matches step 1, and the sentence is Arabic in an Arabic UI.
+                   The prompt translator skips a command name that starts with a digit, so the text is set here. */
+                const _zdAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+                cmdPrompt.innerText = T2 + ': ' + (_zdAr ? 'المسافة صفرية، النقطتان متطابقتان. اختر النقطة الثانية مرة أخرى' : 'ZERO DISTANCE - the two points are the same. Pick the 2nd point again');
+                return;
+            } // keep the 1st point armed so the completion wrapper does not wipe the message and drop to select
             let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
             let _held = false;
             if (kind === '2d') {
@@ -4210,7 +4219,11 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 cmdPrompt.innerText = 'DIST 3D = ' + sd.toFixed(p) + ' ' + UL() + ' | dZ ' + fz(dz, 3) + ' | slope ' + fz(sl, 2) + '%. Pick 1st point for the next, or FINISH';
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
-                if (!putMark(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)')) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
+                /* v3220 (Main 18:36): the label drawn on the canvas said "(Z missing)" in an Arabic UI. The fallback that
+                   writes a real dimension into the drawing keeps its English label, so nothing in the drawing changes. */
+                const _zAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+                const _zlab = hd.toFixed(p) + ' ' + UL() + (_zAr ? '  (المنسوب Z غير موجود)' : '  (Z missing)');
+                if (!putMark(a, b, _zlab)) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
                 /* v3219 (Main 18:27): the line was written and then the completion wrapper put the bar back to «تحريك»
                    before it could be read, so the failure looked silent. Hold the line, the way the readout does. */
                 const _zl = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();

@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3219",
-  "releaseNotes": "v3219: 3D Slope step 2 in Arabic; Z-missing message stays on the bar",
+  "latestVersion": "v3220",
+  "releaseNotes": "v3220: 3D Slope temp-mark label and zero-distance prompt in Arabic",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 147
+  "versionCode": 148
 }
