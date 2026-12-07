@@ -1576,7 +1576,9 @@ window.SC_acadText = function (t) {
         }).catch(() => {});
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    setInterval(check, 5 * 60 * 1000);
+    /* v3135 (Main 09:48): a session left open must see a new publish without the user doing anything. One small no-store fetch of
+       js/version.js a minute is the whole cost; it used to be five minutes. */
+    setInterval(check, 60 * 1000);
     // v263+2 (Main 05:44): the check also runs once at boot, 1.2 s after load, so a release published while the app
     // was closed shows its bar on the first screen instead of waiting for a foreground return or five minutes. It is
     // one fetch of js/version.js after the first paint, so the first seconds of the app are not held up.

@@ -6,8 +6,8 @@
 // so the shell serves the bundled assets instead.
 const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3134';
-const CACHE_NAME = 'sc-v3134';
+const BUNDLED = 'v3135';
+const CACHE_NAME = 'sc-v3135';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
@@ -138,11 +138,17 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (p.endsWith('/js/version.js')) {
+    /* v3135 (Main 09:48): the update check compares the version it reads here with the running one. Answering it from this
+       worker's cache made that comparison always equal, so an open session never saw a new publish. Network first (no-store,
+       cache-busted); the cached copy is only the offline fallback. */
     e.respondWith((async () => {
       await readyP;
-      const c = await caches.open(cname(served));
-      const hit = await c.match('js/version.js', { ignoreSearch: true });
-      return hit || new Response('', { status: 503, statusText: 'not cached' });
+      try {
+        const r = await fetch(u.origin + p + '?_sw=' + Date.now(), { cache: 'no-store' });
+        if (r && r.ok) return r;
+      } catch (_) { }
+      try { const c = await caches.open(cname(served)); const hit = await c.match('js/version.js', { ignoreSearch: true }); if (hit) return hit; } catch (_) { }
+      return new Response('', { status: 503, statusText: 'not cached' });
     })());
     return;
   }
