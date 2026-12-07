@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3110",
-  "releaseNotes": "ORTHO pill moved to the left rail at [0,392], above ID POINT.",
+  "latestVersion": "v3111",
+  "releaseNotes": "Text import: short and non-numeric rows are rejected and counted instead of shifting columns silently; empty elevation fields are preserved.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 43
+  "versionCode": 44
 }

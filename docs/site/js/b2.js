@@ -1670,16 +1670,16 @@ window.addEventListener('load', () => {
         const need = v.indexOf('"') >= 0 || /[\r\n]/.test(v) || v.indexOf(delim) >= 0 || (delim === ' ' && /\s/.test(v));
         return need ? '"' + v.replace(/"/g, '""').replace(/[\r\n]+/g, ' ') + '"' : v;
     }
-    function splitFields(line, delim) {
+    function splitFields(line, delim, keepEmpty) {
         const l = String(line);
         const out = []; let cur = '', q = false, has = false;
         for (let i = 0; i < l.length; i++) {
             const ch = l[i];
             if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else { q = !q; has = true; } continue; }
-            if (!q && (delim === ' ' ? /\s/.test(ch) : ch === delim)) { if (cur !== '' || has) { out.push(cur); cur = ''; has = false; } continue; }
+            if (!q && (delim === ' ' ? /\s/.test(ch) : ch === delim)) { if (cur !== '' || has || keepEmpty) { out.push(cur); cur = ''; has = false; } continue; }
             cur += ch;
         }
-        if (cur !== '' || has) out.push(cur);
+        if (cur !== '' || has || keepEmpty) out.push(cur);
         return out.map(x => x.trim());
     }
 
@@ -1715,12 +1715,18 @@ window.addEventListener('load', () => {
         const skip = opts.skip || 0;
         const lines = raw.split(/\r?\n/).slice(skip);
         let added = 0;
+        /* v3111 (FAIL 13): a short row used to shift the columns silently - a missing Northing made the height
+           the northing and the point landed kilometres away - and a non-numeric row was dropped without a word.
+           Now every rejected row is counted and reported to the user, and a numeric field that does not parse
+           rejects the row instead of being read as the next column. */
+        let skipped = 0, shortRows = 0;
         const out = [];
+        const minCols = order.length - (order.indexOf('code') >= 0 ? 1 : 0);
         lines.forEach(line => {
             const l = line.trim();
             if (!l) return;
-            const cols = splitFields(l, DELIMS[delimKey]);
-            if (cols.length < order.length - (order.indexOf('code') >= 0 ? 1 : 0)) return;
+            const cols = splitFields(l, DELIMS[delimKey], delimKey !== 'space');
+            if (cols.length < minCols) { shortRows++; return; }
             const rec = {};
             order.forEach((c, i) => { rec[c] = cols[i]; });
             let e, n, z = 0, id = rec.id || '', code = rec.code || '';
@@ -1731,12 +1737,14 @@ window.addEventListener('load', () => {
                 e = g.e; n = g.n;
             } else {
                 e = parseFloat(rec.e); n = parseFloat(rec.n);
-                if (isNaN(e) || isNaN(n)) return;
+                if (!isFinite(e) || !isFinite(n)) { skipped++; return; }
+                if (rec.z !== undefined && rec.z !== '' && !isFinite(parseFloat(rec.z))) { skipped++; return; }
             }
             if (rec.z !== undefined && rec.z !== '') z = parseFloat(rec.z) || 0;
             out.push({ type: 'point', id: id || ('PT' + (out.length + 1)), e: e, n: n, z: z, code: code, layer: 'POINTS' });
             added++;
         });
+        out.skipped = skipped; out.shortRows = shortRows;
         return out;
     }
 
@@ -3051,6 +3059,13 @@ window.addEventListener('load', () => {
                 const nf = rows.length ? splitFields(rows[0].trim(), dl).length : 0;
                 const msg = 'IMPORT: 0 points read. Row 1 has ' + nf + ' field(s) with delimiter "' + txtImpOpts.delim + '"; the column order needs ' + ord.length + '. Change the delimiter, the column order or the skipped lines, then press IMPORT again. / لم تُقرأ أي نقطة: الصف الأول فيه ' + nf + ' حقل؛ غيّر الفاصل أو ترتيب الأعمدة أو الأسطر المتخطاة';
                 cmdPrompt.innerText = msg; if (window.SC_toast) SC_toast(msg); return;
+            }
+            const _bad = (list.skipped || 0) + (list.shortRows || 0);
+            if (_bad) {
+                const msg = 'IMPORT: ' + _bad + ' row(s) skipped - a required number was missing, was not a number, or the row was short. ' +
+                    '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: ' + _bad + ' \u0635\u0641\u0648\u0641 \u0645\u062a\u062e\u0637\u0627\u0629 - \u0631\u0642\u0645 \u0645\u0637\u0644\u0648\u0628 \u0646\u0627\u0642\u0635 \u0623\u0648 \u063a\u064a\u0631 \u0635\u0627\u0644\u062d\u060c \u0623\u0648 \u0627\u0644\u0635\u0641 \u0623\u0642\u0635\u0631 \u0645\u0646 \u0627\u0644\u0645\u0637\u0644\u0648\u0628.';
+                try { cmdPrompt.innerText = msg; } catch (_) { }
+                if (window.SC_toast) SC_toast(msg, 9000);
             }
             window.SC_importEntities(list, 'TEXT');
         };
