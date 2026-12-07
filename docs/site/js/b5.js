@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3140';
+window.SC_VERSION = 'v3141';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2203,8 +2203,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (entities.length > BIG_N) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
         return { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
     }
-    function drawingInfo(d) {
-        const n = d.big ? d.items : (d.entities || []).length;
+    function drawingInfo(d, isCur) {
+        /* v3141: the manager row shows the LIVE entity count for the open drawing, not the last saved one. */
+        const _lv = (isCur && typeof entities !== 'undefined' && entities) ? entities : null;
+        const n = _lv ? _lv.length : (d.big ? d.items : (d.entities || []).length);
         const kb = Math.max(1, Math.round(JSON.stringify(d).length / 1024));
         // v3084 (Main 06:51): the count leads the line; in Arabic mode the words are Arabic and the numbers keep ASCII digits.
         const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
@@ -2330,14 +2332,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function openManager() {
         migrate();
         const s = store();
-        const names = Object.keys(s.list).sort((a, b) => (s.list[b].updatedAt || 0) - (s.list[a].updatedAt || 0));
         const esc = t => String(t).replace(/</g, '&lt;');
-        const rows = names.map(n => {
-            const d = s.list[n];
-            const cur = n === s.current;
+        const buildRows = () => {
+          const st = store();
+          const names = Object.keys(st.list).sort((a, b) => (st.list[b].updatedAt || 0) - (st.list[a].updatedAt || 0));
+          return names.map(n => {
+            const d = st.list[n];
+            const cur = n === st.current;
             return '<div class="sc-dwg-row' + (cur ? ' cur' : '') + '">' +
                 '<div class="sc-dwg-main"><b>' + esc(n) + (cur ? (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? ' (\u0645\u0641\u062a\u0648\u062d)' : ' (open)') : '') + '</b>' +
-                '<span dir="auto">' + drawingInfo(d) + ' \u00b7 <bdi dir="ltr">' + (document.documentElement.getAttribute('data-sc-lang') === 'ar'
+                '<span dir="auto">' + drawingInfo(d, cur) + ' \u00b7 <bdi dir="ltr">' + (document.documentElement.getAttribute('data-sc-lang') === 'ar'
                     ? (function (t) { const x = new Date(t || 0); return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear(); })(d.updatedAt)
                     : new Date(d.updatedAt || 0).toLocaleDateString()) + '</bdi></span></div>' +
                 '<div class="sc-dwg-btns">' +
@@ -2346,13 +2350,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 '<button class="m-btn" data-dup="' + esc(n) + '">Copy</button>' +
                 '<button class="m-btn red" data-del="' + esc(n) + '">Delete</button>' +
                 '</div></div>';
-        }).join('');
+          }).join('');
+        };
+        const rows = buildRows();
         const html =
             '<div class="sc-note" style="margin-bottom:8px;">Drawings are stored on this device. Current: <b>' + esc(s.current || (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? '(\u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638)' : '(unsaved)')) + '</b></div>' +
             '<div class="m-row"><button class="m-btn ok" id="scDwgNew">+ NEW DRAWING</button>' +
             '<button class="m-btn blue" id="scDwgSave">SAVE CURRENT</button></div>' +
             '<div class="m-row"><button class="m-btn blue" id="scDwgOpenFile">OPEN .scad FROM DEVICE</button></div>' +
-            '<div style="max-height:46vh;overflow-y:auto;margin-top:6px;">' + (rows || '<div class="sc-note">No saved drawings yet. / لا توجد رسومات محفوظة بعد.</div>') + '</div>' +
+            '<div id="scDwgRows" style="max-height:46vh;overflow-y:auto;margin-top:6px;">' + (rows || '<div class="sc-note">No saved drawings yet. / لا توجد رسومات محفوظة بعد.</div>') + '</div>' +
             '<div class="m-row"><button class="m-btn red" onclick="closeModal()">Close</button></div>' +
             '<input type="file" id="scDwgFile" accept=".scad,.json" style="display:none;">';
         showModal('My Drawings', html);
@@ -2407,6 +2413,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             };
             rd.readAsText(f);
         };
+        const wireRows = () => {
         document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openDrawing(b.getAttribute('data-open')); closeModal(); openManager(); });
         document.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => {
             const old = b.getAttribute('data-ren');
@@ -2426,6 +2433,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (!(await SC_confirm('Delete drawing "' + old + '" from this device?'))) return;
             await deleteDrawing(old); closeModal(); openManager();
         });
+        };
+        wireRows();
+        window.SC_dwgListRefresh = function () {
+            const el = document.getElementById('scDwgRows');
+            if (!el) { window.SC_dwgListRefresh = null; return; }
+            el.innerHTML = buildRows() || '<div class="sc-note">No saved drawings yet. / لا توجد رسومات محفوظة بعد.</div>';
+            wireRows();
+        };
     }
 
     // keep the legacy crash-recovery slot in sync whenever the user saves
@@ -2443,6 +2458,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     });
 
     // entry point: DATA menu gets a DRAWINGS button + settings Data section
+    /* v3141: while the manager is open, its rows are repainted from live state on every board render,
+       so the count moves on the change (add, delete, undo, redo, import, restore), never on save. */
+    window.SC_dwgListRefresh = null;
+    (function () {
+        try {
+            const _r = window.render;
+            if (typeof _r === 'function' && !_r.__dwgLive) {
+                window.render = function () {
+                    const out = _r.apply(this, arguments);
+                    try { if (window.SC_dwgListRefresh) window.SC_dwgListRefresh(); } catch (_) { }
+                    return out;
+                };
+                window.render.__dwgLive = 1;
+            }
+        } catch (_) { }
+    })();
     window.SC_openDrawings = openManager;
     // v147: full .scad text of ANY drawing, also a large one kept in IndexedDB (Share / Save copy from the file menu)
     async function payloadOf(name) {

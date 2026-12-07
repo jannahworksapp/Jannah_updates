@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3140",
-  "releaseNotes": "quick menu stacking above dock; drawings manager row reads live entity count",
+  "latestVersion": "v3141",
+  "releaseNotes": "drawings manager row reads the live entity count on every change, not on save",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 73
+  "versionCode": 74
 }
