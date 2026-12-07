@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3130';
+window.SC_VERSION = 'v3131';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4111,7 +4111,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         document.querySelectorAll('#scPropBtns > button').forEach(function (b) { b.style.setProperty('width', W + 'px', 'important'); b.style.setProperty('max-width', W + 'px', 'important'); });
                     }
                 } else if (el.id === 'scOrthoPill') {
-                    el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
+                    /* v3131 (Main 09:07): the pill's sizing is owned by the enforce observer below (45px slot, 8.9px label). This
+                       branch used to write max-width = label width + 16 (69px); the observer wrote 45px straight back and each write
+                       retriggered the other - 132 + 132 writes in 12s idle with a painted box that never changed. prFit no longer
+                       writes the pill's max-width, so the observer is the single owner. */
                 }
                 var k = 1;
                 var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 9.5 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
