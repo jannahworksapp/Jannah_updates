@@ -2911,21 +2911,29 @@ window.addEventListener('load', () => {
            empty code and said nothing. With firstText set, the first text field that is not an id field is used when no
            named code field exists. */
         const NM = rx || /^(NAME|POINT_?ID|PT_?ID|POINT|PNT|LABEL|ID|NO|NUMBER|NUM)$/i;
-        const IDN = /^(NAME|POINT_?ID|PT_?ID|POINT|PNT|LABEL|ID|NO|NUMBER|NUM|Z|E|N|X|Y|EASTING|NORTHING|ELEV|ELEVATION|ELEV_|HEIGHT)$/i;
+        /* v3125 (Main 08:24 item 5): the fallback must never take the point id as the code. A field is only used when its
+           name is not an id-style name (POINT_IDEN, CODE_DESCR, ELEV_VALUE are all handled), and a field whose name
+           mentions code/description/type/class/material is preferred over a plain text field. */
+        const IDN = /(^|_)(NAME|ID|IDEN|IDENT|IDENTIFIER|PT|POINT|PNT|LABEL|NO|NUM|NUMBER)(_|$)|^(Z|E|N|X|Y|EASTING|NORTHING|ELEV|ELEVATION|ELEV_VALUE|HEIGHT)$/i;
+        const CODISH = /CODE|DESC|DESCRIPT|FEATURE|REMARK|TYPE|CLASS|MATERIAL/i;
         const names = [];
         try {
             const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
             const nrec = dv.getUint32(4, true), hLen = dv.getUint16(8, true), rLen = dv.getUint16(10, true);
             let nameOff = -1, nameLen = 0, off = 32, nameKey = '';
             let altOff = -1, altLen = 0, altKey = '';
+            let alt2 = null;
             while (off + 32 <= hLen && dv.getUint8(off) !== 0x0D) {
                 const fname = new TextDecoder().decode(u8.subarray(off, off + 11)).replace(/\0.*$/, '');
                 const flen = dv.getUint8(off + 16);
                 if (NM.test(fname) && (nameOff < 0 || /^(NAME|CODE)$/i.test(fname))) { nameOff = off - 32; nameLen = flen; nameKey = fname.toUpperCase(); }
-                else if (firstText && altOff < 0 && String.fromCharCode(dv.getUint8(off + 11)).toUpperCase() === 'C' && flen >= 1 && !IDN.test(fname)) { altOff = off - 32; altLen = flen; altKey = fname.toUpperCase(); }
+                else if (firstText && String.fromCharCode(dv.getUint8(off + 11)).toUpperCase() === 'C' && flen >= 1 && !IDN.test(fname)) {
+                    const cand = { o: off - 32, l: flen, k: fname.toUpperCase(), good: CODISH.test(fname) };
+                    if (!alt2 || (cand.good && !alt2.good)) alt2 = cand;
+                }
                 off += 32;
             }
-            if (nameOff < 0 && altOff >= 0) { nameOff = altOff; nameLen = altLen; nameKey = altKey; }
+            if (nameOff < 0 && alt2) { nameOff = alt2.o; nameLen = alt2.l; nameKey = alt2.k; }
             if (nameOff < 0) return names;
             // field offsets are cumulative from byte 1 of each record
             let cum = 1, off2 = 32;

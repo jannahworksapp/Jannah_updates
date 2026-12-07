@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3124';
+window.SC_VERSION = 'v3125';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4130,6 +4130,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function gpsFit() {
         var lb = document.querySelector('#scFabGps .lb'), bt = document.getElementById('scFabGps');
         if (!lb || !bt || !bt.getBoundingClientRect().width || bt.dataset.n1) return; /* v312: railOneLine owns it at 260 px and narrower */
+        /* v3125 (Main 08:24 item 4): the label is a state word now (OFF / ON / WAIT) and fits at the dock's 10 px like every
+           other label, so it is not shrunk to 9 px any more. */
+        if (/^(OFF|ON|WAIT|FIX)$/i.test(String(lb.textContent || '').trim())) { lb.style.setProperty('font-size', '10px', 'important'); lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.removeProperty('max-width'); return; }
         var room = function () { return bt.getBoundingClientRect().width - 2; };
         var over = function () { return lb.scrollWidth > room() + 0.5 || lb.getBoundingClientRect().width > room() + 0.5 || lb.scrollWidth > lb.clientWidth + 0.5; };
         var fs = 9; lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.setProperty('max-width', room() + 'px', 'important'); lb.style.setProperty('font-size', fs + 'px', 'important');
