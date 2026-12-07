@@ -1017,7 +1017,11 @@ function handleFileImport(input) {
             if (obj.entities === undefined) { const m = 'PROJECT LOADED WITH 0 ITEMS: this file has no "entities" list (damaged or incomplete file) / \u062A\u0645 \u0627\u0644\u062A\u062D\u0645\u064A\u0644 \u0628\u062F\u0648\u0646 \u0623\u064A \u0639\u0646\u0627\u0635\u0631: \u0627\u0644\u0645\u0644\u0641 \u0628\u0644\u0627 \u0642\u0627\u0626\u0645\u0629 entities'; try { cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 8000); } catch (_) { } }
             } finally { window.SC_importLockEnd(); }
         } else if (fname.endsWith('.geojson')) {
-            SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON');
+            /* v3198 (Main 15:14, his category 4): a file that is not JSON threw inside parseGeoJSON and the user got no
+               message at all - the prompt just went back to neutral. The valid-but-empty path already speaks; this one
+               now speaks too, in the same Arabic. */
+            try { SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON'); }
+            catch (e) { cmdPrompt.innerText = 'GEOJSON PARSE ERROR: the file is not valid JSON / تعذر قراءة ملف GEOJSON: الملف ليس JSON صالحًا. لم يتغير شيء.'; }
         } else if (fname.endsWith('.gpx')) {
             SC_importEntities(SC_fmt.parseGPX(content), 'GPX');
         } else if (fname.endsWith('.json')) {
@@ -1026,7 +1030,7 @@ function handleFileImport(input) {
                 if (obj && obj.type === 'FeatureCollection') SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON');
                 else if (obj && Array.isArray(obj.entities)) SC_importEntities(obj.entities, 'JSON');
                 else cmdPrompt.innerText = 'JSON: NO RECOGNIZED CONTENT';
-            } catch (e) { cmdPrompt.innerText = 'JSON PARSE ERROR'; }
+            } catch (e) { cmdPrompt.innerText = 'JSON PARSE ERROR: the file is not valid JSON / تعذر قراءة ملف JSON: الملف ليس JSON صالحًا. لم يتغير شيء.'; }
         } else if (fname.endsWith('.xyz') || fname.endsWith('.pts')) {
             // v274 (Main 18:19): a space-delimited file may use a decimal comma ("500000,123"); parseDelimited read it as 500000 and lost the fraction without a word.
             // A token that is only digits, one comma and digits becomes a dot decimal. Semicolon/comma-delimited files are not touched.

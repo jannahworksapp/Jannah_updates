@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3197",
-  "releaseNotes": "Left three buttons: glyphs render and read (light per-button tint, icon forced visible)",
+  "latestVersion": "v3198",
+  "releaseNotes": "GeoJSON import: a file that is not valid JSON now says so in Arabic instead of failing silently",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 128
+  "versionCode": 129
 }
