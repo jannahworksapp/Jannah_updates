@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3151",
-  "releaseNotes": "every delete prints what went and the count after, in the UI language",
+  "latestVersion": "v3152",
+  "releaseNotes": "GPS: one native watch per ON enforced in the watchPosition wrapper; every open and close logged with its call site",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 84
+  "versionCode": 85
 }

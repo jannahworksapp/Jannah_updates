@@ -1144,22 +1144,32 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
        Two GPS modules are loaded (b2 toggleOfflineGPS and this file's engine); each used to clear only its own id,
        so watches piled up across On/Off toggles. Now every open id is recorded and OFF clears all of them. */
     try {
-        const GW = window.SC_gpsWatch = window.SC_gpsWatch || { ids: [] };
+        const GW = window.SC_gpsWatch = window.SC_gpsWatch || { ids: [], log: [] };
         if (!window.SC_gpsStopAll) {
             const _w = navigator.geolocation.watchPosition.bind(navigator.geolocation);
             const _c = navigator.geolocation.clearWatch.bind(navigator.geolocation);
             navigator.geolocation.watchPosition = function (ok, err, opts) {
+                /* v3152 (Main 11:02): one native watch per ON, whatever calls it. Any watch still open is closed
+                   through the public clearWatch before a new one is opened, so the record and the device agree. */
+                try { if (GW.ids.length) window.SC_gpsStopAll(); } catch (_) { }
                 const id = _w(ok, err, opts);
                 try { if (GW.ids.indexOf(id) < 0) GW.ids.push(id); } catch (_) { }
+                try { GW.log.push({ t: Date.now(), ev: 'open', id: id, site: (window.__scGpsSite || '?'), open: GW.ids.slice() }); } catch (_) { }
                 return id;
             };
             navigator.geolocation.clearWatch = function (id) {
                 try { const k = GW.ids.indexOf(id); if (k >= 0) GW.ids.splice(k, 1); } catch (_) { }
+                try { GW.log.push({ t: Date.now(), ev: 'close', id: id, site: (window.__scGpsSite || '?'), open: GW.ids.slice() }); } catch (_) { }
                 return _c(id);
             };
             window.SC_gpsStopAll = function () {
                 const ids = GW.ids.slice(); GW.ids.length = 0;
-                ids.forEach(id => { try { _c(id); } catch (_) { } });
+                ids.forEach(id => {
+                    let done = false;
+                    try { navigator.geolocation.clearWatch(id); done = true; } catch (_) { }
+                    if (!done) { try { _c(id); } catch (_) { } }
+                });
+                try { GW.log.push({ t: Date.now(), ev: 'stopAll', ids: ids }); } catch (_) { }
                 return ids.length;
             };
         }
@@ -2013,6 +2023,7 @@ window.SC_acadText = function (t) {
         const gen = S.gen;
         /* v3149 (Main 10:53): one watch at a time. Several paths reach this (menu row, panel row, accuracy fallback),
            and each used to add a watch of its own. Every start first closes every recorded watch, so one ON = one watch. */
+        try { window.__scGpsSite = 'b4.startWatch/' + mode; } catch (_) { }
         try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         note('watch start ' + mode);
         gpsWatchId = navigator.geolocation.watchPosition(p => onFix(p, mode, gen), e => {

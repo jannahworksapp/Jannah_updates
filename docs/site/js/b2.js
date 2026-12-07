@@ -511,6 +511,7 @@ function toggleOfflineGPS() {
     }
     cmdPrompt.innerText = 'ACQUIRING OFFLINE SATELLITES...';
     let firstFix = true;
+    try { window.__scGpsSite = 'b2.toggleOfflineGPS'; } catch (_) { }
     try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
     gpsWatchId = navigator.geolocation.watchPosition(pos => {
         const g = latLonToGrid(pos.coords.latitude, pos.coords.longitude, activeCoordSys);
