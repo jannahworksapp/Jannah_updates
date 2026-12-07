@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3211';
+window.SC_VERSION = 'v3212';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4702,6 +4702,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return t ? ('t:' + t) : '';
     }
     function slot(e) {
+        if (e.dataset && e.dataset.scFluidW) return;   /* v3213: a fluid top-row cell is placed by spreadTop, not by a fixed slot */
         var sl = SLOT[key(e)];
         if (!sl || sl <= 45) return;
         var pos = getComputedStyle(e).position;
@@ -4731,7 +4732,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            (31x31). The label and the glyph scale with the box in the same write, so nothing clips. */
         var SZ = { scBtnColor: [23, 22], scBtnSize: [23, 22], scBtnText: [23, 22], scOrthoPill: [31, 31],
                    tbFit: [40, 40], tbUndo: [40, 40], tbRedo: [40, 40], tbRedraw: [40, 40] };
-        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : [45, 44];
+        /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
+           data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
+        var _fl = parseFloat(e.dataset && e.dataset.scFluidW);
+        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 45) ? [_fl, 44] : [45, 44]);
         var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
         var _small = !!(e.id && SZ[e.id]);
         var _quick = /^(tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id || '');
@@ -4807,8 +4811,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
     var css = document.createElement('style');
     css.textContent = '#scCmdBar{outline:1px solid #30363d!important;outline-offset:1px!important}' +
-        '#scZoneChip,#coordDisplay,#snapStatus,#scQtTog{transform:translateY(-6px)!important}' +
-        '#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps{transform:translateY(-12px)!important}';
+        '#scZoneChip,#coordDisplay,#snapStatus,#scQtTog{transform:translateY(-6px)!important}';   /* v3213: the -12px translate on the zoom row is gone - the row pass at the end of this file writes its top edge directly, so the row has one writer */
     (document.head || document.documentElement).appendChild(css);
     function place() {
         var d = null, all = document.querySelectorAll('button.sc-dk, button');
@@ -4972,18 +4975,64 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    deliberately in the layout itself, which is the next step.
    ============================================================================================ */
 (function () {
+    const ARFAM = '"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
+    function txtW(txt, fam) {
+        try {
+            const s = document.createElement('span');
+            s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-size:10px;font-family:' + (fam || ARFAM);
+            s.textContent = txt; document.body.appendChild(s);
+            const q = s.getBoundingClientRect().width; s.remove(); return q;
+        } catch (_) { return 0; }
+    }
     function spreadTop() {
         try {
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
-            const row = [...document.querySelectorAll('#scDock .sc-dk')].filter(b => {
-                const r = b.getBoundingClientRect(); return r.width > 20 && r.top < 24;
-            }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+            /* v3212: the seven top-row buttons are picked by NAME, not by where they happen to be. At 240 three of them
+               had already wrapped to a second line, so a position filter only ever found four of them and the row kept
+               wrapping. They are placed in this fixed order, which is the order he reads them in. */
+            const NAMES = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Field'];
+            const pool = [...document.querySelectorAll('#scDock .sc-dk')];
+            const row = [];
+            NAMES.forEach(nm => { const hit = pool.find(b => !row.includes(b) && new RegExp(nm, 'i').test(b.innerText || '')); if (hit) row.push(hit); });
             if (row.length < 3 || !W) return;
-            const w = Math.round(row[0].getBoundingClientRect().width) || 45;
-            const step = (W - w) / (row.length - 1);
+            /* v3212 (Main 16:50): the row stays on ONE line at every width - the cell shrinks instead of wrapping.
+               At 360 the cell is 45 (the design size); below that it is whatever fits with a 4 px gap, down to a floor. */
+            const g = 4;
+            let w = Math.min(45, Math.floor((W - (row.length - 1) * g) / row.length));
+            if (w < 24) w = 24;
+            const step = row.length > 1 ? (W - w) / (row.length - 1) : 0;
+            const dock = document.getElementById('scDock');
+            if (dock && dock.style.getPropertyValue('flex-wrap') !== 'nowrap') dock.style.setProperty('flex-wrap', 'nowrap', 'important');
+            /* v3213: the app's own icon-size pass (enforce, further down this file) re-writes 45x44 the instant anything touches
+               a button's style, so a narrower cell cannot be held by writing width - it has to be declared TO that pass. The
+               cell width travels on the button as data-sc-fluid-w and enforce reads it there. This was the whole reason the
+               row still wrapped at 240: the width went back to 45 and three buttons had no room. */
+            const RAW = el => (window.__scRawRect || Element.prototype.getBoundingClientRect).call(el);
+            const rects = row.map(b => RAW(b));
+            const seen = {}; let minTop = 2, best = 0;
+            rects.forEach(r => { const k = Math.round(r.top); seen[k] = (seen[k] || 0) + 1; if (seen[k] > best) { best = seen[k]; minTop = k; } });
             row.forEach((b, i) => {
+                if (w < 45) { if (b.dataset.scFluidW !== String(w)) b.dataset.scFluidW = String(w); }
+                else if (b.dataset.scFluidW) { delete b.dataset.scFluidW; }
                 const want = Math.round(i * step) + 'px';
                 if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
+                /* a button the app had already dropped to a second line is pulled back onto the row */
+                if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                const ww = w + 'px';
+                if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
+                /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
+                   Latin label and the Arabic ::after line with !important. A 30 px cell therefore cannot be fixed by a rule of
+                   its own - the variable is set on the BUTTON, where it covers only this cell, and the label is measured and
+                   scaled to the cell, never below 6 px. */
+                const lb = b.querySelector('.sc-dk-lb');
+                if (w < 45 && lb) {
+                    const needAr = (lb.getAttribute('data-ar') || '') ? txtW(lb.getAttribute('data-ar'), ARFAM) : 0;
+                    const enT = (lb.textContent || '').trim();
+                    const needEn = enT ? txtW(enT, getComputedStyle(lb).fontFamily) : 0;
+                    const need = Math.max(needAr, needEn);
+                    const fs = need > w - 2 ? Math.max(6, Math.round(10 * (w - 2) / need * 10) / 10) : 10;
+                    if (b.style.getPropertyValue('--sc-fit-dock') !== fs + 'px') b.style.setProperty('--sc-fit-dock', fs + 'px');
+                } else if (b.style.getPropertyValue('--sc-fit-dock')) { b.style.removeProperty('--sc-fit-dock'); }
             });
         } catch (_) { }
     }
@@ -5090,4 +5139,52 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setInterval(function () { col(); cells(); }, 250);
     window.addEventListener('resize', () => setTimeout(col, 60));
     setTimeout(function () { col(); cells(); }, 700); setTimeout(function () { col(); cells(); }, 1800);
+})();
+
+/* ===== v3213 (Main 16:59) ROW 3: ONE TOP EDGE, SPREAD EDGE TO EDGE ==============================
+   GPS moved down to cell 89 and left 120 px of empty space on the right of row 3: the row ended at 288,
+   and Snap sat 12 px lower than the four zoom buttons. The six buttons that are in the row are placed by
+   this one pass - same top edge, equal gaps, last button ends at the right edge. No command is added or
+   removed and no size changes. ORTHO keeps its 31x31 box and its 8.2 px label; it gets the row's surface
+   so it reads as a button instead of blending into the canvas.
+   ============================================================================================== */
+(function () {
+    function row3() {
+        try {
+            const W = window.innerWidth || document.documentElement.clientWidth || 0;
+            if (!W) return;
+            const els = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'].map(i => document.getElementById(i)).filter(Boolean);
+            const snap = [...document.querySelectorAll('#scDock .sc-dk')].filter(b => /^Snap/i.test((b.innerText || '').trim()))[0];
+            const ortho = document.getElementById('scOrthoPill');
+            if (snap) els.push(snap);
+            if (ortho) els.push(ortho);
+            if (els.length < 3) return;
+            const RAW = el => (window.__scRawRect || Element.prototype.getBoundingClientRect).call(el);
+            const ws = els.map(el => Math.round(RAW(el).width) || 40);
+            const total = ws.reduce((a, b) => a + b, 0);
+            const gap = els.length > 1 ? (W - total) / (els.length - 1) : 0;
+            const top = 82;
+            let x = 0;
+            els.forEach((el, i) => {
+                const l = Math.round(x) + 'px';
+                if (el.style.getPropertyValue('left') !== l) { el.style.setProperty('left', l, 'important'); el.style.setProperty('right', 'auto', 'important'); }
+                if (el.style.getPropertyValue('top') !== top + 'px') el.style.setProperty('top', top + 'px', 'important');
+                if (el.style.getPropertyValue('bottom') !== 'auto') el.style.setProperty('bottom', 'auto', 'important');
+                if (el.style.getPropertyValue('transform') !== 'none') el.style.setProperty('transform', 'none', 'important');
+                x += ws[i] + gap;
+            });
+            if (ortho) {
+                if (ortho.style.getPropertyValue('background-color') !== 'rgb(43, 51, 64)') {
+                    ortho.style.setProperty('background', '#2b3340', 'important');
+                    ortho.style.setProperty('border', '1px solid #46505f', 'important');
+                    ortho.style.setProperty('border-radius', '6px', 'important');
+                    ortho.style.setProperty('color', '#e6edf3', 'important');
+                }
+                if (ortho.style.getPropertyValue('z-index') !== '75') ortho.style.setProperty('z-index', '75', 'important');
+            }
+        } catch (_) { }
+    }
+    setInterval(row3, 250);
+    window.addEventListener('resize', () => setTimeout(row3, 60));
+    setTimeout(row3, 700); setTimeout(row3, 1800); setTimeout(row3, 3000);
 })();
