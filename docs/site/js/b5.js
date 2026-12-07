@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3225';
+window.SC_VERSION = 'v3226';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4306,7 +4306,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // v273 (Main 09:56): the only measure of "text is complete" is scrollWidth vs clientWidth of the label itself.
     // The column widens (50 -> up to 96 px) until the label fits, and only then shrinks, never below ~10.5 px.
     function prFit() {
-        document.querySelectorAll('#scCmdBar .pr, #scPropBtns > button, #scOrthoPill').forEach(function (el) {
+        /* v3226 (Main 19:42): this fitter used to size the palette's three buttons and the ORTHO pill as well. Both have
+           their own single owner now (the palette block: 45x44; enforce: the pill's one label size), so this pass writes
+           only the move hint. Its writes on the other two were the second half of the same flip. */
+        document.querySelectorAll('#scCmdBar .pr').forEach(function (el) {
             try {
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
@@ -4715,7 +4718,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3218 (Main 17:49): the right column's five are placed by the column pass; a fixed-slot wrapper around them takes
            the position away from the button (the wrapper lays it out in flex flow), which is why Select painted at 313,345
            while its own inset said 310,211. */
-        if (window.SC_colOwned && (e.id === 'tbSelect' || e.id === 'tbPan' || /^(Measure|Draw|Edit)$/.test(((e.innerText || '').trim().split(/\s+/)[0]) || ''))) return;   /* v3213: a fluid top-row cell is placed by spreadTop, not by a fixed slot */
+        /* v3226 (Main 19:42): Select and Pan are never wrapped in a slot. The wrap only happened when the column pass had
+           already run (the SC_colOwned test), so on some loads the button sat in a 50 px slot at x 310 and on others the
+           column pass put it at x 340 in 45 px - two owners, a 30 px jump. The slot is refused for these two ids always. */
+        if (e.id === 'tbSelect' || e.id === 'tbPan') return;
+        if (window.SC_colOwned && /^(Measure|Draw|Edit)$/.test(((e.innerText || '').trim().split(/\s+/)[0]) || '')) return;   /* v3213: a fluid top-row cell is placed by spreadTop, not by a fixed slot */
         var sl = SLOT[key(e)];
         if (!sl || sl <= 45) return;
         var pos = getComputedStyle(e).position;
@@ -4743,7 +4750,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3208 (Main 16:25): the real size of the four small controls is written HERE, the one place that enforces it, so the
            layout engine and every hit-test see the same box. Color / Aa / Text are half size (23x22); ORTHO is 30% smaller
            (31x31). The label and the glyph scale with the box in the same write, so nothing clips. */
-        var SZ = { scBtnColor: [23, 22], scBtnSize: [23, 22], scBtnText: [23, 22], scOrthoPill: [31, 31],
+        /* v3226 (Main 19:42): the three palette buttons are NOT sized here any more. The palette block further down writes
+           45x44 with their labels and is their only writer; this pass used to write 23x22 and a 4.5 px label on top of it,
+           so each button flipped between the two sizes about twice a second (16 position changes in 5 s, measured). */
+        if (e.id === 'scBtnColor' || e.id === 'scBtnSize' || e.id === 'scBtnText') return;
+        var SZ = { scOrthoPill: [31, 31],
                    tbFit: [40, 40], tbUndo: [40, 40], tbRedo: [40, 40], tbRedraw: [40, 40] };
         /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
            data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
@@ -4755,7 +4766,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3209 (Main 16:29): the label is NOT scaled with the box - 6.1 px was unreadable. Measured against the 29 px inside the
            31 px pill, «متعامد» is 25.9 px wide at 8.2 px and 27.2 px at 8.6 px, so 8.2 px is the largest size that fits without
            clipping. The three 23x22 buttons carry no label at all, so only ORTHO takes this value. */
-        var _fs = (e.id === 'scOrthoPill') ? '8.2px' : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
+        /* v3226 (Main 19:42): ORTHO's label size is one number, decided here and nowhere else. Arabic «متعامد» is 25.9 px at
+           8.2 px inside the 29 px of the 31 px pill and fits. The Latin word ORTHO is 32 px at 8.2 px, 1 px wider than the
+           pill, so it takes 7.9 px (measured 30.8 px, inside). One value per language, no other pass may move it. */
+        var _pl = e.querySelector('span') || e;
+        var _lat = /^[\x20-\x7E]+$/.test(((_pl.textContent || '').trim()));
+        var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         if (s.getPropertyValue('width') !== _bw) s.setProperty('width', _bw, 'important');
         if (s.getPropertyValue('min-width') !== _bw) s.setProperty('min-width', _bw, 'important');
@@ -5236,3 +5252,4 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.addEventListener('resize', () => setTimeout(row3, 60));
     setTimeout(row3, 700); setTimeout(row3, 1800); setTimeout(row3, 3000);
 })();
+
