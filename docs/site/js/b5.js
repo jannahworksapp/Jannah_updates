@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3128';
+window.SC_VERSION = 'v3129';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4452,8 +4452,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!sl || sl <= 45) return;
         var pos = getComputedStyle(e).position;
         if (pos === 'absolute' || pos === 'fixed') {
-            var m = ((sl - 45) / 2) + 'px';
-            if (e.style.getPropertyValue('margin-left') !== m) e.style.setProperty('margin-left', m, 'important');
+            /* v3129 (Main 08:52): a fixed button whose painted left was "written left + centring margin" could never be proven
+               still - the paint moved while the value stayed. The centring margin is folded into the written left ONCE, then the
+               margin is zero, so what is written is exactly what is painted and only one writer can move it. */
+            var m = (sl - 45) / 2;
+            var curL = parseFloat(e.style.getPropertyValue('left'));
+            var curM = parseFloat(e.style.getPropertyValue('margin-left'));
+            if (!isFinite(curM)) curM = 0;
+            if (!e.dataset.scSlotFold && isFinite(curL)) { e.style.setProperty('left', (curL + curM) + 'px', 'important'); e.dataset.scSlotFold = '1'; }
+            if (e.style.getPropertyValue('margin-left') !== '0px') e.style.setProperty('margin-left', '0px', 'important');
             return;
         }
         var pa = e.parentElement;
@@ -4537,13 +4544,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function place() {
         var d = null, all = document.querySelectorAll('button.sc-dk, button');
         for (var i = 0; i < all.length; i++) { var t = (all[i].textContent || '').replace(/\s+/g, ' ').trim(); if (/^DIST/.test(t) && all[i].getClientRects().length) { d = all[i]; break; } }
-        if (d) {
-            if (d.style.getPropertyValue('position') !== 'fixed') d.style.setProperty('position', 'fixed', 'important');
-            if (d.style.getPropertyValue('left') !== '307.5px') d.style.setProperty('left', '307.5px', 'important');
-            if (d.style.getPropertyValue('top') !== '552px') d.style.setProperty('top', '552px', 'important');
-            if (d.style.getPropertyValue('right') !== 'auto') d.style.setProperty('right', 'auto', 'important');
-            if (d.style.getPropertyValue('bottom') !== 'auto') d.style.setProperty('bottom', 'auto', 'important');
-        }
+        /* v3129 (Main 08:44): this loop wrote DIST's left as 307.5px while the app's own layout wrote 310px, so DIST
+           vibrated between 310 and 312.5. The rail loop in colStyle() is now the only writer of DIST's position. */
     }
     function go() { place(); [300, 900, 2000, 4000, 6000].forEach(function (ms) { setTimeout(place, ms); }); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
@@ -4558,17 +4560,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (/^Snap/.test(t) && all[i].id !== 'scFabGps' && all[i].getClientRects().length) {
                 if (all[i].style.getPropertyValue('transform') !== 'translateY(-12px)') all[i].style.setProperty('transform', 'translateY(-12px)', 'important');
             }
-            if (/^DIST/.test(t) && all[i].getClientRects().length) {
-                var st = all[i].style;
-                if (st.getPropertyValue('position') !== 'fixed') st.setProperty('position', 'fixed', 'important');
-                if (st.getPropertyValue('left') !== '307.5px') st.setProperty('left', '307.5px', 'important');
-                if (st.getPropertyValue('top') !== '552px') st.setProperty('top', '552px', 'important');
-                if (st.getPropertyValue('right') !== 'auto') st.setProperty('right', 'auto', 'important');
-                if (st.getPropertyValue('bottom') !== 'auto') st.setProperty('bottom', 'auto', 'important');
-            }
+            /* v3129: the DIST write that used to live here is gone - colStyle() is the only writer of DIST's position. */
         }
     }
-    function go() { place(); setInterval(place, 500); }
+    function go() { place(); window.addEventListener('orientationchange', place); window.addEventListener('resize', place); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
@@ -4576,11 +4571,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function place() {
         var o = document.getElementById('scOrthoPill');
         if (!o) return;
-        if (document.body && o.parentElement !== document.body) document.body.appendChild(o);
+        /* v3129 (Main 08:44): the pill is no longer re-parented into <body> - that reflow ran twice a second and was the
+           source of the top-right jump. Its geometry is written once here, and again only on orientation/resize. */
         if (!o.getClientRects().length) return;
         var s = o.style, want = { 'z-index': '9999', position: 'fixed', left: '0px', top: '392px', right: 'auto', bottom: 'auto', width: '45px', height: '44px', 'min-width': '45px', 'max-width': '45px', 'min-height': '44px', 'max-height': '44px', transform: 'none' };
         for (var k in want) if (s.getPropertyValue(k) !== want[k]) s.setProperty(k, want[k], 'important');
     }
-    function go() { place(); setInterval(place, 500); }
+    function go() { place(); window.addEventListener('orientationchange', place); window.addEventListener('resize', place); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

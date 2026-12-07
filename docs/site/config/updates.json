@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3128",
-  "releaseNotes": "Rail constant captured once per orientation; toast clears the file tab strip.",
+  "latestVersion": "v3129",
+  "releaseNotes": "No 500ms placement loops; one writer per button; coordinates row clear of the tools row.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 61
+  "versionCode": 62
 }
