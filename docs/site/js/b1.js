@@ -1,11 +1,22 @@
 /* v3151 (Main 10:54): no destructive action may be silent. Every delete prints what went and the count after,
    in the UI language, with ASCII digits in Arabic. */
+/* v3155 (Main 11:25): ONE Arabic count rule for every save and delete line. Arabic agrees with the number, not with
+   a plural suffix: 1 and 2 carry no numeral, 3-10 take the plural, 11 and up go back to the singular accusative. */
+window.SC_arCount = function (n, kind) {
+    n = Number(n) || 0;
+    const item = (kind !== 'point');
+    if (n === 1) return item ? '\u0639\u0646\u0635\u0631 \u0648\u0627\u062d\u062f' : '\u0646\u0642\u0637\u0629 \u0648\u0627\u062d\u062f\u0629';
+    if (n === 2) return item ? '\u0639\u0646\u0635\u0631\u0627\u0646' : '\u0646\u0642\u0637\u062a\u0627\u0646';
+    if (n === 0) return item ? '\u0644\u0627 \u0639\u0646\u0627\u0635\u0631' : '0 \u0646\u0642\u0637\u0629';
+    if (n >= 3 && n <= 10) return n + (item ? ' \u0639\u0646\u0627\u0635\u0631' : ' \u0646\u0642\u0627\u0637');
+    return n + (item ? ' \u0639\u0646\u0635\u0631' : ' \u0646\u0642\u0637\u0629');
+};
 window.SC_sayDel = function (what, n, extra) {
     try {
         const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
-        const w = (n === 1) ? '\u0639\u0646\u0635\u0631' : (n === 2) ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (n >= 3 && n <= 10) ? '\u0639\u0646\u0627\u0635\u0631' : '\u0639\u0646\u0635\u0631';
+        const w = window.SC_arCount ? null : '\u0639\u0646\u0635\u0631';
         const tail = extra ? ' ' + extra : '';
-        cmdPrompt.innerText = ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + what + tail + ' \u00b7 ' + n + ' ' + w)
+        cmdPrompt.innerText = ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + what + tail + ' \u00b7 ' + (window.SC_arCount ? window.SC_arCount(n, 'item') : n + ' ' + w))
                                  : ('DELETED ' + what + tail + ' \u00b7 ' + n + (n === 1 ? ' item' : ' items'));
         /* v3154 (Main 11:21): hold this line for a moment. The tool hands control back to pan mode right after a delete,
            and setPanMode's "a command finished" test only knew English words, so in Arabic it replaced this line with

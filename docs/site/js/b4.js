@@ -3085,10 +3085,11 @@ window.SC_acadText = function (t) {
         /* v3153 (Main 11:09): the line says what is true - saved in app memory, no device copy yet - and never
            opens with a failure word. Zero items reads «لا عناصر بعد» instead of «0 عنصر». */
         const _n = entities.length, _p = pts;
+        /* v3155 (Main 11:25): one count rule, the same helper the delete line uses - ARN is not in this file's scope,
+           which is why 3 read «3 عنصر» here. */
+        const _arC = (k, kind) => window.SC_arCount ? window.SC_arCount(k, kind) : (k + (kind === 'point' ? ' نقطة' : ' عنصر'));
         const _cnt = _arS
-            ? (_n === 0 ? 'لا عناصر بعد (0 نقطة)'
-               : (typeof ARN === 'function' ? ARN(_n, 'عنصر', 'عنصران', 'عناصر') : _bd(_n) + ' عنصر')
-                 + ' (' + (typeof ARN === 'function' ? ARN(_p, 'نقطة', 'نقطتان', 'نقاط') : _bd(_p) + ' نقطة') + ')')
+            ? (_n === 0 ? 'لا عناصر بعد (0 نقطة)' : _arC(_n, 'item') + ' (' + _arC(_p, 'point') + ')')
             : (_n === 0 ? 'no items yet (0 points)' : _n + (_n === 1 ? ' item' : ' items') + ' (' + _p + (_p === 1 ? ' point' : ' points') + ')');
         const msg = _arS
             ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '. لا توجد نسخة على الجهاز بعد؛ لحفظ نسخة على الجهاز اختار «حفظ باسم».')
