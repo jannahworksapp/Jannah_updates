@@ -975,6 +975,23 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     // GPS first fix / loss per watch. ONE specific bilingual message per failure, per browser.
     function geoHelp(code) {
         const ua = navigator.userAgent || '';
+        /* v3137 (Main): the Arabic interface gets an Arabic-only message. English never appears in an Arabic toast. */
+        if (document.documentElement.getAttribute('data-sc-lang') === 'ar') {
+            const samsung0 = /SamsungBrowser/i.test(ua), firefox0 = /Firefox|FxiOS/i.test(ua), ios0 = /iPhone|iPad|iPod/i.test(ua);
+            const inApp0 = /FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|MiuiBrowser.*Mobile|; wv\)|\bwv\b/i.test(ua);
+            if (!window.isSecureContext) return ['\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u064a\u062d\u062a\u0627\u062c HTTPS', '\u064a\u0639\u0645\u0644 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0641\u0642\u0637 \u0639\u0628\u0631 \u0631\u0627\u0628\u0637 https. \u0627\u0641\u062a\u062d \u0639\u0646\u0648\u0627\u0646 https.'];
+            if (code === 1) {
+                let how0;
+                if (inApp0) how0 = '\u064a\u0628\u062f\u0648 \u0623\u0646\u0643 \u062a\u0641\u062a\u062d \u0627\u0644\u0631\u0627\u0628\u0637 \u062f\u0627\u062e\u0644 \u062a\u0637\u0628\u064a\u0642 \u0622\u062e\u0631\u060c \u0648\u0647\u0630\u0647 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a \u062a\u0645\u0646\u0639 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639. \u0627\u0641\u062a\u062d \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064a Chrome.';
+                else if (ios0) how0 = '\u0645\u0646 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a: \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u062b\u0645 \u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0645\u0648\u0642\u0639 \u062b\u0645 \u0645\u0648\u0627\u0642\u0639 Safari \u062b\u0645 \u0623\u062b\u0646\u0627\u0621 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.';
+                else if (samsung0) how0 = '\u0627\u0636\u063a\u0637 \u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u0642\u0641\u0644 \u0641\u064a \u0634\u0631\u064a\u0637 \u0627\u0644\u0639\u0646\u0648\u0627\u0646\u060c \u062b\u0645 \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a\u060c \u062b\u0645 \u0627\u0644\u0645\u0648\u0642\u0639\u060c \u062b\u0645 \u0627\u0633\u0645\u062d\u060c \u062b\u0645 \u0627\u0636\u063a\u0637 \u0632\u0631 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.';
+                else if (firefox0) how0 = '\u0627\u0636\u063a\u0637 \u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u0642\u0641\u0644\u060c \u062b\u0645 \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a\u060c \u062b\u0645 \u0627\u0644\u0645\u0648\u0642\u0639\u060c \u062b\u0645 \u0627\u0633\u0645\u062d\u060c \u062b\u0645 \u0627\u0636\u063a\u0637 \u0632\u0631 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.';
+                else how0 = '\u0627\u0636\u063a\u0637 \u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u0642\u0641\u0644 \u0628\u062c\u0627\u0646\u0628 \u0627\u0644\u0639\u0646\u0648\u0627\u0646\u060c \u062b\u0645 \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a\u060c \u062b\u0645 \u0627\u0644\u0645\u0648\u0642\u0639\u060c \u062b\u0645 \u0627\u0633\u0645\u062d\u060c \u062b\u0645 \u0627\u0636\u063a\u0637 \u0632\u0631 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649. \u0648\u0625\u0630\u0627 \u0643\u0627\u0646 \u0645\u0641\u062a\u0627\u062d \u0627\u0644\u0645\u0648\u0642\u0639 \u0641\u064a \u0627\u0644\u0647\u0627\u062a\u0641 \u0645\u063a\u0644\u0642\u064b\u0627 \u0641\u0627\u0641\u062a\u062d\u0647.';
+                return ['\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u062d\u0638\u0648\u0631', how0];
+            }
+            if (code === 2) return ['\u0627\u0644\u0645\u0648\u0642\u0639 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d', '\u0644\u0645 \u064a\u0635\u0644 \u0645\u0648\u0642\u0639 \u0645\u0646 \u0627\u0644\u0647\u0627\u062a\u0641. \u0641\u0639\u0651\u0644 \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u062f\u0642\u0629 \u0639\u0627\u0644\u064a\u0629 \u0648\u0627\u0633\u0645\u062d \u0628\u0647 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u062a\u0635\u0641\u062d.'];
+            return ['\u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u0645\u0648\u0642\u0639', '\u0644\u0627 \u064a\u0648\u062c\u062f \u0645\u0648\u0642\u0639 \u0628\u0639\u062f. \u0627\u062e\u0631\u062c \u0625\u0644\u0649 \u0645\u0643\u0627\u0646 \u0645\u0643\u0634\u0648\u0641 \u0648\u0627\u0646\u062a\u0638\u0631\u060c \u0648\u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629 \u0645\u0633\u062a\u0645\u0631\u0629.'];
+        }
         const samsung = /SamsungBrowser/i.test(ua), firefox = /Firefox|FxiOS/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
         const inApp = /FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|MiuiBrowser.*Mobile|; wv\)|\bwv\b/i.test(ua);
         if (!window.isSecureContext) return ['GPS needs HTTPS', 'يعمل الموقع فقط عبر رابط https. Open the https address.'];
@@ -996,7 +1013,9 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         navigator.geolocation.watchPosition = function (ok, err, opts) {
             let first = true, wid = null;
             wid = origWatch(pos => {
-                if (first) { first = false; show('GPS found', 'Accuracy \u00b1' + Math.round(pos.coords.accuracy || 0) + 'm', 'ok'); }
+                if (first) { first = false;
+                    if (document.documentElement.getAttribute('data-sc-lang') === 'ar') show('\u062a\u0645 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639', '\u0627\u0644\u062f\u0642\u0629 \u00b1' + Math.round(pos.coords.accuracy || 0) + ' \u0645\u062a\u0631', 'ok');
+                    else show('GPS found', 'Accuracy \u00b1' + Math.round(pos.coords.accuracy || 0) + 'm', 'ok'); }
                 ok && ok(pos);
             }, e => {
                 const h = geoHelp(e && e.code);
@@ -1756,7 +1775,7 @@ window.SC_acadText = function (t) {
 // Why: many Android browsers (Mi Browser, Via, UC, in-app WebView) fail high-accuracy fixes with code 2/3,
 // or lack the Permissions API. We never depend on permissions.query: getCurrentPosition is called directly on tap.
 (function () {
-    const S = window.SC_gps = { lastErr: null, lastFix: null, mode: '-', tries: 0, log: [], started: 0 };
+    const S = window.SC_gps = { lastErr: null, lastFix: null, mode: '-', tries: 0, log: [], started: 0, gen: 0 };
     const ua = navigator.userAgent || '';
     function browser() {
         if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
@@ -1804,8 +1823,14 @@ window.SC_acadText = function (t) {
     }
     S.smooth = smooth;
 
-    function onFix(pos, mode) {
-        S.lastFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, altitude: pos.coords.altitude, ts: Date.now(), mode };
+    function onFix(pos, mode, gen) {
+        /* v3137 (Main): a fix from an older GPS session, or a fix older than the one already on screen, must never move the dot,
+           recentre the view, feed a recorded point or overwrite the accuracy line. */
+        if (gen != null && gen !== S.gen) { note('late fix dropped (session ' + gen + ' != ' + S.gen + ')'); return; }
+        if (gpsWatchId === null) { note('fix dropped: GPS is off'); return; }
+        const fixTs = Number(pos.timestamp) || Date.now();
+        if (S.lastFix && S.lastFix.fixTs && fixTs < S.lastFix.fixTs) { note('out-of-order fix dropped (' + fixTs + ' < ' + S.lastFix.fixTs + ')'); return; }
+        S.lastFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, altitude: pos.coords.altitude, ts: Date.now(), fixTs, mode };
         S.lastErr = S.lastErr && S.lastErr.cleared ? S.lastErr : (S.lastErr ? Object.assign({}, S.lastErr, { cleared: true }) : null);
         S.mode = mode;
         const g = latLonToGrid(pos.coords.latitude, pos.coords.longitude, activeCoordSys);
@@ -1830,25 +1855,28 @@ window.SC_acadText = function (t) {
         liveGpsPos={e:g.e,n:g.n,z:f.altitude||0,acc:f.acc,rawE:g.e,rawN:g.n,rawAcc:f.acc,sys:activeCoordSys};
         updateLiveCoords(g.e,g.n,liveGpsPos.z);render();
     };
-    async function onErr(err, ctx) {
+    async function onErr(err, ctx, gen) {
+        if (gen != null && gen !== S.gen) return;
         const code = err && err.code, msg = (err && err.message) || '';
         S.lastErr = { code, name: NAMES[code] || 'UNKNOWN', msg, ts: Date.now(), ctx };
         note('ERR ' + code + ' ' + (NAMES[code] || '') + ' [' + ctx + '] ' + msg);
         const ps = await permState();
         const tail = ' [code ' + code + ' | ' + browser() + ']';
-        if (code === 1) say((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'GPS مقفول: لا يوجد إذن موقع لهذه الصفحة. اسمح بالموقع من إعدادات الموقع. (رمز ' + code + ')' : ('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail));
+        if (code === 1) say((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'GPS مقفول: لا يوجد إذن موقع لهذه الصفحة. اسمح بالموقع من إعدادات الموقع، ثم اضغط زر تحديد الموقع مرة أخرى. (رمز ' + code + ')' : ('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail));
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
     }
-    function clear() { if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} } gpsWatchId = null; S.retry && clearTimeout(S.retry); }
+    function clear() { if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} } gpsWatchId = null; if (S.retry) { clearTimeout(S.retry); S.retry = null; } S.started = 0; S.ttff = 0; }
 
     // watch with automatic downgrade high -> low accuracy, retry, no stale watcher
     function startWatch(high) {
         if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} gpsWatchId = null; }
+        if (S.retry) { clearTimeout(S.retry); S.retry = null; }   /* v3137: one watch at a time - a pending retry never adds a second */
         const mode = high ? 'high' : 'low';
+        const gen = S.gen;
         note('watch start ' + mode);
-        gpsWatchId = navigator.geolocation.watchPosition(p => onFix(p, mode), e => {
-            onErr(e, 'watch/' + mode);
+        gpsWatchId = navigator.geolocation.watchPosition(p => onFix(p, mode, gen), e => {
+            onErr(e, 'watch/' + mode, gen);
             if (e.code === 1) { clear(); return; }                  // denied: stop, nothing to retry
             if (high) { startWatch(false); return; }                // code 2/3 on high: fall back to low accuracy
             // low accuracy also failed: keep the watch, retry in 8s (clears stale watcher first)
@@ -1869,19 +1897,20 @@ window.SC_acadText = function (t) {
 
     window.toggleOfflineGPS = function () {
         if (gpsWatchId !== null) {
-            clear(); liveGpsPos = null; S.win = []; S.cur = null; locatePending = false; followGps = false;
+            S.gen++;   /* v3137: any callback still in flight from this session is now stale and is dropped */
+            clear(); liveGpsPos = null; S.win = []; S.cur = null; locatePending = false; followGps = false; S.lastFix = null; S.started = 0; S.ttff = 0;
             const btn = document.getElementById('btnLocate'); if (btn) btn.classList.remove('tracking');
             say('OFFLINE GPS STOPPED'); render(); return;
         }
         if (!navigator.geolocation) { say('GPS: this browser has no geolocation at all [' + browser() + ']. Open the link in Chrome.'); S.lastErr = { code: 0, name: 'NO_API', msg: 'navigator.geolocation missing', ts: Date.now() }; return; }
-        S.tries++; S.started = Date.now();
+        S.gen++; S.tries++; S.started = Date.now(); const gen = S.gen;
         say('ACQUIRING GPS... (high accuracy first, then low accuracy automatically)');
         startWatch(true);   // watchPosition itself triggers the permission question on first call
         S.ttff = 0;
         // v39: quick coarse fix in parallel (cached/network, 4s) so the first position + accuracy shows fast; a better high fix replaces it
-        try { navigator.geolocation.getCurrentPosition(p => { if (!S.lastFix || S.lastFix.ts < S.started) onFix(p, 'low'); }, () => {}, { enableHighAccuracy: false, maximumAge: 600000, timeout: 4000 }); } catch (_) {}
+        try { navigator.geolocation.getCurrentPosition(p => { if (gen === S.gen && (!S.lastFix || S.lastFix.ts < S.started)) onFix(p, 'low', gen); }, () => {}, { enableHighAccuracy: false, maximumAge: 600000, timeout: 4000 }); } catch (_) {}
         // belt and braces: also ask once directly, so a browser that ignores watch gets a prompt
-        direct(true).then(r => { if (r.pos) onFix(r.pos, 'high'); else if (r.err && r.err.code !== 1) { onErr(r.err, 'direct/high'); direct(false).then(r2 => { if (r2.pos) onFix(r2.pos, 'low'); else onErr(r2.err, 'direct/low'); }); } else onErr(r.err, 'direct/high'); });
+        direct(true).then(r => { if (gen !== S.gen) return; if (r.pos) onFix(r.pos, 'high', gen); else if (r.err && r.err.code !== 1) { onErr(r.err, 'direct/high', gen); direct(false).then(r2 => { if (gen !== S.gen) return; if (r2.pos) onFix(r2.pos, 'low', gen); else onErr(r2.err, 'direct/low', gen); }); } else onErr(r.err, 'direct/high', gen); });
     };
     // locateMe in io_data.js and pan.js call toggleOfflineGPS by name -> they get the new engine.
 

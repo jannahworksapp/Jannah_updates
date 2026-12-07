@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3136",
-  "releaseNotes": "علامة «غير محفوظ في القائمة» على شريط اسم الرسم + عرض «حفظ باسم» عند الحفظ على الجهاز فقط",
+  "latestVersion": "v3137",
+  "releaseNotes": "GPS: جلسة واحدة ومصدر واحد للموقع (لا يُقبل موقع قديم أو متأخر)، ورسائل إذن الموقع بالعربية فقط",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 69
+  "versionCode": 70
 }
