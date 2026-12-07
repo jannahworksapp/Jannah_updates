@@ -2591,7 +2591,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (!qm) {
             qm = document.createElement('div');
             qm.id = 'scQuickMenu';
-            qm.style.cssText = 'position:fixed;z-index:60;display:none;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.6);max-width:92vw;';
+            qm.style.cssText = 'position:fixed;z-index:130;display:none;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.6);max-width:92vw;';
             document.body.appendChild(qm);
         }
         const _qmAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
@@ -2627,7 +2627,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         // v86: the selection panel lives at the very top (one scrollable row under the status area). It never sits over the
         // drawing, and its empty parts pass touches through to the board so grip editing is never blocked.
         const top = window.SC_panelTop ? window.SC_panelTop : (window.SC_notesTop || 100) + 4;
-        qm.style.cssText = 'position:fixed;z-index:60;display:block;left:4px;right:68px;top:'+Math.round(top+40)+'px;bottom:auto;background:transparent;border:0;padding:0;box-shadow:none;max-width:none;pointer-events:none;';
+        qm.style.cssText = 'position:fixed;z-index:130;display:block;left:4px;right:68px;top:'+Math.round(top+40)+'px;bottom:auto;background:transparent;border:0;padding:0;box-shadow:none;max-width:none;pointer-events:none;';
         const row = qm.lastElementChild; row.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;pointer-events:none;';
         qm.querySelectorAll('button').forEach(bn => { bn.style.pointerEvents = 'auto'; bn.style.minHeight = '34px'; bn.style.fontSize = '11px'; bn.style.padding = '0 1px'; bn.style.minWidth = '0'; bn.style.overflow = 'hidden'; bn.style.whiteSpace = 'normal'; bn.style.lineHeight = '1.1'; });
         { const CL = { del: '#ff5c5c', move: '#4da3ff', copy: '#2ee6d6', rot: '#ffa43a', mir: '#c58bff', scl: '#4be36b', sim: '#ffe34d', all: '#e6edf3', tsz: '#ff7ad9', lay: '#3fd0b0', col: '#ffc233', clear: '#9aa4b2' };

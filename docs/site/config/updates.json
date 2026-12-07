@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3139",
-  "releaseNotes": "toasts clear of an open dialog's header and buttons; the notify layer is no longer hidden while a modal is open",
+  "latestVersion": "v3140",
+  "releaseNotes": "quick menu stacking above dock; drawings manager row reads live entity count",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 72
+  "versionCode": 73
 }

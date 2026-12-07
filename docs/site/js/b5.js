@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3139';
+window.SC_VERSION = 'v3140';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3206,8 +3206,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return c;
     }
     function fmtDate(t) { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function info(d) { const n = d.big ? d.items : (d.entities || []).length, np = d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length; return np + ' pts · ' + n + (n === 1 ? ' item' : ' items') + ''; }
-    function infoAr(d) { const n = d.big ? d.items : (d.entities || []).length, np = d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length; return np + ' نقطة · ' + n + (n === 1 ? ' عنصر' : ' عناصر'); }
+    /* v3140 (Main 10:25): the row for the drawing that is open right now reads the LIVE entity list, not the last saved copy.
+       A point added or deleted changes the row immediately, with no save in between; a stored drawing still reads its stored count. */
+    function liveEnts(isCur) {
+        try { if (isCur && typeof entities !== 'undefined' && entities) return entities; } catch (_) { }
+        return null;
+    }
+    function info(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' pts · ' + n + (n === 1 ? ' item' : ' items') + ''; }
+    function infoAr(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' \u0646\u0642\u0637\u0629 \u00b7 ' + n + (n === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631'); }
 
     // ---- actions ----
     function enter(name) { if (name) window.SC_dwg.openDrawing(name); hide(); }
@@ -3370,7 +3376,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 '</div>';
         }
         folders.forEach(f => { const n = Object.keys(m.folder).filter(k => m.folder[k] === f).length; h += '<div class="sc-hm-card fld" data-f="' + esc(f) + '"><div class="sc-hm-th">📁</div><div class="sc-hm-meta"><b>' + esc(f) + '</b><span>' + n + ' boards</span></div><button class="sc-hm-dots" data-fm="' + esc(f) + '">⋮</button></div>'; });
-        items.forEach((b, i) => { h += '<div class="sc-hm-card" data-i="' + i + '"><div class="sc-hm-th" data-th="' + i + '"></div><div class="sc-hm-meta"><b>' + (b.fav ? '★ ' : '') + esc(b.name) + (b.cur ? ' •' : '') + '</b><span data-ar="' + esc(infoAr(b.d)) + '" data-no-i18n="1">' + info(b.d) + '</span><span>' + fmtDate(b.d.updatedAt) + '</span></div><button class="sc-hm-dots" data-m="' + i + '">⋮</button></div>'; });
+        items.forEach((b, i) => { h += '<div class="sc-hm-card" data-i="' + i + '"><div class="sc-hm-th" data-th="' + i + '"></div><div class="sc-hm-meta"><b>' + (b.fav ? '★ ' : '') + esc(b.name) + (b.cur ? ' •' : '') + '</b><span data-ar="' + esc(infoAr(b.d, b.cur)) + '" data-no-i18n="1">' + info(b.d, b.cur) + '</span><span>' + fmtDate(b.d.updatedAt) + '</span></div><button class="sc-hm-dots" data-m="' + i + '">⋮</button></div>'; });
         if (!folders.length && !items.length) h += '<div class="sc-hm-empty">' + (q ? 'No match' : (tab === 'fav' ? 'No favorites yet' : 'No boards yet. Tap +')) + '</div>';
         h += '</div>';
         h += '<div class="sc-hm-plus" id="hmPlusMenu" style="display:' + (menuOpen ? 'flex' : 'none') + '"><button data-p="new">＋ New Board</button><button data-p="open">'+(window.SC_ico||(()=>''))('open')+' Open File</button><button data-p="fld">'+(window.SC_ico||(()=>''))('folder')+' New Folder</button></div>';
