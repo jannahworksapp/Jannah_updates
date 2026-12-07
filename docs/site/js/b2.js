@@ -1023,7 +1023,7 @@ function parseImportedText(raw) {
     const _dupIds = new Set(); let _dupRows = 0;
     const _takeId = v => { const s = String(v == null ? '' : v).trim(); if (!s) return true; if (_usedId.has(s)) { _dupIds.add(s); _dupRows++; return false; } _usedId.add(s); return true; };
 
-    let _kmlPt = 0, _kmlLine = 0, _kmlPline = 0, _zoneWarn = '', _llBad = 0;
+    let _kmlPt = 0, _kmlLine = 0, _kmlPline = 0, _zoneWarn = '', _llBad = 0, _kmlDrop = 0; /* v3119 (FAIL 10): a Placemark with nothing usable in it was dropped in silence */
     if (raw.includes('<coordinates>')) {
         // v283 (Main 01:42): each <coordinates> block is bound to ITS OWN Placemark. Before, one entry was pushed per
         // block and matched by index only when the two counts happened to agree; a Placemark with no coordinates, or
@@ -1035,6 +1035,9 @@ function parseImportedText(raw) {
             const kind = /<LinearRing>|<Polygon>/.test(pm) ? 'poly' : /<LineString>/.test(pm) ? 'ls' : 'pt';
             const meta = isPt && nm ? { id: nm[1].trim(), code: ds ? ds[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/(^|\s\|\s)E\s*-?[\d.]+\s+N\s*-?[\d.]+(?:\s+Z\s*-?[\d.]+)?(?:\s*\([^)]*\))?\s*$/, '').trim() : '' } : (kind !== 'pt' ? { kind: kind } : null);
             const geoms = pm.match(/<(Point|LineString|LinearRing)\b[\s\S]*?<\/\1>/g) || [];
+            /* v3119 (FAIL 10, KML half): a Placemark that carries no geometry, or one whose shape cannot be built, used to
+               vanish with no count. It is counted and named on the status line now. */
+            if (!geoms.length && !/<coordinates>/.test(pm)) { _kmlDrop++; return; }
             if (geoms.length > 1 && nm) { // v298: Placemark with several geometries (MultiGeometry): each geometry is read as what it is, a second Point gets id NAME_2
                 let np = 0;
                 geoms.forEach(gm => {
@@ -1056,8 +1059,10 @@ function parseImportedText(raw) {
                 if (kn.kind === 'poly' && ps.length > 2 && SC_tol.below(Math.abs(ps[0].e - ps[ps.length - 1].e), SC_tol.M.VERTEX) && SC_tol.below(Math.abs(ps[0].n - ps[ps.length - 1].n), SC_tol.M.VERTEX)) ps.pop();
                 if (ps.length === 2 && kn.kind === 'ls') { entities.push({ type: 'line', p1: ps[0], p2: ps[1], layer: 'LINES' }); added++; _kmlLine++; }
                 else if (ps.length >= 2) { entities.push({ type: 'pline', pts: ps, closed: kn.kind === 'poly', layer: 'LINES' }); added++; _kmlPline++; }
+                else _kmlDrop++;
                 return;
             }
+            const _a0 = added;
             clean.split(/\s+/).forEach(tuple => {
                 const parts = tuple.split(',');
                 if (parts.length >= 2) {
@@ -1071,6 +1076,7 @@ function parseImportedText(raw) {
                     }
                 }
             });
+            if (added === _a0) _kmlDrop++;
         });
         // v283 (Main 01:42): a file drawn in another UTM zone is converted into the drawing zone, and the message says so
         try {
@@ -1152,7 +1158,7 @@ function parseImportedText(raw) {
     // v300: a KML/GeoJSON carries lat/lon and is CONVERTED into the drawing zone, so its eastings are meant to be
     // there - the projected-zone warning would be false on it (Cairo in zone 35 legitimately lands at E 903,000).
     const _zwOut = raw.includes('<coordinates>') ? '' : scZoneOutWarn(entities.slice(_e0), entities.slice(0, _e0));
-    cmdPrompt.innerText = (_kmlParts.length ? 'IMPORTED ' + _kmlParts.join(' + ') : `IMPORTED ${added} POINTS`) + (_llBad ? ' | SKIPPED ' + _llBad + ' coordinate(s) out of range (lon -180..180, lat -90..90)' : '') + (_zwOut ? ' | ' + _zwOut : '') + (_zoneWarn ? ' | ' + _zoneWarn : '') + (_dupRows ? ` | REFUSED ${_dupRows} ROW(S): DUPLICATE ID ${[..._dupIds].slice(0, 6).join(', ')}${_dupIds.size > 6 ? ' ...' : ''}` : '');
+    cmdPrompt.innerText = (_kmlParts.length ? 'IMPORTED ' + _kmlParts.join(' + ') : `IMPORTED ${added} POINTS`) + (_llBad ? ' | SKIPPED ' + _llBad + ' coordinate(s) out of range (lon -180..180, lat -90..90)' : '') + (_kmlDrop ? ' | NOT IMPORTED: ' + _kmlDrop + ' Placemark(s) with no usable geometry' : '') + (_zwOut ? ' | ' + _zwOut : '') + (_zoneWarn ? ' | ' + _zoneWarn : '') + (_dupRows ? ` | REFUSED ${_dupRows} ROW(S): DUPLICATE ID ${[..._dupIds].slice(0, 6).join(', ')}${_dupIds.size > 6 ? ' ...' : ''}` : '');
 }
 
 // DXF bulge (group 42): the segment from this vertex to the next is an arc, bulge = tan(sweep/4).

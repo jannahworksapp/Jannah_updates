@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3118",
-  "releaseNotes": "GeoJSON import: interior rings (holes) of a Polygon or MultiPolygon are imported as their own closed lines and counted, instead of being dropped in silence.",
+  "latestVersion": "v3119",
+  "releaseNotes": "KML import: a Placemark with no geometry, or a shape too short to build, is counted and named on the status line instead of being dropped in silence.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 51
+  "versionCode": 52
 }
