@@ -3243,7 +3243,7 @@ window.addEventListener('load', () => {
             '<div class="sc-chips" id="scTiDelim">' + Object.keys(DELIMS).map(k => '<button class="sc-chip' + (txtImpOpts.delim === k ? ' on' : '') + '" data-v="' + k + '">' + ({ comma: 'Comma ,', space: 'Space', tab: 'Tab', semi: 'Semicolon ;' })[k] + '</button>').join('') + '</div></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">ترتيب الأعمدة</div>' +
             '<div class="sc-chips" id="scTiOrder">' + (txtImpOpts.order === 'CUSTOM' && Array.isArray(txtImpOpts.orderArr) ? '<button class="sc-chip on" data-v="CUSTOM">Read from the file: ' + txtImpOpts.orderArr.join(', ') + '</button>' : '') + Object.keys(ORDERS).map(k => '<button class="sc-chip' + (txtImpOpts.order === k ? ' on' : '') + '" data-v="' + k + '">' + ({ PENZC: 'ID, E, N, Z, Code', PNEZC: 'ID, N, E, Z, Code', ENZPC: 'E, N, Z, ID, Code', XYZ: 'E, N, Z only', LL: 'Lat, Lon, Z, ID' })[k] + '</button>').join('') + '</div>' +
-            '<div class="sc-note">Choose Lat/Lon order if the file holds geographic coordinates; they are converted with the active zone.</div></div>' +
+            '<div class="sc-note">اختر ترتيب Lat/Lon إذا كان الملف إحداثيات جغرافية، فتحول إلى النطاق النشط.</div></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">تخطي أول أسطر (headers)</div>' +
             '<div class="sc-chips" id="scTiSkip">' + [0, 1, 2, 3].map(n => '<button class="sc-chip' + (txtImpOpts.skip === n ? ' on' : '') + '" data-v="' + n + '">' + n + '</button>').join('') + '</div></div>' +
             '<div class="m-row"><button class="m-btn ok" id="scTiGo">IMPORT</button>' +
@@ -3261,7 +3261,9 @@ window.addEventListener('load', () => {
                 const dl = DELIMS[txtImpOpts.delim] || ',', ord = Array.isArray(txtImpOpts.orderArr) ? txtImpOpts.orderArr : ORDERS[txtImpOpts.order || 'PENZC'];
                 const rows = content.split(/\r?\n/).slice(txtImpOpts.skip || 0).filter(l => l.trim());
                 const nf = rows.length ? splitFields(rows[0].trim(), dl).length : 0;
-                const msg = 'IMPORT: 0 points read. Row 1 has ' + nf + ' field(s) with delimiter "' + txtImpOpts.delim + '"; the column order needs ' + ord.length + '. Change the delimiter, the column order or the skipped lines, then press IMPORT again. / لم تقرأ أي نقطة: الصف الأول فيه ' + nf + ' حقل؛ غيّر الفاصل أو ترتيب الأعمدة أو الأسطر المتخطاة';
+                /* v3175 (Main 12:25): Arabic only, no diacritics on screen, and the field count through the count rule. */
+                const _nfAr = (nf === 1 ? 'حقل واحد' : (nf === 2 ? 'حقلان' : nf + ' حقول'));
+                const msg = 'لم يتم قراءة أي نقطة: الصف الأول فيه ' + _nfAr + '، وترتيب الأعمدة يحتاج ' + ord.length + '. غير الفاصل أو ترتيب الأعمدة أو الأسطر المتخطاة، ثم اضغط استيراد مرة أخرى.';
                 cmdPrompt.innerText = msg; if (window.SC_toast) SC_toast(msg); return;
             }
             const _bad = (list.skipped || 0) + (list.shortRows || 0);
