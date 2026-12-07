@@ -166,6 +166,12 @@
         .replace(/ \| DUPLICATE IDS: (\d+) \((.+)\)$/g, (m, x, ids) => ' | أرقام مكررة: ' + x + ' (' + ids.replace(/ x(\d+)/g, ' ×$1') + ')')
         .replace(/ \| NOT IMPORTED: (.+)$/g, (m, x) => ' | غير مستورد: ' + arParts(x));
     const PRFULL = [
+        /* v3187 (Main 14:21): the per-point GPS record line stayed English - «RECORDED GPS1 (±5.0m)» - because the only
+           rule for that verb knew the plural form «RECORDED n points». The per-point shape carries an id and an
+           accuracy, so it belongs in the vetted table, where the leftover-Latin guard cannot throw it away for the
+           Latin id. The same shape rule covers any id the recorder writes. */
+        [/^RECORDED (\S+) \(±([\d.]+)m\)$/, (m, id, acc) => 'تم تسجيل النقطة ' + id + ' (±' + acc + ' م)'],
+        [/^SELECTED: (\d+) items?$/, (m, n) => 'تم اختيار ' + ARN(n, 'عنصر', 'عنصران', 'عناصر')],
         [/^AREA (\S+)m² CREATED \(Width=(\S+)m\)$/, (m, a, w) => 'AREA: تم إنشاء مساحة ' + a + ' م² (العرض=' + w + ' م)'],
         [/^AREA: (\d+) pts \(Tap FINISH\)$/, (m, n) => 'AREA: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' (اضغط إنهاء)'],
         [/^CHAINAGE: (\d+) pts\. Pick next point in order; FINISH shows segment and total distances in metres\.$/, (m, n) => 'CHAINAGE: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + '. اختر النقطة التالية بالترتيب؛ إنهاء يعرض مسافات الأجزاء والإجمالي بالمتر.'],

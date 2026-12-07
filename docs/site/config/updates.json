@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3186",
-  "releaseNotes": "snap: the Snap panel rows go through the same rule as the dropdown - a type tap no longer turns the master on",
+  "latestVersion": "v3187",
+  "releaseNotes": "command bar: the per-point GPS record line carries Arabic like the rest of the bar",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 118
+  "versionCode": 119
 }
