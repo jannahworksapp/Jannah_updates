@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3116",
-  "releaseNotes": "Import: a header whose column names are not recognised (Arabic names) is skipped as a header instead of being reported as a lost row; a headerless file in N,E,Z order is no longer read as E,N,Z (range check on the easting).",
+  "latestVersion": "v3117",
+  "releaseNotes": "GSI/SDR export: the ASCII and 16-character warnings now appear after the save confirmation instead of being replaced by it, and the status bar carries them too.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 49
+  "versionCode": 50
 }

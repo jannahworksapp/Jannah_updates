@@ -1550,12 +1550,20 @@ function exportLeicaGSI() {
         if (cdStr !== _rawCd.slice(0, 16)) _chg.push([_rawCd.slice(0, 16), cdStr]);
         out += `11${num}+${idStr} 81..00${eStr} 82..00${nStr} 83..00${zStr}` + (cdStr ? ` 71....+${cdStr.padStart(16, '0')}` : '') + `\r\n`; // code word 71 (remark 1); 16 characters is the GSI16 limit
     });
-    { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('GSI: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
+    /* v3117 (FAIL 14, Main 07:37): the warnings were shown before the file was handed over and the dialog closed, so the
+       save confirmation that follows replaced the toast on screen - the user saw "saved" and never saw the warning. The
+       notes are written to the status bar at once and shown as a toast a moment later, after any confirmation toast. */
+    const _lg = list.filter(p => String(p.id).length > 16).length;
+    const _lc = list.filter(p => SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')).length > 16).length;
     SC_asciiCodeNote('GSI', _chg);
-    { const lc = list.filter(p => SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')).length > 16).length;
-      if (lc && window.SC_toast) SC_toast('GSI: ' + lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000); }
+    const _gsiNotes = () => {
+        if (_lg && window.SC_toast) SC_toast('GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
+        if (_lc && window.SC_toast) SC_toast('GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
+    };
+    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_chg.length ? ['GSI: ' + _chg.length + ' Arabic code(s) written as ASCII'] : []).concat(_lg ? ['GSI: ' + _lg + ' point id(s) shortened to 16 characters'] : []).concat(_lc ? ['GSI: ' + _lc + ' code(s) shortened to 16 characters'] : []);
     triggerDownload(out, 'JannahCAD_Leica.gsi');
     closeModal();
+    try { setTimeout(_gsiNotes, 1200); } catch (_) { _gsiNotes(); }
 }
 
 function exportSokkiaSDR() {
@@ -1575,12 +1583,18 @@ function exportSokkiaSDR() {
         const cd = _ascCd.padEnd(16, ' ').substring(0, 16);
         out += `08KI${id}${n}${e}${z}${cd}\r\n`;
     });
-    { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('SDR: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
+    /* v3117 (FAIL 14): same as the GSI export - the warning must outlive the save confirmation. */
+    const _slg = list.filter(p => String(p.id).length > 16).length;
+    const _slc = list.filter(p => SC_asciiCode(String(p.code || '')).length > 16).length;
     SC_asciiCodeNote('SDR', _chg);
-    { const lc = list.filter(p => SC_asciiCode(String(p.code || '')).length > 16).length;
-      if (lc && window.SC_toast) SC_toast('SDR: ' + lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000); }
+    const _sdrNotes = () => {
+        if (_slg && window.SC_toast) SC_toast('SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _slg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
+        if (_slc && window.SC_toast) SC_toast('SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _slc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
+    };
+    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_chg.length ? ['SDR: ' + _chg.length + ' Arabic code(s) written as ASCII'] : []).concat(_slg ? ['SDR: ' + _slg + ' point id(s) shortened to 16 characters'] : []).concat(_slc ? ['SDR: ' + _slc + ' code(s) shortened to 16 characters'] : []);
     triggerDownload(out, 'JannahCAD_Sokkia.sdr');
     closeModal();
+    try { setTimeout(_sdrNotes, 1200); } catch (_) { _sdrNotes(); }
 }
 
 function SC_nothingToExport() {
