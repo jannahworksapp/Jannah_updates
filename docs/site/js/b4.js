@@ -822,6 +822,29 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         }
         return toastHost;
     }
+    /* v3138 (Main 10:06): a message must never be raised into nothing. Both toast layers ask the live document for the highest
+       stacking order in use and sit above it, instead of trusting a constant: the home screen (90000) and the Save As dialog
+       (10040) were both beating the notify host (380). The scan skips the toast layers themselves so the value cannot creep. */
+    let _zAt = 0, _zVal = 0;
+    function topZ() {
+        const now = Date.now();
+        if (_zVal && now - _zAt < 1000) return _zVal;
+        let max = 0;
+        try {
+            const all = document.body.querySelectorAll('*');
+            for (let i = 0; i < all.length; i++) {
+                const el = all[i];
+                if (el.id === 'scToastHost' || el.id === 'scToast' || (el.parentNode && el.parentNode.id === 'scToastHost')) continue;
+                const z = parseInt(getComputedStyle(el).zIndex, 10);
+                if (z > max) max = z;
+            }
+        } catch (_) { }
+        _zVal = (max > 0 ? max : 100000) + 10;
+        _zAt = now;
+        return _zVal;
+    }
+    window.SC_topZ = topZ;
+
     function show(title, body, kind) {
         const item = { t: Date.now(), title, body: body || '', kind: kind || 'info' };
         log.unshift(item); if (log.length > 30) log.pop();
@@ -829,6 +852,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         const dupe = [...host().children].find(c => c.dataset.k === title + '|' + (body || ''));
         if (dupe) { dupe.classList.remove('out'); clearTimeout(dupe._to); dupe._to = setTimeout(() => dupe.remove(), 8000); return item; }
         while (host().children.length >= 2) host().firstChild.remove();
+        host().style.zIndex = String(topZ());
         const el = document.createElement('div');
         el.dataset.k = title + '|' + (body || '');
         el.className = 'sc-toast sc-toast-' + item.kind;
@@ -2153,7 +2177,7 @@ window.SC_acadText = function (t) {
                 return Math.max(86, Math.round((innerHeight || 820) - Math.min.apply(null, tops) + 8));
             } catch (_) { return 86; }
         })();
-        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(calc(100vw - 104px),420px);bottom:calc(' + _tb + 'px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
+        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(calc(100vw - 104px),420px);bottom:calc(' + _tb + 'px + env(safe-area-inset-bottom,0px));z-index:' + (window.SC_topZ ? window.SC_topZ() : 100500) + ';box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
         /* v3084 (Main 06:07): the text gets its own element - direction from the first strong character, and a long file name
            wraps inside the box instead of running past it. The box keeps its position, width and padding. */

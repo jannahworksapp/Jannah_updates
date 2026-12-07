@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3137",
-  "releaseNotes": "GPS: جلسة واحدة ومصدر واحد للموقع (لا يُقبل موقع قديم أو متأخر)، ورسائل إذن الموقع بالعربية فقط",
+  "latestVersion": "v3138",
+  "releaseNotes": "toasts always visible: both toast layers sit above the highest layer on screen (home screen, Save As dialog)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 70
+  "versionCode": 71
 }
