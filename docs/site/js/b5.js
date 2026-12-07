@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3206';
+window.SC_VERSION = 'v3207';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4315,6 +4315,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var cut = function () { return sp.scrollWidth > sp.clientWidth + 1 || sp.scrollHeight > sp.clientHeight + 1; };
                 var inCol = !!(el.closest && el.closest('#scPropBtns'));
                 if (inCol) {
+                    /* v3207: the column's width has one owner (the block at the end of this file). This fitter used to write
+                       it too, so the container was 50 wide on some loads and 25 on others. */
+                    if (window.SC_propOwned) return;
                     var lbl = (sp.querySelector && sp.querySelector('span')) || sp; /* v277: measure the label itself; the outer span fills the button, so measuring it made the column grow by itself (50 -> 96) */ var need = Math.ceil((lbl.scrollWidth + 10) / 2) * 2;
                     var W = Math.max(50, Math.min(96, need)); window.SC_propColW = W + 'px'; // tabs.js colStyle reads this so the two never disagree
                     var box = document.getElementById('scPropBtns');
@@ -4868,6 +4871,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    app's own 150 ms pass, so this runs faster and writes the same shorthand with the same priority. Size and colours:
    css/theme.css. Nothing in the drawing area is touched. */
 (function () {
+    /* v3207 (Main 16:04): ONE OWNER for the left command column. This block is the single writer of #scPropBtns'
+       position and size; the app's own placement pass (b1.js) skips those writes when this flag is set, so the column
+       can no longer land in one place on three loads and another on six. */
+    window.SC_propOwned = true;
     /* v3197 (Main 15:11): dark backgrounds with the icons' own dark fills made every button read as an empty square.
        Light tint per control keeps each one's own colour and lets the existing glyph show. */
     var BG = { scBtnColor: '#f2e3d5', scBtnSize: '#dfeaf6', scBtnText: '#e0f0e4' };

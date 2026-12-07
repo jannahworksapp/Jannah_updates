@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3206",
-  "releaseNotes": "Remove the fake size override that told the layout engine four buttons were smaller than they render",
+  "latestVersion": "v3207",
+  "releaseNotes": "Layout: one owner for the left command column, so its position no longer changes between loads",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 136
+  "versionCode": 137
 }
