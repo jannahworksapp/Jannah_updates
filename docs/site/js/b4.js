@@ -199,7 +199,7 @@
         [/^RECOVERED (\d+) item\(s\) from the recovery slot - save the board when ready$/, (m, n) => 'تمت الاستعادة: ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' من نسخة الطوارئ - احفظ اللوحة عندما تجهز'],
         /* v3159 (Main 11:47): one sentence for the one recovery event, counts through the shared rule. ARN is not in this
            file's scope, so the count goes through window.SC_arCount; «تجهز» is colloquial, «تصبح جاهزة» is the ruling. */
-        [/^RECOVERY RESTORED \((\d+) items?\) - not saved yet, tap Save$/, (m, n) => 'تم استرجاع ' + (window.SC_arCount ? window.SC_arCount(+n, 'item') : n + ' عنصر') + ' من نسخة الطوارئ - احفظ اللوحة عندما تصبح جاهزة'],
+        [/^RECOVERY RESTORED \((\d+) items?\) - not saved yet, tap Save$/, (m, n) => 'تم استرجاع ' + (window.SC_arCount ? window.SC_arCount(+n, 'item') : n + ' عنصر') + ' من نسخة الطوارئ - لم تحفظ بعد، اضغط حفظ'],
         [/^LAST PROJECT RESTORED \((\d+) items\)$/, (m, n) => 'تمت استعادة آخر مشروع (' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ')'],
         [/^SAVED COPY: Download > (.+)$/, (m, f) => 'تم حفظ نسخة: التنزيلات > ' + f],
         [/^SELECT SIMILAR: (\d+) items selected$/, (m, n) => 'SELECT SIMILAR: تم اختيار ' + ARN(n, 'عنصر', 'عنصران', 'عناصر')],
@@ -500,7 +500,8 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         [/^ID: label already exists here \(([\s\S]*)$/, 'المعرّف: التسمية موجودة هنا بالفعل ($1'],
         [/^DELETED the whole block \/ dimension \(([\s\S]*)$/, 'حُذفت الكتلة أو البُعد بالكامل ($1'],
         [/^DRAFT RESTORED \(([\s\S]*)$/, 'استُعيدت المسودة ($1'],
-        [/^RECOVERY RESTORED \(([\s\S]*)$/, 'استُعيدت الحالة ($1'],
+        /* v3167 (Main 12:07): this prefix rule caught the recovery line first and replaced only its start, leaving the
+           English tail and a count that skipped the singular/dual/11+ forms. Removed; the whole-sentence rule builds it. */
         [/^RESTORED the state before "([\s\S]*?)"?$/, 'استُعيدت الحالة قبل "$1"'],
         [/^KML: not exported \(KML has no such geometry\) - ([\s\S]*)$/, 'KML: لم يُصدَّر (KML لا يدعم هذا الشكل) - $1'],
         [/^✖ Saved data of ([\s\S]+)$/, '✖ حُفظت بيانات $1'],

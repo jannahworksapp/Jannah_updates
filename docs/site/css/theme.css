@@ -1283,7 +1283,19 @@ body #scStrip.sc-vs .sc-st .sc-st-lb { font-size:11.5px !important; line-height:
 /* v3165 (Main 12:00): inside the containers the app makes rtl, a text block whose own text is English still started its
    wrapped line with the full stop, because the block inherited the container's direction. unicode-bidi: plaintext lets
    each block take its direction from its own first strong character, and text-align stays right from the container rule. */
-html[data-sc-dir=rtl] #modalBody *, html[data-sc-dir=rtl] #modalBody,
-html[data-sc-dir=rtl] .sc-hm-dlg *, html[data-sc-dir=rtl] .sc-hm-dlg,
+/* v3167 (Main 12:07): the app's own dialog container list, not just the four the first rule named. */
+html[data-sc-dir=rtl] #modalBody, html[data-sc-dir=rtl] #modalBody *,
+html[data-sc-dir=rtl] .sc-hm-dlg, html[data-sc-dir=rtl] .sc-hm-dlg *,
+html[data-sc-dir=rtl] #scPrompt, html[data-sc-dir=rtl] #scPrompt *,
 html[data-sc-dir=rtl] #scToast, html[data-sc-dir=rtl] #scToast *,
-html[data-sc-dir=rtl] #scPrompt, html[data-sc-dir=rtl] #scPrompt * { unicode-bidi: plaintext; }
+html[data-sc-dir=rtl] #scToastHost, html[data-sc-dir=rtl] #scToastHost *,
+html[data-sc-dir=rtl] #scLblDlg, html[data-sc-dir=rtl] #scLblDlg *,
+html[data-sc-dir=rtl] #scSaveAsDlg, html[data-sc-dir=rtl] #scSaveAsDlg *,
+html[data-sc-dir=rtl] #scNewDwg, html[data-sc-dir=rtl] #scNewDwg *,
+html[data-sc-dir=rtl] #scOpenDwg, html[data-sc-dir=rtl] #scOpenDwg *,
+html[data-sc-dir=rtl] #scDwList, html[data-sc-dir=rtl] #scDwList *,
+html[data-sc-dir=rtl] #scImpOpts, html[data-sc-dir=rtl] #scImpOpts *,
+html[data-sc-dir=rtl] .sc-modal, html[data-sc-dir=rtl] .sc-modal *,
+html[data-sc-dir=rtl] #universalModal, html[data-sc-dir=rtl] #universalModal *,
+html[data-sc-dir=rtl] #scRecDlg, html[data-sc-dir=rtl] #scRecDlg *,
+html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi: plaintext; }

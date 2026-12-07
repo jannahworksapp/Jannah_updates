@@ -914,7 +914,7 @@
             if (!S || !e || e.nodeType !== 1 || e.children.length) return;
             if (e.getAttribute('dir')) return;
             const t = (e.textContent || '').trim(); if (!t) return;
-            if (!e.closest || !e.closest('#modalBody,.sc-hm-dlg,#scPrompt,.sc-toast')) return;
+            if (!e.closest || !e.closest('#modalBody,.sc-hm-dlg,#scPrompt,#scToast,#scToastHost,#scLblDlg,#scSaveAsDlg,#scNewDwg,#scOpenDwg,#scDwList,#scImpOpts,.sc-modal,#universalModal,#scRecDlg,#scIoDlg')) return;
             e.setAttribute('dir', 'auto');
         } catch (_) { }
     }
