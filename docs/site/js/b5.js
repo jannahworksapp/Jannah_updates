@@ -1881,7 +1881,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3107';
+window.SC_VERSION = 'v3108';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4284,14 +4284,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   document.head.appendChild(sz);
   /* the app's own placement code measures these four buttons with getBoundingClientRect; give it their unshrunk box so nothing is re-placed because of the shrink */
   (function () {
-    var S = { scOrthoPill: 1, scBtnColor: 1, scBtnSize: 1, scBtnText: 1 };
+    var T = { scOrthoPill: [38.4, 26.4], scBtnColor: [35, 30.8], scBtnSize: [35, 30.8], scBtnText: [35, 30.8] };
     var g = Element.prototype.getBoundingClientRect;
     window.__scRawRect = g;
     Element.prototype.getBoundingClientRect = function () {
-      var r = g.call(this), k = this.id && S[this.id];
-      if (!k) return r;
-      var w = r.width / k, h = r.height / k, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      return new DOMRect(cx - w / 2, cy - h / 2, w, h);
+      var r = g.call(this), t = this.id && T[this.id];
+      if (!t) return r;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      return new DOMRect(cx - t[0] / 2, cy - t[1] / 2, t[0], t[1]);
     };
   })();
   var lastCss = '';
@@ -4400,6 +4400,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
     }
     function glyph(n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName)) { n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important'); } }
+    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":45,"tbRedo":45,"tbFit":45,"tbRedraw":45,"scFabGps":45,"t:ID POINT":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":38.4,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":35,"scBtnSize":35,"scBtnText":35,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
+    function key(e) {
+        if (e.id) return e.id;
+        var t = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+        return t ? ('t:' + t) : '';
+    }
+    function slot(e) {
+        var sl = SLOT[key(e)];
+        if (!sl || sl <= 45) return;
+        var pos = getComputedStyle(e).position;
+        if (pos === 'absolute' || pos === 'fixed') {
+            var m = ((sl - 45) / 2) + 'px';
+            if (e.style.getPropertyValue('margin-left') !== m) e.style.setProperty('margin-left', m, 'important');
+            return;
+        }
+        var pa = e.parentElement;
+        if (!pa || (pa.classList && pa.classList.contains('scslot'))) return;
+        var w = document.createElement('span');
+        w.className = 'scslot';
+        w.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:0 0 ' + sl + 'px;width:' + sl + 'px;height:44px;box-sizing:border-box;';
+        pa.insertBefore(w, e); w.appendChild(e);
+    }
     function enforce(e) {
         var s = e.style;
         if (s.getPropertyValue('width') !== '45px') s.setProperty('width', '45px', 'important');
@@ -4433,7 +4455,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function pass() {
         var all = document.querySelectorAll('button,.sc-dk'), i, e;
-        for (i = 0; i < all.length; i++) { e = all[i]; if (!isIcon(e)) continue; watch(e); enforce(e); }
+        for (i = 0; i < all.length; i++) { e = all[i]; if (!isIcon(e)) continue; watch(e); enforce(e); slot(e); }
     }
     var t = null;
     function soon() { clearTimeout(t); t = setTimeout(pass, 250); }
@@ -4443,4 +4465,68 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         window.addEventListener('resize', soon);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+(function () {
+    var css = document.createElement('style');
+    css.textContent = '.scslot{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;box-sizing:border-box!important}' +
+        '#scVerBadge{position:fixed;left:6px;top:232px;width:64px;height:20px;line-height:20px;text-align:center;font:700 10px system-ui,sans-serif;color:#8b949e;background:rgba(13,17,23,.72);border:1px solid #30363d;border-radius:10px;z-index:40;pointer-events:none}body.sc-home-on #scVerBadge{display:none}';
+    (document.head || document.documentElement).appendChild(css);
+    function go() {
+        var b = document.getElementById('scVerBadge');
+        if (!b) { b = document.createElement('div'); b.id = 'scVerBadge'; (document.body || document.documentElement).appendChild(b); }
+        var v = window.SC_VERSION || '';
+        if (b.textContent !== v) b.textContent = v;
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+(function () {
+    var css = document.createElement('style');
+    css.textContent = '#scPropBtns > button{margin-left:auto!important;margin-right:auto!important}';
+    (document.head || document.documentElement).appendChild(css);
+})();
+
+(function () {
+    var css = document.createElement('style');
+    css.textContent = '#scCmdBar{outline:1px solid #30363d!important;outline-offset:1px!important}' +
+        '#scZoneChip,#coordDisplay,#snapStatus,#scQtTog{transform:translateY(-6px)!important}' +
+        '#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps{transform:translateY(-12px)!important}';
+    (document.head || document.documentElement).appendChild(css);
+    function place() {
+        var d = null, all = document.querySelectorAll('button.sc-dk, button');
+        for (var i = 0; i < all.length; i++) { var t = (all[i].textContent || '').replace(/\s+/g, ' ').trim(); if (/^DIST/.test(t) && all[i].getClientRects().length) { d = all[i]; break; } }
+        if (d) {
+            if (d.style.getPropertyValue('position') !== 'fixed') d.style.setProperty('position', 'fixed', 'important');
+            if (d.style.getPropertyValue('left') !== '307.5px') d.style.setProperty('left', '307.5px', 'important');
+            if (d.style.getPropertyValue('top') !== '504px') d.style.setProperty('top', '504px', 'important');
+            if (d.style.getPropertyValue('right') !== 'auto') d.style.setProperty('right', 'auto', 'important');
+            if (d.style.getPropertyValue('bottom') !== 'auto') d.style.setProperty('bottom', 'auto', 'important');
+        }
+    }
+    function go() { place(); [300, 900, 2000, 4000, 6000].forEach(function (ms) { setTimeout(place, ms); }); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+(function () {
+    function place() {
+
+        var all = document.querySelectorAll('button'), i;
+        for (i = 0; i < all.length; i++) {
+            var t = (all[i].textContent || '').replace(/\s+/g, ' ').trim();
+            if (/^Snap/.test(t) && all[i].id !== 'scFabGps' && all[i].getClientRects().length) {
+                if (all[i].style.getPropertyValue('transform') !== 'translateY(-12px)') all[i].style.setProperty('transform', 'translateY(-12px)', 'important');
+            }
+            if (/^DIST/.test(t) && all[i].getClientRects().length) {
+                var st = all[i].style;
+                if (st.getPropertyValue('position') !== 'fixed') st.setProperty('position', 'fixed', 'important');
+                if (st.getPropertyValue('left') !== '307.5px') st.setProperty('left', '307.5px', 'important');
+                if (st.getPropertyValue('top') !== '504px') st.setProperty('top', '504px', 'important');
+                if (st.getPropertyValue('right') !== 'auto') st.setProperty('right', 'auto', 'important');
+                if (st.getPropertyValue('bottom') !== 'auto') st.setProperty('bottom', 'auto', 'important');
+            }
+        }
+    }
+    function go() { place(); setInterval(place, 500); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3107",
-  "releaseNotes": "Every icon one 45x44 box with 8.9px labels and 18px glyphs, held against the app's own width writes",
+  "latestVersion": "v3108",
+  "releaseNotes": "Frame on the command row; coordinates row up 6; quick tools row up 12; DIST moved under Edit; version badge on the board.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 48
+  "versionCode": 41
 }
