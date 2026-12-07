@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3178",
-  "releaseNotes": "language pack: no dialect words, Snap as الالتقاط, the MOVE rejection line in the right order",
+  "latestVersion": "v3180",
+  "releaseNotes": "DWG save: the big-drawing store now triggers on size as well as item count, so a heavy board saves instead of failing on storage quota",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 111
+  "versionCode": 112
 }

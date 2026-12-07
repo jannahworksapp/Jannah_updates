@@ -1919,7 +1919,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3178';
+window.SC_VERSION = 'v3180';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2153,8 +2153,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
     }
     // ---- v95: BIG drawings (over 3000 items) are stored in IndexedDB, not localStorage (which is ~5 MB and froze / failed with 100k items) ----
-    const BIG_N = 3000, BigMem = {}; let bigTimers = {};
-    window.SC_BIG_N = BIG_N; window.SC_isBig = () => entities.length > BIG_N;
+    const BIG_N = 3000, BIG_B = 1200000, BigMem = {}; let bigTimers = {};
+    /* v3180 (Main 12:37, DWG save loss): the big-drawing rule was a count only (3000 items), so a 234-item board
+       holding one 98k-vertex polyline (5.7 MB) took the localStorage branch and every write died on
+       QuotaExceededError. Size decides too: a board whose entities exceed BIG_B bytes lives in IndexedDB. */
+    function boardBytes() { try { if (typeof entities === 'undefined' || !entities || !entities.length) return 0; return JSON.stringify(entities).length; } catch (_) { return 0; } }
+    function isBigBoard() { return entities.length > BIG_N || boardBytes() > BIG_B; }
+    window.SC_BIG_N = BIG_N; window.SC_BIG_B = BIG_B; window.SC_isBig = isBigBoard; window.SC_boardBytes = boardBytes;
     function idb() {
         return new Promise((res, rej) => {
             if (!window.indexedDB) return rej(new Error('IndexedDB is not available'));
@@ -2200,7 +2205,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function resetLayers() { try { if (window.SC_tempMarks) window.SC_tempMarks.length = 0; } catch (_) {} try { layers.clear(); layers.set('0', { color: '#8b949e', visible: true, locked: false }); layers.set('POINTS', { color: '#ffd54f', visible: true, locked: false }); layers.set('LINES', { color: '#58a6ff', visible: true, locked: false }); layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false }); } catch (_) {} }
     window.SC_resetLayers = resetLayers;
     function snapshot() {
-        if (entities.length > BIG_N) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
+        if (isBigBoard()) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
         return { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
     }
     function drawingInfo(d, isCur) {
