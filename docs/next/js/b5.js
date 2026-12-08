@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3271';
+window.SC_VERSION = 'v3272';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4180,6 +4180,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function fit(b) {
         try {
+            /* v3272 (Main 22:38): #scOrthoPill is out of this fitter too. fit() caches the first font-size it sees in
+               b.dataset.scF0 and writes it back on every pass; if that first sight is the 7.9 px the pill carries before
+               enforce's first tick, fit() keeps re-writing 7.9 while enforce writes 8.2 - the 8.2 <-> 7.9 alternation on
+               the phone. enforce() in this file is the pill's only size owner. */
+            if (b.id === 'scOrthoPill') return;
             if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this fitter shrank 
             /* v3266 (Main 21:52): the dock, the top bar and the floating column keep the label size size() writes (8.9 px,
                the value on screen in 249 of 301 frames). This fitter wrote 10 / 9.5 / 8.4 over it and the label flicked. */
@@ -4464,6 +4469,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
                 if (b.dataset.n1) return;
                 if (b.id === 'scFabGps') return; /* v3237: gpsFit is the only writer of the GPS label size */
+                if (b.id === 'scOrthoPill') return; /* v3272: same owner rule in the second fitter */
                 if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two: 44x44 and the declared label size. This pass measured an overflow that was not there and wrote 8.4 px / line-height 1.12, the size() pass wrote 8.9 / 1.05 back, and the label flicked every pass. */
                 if (b.querySelector && b.querySelector('.sc-dk-lb[data-sc-own-size]')) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
