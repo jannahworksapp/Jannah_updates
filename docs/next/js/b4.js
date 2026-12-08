@@ -2671,6 +2671,7 @@ window.SC_acadText = function (t) {
         if (!o) { say('OPEN CANCELLED'); return; }
         try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
         let nm = s.current, nm0 = o.name;
+        const _prevCur0 = s.current || null; /* v3254: the project to put back if the import is cut short */
         if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm); }
         try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
         const before = entities.length;
@@ -2679,7 +2680,7 @@ window.SC_acadText = function (t) {
         try {
             window.SC_importing = true;
             window.SC_readDone0 = window.SC_readDone || 0;
-            localStorage.setItem('SC_impPend', JSON.stringify({ name: nm, expect: null, base: before, at: Date.now() }));
+            localStorage.setItem('SC_impPend', JSON.stringify({ name: nm, expect: null, base: before, prev: (o.mode === 'new' ? _prevCur0 : null), at: Date.now() }));
             /* v3245: the record of the board being imported is marked, so no open can read its count as the whole
                project while the store is still being written. The mark is cleared only by the commit. */
             const _sM = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};

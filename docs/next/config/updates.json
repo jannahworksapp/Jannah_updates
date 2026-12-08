@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3253",
-  "releaseNotes": "استيراد ذرّي (مرشّح): علامة الاستيراد ما تتمسحش إلا بختم done من الحفظ النهائي",
+  "latestVersion": "v3255",
+  "releaseNotes": "استيراد ذرّي (مرشّح): إرجاع المشروع السابق قبل فتح الرسم",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 177
+  "versionCode": 179
 }
