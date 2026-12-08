@@ -662,6 +662,10 @@
         const sitems = [['⚙', 'الإعدادات', 'Settings', () => (window.SC_openSettingsPage ? SC_openSettingsPage() : openDynamicModal('settings'))], ['⟳', 'تحديث التطبيق', 'Update app (v' + String(window.SC_VERSION || '').replace(/^v/, '') + ')', () => window.SC_openVersion && SC_openVersion()], ['📱', 'تطبيق أندرويد', 'Android App', () => { location.href = 'app.html'; }], ['⏻', 'خروج', 'Exit', () => window.SC_askExit && SC_askExit()]];
         sitems.forEach(i => { const d = el('<div class="it"><span style="width:28px;text-align:center;font-size:18px">' + i[0] + '</span><div><div class="ar">' + i[1] + '</div><div class="en">' + i[2] + '</div></div></div>'); d.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin:4px 0;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3'; d.querySelector('.ar').style.cssText = 'font-size:14px;direction:rtl'; d.querySelector('.en').style.cssText = 'font-size:11px;color:#8b949e'; d.onclick = () => { smenu.style.display = 'none'; qq('#scbSet').classList.remove('on'); i[3](); }; smenu.appendChild(d); });
         document.body.appendChild(smenu);
+        /* v3271 (Main 22:38): the row is built before window.SC_VERSION exists, so its English half ended in "(v)".
+           The number is filled on the next tick, when this file's own SC_VERSION assignment has run, and again whenever
+           the menu opens (the onclick below). */
+        setTimeout(function () { try { const _v = String(window.SC_VERSION || '').replace(/^v/, ''); if (!_v) return; [].slice.call(smenu.querySelectorAll('.en')).forEach(function (x) { if (/Update app/i.test(x.textContent || '')) x.textContent = 'Update app (v' + _v + ')'; }); } catch (_) { } }, 0);
         qq('#scbSet').onclick = () => { const on = smenu.style.display !== 'block'; smenu.style.display = on ? 'block' : 'none';
             /* v3269 (Main 22:32): this row was built at load time, before window.SC_VERSION exists, so the English half
                read "Update app (v)" with no number. The number is filled from the live version when the menu opens. */
@@ -1927,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3270';
+window.SC_VERSION = 'v3271';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4965,11 +4969,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3269 (Main 22:32): 7.9 px could still reach the Arabic pill because this read only SC_lang() and the
            data-sc-lang attribute, and both can be momentarily absent (a repaint right after a tool tap). The stored
            language is the one value that does not disappear, so it is read first and the other two are fallbacks. */
-        var _arUI = false;
-        try { var _ls = localStorage.getItem('sc_lang'); if (_ls) _arUI = (_ls === 'ar'); } catch (_) { }
-        if (!_arUI) { try { if (document.documentElement.getAttribute('data-sc-lang') === 'ar') _arUI = true; } catch (_) { } }
-        if (!_arUI) { try { if (window.SC_lang && SC_lang() === 'ar') _arUI = true; } catch (_) { } }
-        var _lat = !_arUI;
+        /* v3271 (Main 22:38): the value is latched to the LABEL, and recomputed only when that label text actually
+           changes. The globals are not a stable source: localStorage, data-sc-lang and SC_lang() can each be absent or
+           disagree for a few frames, and every disagreement showed as 7.9 px on an Arabic pill. A label that does not
+           change cannot change the size. */
+        if (window.__scOrthoLab !== _labTxt || window.__scOrthoLat === undefined) {
+            window.__scOrthoLab = _labTxt;
+            window.__scOrthoLat = /^[\x20-\x7E]+$/.test(_labTxt);
+        }
+        var _lat = window.__scOrthoLat;
         var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
