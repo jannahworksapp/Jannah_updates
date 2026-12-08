@@ -4498,7 +4498,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     window.SC_fabLabels = applyFabLabels;
     const wrapLang = () => { if (typeof window.SC_setLang === 'function' && !window.SC_setLang.__fl) { const o = window.SC_setLang; const w = function () { const r = o.apply(this, arguments); try { setTimeout(applyFabLabels, 30); setTimeout(applyFabLabels, 300); } catch (_) { } return r; }; w.__fl = 1; window.SC_setLang = w; } };
     wrapLang(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wrapLang(); setTimeout(applyFabLabels, 200); }); else setTimeout(applyFabLabels, 200);
-    setInterval(() => { wrapLang(); applyFabLabels(); }, 2500);
+    setInterval(() => { if (window.SC_saveBusy && window.SC_saveBusy()) return; wrapLang(); applyFabLabels(); }, 2500); /* v3244: stands down during a save */
     /* v3121 (Main 08:13): one uniform font for every label in the dock and on the two floating buttons. The fit routine
        shrank some labels below the dock's own size ("ID" sat at 8.4 px, "GPS: OFF" at 9 px), so every such label is put
        back to the dock size. A label that would then overflow its box is left as the fit routine made it, and the change
@@ -4509,6 +4509,8 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             try {
                 const all = document.querySelectorAll('#scDock .sc-dk-lb, .fab-container .fab-btn .lb');
                 all.forEach(lb => {
+                    /* v3237 (Main 23:38): a label the bar's fit pass sized on its own (Measure 8.75) is not reset to 10 here. */
+                    if (lb.dataset && lb.dataset.scOwnSize) return;
                     const cur = parseFloat(getComputedStyle(lb).fontSize) || 0;
                     if (Math.abs(cur - SZ) < 0.05) return;
                     const prev = lb.style.fontSize, prevI = lb.style.getPropertyPriority('font-size');
