@@ -1922,7 +1922,9 @@ window.SC_acadText = function (t) {
     const put = s => { try { localStorage.setItem(LS, JSON.stringify(s)); return true; } catch (_) { return false; } };
     const orig = window.newProject;
     function saveAs(name) {
-        const s = st(); s.list[name] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), updatedAt: Date.now() }; s.current = name; return put(s);
+        /* v3245h: a record written here had no items key at all, and items is the only count the app trusts on the
+           next open - the key vanished from the record instead of changing. It is written with the count now. */
+        const s = st(); s.list[name] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), items: (typeof entities !== 'undefined' && entities) ? entities.length : 0, big: !!(window.SC_isBig && window.SC_isBig()), updatedAt: Date.now() }; s.current = name; return put(s);
     }
     function doNew() {
         const s = st(); s.current = null; put(s);          // so pagehide cannot overwrite the saved drawing with the empty one
@@ -2214,7 +2216,7 @@ window.SC_acadText = function (t) {
         document.getElementById('scOpenSave').onclick = async () => {
             const n = ((await SC_ask('اسم الحفظ / Save name:', 'Drawing ' + new Date().toISOString().slice(0, 10))) || '').trim();
             if (!n) return;
-            try { const s = JSON.parse(localStorage.getItem('SC_Drawings')) || { current: null, list: {} }; const _k = (s.list[n] && window.SC_uniqueName) ? window.SC_uniqueName(n, s) : n; s.list[_k] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), updatedAt: Date.now() }; s.current = null; localStorage.setItem('SC_Drawings', JSON.stringify(s)); } catch (_) {}
+            try { const s = JSON.parse(localStorage.getItem('SC_Drawings')) || { current: null, list: {} }; const _k = (s.list[n] && window.SC_uniqueName) ? window.SC_uniqueName(n, s) : n; s.list[_k] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), items: (typeof entities !== 'undefined' && entities) ? entities.length : 0, updatedAt: Date.now() }; s.current = null; localStorage.setItem('SC_Drawings', JSON.stringify(s)); } catch (_) {}
             d.remove(); go();
         };
     }

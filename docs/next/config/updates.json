@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3248",
-  "releaseNotes": "استيراد ذرّي (مرشّح): الإعلان بعد انتهاء القراءة فعلياً ثم قراءة المخزن رجوع",
+  "latestVersion": "v3249",
+  "releaseNotes": "استيراد ذرّي (مرشّح): الإعلان بعد انتهاء القراءة، ومفتاح items ما يتمسحش من سجل اللوحة",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 172
+  "versionCode": 173
 }
