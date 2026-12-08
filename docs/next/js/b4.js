@@ -2763,8 +2763,22 @@ window.SC_acadText = function (t) {
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
             /* v3245 (Main 02:26): the import is announced only after the store has been written, read back and the
                drawings record written with the final count. */
+            /* v3250: the final write starts when the READ ends, not when this tail happens to run. b2's file reader
+               fires the hook after the read; the timeout is the fallback for paths that never fire it. */
             let _impOK = true;
-            try { _impOK = await window.SC_importCommit(nm, entities.length); } catch (_) { _impOK = false; }
+            try {
+                _impOK = await new Promise(function (res) {
+                    var done = false;
+                    var fire = function () {
+                        if (done) return; done = true;
+                        try { if (window.SC_commitFire === fire) window.SC_commitFire = null; } catch (_) { }
+                        var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+                        Promise.resolve(window.SC_importCommit(nm, n)).then(function (ok) { res(!!ok); }, function () { res(false); });
+                    };
+                    window.SC_commitFire = fire;
+                    setTimeout(function () { try { if (window.SC_commitFire === fire) fire(); } catch (_) { } }, 40000);
+                });
+            } catch (_) { _impOK = false; }
             if (!_impOK) {
                 window.SC_importing = false;
                 const _arI = document.documentElement.getAttribute('data-sc-lang') === 'ar';
