@@ -90,7 +90,12 @@
     // v273 (Main 09:56): the only measure of "text is complete" is scrollWidth vs clientWidth of the label itself.
     // The column widens (50 -> up to 96 px) until the label fits, and only then shrinks, never below ~10.5 px.
     function prFit() {
-        document.querySelectorAll('#scCmdBar .pr, #scPropBtns > button, #scOrthoPill').forEach(function (el) {
+        /* v3268 (Main 22:28): #scOrthoPill is NOT in this pass any more. This pass calls removeProperty('font-size') on
+           every element it visits, which deleted enforce()'s inline 8.2 px on the ORTHO pill and let the stylesheet's
+           7.9 px show until the next enforce tick - that alternation is the 8.2 <-> 7.9 the phone measured in Arabic
+           (225 frames / 76 frames). ORTHO's label size has one owner, enforce() in b5.js, and this pass no longer
+           touches it. */
+        document.querySelectorAll('#scCmdBar .pr, #scPropBtns > button').forEach(function (el) {
             try {
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
@@ -106,8 +111,6 @@
                         box.style.setProperty('width', W + 'px', 'important'); box.style.setProperty('max-width', W + 'px', 'important');
                         document.querySelectorAll('#scPropBtns > button').forEach(function (b) { b.style.setProperty('width', W + 'px', 'important'); b.style.setProperty('max-width', W + 'px', 'important'); });
                     }
-                } else if (el.id === 'scOrthoPill') {
-                    el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
                 }
                 var k = 1;
                 var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 9.5 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px

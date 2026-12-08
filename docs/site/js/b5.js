@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3266';
+window.SC_VERSION = 'v3268';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -3518,7 +3518,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_liveCount = () => { try { return entities.length; } catch (_) { return null; } };
     window.SC_homeRefresh = () => { try { if (root && root.style.display !== 'none' && typeof render === 'function') render(); } catch (_) { } };
     function fileMenu() {
-        const apk = !!(window.SCAndroid && SCAndroid.saveFile), sd = window.SC_dwg.store(), cur = sd.current;
+        /* v3267 (Main 22:20): a board the user drew himself has no record until something creates one, so File answered
+           "No drawing is open" while four items stood on the board and Save / Share / Save copy did nothing. Opening File
+           on a board that has items now creates the record the same way quick save does (SC_dwg.saveCurrent), so the
+           three commands have a name to write. An empty board still gets the message - there is nothing to save. */
+        const apk = !!(window.SCAndroid && SCAndroid.saveFile), sd = window.SC_dwg.store();
+        try {
+            const _n = (window.SC_liveCount ? SC_liveCount() : 0);
+            if (!sd.current && _n > 0 && window.SC_dwg && SC_dwg.saveCurrent) {
+                SC_dwg.saveCurrent((window.SC_lang && SC_lang() === 'ar') ? 'لوحة بلا اسم' : 'Untitled');
+            }
+        } catch (_) { }
+        /* the store hands back a fresh snapshot, so read the name again after creating the record - otherwise this
+           first menu is built from the null it saw before the record existed. */
+        let cur = sd.current;
+        try { const _s2 = window.SC_dwg.store(); if (_s2 && _s2.current) cur = _s2.current; } catch (_) { }
         const fn = cur ? cur.replace(/[\\/:*?"<>|]+/g, '_') : '';
         const isAr = (window.SC_lang ? SC_lang() : 'en') === 'ar';
         const T = (k, v) => { let r = window.SC_tv ? SC_tv(k, v) : k; if (!window.SC_tv) Object.keys(v || {}).forEach(x => { r = r.split('{' + x + '}').join(String(v[x])); }); return r; };
@@ -4934,8 +4948,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3226 (Main 19:42): ORTHO's label size is one number, decided here and nowhere else. Arabic «متعامد» is 25.9 px at
            8.2 px inside the 29 px of the 31 px pill and fits. The Latin word ORTHO is 32 px at 8.2 px, 1 px wider than the
            pill, so it takes 7.9 px (measured 30.8 px, inside). One value per language, no other pass may move it. */
+        /* v3267 (Main 22:11): the pill carries the Arabic label and the Latin one with one of them hidden, so reading
+           the first span gave a different answer from pass to pass and the label size flipped 8.2 <-> 7.9 in the Arabic
+           UI. The language is taken from the label that is actually painted, the same rule row3 already uses. */
         var _pl = e.querySelector('span') || e;
-        var _lat = /^[\x20-\x7E]+$/.test(((_pl.textContent || '').trim()));
+        var _labTxt = '';
+        try {
+            var _vis = [].filter.call(e.querySelectorAll('*'), function (n) { var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (n.textContent || '').trim(); });
+            _labTxt = _vis.length ? String(_vis[_vis.length - 1].textContent || '').trim() : String(e.textContent || '').trim();
+        } catch (_) { _labTxt = String(_pl.textContent || '').trim(); }
+        /* v3268 (Main 22:28): the language comes from the app's language, not from reading a label - a label pass that
+           swaps or hides the two spans between frames could change the answer between two ticks of this pass. */
+        var _lat = !((window.SC_lang && SC_lang() === 'ar') || document.documentElement.getAttribute('data-sc-lang') === 'ar');
         var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
@@ -5378,13 +5402,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (_idBtn) {
                 _idBtn.style.setProperty('position', 'fixed', 'important');
                 _idBtn.style.setProperty('transform', 'none', 'important');
-                /* v3234 (Main 23:21 item 2): the cell grid writes ID at 41x45 and nothing else writes a dimension on it. */
-                _idBtn.style.setProperty('width', '41px', 'important');
-                _idBtn.style.setProperty('min-width', '41px', 'important');
-                _idBtn.style.setProperty('max-width', '41px', 'important');
-                _idBtn.style.setProperty('height', '45px', 'important');
-                _idBtn.style.setProperty('min-height', '45px', 'important');
-                _idBtn.style.setProperty('max-height', '45px', 'important');
+                /* v3267 (Main 22:11): the ID button is one of the icon buttons and takes the same square as its neighbour
+                   «مسافة»: 44x44. It used to be 41x45 from this grid while the rule for every other icon button is
+                   44x44, so it sat 3 px narrower and 1 px taller than the button next to it. Position is not touched
+                   here (setup() owns left/top); only the box. */
+                _idBtn.style.setProperty('width', '44px', 'important');
+                _idBtn.style.setProperty('min-width', '44px', 'important');
+                _idBtn.style.setProperty('max-width', '44px', 'important');
+                _idBtn.style.setProperty('height', '44px', 'important');
+                _idBtn.style.setProperty('min-height', '44px', 'important');
+                _idBtn.style.setProperty('max-height', '44px', 'important');
+                /* v3267 (Main 22:17): «مسافة» next to it renders 44x44 because it is border-box with no padding; the ID
+                   button carried 1 px 2 px of padding in a content box, so the same declared 44 came out 50 px wide on
+                   screen. Same two numbers the icon-button pass already writes, so both neighbours measure 44x44. */
+                _idBtn.style.setProperty('box-sizing', 'border-box', 'important');
+                _idBtn.style.setProperty('padding', '0', 'important');
             }
             /* v3234 (Main 23:21 item 4): GPS takes no size from the grid (it wrote 41x45 while enforce writes 45x44, so its
                bottom flipped 582<->583 and scQtTog, placed 6 px under it, flipped 588<->589). enforce is its size owner,

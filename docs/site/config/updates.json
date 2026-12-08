@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3266",
+  "latestVersion": "v3268",
   "releaseNotes": "v3266: every icon button one square 44x44; the coordinate readout no longer blocks taps on the controls under it; the update banner no longer blocks the top bar; the OPENED count waits for the board to settle",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 188
+  "versionCode": 190
 }

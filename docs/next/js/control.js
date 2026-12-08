@@ -83,7 +83,11 @@
     function showUpdateBar(info, force) {
         const bar = document.createElement('div');
         bar.className = 'sc-update-bar';
-        const note = info.releaseNotes ? (' - ' + info.releaseNotes) : '';
+        /* v3268 (Main 22:25): the bar used to append config/updates.json's releaseNotes after the version, and that field
+           carries development prose ("blocks taps on the controls unless it; ..."), which showed as a wall of English
+           inside the Arabic UI. The bar now shows the version and its two buttons only. The field stays in the config as
+           a record; it is never painted. */
+        const note = '';
         // v259 (Main, 06:45): every word on this bar goes through the language pack (SC_t), like the rest of the UI.
         const T = x => (window.SC_t ? window.SC_t(x) : x);
         bar.innerHTML = '<span>' + T('UPDATE') + ' ' + (/^v/i.test(String(info.latestVersion)) ? info.latestVersion : ('v' + info.latestVersion)) + note + '</span>'; // v259: latestVersion already carries the v

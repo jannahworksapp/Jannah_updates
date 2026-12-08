@@ -129,7 +129,21 @@
     // v150: ONE place for file actions, each with the exact place it reads from / writes to
     window.SC_homeRefresh = () => { try { if (root && root.style.display !== 'none' && typeof render === 'function') render(); } catch (_) { } };
     function fileMenu() {
-        const apk = !!(window.SCAndroid && SCAndroid.saveFile), sd = window.SC_dwg.store(), cur = sd.current;
+        /* v3267 (Main 22:20): a board the user drew himself has no record until something creates one, so File answered
+           "No drawing is open" while four items stood on the board and Save / Share / Save copy did nothing. Opening File
+           on a board that has items now creates the record the same way quick save does (SC_dwg.saveCurrent), so the
+           three commands have a name to write. An empty board still gets the message - there is nothing to save. */
+        const apk = !!(window.SCAndroid && SCAndroid.saveFile), sd = window.SC_dwg.store();
+        try {
+            const _n = (window.SC_liveCount ? SC_liveCount() : 0);
+            if (!sd.current && _n > 0 && window.SC_dwg && SC_dwg.saveCurrent) {
+                SC_dwg.saveCurrent((window.SC_lang && SC_lang() === 'ar') ? 'لوحة بلا اسم' : 'Untitled');
+            }
+        } catch (_) { }
+        /* the store hands back a fresh snapshot, so read the name again after creating the record - otherwise this
+           first menu is built from the null it saw before the record existed. */
+        let cur = sd.current;
+        try { const _s2 = window.SC_dwg.store(); if (_s2 && _s2.current) cur = _s2.current; } catch (_) { }
         const fn = cur ? cur.replace(/[\\/:*?"<>|]+/g, '_') : '';
         const isAr = (window.SC_lang ? SC_lang() : 'en') === 'ar';
         const T = (k, v) => { let r = window.SC_tv ? SC_tv(k, v) : k; if (!window.SC_tv) Object.keys(v || {}).forEach(x => { r = r.split('{' + x + '}').join(String(v[x])); }); return r; };

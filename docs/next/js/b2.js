@@ -1788,7 +1788,12 @@ window.addEventListener('load', () => {
         const _listAt = _ts(obj && obj.updatedAt);
         if (!obj && slotObj) obj = slotObj;
         else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt) {
-            obj = slotObj; window.SC_notInList = true;
+            obj = slotObj;
+            /* v3268 (Main 22:25): the slot being NEWER than the list copy means the newest edits are on the device; it does
+               not mean the drawing is missing from the list. The autosave writes the slot on every change, so the slot is
+               almost always newer, and this line raised the red badge on every restore of a board that IS in the list.
+               The badge keeps its real case: b4.js raises it when a save did not land in the list. */
+            window.SC_notInList = false;
         }
         if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
             entities = obj.entities;
@@ -3397,7 +3402,11 @@ window.addEventListener('load', () => {
         if (window.SCAndroid) return; // v3099
         const bar = document.createElement('div');
         bar.className = 'sc-update-bar';
-        const note = info.releaseNotes ? (' - ' + info.releaseNotes) : '';
+        /* v3268 (Main 22:25): the bar used to append config/updates.json's releaseNotes after the version, and that field
+           carries development prose ("blocks taps on the controls unless it; ..."), which showed as a wall of English
+           inside the Arabic UI. The bar now shows the version and its two buttons only. The field stays in the config as
+           a record; it is never painted. */
+        const note = '';
         // v259 (Main, 06:45): every word on this bar goes through the language pack (SC_t), like the rest of the UI.
         const T = x => (window.SC_t ? window.SC_t(x) : x);
         bar.innerHTML = '<span>' + T('UPDATE') + ' ' + (/^v/i.test(String(info.latestVersion)) ? info.latestVersion : ('v' + info.latestVersion)) + note + '</span>'; // v259: latestVersion already carries the v

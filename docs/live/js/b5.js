@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3267';
+window.SC_VERSION = 'v3268';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4957,7 +4957,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var _vis = [].filter.call(e.querySelectorAll('*'), function (n) { var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (n.textContent || '').trim(); });
             _labTxt = _vis.length ? String(_vis[_vis.length - 1].textContent || '').trim() : String(e.textContent || '').trim();
         } catch (_) { _labTxt = String(_pl.textContent || '').trim(); }
-        var _lat = /^[\x20-\x7E]+$/.test(_labTxt);
+        /* v3268 (Main 22:28): the language comes from the app's language, not from reading a label - a label pass that
+           swaps or hides the two spans between frames could change the answer between two ticks of this pass. */
+        var _lat = !((window.SC_lang && SC_lang() === 'ar') || document.documentElement.getAttribute('data-sc-lang') === 'ar');
         var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
