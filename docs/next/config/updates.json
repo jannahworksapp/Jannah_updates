@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3262",
-  "releaseNotes": "v3262: SNAP labels Quadrant/Tangent/Node/Nearest through the existing AR table",
+  "latestVersion": "v3263",
+  "releaseNotes": "v3263: DIST readout clears on delete/undo/new command; waiting line while the import dialog is open; live build stamp",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 184
+  "versionCode": 185
 }

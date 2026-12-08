@@ -911,7 +911,7 @@ window.SC_importBusySay = function () {
             const d = cpEl(); if (!d) return;
             const t = String(d.innerText || '');
             if (t && t.indexOf('IMPORTING...') < 0) lastReal = t;
-            if (window.SC_importBusy) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
+            if (window.SC_importBusy && !window.SC_impWaitDlg) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP; // v3263: keep the waiting-for-dialog line
         }, 200);
     }
     function end() {

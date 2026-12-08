@@ -2671,8 +2671,16 @@ window.SC_acadText = function (t) {
         const isText = !/\.(scad|zip|kmz|dxf|dwg|geojson|json|kml|gpx|sdr|gsi|xml)$/i.test(file.name) && !!txt;
         // v300 (Main 07:31): a .gpx opened from the device left the command line on "READING: t.gpx" for as long as the
         // Import dialog waited for a tap, which reads as a hang. The line now says what it is waiting for.
-        say('WAITING: ' + file.name + ' - tap Import in the dialog to continue, or Cancel');
+        /* v3263 (Main 17:32): the bar said "IMPORTING..." for as long as this dialog waited for a tap, which reads as a
+           hang. The line now says what the app is waiting for, and the import lock (b2.js) leaves it alone while the
+           dialog is open. */
+        const _prevSay = window.SC_sayUntil || 0;   // b5's restFix rewrites any line that is not a result ~0.2 s later
+        window.SC_impWaitDlg = 1;
+        window.SC_sayUntil = Math.max(_prevSay, Date.now() + 900000);
+        say('اختر طريقة الاستيراد من النافذة.');
         const o = await optionsDialog(file, txt, isText, entities.length > 0 || !!s.current);
+        window.SC_impWaitDlg = 0;
+        window.SC_sayUntil = _prevSay;
         if (!o) { say('OPEN CANCELLED'); return; }
         try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
         let nm = s.current, nm0 = o.name;
@@ -4038,6 +4046,10 @@ window.SC_acadText = function (t) {
     function pill() { const p = document.getElementById('scTmpClear'); if (p) p.remove(); } // v118: the CLEAR pill is removed. Readouts clear with Redraw (AutoCAD REDRAW removes blips), Esc, or when the next ID/DIST starts.
     function clear() { marks.length = 0; pill(); try { render(); } catch (_) {} try { cmdPrompt.innerText = 'READOUT CLEARED'; } catch (_) {} }
     window.SC_clearReadouts = clear;
+    /* v3263 (Main 17:24): a DIST readout used to stay on the board after the user deleted the measured item, pressed
+       Undo, or started another command; only a reload cleared it. This silent clearer is called from those three places
+       and leaves the bar text alone. SC_clearReadouts above is unchanged. */
+    window.SC_clearMarks = function () { try { if (marks.length) { marks.length = 0; render(); } } catch (_) { } };
     
     
     function box(txt, x, y, col) {
