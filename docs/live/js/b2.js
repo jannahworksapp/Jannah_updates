@@ -4628,13 +4628,25 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 if (!canPicker) return viaDownload() + ' - note: folder picker not supported on this browser';
                 return await viaPicker();
             }
+            /* v3269 (Main 22:28): Share must produce a file like Save copy. It used to call navigator.share() and, when the
+               sheet did not open (AbortError, or a browser whose canShare() says yes but share() refuses), the outer catch
+               returned the English 'SAVE CANCELLED' and NOTHING was written - two taps, no sheet, no file. Any failure on
+               this path now falls through to the same download Save copy uses, and the sentence is Arabic in the Arabic UI. */
             if (where === 'share' || (where === 'auto' && !canPicker && canShare)) {
-                if (!canShare) return viaDownload() + ' - note: share sheet not supported on this browser';
-                return await viaShare();
+                const _arS = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
+                if (!canShare) return viaDownload() + (_arS ? ' — قائمة المشاركة غير مدعومة في هذا المتصفح، وحُفظ الملف في التنزيلات' : ' - note: share sheet not supported on this browser');
+                try { return await viaShare(); }
+                catch (e) {
+                    const why = (e && e.name) ? e.name : 'error';
+                    return viaDownload() + (_arS ? ' — لم تُفتح قائمة المشاركة (' + why + ')، وحُفظ الملف في التنزيلات' : ' - note: share sheet did not open (' + why + '); the file was downloaded instead');
+                }
             }
             return viaDownload();
         } catch (e) {
-            if (e && e.name === 'AbortError') return 'SAVE CANCELLED';
+            if (e && e.name === 'AbortError') {
+                const _arS2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
+                return viaDownload() + (_arS2 ? ' — أُلغيت المشاركة، وحُفظ الملف في التنزيلات' : ' - note: share cancelled; the file was downloaded instead');
+            }
             return viaDownload() + ' - note: ' + (e && e.message ? e.message : 'chosen method failed');
         }
     };

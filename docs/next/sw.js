@@ -8,8 +8,8 @@
    instead of the live /site/ manifest. On /site/ it resolves to exactly the same URL as before. */
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3268';
-const CACHE_NAME = 'sc-v3268';
+const BUNDLED = 'v3269';
+const CACHE_NAME = 'sc-v3269';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;

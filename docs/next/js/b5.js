@@ -651,18 +651,21 @@
         bar.querySelectorAll('button').forEach(b => { b.title = tt[b.id] || ''; b.setAttribute('aria-label', b.title); grp.appendChild(b); });
         grp.querySelectorAll('.sys-btn').forEach(b => { if (/zoomExtents|cyclePrecision/.test(b.getAttribute('onclick') || '')) b.classList.add('sc-hide'); });
         rib.insertBefore(bar, rib.firstChild); bar.style.display = 'none';
-        const items = [['📂', 'فتح ملف', 'Open File', () => SC_openFile()], ['⬇', 'استيراد', 'Import', () => openDynamicModal('import')], ['⬆', 'تصدير', 'Export', () => openDynamicModal('export')],
-        ['💾', 'حفظ المشروع / البيانات', 'Save / Data', () => openDynamicModal('data')]];
-        const menu = el('<div id="scFileMenu"></div>');
-        items.forEach(i => { const d = el('<div class="it"><span style="width:28px;text-align:center;font-size:18px">' + i[0] + '</span><div><div class="ar">' + i[1] + '</div><div class="en">' + i[2] + '</div></div></div>'); d.onclick = () => { menu.style.display = 'none'; { const fb = document.getElementById('scbFile'); if (fb) fb.classList.remove('on'); }; i[3](); }; menu.appendChild(d); });
-        document.body.appendChild(menu);
+        /* v3269 (Main 22:28): the old #scFileMenu is deleted. It was built here with four rows (فتح ملف / استيراد /
+           تصدير / حفظ المشروع) and only opened from #scbFile, a button in the old system bar that is itself display:none,
+           so it could never be shown - yet it stayed in the DOM at 0x0 beside the real seven-row File menu. Only the real
+           menu is left. `menu` stays as a stub because the settings toggle below still hides it. */
+        const menu = { style: { display: 'none' } };
         const qq = id => grp.querySelector(id);
-        qq('#scbFile').onclick = () => { const on = menu.style.display !== 'block'; menu.style.display = on ? 'block' : 'none'; qq('#scbFile').classList.toggle('on', on); const sm = document.getElementById('scSetMenu'); if (sm) { sm.style.display = 'none'; qq('#scbSet').classList.remove('on'); } };
+        /* v3269: #scbFile no longer has a menu to toggle - the dead #scFileMenu is gone. */
         const smenu = el('<div id="scSetMenu" class="scm"></div>'); smenu.style.cssText = 'position:fixed;left:6px;right:6px;top:52px;z-index:120;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none';
         const sitems = [['⚙', 'الإعدادات', 'Settings', () => (window.SC_openSettingsPage ? SC_openSettingsPage() : openDynamicModal('settings'))], ['⟳', 'تحديث التطبيق', 'Update app (v' + String(window.SC_VERSION || '').replace(/^v/, '') + ')', () => window.SC_openVersion && SC_openVersion()], ['📱', 'تطبيق أندرويد', 'Android App', () => { location.href = 'app.html'; }], ['⏻', 'خروج', 'Exit', () => window.SC_askExit && SC_askExit()]];
         sitems.forEach(i => { const d = el('<div class="it"><span style="width:28px;text-align:center;font-size:18px">' + i[0] + '</span><div><div class="ar">' + i[1] + '</div><div class="en">' + i[2] + '</div></div></div>'); d.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin:4px 0;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3'; d.querySelector('.ar').style.cssText = 'font-size:14px;direction:rtl'; d.querySelector('.en').style.cssText = 'font-size:11px;color:#8b949e'; d.onclick = () => { smenu.style.display = 'none'; qq('#scbSet').classList.remove('on'); i[3](); }; smenu.appendChild(d); });
         document.body.appendChild(smenu);
-        qq('#scbSet').onclick = () => { const on = smenu.style.display !== 'block'; smenu.style.display = on ? 'block' : 'none'; qq('#scbSet').classList.toggle('on', on); menu.style.display = 'none'; qq('#scbFile').classList.remove('on'); };
+        qq('#scbSet').onclick = () => { const on = smenu.style.display !== 'block'; smenu.style.display = on ? 'block' : 'none';
+            /* v3269 (Main 22:32): this row was built at load time, before window.SC_VERSION exists, so the English half
+               read "Update app (v)" with no number. The number is filled from the live version when the menu opens. */
+            try { const _v = String(window.SC_VERSION || '').replace(/^v/, ''); if (_v) { const _en = [].slice.call(smenu.querySelectorAll('.en')).filter(x => /Update app/i.test(x.textContent || ''))[0]; if (_en && _en.textContent !== 'Update app (v' + _v + ')') _en.textContent = 'Update app (v' + _v + ')'; } } catch (_) { } qq('#scbSet').classList.toggle('on', on); menu.style.display = 'none'; qq('#scbFile').classList.remove('on'); };
         qq('#scbHelp').onclick = () => { if (window.SC_openNotes) SC_openNotes(); else openDynamicModal('help'); };
         const right = el('<div id="scRight"><button id="scrLay"><b>🗂</b>Layers</button><button id="scrView"><b>🔍</b>View all</button><button id="scrPrec"><b>0.0</b>Precision</button></div>');
         const lm = el('<div id="scLayMenu"></div>'); lm.style.cssText = 'position:fixed;right:60px;top:116px;z-index:121;width:210px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none';
@@ -1924,7 +1927,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3268';
+window.SC_VERSION = 'v3269';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4959,7 +4962,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { _labTxt = String(_pl.textContent || '').trim(); }
         /* v3268 (Main 22:28): the language comes from the app's language, not from reading a label - a label pass that
            swaps or hides the two spans between frames could change the answer between two ticks of this pass. */
-        var _lat = !((window.SC_lang && SC_lang() === 'ar') || document.documentElement.getAttribute('data-sc-lang') === 'ar');
+        /* v3269 (Main 22:32): 7.9 px could still reach the Arabic pill because this read only SC_lang() and the
+           data-sc-lang attribute, and both can be momentarily absent (a repaint right after a tool tap). The stored
+           language is the one value that does not disappear, so it is read first and the other two are fallbacks. */
+        var _arUI = false;
+        try { var _ls = localStorage.getItem('sc_lang'); if (_ls) _arUI = (_ls === 'ar'); } catch (_) { }
+        if (!_arUI) { try { if (document.documentElement.getAttribute('data-sc-lang') === 'ar') _arUI = true; } catch (_) { } }
+        if (!_arUI) { try { if (window.SC_lang && SC_lang() === 'ar') _arUI = true; } catch (_) { } }
+        var _lat = !_arUI;
         var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
