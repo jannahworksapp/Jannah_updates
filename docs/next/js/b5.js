@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3252';
+window.SC_VERSION = 'v3253';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5502,7 +5502,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     try { var s = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); stored = s && s.list && s.list[name] && s.list[name].items; } catch (_) { }
                 }
                 var good = !!ok && stored === expect;
-                try { if (good) localStorage.removeItem('SC_impPend'); } catch (_) { }
+                /* v3253: only a commit that verified the store sets done, and a marker without done is never treated
+                   as a finished import by the next open. */
+                try { if (good) { localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: ((function () { try { var b0 = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); return (b0 && typeof b0.base === 'number') ? b0.base : 0; } catch (_) { return 0; } })()), done: true, at: Date.now() })); localStorage.removeItem('SC_impPend'); } } catch (_) { }
                 try { var _s2 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
                       if (_s2.list && _s2.list[name] && _s2.list[name].importing) { delete _s2.list[name].importing; localStorage.setItem('SC_Drawings', JSON.stringify(_s2)); } } catch (_) { }
                 resolve(good);
@@ -5542,12 +5544,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
             var exp = +m.expect || 0;
             /* v3251: only the STORED record holding the expected count proves the import landed in full. */
-            var _st0 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-            var _rec0 = (_st0.list && _st0.list[m.name]) || null;
-            var _stored0 = _rec0 && _rec0.items;
-            /* v3252: a finished import leaves the record with the expected count AND without the importing mark, which
-               only the commit removes after it verified the store. Either one alone is not proof. */
-            if (exp && _stored0 === exp && !(_rec0 && _rec0.importing)) { localStorage.removeItem('SC_impPend'); return; }
+            /* v3253: a marker that survived means the import did not finish, unless the commit stamped done on its way
+               out. No count comparison can clear it - the record is rewritten on boot by other writers, so its count
+               is not proof either. */
+            if (m.done === true) { localStorage.removeItem('SC_impPend'); return; }
             var st = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
             var got = (st.list && st.list[m.name] && st.list[m.name].items) || n;
             if (!got) { try { var _rc = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); if (_rc && _rc.cur === m.name && _rc.items) got = _rc.items; } catch (_) { } }
