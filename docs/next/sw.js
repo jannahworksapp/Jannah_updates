@@ -8,8 +8,8 @@
    instead of the live /site/ manifest. On /site/ it resolves to exactly the same URL as before. */
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3269';
-const CACHE_NAME = 'sc-v3269';
+const BUNDLED = 'v3270';
+const CACHE_NAME = 'sc-v3270';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
@@ -70,7 +70,7 @@ async function installVersion(m) {
     try {
       const ks = await caches.keys();
       const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
-      await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
+      await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && k.indexOf('sc-live-') !== 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
     } catch (_) { }
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); cs.forEach(x => x.postMessage({ type: 'UPD_ACTIVE', cache: cname(m.version) })); } catch (_) { }
     return true;
@@ -112,7 +112,7 @@ self.addEventListener('activate', e => {
     }
     const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
     const ks = await caches.keys();
-    await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
+    await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && k.indexOf('sc-live-') !== 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
