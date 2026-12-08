@@ -1745,9 +1745,19 @@ canvas.addEventListener('touchmove', e => {
     }
 });
 
-canvas.addEventListener('touchend', () => {
+canvas.addEventListener('touchend', (ev) => {
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     if (isDragging) { isDragging = false; return; }
+    /* v3274 (Main 00:33): a tap used to hand the tool cursorWorld, which only carries a snap when a touchmove ran first.
+       On a straight tap it was the raw tap point, so the snap search result was never used and every capture landed on
+       the finger. The snap is now taken at the tap point itself, and only when it finds one. */
+    try {
+        const tp = ev && ev.changedTouches && ev.changedTouches[0];
+        if (tp && activeTool !== 'pan') {
+            const sn = findAutoSnap(tp.clientX, tp.clientY, true);
+            if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
+        }
+    } catch (_) { }
     if (showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {

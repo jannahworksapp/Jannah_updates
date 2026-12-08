@@ -3,6 +3,6 @@
   "releaseNotes": "v3266: every icon button one square 44x44; the coordinate readout no longer blocks taps on the controls under it; the update banner no longer blocks the top bar; the OPENED count waits for the board to settle",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 197,
+  "versionCode": 198,
   "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }
