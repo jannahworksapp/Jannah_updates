@@ -2676,6 +2676,7 @@ window.SC_acadText = function (t) {
            anywhere, so a kill leaves the previous project as it was. */
         try {
             window.SC_importing = true;
+            window.SC_readDone0 = window.SC_readDone || 0;
             localStorage.setItem('SC_impPend', JSON.stringify({ name: nm, expect: null, base: before, at: Date.now() }));
             /* v3245: the record of the board being imported is marked, so no open can read its count as the whole
                project while the store is still being written. The mark is cleared only by the commit. */

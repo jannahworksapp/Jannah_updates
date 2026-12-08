@@ -1048,7 +1048,10 @@ function handleFileImport(input) {
         } else {
             window.SC_commentLines = 0; parseImportedText(content);
         }
-        } finally { /* v3068: the lock is owned by the funnel that actually adds the items (parseDXF / parseImportedText / SC_importEntities), so nothing is opened twice here */ }
+        } finally { /* v3068: the lock is owned by the funnel that actually adds the items (parseDXF / parseImportedText / SC_importEntities), so nothing is opened twice here */
+            /* v3245g (Main 02:26): this is the one place that runs when the file has been READ TO THE END, whatever
+               format took it. The atomic import's final write waits for this counter, not for a guess. */
+            try { window.SC_readDone = (window.SC_readDone || 0) + 1; } catch (_) { } }
     };
     reader.readAsText(file);
 }
