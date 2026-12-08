@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3251",
-  "releaseNotes": "استيراد ذرّي (مرشّح): علامة الاستيراد تفضل بلا عدد لحد ما القراءة تخلص",
+  "latestVersion": "v3252",
+  "releaseNotes": "استيراد ذرّي (مرشّح): العلامة ما تتمسحش إلا بسجل مخزَّن فيه العدد النهائي وبلا علامة استيراد",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 175
+  "versionCode": 176
 }
