@@ -618,7 +618,14 @@ toolHandlers.set('selectObj', pt => {
 
 function selectSimilarItems() {
     // AutoCAD SELECTSIMILAR: same object type, same layer, same color (text: same height) as ANY selected object
-    if (selectedIndices.size === 0) { cmdPrompt.innerText = 'Select at least one item first'; return; }
+    if (selectedIndices.size === 0) {
+        /* v3260 (بند 281): with nothing selected the command wrote a line to the bar behind the open window, so the
+           user saw no reply at all. The line is now in the UI language and it also shows as a toast above the window. */
+        const _ar281 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
+        const _m281 = _ar281 ? '\u0627\u062e\u062a\u0631 \u0639\u0646\u0635\u0631\u0627 \u0648\u0627\u062d\u062f\u0627 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u0623\u0648\u0644\u0627' : 'Select at least one item first';
+        try { cmdPrompt.innerText = _m281; } catch (_) { }
+        try { if (window.SC_toast) SC_toast(_m281, 4000); } catch (_) { }
+        return; }
     const refs = Array.from(selectedIndices).map(i => entities.at(i)).filter(Boolean);
     // v306 (Main 13:04, defect 1): the match was exact-string, so an item that stores its colour and one that takes the
     // layer's colour never matched, and an empty layer never matched the "0" layer. Both now resolve before comparing.
@@ -880,7 +887,7 @@ modalHandlers.set('import', openImportModal);
    on a half-imported drawing. No size, place or colour is touched: the message uses the existing command line. */
 window.SC_importBusy = false;
 window.SC_importBusySay = function () {
-    const m = '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0644\u0633\u0647 \u0634\u063a\u0627\u0644 \u2014 \u0627\u0633\u062a\u0646\u0649 \u0627\u0644\u0646\u062a\u064a\u062c\u0629 / Import still running - wait for the result';
+    const m = '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0645\u0627 \u0632\u0627\u0644 \u062c\u0627\u0631\u064a\u0627 \u2014 \u0627\u0633\u062a\u0646\u0649 \u0627\u0644\u0646\u062a\u064a\u062c\u0629 / Import still running - wait for the result';
     try { if (typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 4000); } catch (_) { }
 };
 /* v3066 (deploy 04:41): ONE completion lock for every import path. The lock is a counter, it is started by the entry
@@ -891,7 +898,7 @@ window.SC_importBusySay = function () {
 (function () {
     let armed = false, tries = 0, depth = 0, t0 = 0, lastReal = '', iv = null;
     const IMP = 'IMPORTING... / \u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f';
-    const SLOW = 'IMPORTING... / \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0644\u0633\u0647 \u0634\u063a\u0627\u0644';
+    const SLOW = 'IMPORTING... / \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0645\u0627 \u0632\u0627\u0644 \u062c\u0627\u0631\u064a\u0627';
     function cpEl() { try { return (typeof cmdPrompt !== 'undefined') ? cmdPrompt : null; } catch (_) { return null; } }
     function nOf() { try { return (typeof entities !== 'undefined' && entities) ? entities.length : -1; } catch (_) { return -1; } }
     window.SC_importLockStats = { starts: 0, ends: 0 };
@@ -1191,9 +1198,9 @@ function parseImportedText(raw) {
         let _ar2 = false; try { _ar2 = (window.SC_lang ? SC_lang() : document.documentElement.getAttribute('data-sc-lang')) === 'ar'; } catch (_) { }
         let _why;
         if (/\|/.test(raw)) _why = 'the separator "|" is not supported - use comma, semicolon, tab or space' + (_ar2 ? ' / الفاصل "|" غير مدعوم - استخدم فاصلة أو فاصلة منقوطة أو تاب أو مسافة' : '');
-        else if (/\t/.test(raw)) _why = 'the columns are not understood with a tab separator - each line needs two numbers (E, N)' + (_ar2 ? ' / الأعمدة غير مفهومة بفاصل التاب - كل سطر محتاج رقمين (E, N)' : '');
+        else if (/\t/.test(raw)) _why = 'the columns are not understood with a tab separator - each line needs two numbers (E, N)' + (_ar2 ? ' / الأعمدة غير مفهومة بفاصل التاب - كل سطر يحتاج رقمين (E, N)' : '');
         else if (_llBad) _why = _llBad + ' coordinate(s) out of range (longitude must be -180..180, latitude -90..90)' + (_ar2 ? ' / ' + _llBad + ' إحداثي خارج المدى (خط الطول -180..180 وخط العرض -90..90)' : '');
-        else _why = 'the columns are not understood - each line needs two numbers (E, N) in a known order' + (_ar2 ? ' / الأعمدة غير مفهومة - كل سطر محتاج رقمين (E, N) بترتيب معروف' : '');
+        else _why = 'the columns are not understood - each line needs two numbers (E, N) in a known order' + (_ar2 ? ' / الأعمدة غير مفهومة - كل سطر يحتاج رقمين (E, N) بترتيب معروف' : '');
         // v293 (Main 05:56): the "(3 line(s) read)" tail was English in the Arabic UI - it follows the same language rule now
         const _m = 'IMPORTED 0 POINTS - nothing imported: ' + _why + (_ar2 ? ' (' + _lines + ' سطر مقروء)' : ' (' + _lines + ' line(s) read)');
         cmdPrompt.innerText = _m;
@@ -2161,7 +2168,7 @@ window.addEventListener('load', () => {
     function noteTint(n) {
         window.SC_fmtNotes = { tint: n };
         if (!(n > 0)) return;
-        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u062a\u0631\u0633\u0645 \u0628\u0627\u0644\u062d\u062c\u0645 \u062f\u0647\u060c \u0627\u062a\u0639\u0645\u0644\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0642\u0634 (\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0628\u062a\u0637\u0644\u0639 \u0641\u0627\u0636\u064a\u0629)';
+        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u0631\u0633\u0645 \u0628\u0647\u0630\u0627 \u0627\u0644\u062d\u062c\u0645\u060c \u0641\u062a\u0645\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0642\u0634 (\u0644\u0627 \u064a\u0638\u0647\u0631 \u0634\u064a\u0621 \u0641\u0627\u0631\u063a\u0627)';
         try { if (window.SC_toast) SC_toast(m, 9000); } catch (_) { }
         try { cmdPrompt.innerText = m; } catch (_) { }
     }
@@ -4502,7 +4509,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                It now refuses, says why, and leaves this sheet open. */
             if (scope === 'sel' && selectedIndices.size === 0) {
                 const _m = 'SELECTED ONLY: nothing is selected - select the objects first, or choose another scope.';
-                const _a = '\u0645\u062d\u062f\u062f \u0641\u0642\u0637: \u0645\u0641\u064a\u0634 \u0623\u064a \u0639\u0646\u0635\u0631 \u0645\u062d\u062f\u062f - \u062d\u062f\u062f \u0627\u0644\u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u0623\u0648\u0644 \u0623\u0648 \u0627\u062e\u062a\u0631 \u0646\u0637\u0627\u0642 \u0622\u062e\u0631.';
+                const _a = '\u0645\u062d\u062f\u062f \u0641\u0642\u0637: \u0644\u0627 \u064a\u0648\u062c\u062f \u0623\u064a \u0639\u0646\u0635\u0631 \u0645\u062d\u062f\u062f - \u062d\u062f\u062f \u0627\u0644\u0639\u0646\u0627\u0635\u0631 \u0623\u0648\u0644\u0627 \u0623\u0648 \u0627\u062e\u062a\u0631 \u0646\u0637\u0627\u0642\u0627 \u0622\u062e\u0631.';
                 try { cmdPrompt.innerText = _m; } catch (_) {}
                 try { if (window.SC_toast) SC_toast(_m, 8000, _a); } catch (_) {}
                 return;
@@ -4902,24 +4909,27 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
     // ============================ 3. GRID VOLUMES ============================
     function openGridVol() {
         closeDropdowns();
+        /* v3260 (بند 103): the labels, the section titles and the button were English inside the Arabic UI. */
+        const _A103 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
+        const L = (en, ar) => _A103 ? ar : en;
         const html =
-            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع Shrink لتقليل الردم و Swell لانتفاخ الحفر.</div>' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="Cell dX (m)" value="10">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="Cell dY (m)" value="10">' + '</div></div>' +
-            '<label class="sc-fm-lbl" for="fmGvGrid">Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)</label>' +
+            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> وبين القيم مسافة أو فاصلة.</div>' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">' + L('Cell dX (m)', 'طول الخلية dX (م)') + '</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="' + L('Cell dX (m)', 'طول الخلية dX (م)') + '" value="10">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">' + L('Cell dY (m)', 'عرض الخلية dY (م)') + '</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="' + L('Cell dY (m)', 'عرض الخلية dY (م)') + '" value="10">' + '</div></div>' +
+            '<label class="sc-fm-lbl" for="fmGvGrid">' + L('Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)', 'المناسيب الحالية: صف واحد لكل سطر، والقيم مفصولة بمسافة أو فاصلة (عدد الصفوف + 1 في عدد الأعمدة + 1 نقطة ركن)') + '</label>' +
             '<textarea id="fmGvGrid" rows="3" placeholder="100 100 100\n100 100 100\n100 100 100"></textarea></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">Formation</div>' +
-            '<label class="sc-fm-lbl" for="fmGvForm">Formation level (m)</label>' +
-            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="Fixed formation level (e.g. 98.000)" value="98">' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">Shrink % (fill)</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="Shrink % (fill)" value="0">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">Swell % (cut)</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="Swell % (cut)" value="0">' + '</div></div></div>' +
-            '<div class="m-row"><button class="m-btn ok" id="fmGvCalc">CALCULATE</button></div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">' + L('Formation', 'منسوب التشطيب') + '</div>' +
+            '<label class="sc-fm-lbl" for="fmGvForm">' + L('Formation level (m)', 'منسوب التشطيب (م)') + '</label>' +
+            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="' + L('Fixed formation level (e.g. 98.000)', 'منسوب تشطيب ثابت (مثال 98.000)') + '" value="98">' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">' + L('Shrink % (fill)', 'نسبة الانكماش % (ردم)') + '</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="' + L('Shrink % (fill)', 'نسبة الانكماش % (ردم)') + '" value="0">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">' + L('Swell % (cut)', 'نسبة الانتفاش % (حفر)') + '</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="' + L('Swell % (cut)', 'نسبة الانتفاش % (حفر)') + '" value="0">' + '</div></div></div>' +
+            '<div class="m-row"><button class="m-btn ok" id="fmGvCalc">' + L('CALCULATE', 'احسب') + '</button></div>' +
             '<div id="fmGvRes"></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">Plot origin (optional, for PLOT)</div>' +
-            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="Origin E">' +
-            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="Origin N"></div>' + '</div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">' + L('Plot origin (optional, for PLOT)', 'أصل الرسم (اختياري، لأمر الرسم)') + '</div>' +
+            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="' + L('Origin E', 'أصل E') + '">' +
+            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="' + L('Origin N', 'أصل N') + '"></div>' + '</div>' +
             '</div>';
-        showModal('Grid Volumes - Cut & Fill', html);
+        showModal(L('Grid Volumes - Cut & Fill', 'حجوم الشبكة - حفر وردم'), html);
         ['fmGvDx','fmGvDy','fmGvGrid','fmGvForm','fmGvSh','fmGvSw'].forEach(id => document.getElementById(id).addEventListener('input', () => { document.getElementById('fmGvRes').innerHTML = ''; }));
         document.getElementById('fmGvCalc').onclick = async () => {
             document.getElementById('fmGvRes').innerHTML = '';

@@ -868,7 +868,7 @@
     function list() {
         const o = ov();
         let h = head('list') + '<div style="padding:10px 14px"><h2 style="margin:10px 0 4px;font-size:22px"><svg width="1.1em" height="1em" viewBox="0 0 22 18" style="vertical-align:-0.12em;margin-right:6px"><path d="M1 3a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#e3b341"/></svg> Notes</h2><div style="color:#8b949e;font-size:13px;text-align:start">' + N.length + ' commands. Open a command to see its explanation.'
-            + '<div dir="rtl" style="font-size:14px;line-height:16px;margin-top:3px;text-align:right">' + N.length + ' \u0623\u0645\u0631. \u0627\u0641\u062a\u062d \u0623\u0645\u0631 \u0639\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u0634\u0631\u062d\u0647.</div></div><input id="scnQ" placeholder="' + (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? '\u0627\u0628\u062d\u062b \u0639\u0646 \u0623\u0645\u0631' : 'Search a command') + '" dir="ltr" style="width:100%;box-sizing:border-box;margin:10px 0;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:16px">';
+            + '<div dir="rtl" style="font-size:14px;line-height:16px;margin-top:3px;text-align:right">' + N.length + ' \u0623\u0645\u0631. \u0627\u0641\u062a\u062d \u0623\u0645\u0631\u0627 \u0644\u0639\u0631\u0636 \u0634\u0631\u062d\u0647.</div></div><input id="scnQ" placeholder="' + (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? '\u0627\u0628\u062d\u062b \u0639\u0646 \u0623\u0645\u0631' : 'Search a command') + '" dir="ltr" style="width:100%;box-sizing:border-box;margin:10px 0;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:16px">';
         /* v3085 (Main 07:13): the 84 rows all have one shape - an English line and the Arabic line under it, like the
            drawer and the dock. English isolated (dir=ltr + unicode-bidi:isolate), Arabic 14px right-aligned below,
            row exactly 50px (19 + 3 + 16 + 12 padding), nothing wraps and nothing starts on the left. */
@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3244';
+window.SC_VERSION = 'v3261';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3106,7 +3106,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         activateTool(m, pr);
     };
     window.SC_areaSelected = function () {
-        if (typeof selectedIndices === 'undefined' || selectedIndices.size === 0) { if (window.SC_enterSelectMode) window.SC_enterSelectMode('AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again'); return; }
+        if (typeof selectedIndices === 'undefined' || selectedIndices.size === 0) {
+            /* v3260 (بند 98): this used to enter select mode and the bar showed the waiting line for ~0.2 s only,
+               because the resting-line fix treats "ثم اضغط ..." as a stale armed line and replaced it. The line now
+               carries a keep stamp, so it stays on the bar while the user picks the closed shapes. */
+            if (window.SC_enterSelectMode) window.SC_enterSelectMode('AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again');
+            window.SC_sayUntil = Date.now() + 9000;
+            return; }
         const l = shapesList(selectedIndices);
         if (!l.length) { cmdPrompt.innerText = 'No closed shape (Polygon, Rectangle, Circle) in the selection'; return; }
         summary(l, 'Area of Selected');
@@ -3474,15 +3480,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const dlAr = (window.SC_pickMode && SC_pickMode()) ? 'مكان تختاره > ' : apk ? 'التخزين الداخلي > Download > ' : 'مجلد التنزيلات في المتصفح > ';
         const dl = T(dlEn.trim()) + ' ', nameV = { n: cur || '', f: fn, p: dl }, noDwg = 'No drawing is open';
         const R = [
-            ['open', 'Open a file', T('Reads a file you pick from the phone (.scad, DXF, CSV, TXT, KML, SDR, GSI...)'), 'يقرأ ملفًا تختاره من الهاتف (.scad وDXF وCSV وTXT وKML وSDR وGSI...)'],
-            ['save', 'Save', cur ? T('Saves "{n}" inside the app, then lets you choose a file location', nameV) : T(noDwg), cur ? 'يحفظ "' + cur + '" داخل التطبيق ثم يتيح لك اختيار مكان الملف' : 'لا يوجد رسم مفتوح'],
-            ['saveas', 'Save As...', T('Asks name and format. File goes to: {p}name.ext', nameV), 'يسأل عن الاسم والصيغة. الملف يذهب إلى: ' + dlAr + 'name.ext'],
-            ['import', 'Import', T('Reads points/drawing from a file you pick. Nothing is written'), 'يقرأ نقاطًا أو رسمًا من ملف تختاره. لا يُكتب شيء'],
-            ['export', 'Export', T('Preview first, then it is written to: {p}name.ext', nameV), 'معاينة أولًا ثم يُكتب في: ' + dlAr + 'name.ext'],
-            ['share', 'Share', cur ? T('Sends "{f}.scad" through the phone share sheet (WhatsApp, Drive, email)', nameV) : T(noDwg), cur ? 'يرسل "' + fn + '.scad" عبر قائمة المشاركة بالهاتف (واتساب، درايف، بريد)' : 'لا يوجد رسم مفتوح'],
-            ['copy', 'Save copy to Downloads', cur ? T('Writes {p}{f}.scad', nameV) : T(noDwg), cur ? 'يكتب ' + dlAr + fn + '.scad' : 'لا يوجد رسم مفتوح']
+            ['open', 'Open a file', 'فتح ملف', T('Reads a file you pick from the phone (.scad, DXF, CSV, TXT, KML, SDR, GSI...)'), 'يقرأ ملفًا تختاره من الهاتف (.scad وDXF وCSV وTXT وKML وSDR وGSI...)'],
+            ['save', 'Save', 'حفظ', cur ? T('Saves "{n}" inside the app, then lets you choose a file location', nameV) : T(noDwg), cur ? 'يحفظ "' + cur + '" داخل التطبيق ثم يتيح لك اختيار مكان الملف' : 'لا يوجد رسم مفتوح'],
+            ['saveas', 'Save As...', 'حفظ باسم...', T('Asks name and format. File goes to: {p}name.ext', nameV), 'يسأل عن الاسم والصيغة. الملف يذهب إلى: ' + dlAr + 'name.ext'],
+            ['import', 'Import', 'استيراد', T('Reads points/drawing from a file you pick. Nothing is written'), 'يقرأ نقاطًا أو رسمًا من ملف تختاره. لا يُكتب شيء'],
+            ['export', 'Export', 'تصدير', T('Preview first, then it is written to: {p}name.ext', nameV), 'معاينة أولًا ثم يُكتب في: ' + dlAr + 'name.ext'],
+            ['share', 'Share', 'مشاركة', cur ? T('Sends "{f}.scad" through the phone share sheet (WhatsApp, Drive, email)', nameV) : T(noDwg), cur ? 'يرسل "' + fn + '.scad" عبر قائمة المشاركة بالهاتف (واتساب، درايف، بريد)' : 'لا يوجد رسم مفتوح'],
+            ['copy', 'Save copy to Downloads', 'حفظ نسخة في التنزيلات', cur ? T('Writes {p}{f}.scad', nameV) : T(noDwg), cur ? 'يكتب ' + dlAr + fn + '.scad' : 'لا يوجد رسم مفتوح']
         ];
-        const d = dlg('File', '<div class="sc-hm-opts">' + R.map(r => '<button class="sc-hm-opt" data-a="' + r[0] + '" style="text-align:left;white-space:normal"><b>' + r[1] + '</b><br><span style="font-size:11px;opacity:.75"' + (isAr ? ' data-ar="' + esc(r[3]) + '"' : '') + '>' + esc(r[2]) + '</span></button>').join('') + '</div>', [{ t: 'Close' }]);
+        /* v3260 (بند 392): the six titles came out in English inside the Arabic UI; each row now carries its Arabic title. */
+        const d = dlg('File', '<div class="sc-hm-opts">' + R.map(r => '<button class="sc-hm-opt" data-a="' + r[0] + '" style="text-align:left;white-space:normal"><b>' + (isAr ? (r[2] || r[1]) : r[1]) + '</b><br><span style="font-size:11px;opacity:.75"' + (isAr ? ' data-ar="' + esc(r[4]) + '"' : '') + '>' + esc(r[3]) + '</span></button>').join('') + '</div>', [{ t: 'Close' }]);
         { const _bx = d.querySelector('.sc-hm-dbox'); if (_bx) _bx.classList.add('sc-fitbox'); }
         d.querySelectorAll('.sc-hm-opt').forEach(o => o.onclick = () => {
             const a = o.dataset.a; d.remove();
@@ -3918,7 +3925,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         setTimeout(() => { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (_) { try { location.reload(); } catch (_) {} } }, 250);
                     };
                     navigator.serviceWorker.addEventListener('controllerchange', land);
-                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لسه على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
+                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — ما زال على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
                     /* v3196 (Main 15:06): install it here, in the page. On a device whose worker script cannot be replaced
                        there is no controllerchange to wait for, so the tap used to end in failure. This downloads the
                        channel build into its own cache and writes the marker the worker reads at startup. */
@@ -3927,7 +3934,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                             const v = await window.SC_installFromChannel(t => nvSay('تحميل: ' + t));
                             if (!done) { nvSay('تم تنزيل ' + v + '. جاري إعادة التحميل…', '#3fb950'); land(); }
                         } catch (e) {
-                            if (!done) nvFail('فشل التحديث: تعذر تنزيل ' + ((e && e.message) ? e.message : 'الملفات') + ' — لسه على ' + (window.SC_VERSION || '') + '.');
+                            if (!done) nvFail('فشل التحديث: تعذر تنزيل ' + ((e && e.message) ? e.message : 'الملفات') + ' — ما زال على ' + (window.SC_VERSION || '') + '.');
                         }
                     })();
                     // v285 (Main 03:23): the new worker can already be ACTIVE before the tap (nothing is waiting then,
@@ -3972,7 +3979,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         }
                         const live = (await nvLive()) || m[1];
                         if (live && live !== (window.SC_VERSION || '') && await nvCacheOK(live)) return nvGo(live);
-                        return nvFail('فشل تحميل النسخة الجديدة — لسه على ' + (window.SC_VERSION || '') + '، والكاش القديم زي ما هو.');
+                        return nvFail('فشل تحميل النسخة الجديدة — ما زال على ' + (window.SC_VERSION || '') + '، والكاش القديم كما هو.');
                     } catch (_) { nvFail('فشل التحديث، ولم يتغير شيء.'); }
                 };
                 // a real touch can be swallowed before it becomes a click: listen to all three
@@ -4511,6 +4518,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
         if (document.getElementById('scRecYes')) return;
+        if (document.getElementById('scRecDlg')) return; /* v3261 (Main 16:21, item 6): the untranslated copy already asked */
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
         /* v3158 (Main 11:42): the slot's time is read with the same normaliser as the restore, so a seconds stamp is not
            shown as 1970; and the date is written dd/mm/yyyy HH:MM in Latin digits, in both languages, instead of the
@@ -4534,7 +4542,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             '<div class="sc-note"><b>' + _nm + '</b><br>' + (_arRec ? (_cnt(pts) + '، ' + _cntI(n)) : (pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items'))) + '' + (_when ? '<br>' + _when : '') + '</div>' +
             '<div class="sc-note">' + (_arRec ? 'تم إغلاق التطبيق قبل حفظ هذه اللوحة. الاسترجاع يضعها في الذاكرة، ولا يمس الرسومات المحفوظة.' : 'The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.') + '</div>' +
             '<div class="m-row"><button class="m-btn" id="scRecNo">' + (_arRec ? 'تجاهل' : 'Discard') + '</button><button class="m-btn ok" id="scRecYes">' + (_arRec ? 'استرجاع اللوحة' : 'Recover unsaved board') + '</button></div>');
+        /* v3261 (Main 16:21, item 6b): this prompt covered the right dock buttons (its rect reaches x=342, the dock
+           column starts at x=310) and swallowed their taps. Only the prompt's own controls capture the touch now;
+           everything outside them reaches the tool underneath. Nothing is moved, resized or removed. */
+        const _um = document.getElementById('universalModal');
+        if (_um) {
+            _um.style.pointerEvents = 'none';
+            _um.querySelectorAll('button,.m-btn,input,select,textarea,#scModalX').forEach(b => { b.style.pointerEvents = 'auto'; });
+        }
         document.getElementById('scRecYes').onclick = () => {
+            if (_um) _um.style.pointerEvents = '';
             try {
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
                 if (d.sys && typeof activeCoordSys !== 'undefined') activeCoordSys = d.sys;
@@ -4555,7 +4572,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { del(); closeModal(); };
+        document.getElementById('scRecNo').onclick = () => { if (_um) _um.style.pointerEvents = ''; del(); closeModal(); };
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4980,7 +4997,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function place() {
         var w = document.getElementById('scPropBtns');
         if (!w) return;
-        /* v3222 (Main 19:03): his answer «زي الباقي» - the three palette buttons are dock-sized again, 45x44 with their
+        /* v3222 (Main 19:03): his answer «مثل الباقي» - the three palette buttons are dock-sized again, 45x44 with their
            labels under the icons, and the container is 45 wide with its height following the three. */
         w.style.setProperty('inset', '266px auto auto 4px', 'important');
         w.style.setProperty('width', '45px', 'important');
@@ -5047,6 +5064,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const m = document.getElementById('universalModal');
             if (m && m.style.display === 'block') return;
             if (window.SC_sayUntil && Date.now() < window.SC_sayUntil) return;
+            /* v3260 (بند 61/98): a command waiting for a selection keeps its line - the resting line used to replace it
+               within ~0.2 s, which read as "no response". */
+            if (window.SC_pendingOp) return;
             const p = document.getElementById('cmdPrompt'); if (!p) return;
             const t = String(p.innerText || '').trim();
             if (!t || t === REST) return;

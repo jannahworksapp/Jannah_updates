@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3244",
-  "releaseNotes": "v3244: تنسيق (Measure 8.75، التبويبات 10 و9.5، ID 10، GPS 9، tbFit 9، COGO «الإحداثيات») + سطر القائمة بحجم السجل + تمريرات المقاس تتنحى وقت الحفظ",
+  "latestVersion": "v3261",
+  "releaseNotes": "v3261: one recovery prompt, dock stays live under it, Arabic GPS failure lines, empty-text rejection",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 168
+  "versionCode": 183
 }
