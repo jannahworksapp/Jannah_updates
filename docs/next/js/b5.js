@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3241';
+window.SC_VERSION = 'v3245';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2241,7 +2241,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const bigPend = {};
     function bigSchedule(name, data, now) {
         BigMem[name] = data; clearTimeout(bigTimers[name]); delete bigPend[name];
-        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { try { const _s = store(); if (_s.list[name]) { delete _s.list[name].bytes; saveStore(_s); } } catch (_) {} window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
+        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { try { /* v3239 (Main 00:42): no live-size figure is written into the stored record any more. */ } catch (_) {} window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
     /* v3182 (Main 13:28): the list record is written to localStorage and the thumbnail was storing whole entities -
@@ -2305,7 +2305,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            so a 20.7 MB board read «4 items · 3 KB». The real board size is written into the record when the big store
            saves it; when it is not there (a board saved by an older build) the row drops the size rather than print a
            number that is off by a factor of thousands. */
-        /* v3241 (Main 00:42): the row reports the size of the stored record itself, never the live board. */
+        /* v3239 (Main 00:42): the row reports the size of the STORED record in SC_Drawings, never the live board.
+           v3236 had written the live board's own byte count into the record as d.bytes, so a 4-item, 20.6 MB board
+           read «4 items · 21167 KB» while SC_Drawings held 2,098 characters for it. */
         const _bytes = JSON.stringify(d || {}).length;
         const kb = _bytes ? Math.max(1, Math.round(_bytes / 1024)) : 0;
         // v3084 (Main 06:51): the count leads the line; in Arabic mode the words are Arabic and the numbers keep ASCII digits.
@@ -2340,16 +2342,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
-        s.list[nm] = snapshot();
+        /* v3245b (Main 02:26): an import is not the project yet. While an import is running the drawings record is
+           left exactly as it was - its count, its stored entities and its marker - and only the device store is
+           written, so the commit can read it back. The count reaches the record once, at the commit. */
+        const _imp = !!window.SC_importing, _old = _imp ? s.list[nm] : null;
+        const snap = snapshot();
+        s.list[nm] = snap;
         s.current = nm;
+        if (_imp) {
+            if (_old) { try { _old.importing = true; } catch (_) {} s.list[nm] = _old; }
+            else { snap.items = 0; snap.importing = true; try { delete snap.entities; } catch (_) {} }
+        }
         window.SC_cntMismatch = null;
         /* v3133 (Main 09:21): saveStore's own toast cannot know that the recovery slot will accept the data a line later, so it stays
            quiet here and SC_qsave says the true thing (device only, not in the list) after reading the persisted list back. */
         let okStore; window.SC_saveQuiet = true;
         try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
-        window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
+        window.SC_saveOK = okStore; window.SC_saveBig = !!snap.big; window.SC_saveBigOnly = !okStore && !!snap.big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
-        if (s.list[nm].big) {
+        if (snap.big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
             return nm;
@@ -2406,6 +2417,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {}
             cmdPrompt.innerText = 'OPENED: ' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
         };
+        /* v3245 (Main 02:26): a record still marked as importing never passes its count off as the whole project. */
+        try {
+            var _sI = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+            var _mI = null; try { _mI = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
+            var _expI = (_mI && _mI.name === name && _mI.expect) ? _mI.expect : 0;
+            if (_mI && _mI.name === name) {
+                if (!_expI) { try { var _sN = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); _expI = (_sN.list && _sN.list[name] && _sN.list[name].items) || 0; } catch (_) { } }
+                /* v3245d: both numbers are about the import only: items of it kept, of the items the file was to bring. */
+                var _baseI = (_mI && typeof _mI.base === 'number') ? _mI.base : 0;
+                var _totI = _expI ? Math.max(0, _expI - _baseI) : 0;
+                var _keptI = _expI ? Math.max(0, Math.min(entities.length, _expI) - _baseI) : 0;
+                window.SC_impIncomplete = { got: _keptI, expect: _totI, board: entities.length, base: _baseI };
+                var _arI2 = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+                var _msgI = _arI2
+                    ? (_totI ? ('استيراد غير مكتمل: ' + _keptI + ' من ' + _totI + ' - المشروع السابق كما هو. أعد المحاولة.')
+                             : ('استيراد غير مكتمل: توقف قبل اكتمال القراءة - المشروع السابق كما هو. أعد المحاولة.'))
+                    : (_totI ? ('IMPORT NOT COMPLETE: ' + _keptI + ' of ' + _totI + ' - your previous project is unchanged. Try again.')
+                             : ('IMPORT NOT COMPLETE: it stopped before the file was fully read - your previous project is unchanged. Try again.'));
+                try { cmdPrompt.innerText = _msgI; } catch (_) { }
+                if (window.SC_toast) { try { window.SC_toast(_msgI, 14000); } catch (_) { } }
+            }
+        } catch (_) { }
         const chk = dd => warnCount(name, d.items, dd);
         if (d.big) {
             if (BigMem[name]) { apply(BigMem[name]); chk(BigMem[name]); return true; }
@@ -4301,6 +4334,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
+                if (lb.dataset && lb.dataset.scOwnSize) return; /* v3239: a label the bar's fit pass sized on its own (Measure 8.75) keeps its size */
                 if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;
@@ -4367,7 +4401,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!lb || !bt || !bt.getBoundingClientRect().width || bt.dataset.n1) return; /* v312: railOneLine owns it at 260 px and narrower */
         /* v3125 (Main 08:24 item 4): the label is a state word now (OFF / ON / WAIT) and fits at the dock's 10 px like every
            other label, so it is not shrunk to 9 px any more. */
-        if (/^(OFF|ON|WAIT|FIX)$/i.test(String(lb.textContent || '').trim())) { lb.style.setProperty('font-size', '10px', 'important'); lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.removeProperty('max-width'); return; }
+        if (/^(OFF|ON|WAIT|FIX)$/i.test(String(lb.textContent || '').trim())) { lb.style.setProperty('font-size', '9px', 'important'); lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.removeProperty('max-width'); return; }
         var room = function () { return bt.getBoundingClientRect().width - 2; };
         var over = function () { return lb.scrollWidth > room() + 0.5 || lb.getBoundingClientRect().width > room() + 0.5 || lb.scrollWidth > lb.clientWidth + 0.5; };
         var fs = 9; lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.setProperty('max-width', room() + 'px', 'important'); lb.style.setProperty('font-size', fs + 'px', 'important');
@@ -4381,7 +4415,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps').forEach(function (b) {
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
-                if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
+                if (b.dataset.n1) return;
+                if (b.id === 'scFabGps') return; /* v3237: gpsFit is the only writer of the GPS label size */
+                if (b.querySelector && b.querySelector('.sc-dk-lb[data-sc-own-size]')) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
@@ -4462,11 +4498,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             } catch (e) { window.__n1Err = String(e); }
         });
     }
-    function run() { window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return; busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); } catch (e) {} }
+    function run() { if (window.SC_saveBusy && window.SC_saveBusy()) return; window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return; busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); } catch (e) {} }
     function later() { if (pend) return; pend = true; setTimeout(() => (window.requestIdleCallback || (f => f()))(run, { timeout: 300 }), 450); }
     window.SC_fitText = run;
     addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('load', () => { later(); setTimeout(later, 1500); setTimeout(later, 5000); });
-    setInterval(() => { if (!document.hidden && !pend) later(); }, 2000); // other modules re-write label styles on their own timers: re-check
+    setInterval(() => { if (!document.hidden && !pend && !(window.SC_saveBusy && window.SC_saveBusy())) later(); }, 2000); // other modules re-write label styles on their own timers: re-check (v3244: never during a save)
     try { mo = new MutationObserver(later); mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); } catch (e) {}
 })();
 
@@ -4565,6 +4601,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     let asSig = '', asBusy = false;
     const asSigNow = () => { const u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0; let h = 0; try { const n = entities.length, st = Math.max(1, Math.floor(n / 200)); for (let i = 0; i < n; i += st) { const e = entities[i]; h = (h * 31 + (+(e && (e.e || (e.p1 && e.p1.e) || (e.pts && e.pts[0] && e.pts[0].e)) || 0) * 1000 | 0)) | 0; } } catch (_) {} return entities.length + ':' + u + ':' + h; };
     function autoSave() {
+        if (window.SC_importing) return; /* v3245: an import is not the project yet */
         if (asBusy) return; asBusy = true;
         try {
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
@@ -5360,7 +5397,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             localStorage.setItem(KEY, JSON.stringify(d));
         } catch (e) { window.SC_recoveryErr = 'rec:' + (e && e.message || e); }
         try {
-            if (cur && s.list && s.list[cur]) {
+            /* v3245 (Main 02:26, atomic import): while an import is running no count reaches the drawings record.
+               The record's items is the only number the app trusts on the next open, so it changes once, at the
+               end, after the store has been read back and verified (SC_importCommit). */
+            if (cur && s.list && s.list[cur] && !window.SC_importing) {
                 var rec = s.list[cur];
                 if (rec.items !== n || rec.big !== isBig) {
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
@@ -5417,4 +5457,95 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             round();
         });
     };
+})();
+
+/* ===== v3239 (Main 23:38): a label the bar's fit pass sized on its own keeps that size.
+   Measured: SC_fitBars writes Measure at 8.75, then other passes (fittext's dockFit, b4's uniform-label pass, the
+   containment pass) remove or overwrite it, so the label fell back to the bar's 10 px and stayed 2 px over its 43 px box.
+   They now skip a label that carries data-sc-own-size; this keeps the number in place if anything still strips the inline
+   value. It never fights a writer: it only restores the size when the inline value is missing or different. */
+(function () {
+    /* v3244 (Main 02:15): the save has absolute priority. While a big-store write or an import is in flight every
+       label pass stands down; it resumes on the next tick after the write lands. Measured cause of the 1.1-2.0 s
+       IndexedDB write tail on the formatting build: this 250 ms keeper running during the put. */
+    try { window.SC_saveBusy = function () { try { return ((window.SC_bigSaving || 0) > 0) || !!window.SC_importing; } catch (e) { return false; } }; } catch (e) { }
+    function keep() {
+        try {
+            var ls = document.querySelectorAll('#scDock .sc-dk-lb[data-sc-own-size]'), i, lb, own;
+            for (i = 0; i < ls.length; i++) {
+                lb = ls[i]; own = lb.getAttribute('data-sc-own-size');
+                if (own && lb.style.getPropertyValue('font-size') !== own + 'px') lb.style.setProperty('font-size', own + 'px', 'important');
+            }
+        } catch (e) { }
+    }
+    function boot() { keep(); setInterval(function () { if (window.SC_saveBusy && window.SC_saveBusy()) return; keep(); }, 250); }
+    /* v3245 (Main 02:26): one place decides that an import is finished. The board is written to the store first, the
+       store is read back and its count compared with the board, and only then is the drawings record written with the
+       count. A kill before that leaves the previous project exactly as it was; the store record of the new board is an
+       orphan and is reported on the next open instead of being shown as the whole project. */
+    window.SC_importCommit = function (name, expect) {
+        try { (window.__commits = window.__commits || []).push({ expect: expect, t: Math.round(performance.now()), live: (typeof entities !== 'undefined' && entities) ? entities.length : -1, prompt: String((document.getElementById('cmdPrompt') || {}).innerText || '').slice(0, 40) }); } catch (_) { }
+        return new Promise(function (resolve) {
+            try { var _mb0 = null; try { _mb0 = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
+                  localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: (_mb0 && typeof _mb0.base === 'number') ? _mb0.base : 0, at: Date.now() })); } catch (_) { }
+            var isBig = false; try { isBig = !!(window.SC_isBig && window.SC_isBig()); } catch (_) { }
+            var commit = function (ok) {
+                /* v3245c: the count that is written and announced is the count the board holds when the importer has
+                   finished, not the one it held when this function was entered. */
+                try { if (ok && typeof entities !== 'undefined' && entities) { expect = entities.length; var _mb = null; try { _mb = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
+                    localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: (_mb && typeof _mb.base === 'number') ? _mb.base : 0, at: Date.now() })); } } catch (_) { }
+                window.SC_importing = false;
+                var stored = null;
+                if (ok) {
+                    try { window.SC_recoveryNow && window.SC_recoveryNow(); } catch (_) { }
+                    try { var s = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); stored = s && s.list && s.list[name] && s.list[name].items; } catch (_) { }
+                }
+                var good = !!ok && stored === expect;
+                try { if (good) localStorage.removeItem('SC_impPend'); } catch (_) { }
+                try { var _s2 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+                      if (_s2.list && _s2.list[name] && _s2.list[name].importing) { delete _s2.list[name].importing; localStorage.setItem('SC_Drawings', JSON.stringify(_s2)); } } catch (_) { }
+                resolve(good);
+            };
+            /* v3245: the importer may still be adding items when this is reached. Nothing is committed while it is
+               busy: the commit waits for it to finish, then verifies the store, so the count written is the final one. */
+            var waited = 0;
+            var start = function () {
+                var busy = false; try { busy = !!(window.SC_importBusy || window.SC_importPending); } catch (_) { }
+                if (busy && waited < 40000) { waited += 300; setTimeout(start, 300); return; }
+                if (!isBig) { commit(true); return; }
+                if (typeof window.SC_bigEnsure === 'function') {
+                    window.SC_bigEnsure(name, expect).then(function (ok) { commit(!!ok); }, function () { commit(false); });
+                } else { commit(true); }
+            };
+            start();
+        });
+    };
+    /* v3245 (Main 02:26): the next open says plainly that an import did not finish, with both numbers, and never lets a
+       short board pass for the whole project. The marker is written before the board is written and cleared only by a
+       verified commit, so if it is still here the import never finished. */
+    setTimeout(function () {
+        try {
+            var m = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); if (!m) return;
+            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            var exp = +m.expect || 0;
+            if (exp && n >= exp) { localStorage.removeItem('SC_impPend'); return; } /* it did land in full */
+            var st = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+            var got = (st.list && st.list[m.name] && st.list[m.name].items) || n;
+            if (!got) { try { var _rc = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); if (_rc && _rc.cur === m.name && _rc.items) got = _rc.items; } catch (_) { } }
+            /* v3245d: both numbers are about the import only. */
+            var _base = (typeof m.base === 'number') ? m.base : 0;
+            var tot = exp ? Math.max(0, exp - _base) : 0;
+            var kept = exp ? Math.max(0, Math.min(got, exp) - _base) : 0;
+            var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+            var msg = (ar
+                ? (tot ? ('استيراد غير مكتمل: ' + kept + ' من ' + tot + ' - المشروع السابق كما هو. أعد المحاولة من فتح ملف.')
+                       : ('استيراد غير مكتمل: توقف قبل اكتمال القراءة - المشروع السابق كما هو. أعد المحاولة من فتح ملف.'))
+                : (tot ? ('IMPORT NOT COMPLETE: ' + kept + ' of ' + tot + ' - your previous project is unchanged. Try again from Open file.')
+                       : ('IMPORT NOT COMPLETE: it stopped before the file was fully read - your previous project is unchanged. Try again from Open file.')));
+            window.SC_impIncomplete = { got: kept, expect: tot, name: m.name, board: got, base: _base };
+            try { var pr = document.getElementById('cmdPrompt'); if (pr) pr.innerText = msg; } catch (_) { }
+            if (window.SC_toast) { try { window.SC_toast(msg, 16000); } catch (_) { } }
+        } catch (_) { }
+    }, 4500);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

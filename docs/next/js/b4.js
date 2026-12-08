@@ -2672,6 +2672,16 @@ window.SC_acadText = function (t) {
         if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm); }
         try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
         const before = entities.length;
+        /* v3245 (Main 02:26): from here until the commit the board is not the project yet. The count is not written
+           anywhere, so a kill leaves the previous project as it was. */
+        try {
+            window.SC_importing = true;
+            localStorage.setItem('SC_impPend', JSON.stringify({ name: nm, expect: null, base: before, at: Date.now() }));
+            /* v3245: the record of the board being imported is marked, so no open can read its count as the whole
+               project while the store is still being written. The mark is cleared only by the commit. */
+            const _sM = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+            if (_sM.list && _sM.list[nm]) { _sM.list[nm].importing = true; localStorage.setItem('SC_Drawings', JSON.stringify(_sM)); }
+        } catch (_) { }
         const u0 = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
         const d0 = !!window.SC_dirty;
         const rollbackHist = () => { try { while (typeof undoStack !== 'undefined' && undoStack && undoStack.length > u0) undoStack.pop(); window.SC_dirty = d0; } catch (_) {} };
@@ -2748,6 +2758,21 @@ window.SC_acadText = function (t) {
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before), entities.slice(0, before)) : ''); if (_zwO) tail += ' | ' + _zwO; }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
+            /* v3245 (Main 02:26): the import is announced only after the store has been written, read back and the
+               drawings record written with the final count. */
+            let _impOK = true;
+            try { _impOK = await window.SC_importCommit(nm, entities.length); } catch (_) { _impOK = false; }
+            if (!_impOK) {
+                window.SC_importing = false;
+                const _arI = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+                const _mi = _arI
+                    ? ('الاستيراد لم يكتمل - لم تُكتب اللوحة على الجهاز. المشروع القديم كما هو. أعد المحاولة.')
+                    : ('IMPORT NOT COMPLETE - the board was not written to device storage. Your previous project is unchanged. Try again.');
+                say(_mi);
+                if (window.SC_toast) { try { window.SC_toast(_mi, 14000); } catch (_) { } }
+                clearInterval(opIv); clearInterval(wdIv);
+                return;
+            }
             say('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail);
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
@@ -2759,6 +2784,7 @@ window.SC_acadText = function (t) {
                 if (_pr && String(_pr.innerText || '').indexOf('WARNING: coordinates') < 0 && String(_pr.innerText || '').indexOf('\u062a\u062d\u0630\u064a\u0631:') < 0) _pr.innerText = String(_pr.innerText || '') + ' | ' + _zwF; } } catch (_) {}
         } else {
             rollbackHist();
+            try { window.SC_importing = false; localStorage.removeItem('SC_impPend'); } catch (_) { }
             window.SC_dwg.saveCurrent(nm);
             /* v3064 (Main 04:30): "NOTHING IMPORTED from t.sdr" alone says nothing. When the file's items were all duplicates
                of what is already on the board, the line now says so with the count, and the toast says it in Arabic. */
@@ -4498,7 +4524,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     window.SC_fabLabels = applyFabLabels;
     const wrapLang = () => { if (typeof window.SC_setLang === 'function' && !window.SC_setLang.__fl) { const o = window.SC_setLang; const w = function () { const r = o.apply(this, arguments); try { setTimeout(applyFabLabels, 30); setTimeout(applyFabLabels, 300); } catch (_) { } return r; }; w.__fl = 1; window.SC_setLang = w; } };
     wrapLang(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wrapLang(); setTimeout(applyFabLabels, 200); }); else setTimeout(applyFabLabels, 200);
-    setInterval(() => { wrapLang(); applyFabLabels(); }, 2500);
+    setInterval(() => { if (window.SC_saveBusy && window.SC_saveBusy()) return; wrapLang(); applyFabLabels(); }, 2500); /* v3244: stands down during a save */
     /* v3121 (Main 08:13): one uniform font for every label in the dock and on the two floating buttons. The fit routine
        shrank some labels below the dock's own size ("ID" sat at 8.4 px, "GPS: OFF" at 9 px), so every such label is put
        back to the dock size. A label that would then overflow its box is left as the fit routine made it, and the change
@@ -4509,6 +4535,8 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             try {
                 const all = document.querySelectorAll('#scDock .sc-dk-lb, .fab-container .fab-btn .lb');
                 all.forEach(lb => {
+                    /* v3237 (Main 23:38): a label the bar's fit pass sized on its own (Measure 8.75) is not reset to 10 here. */
+                    if (lb.dataset && lb.dataset.scOwnSize) return;
                     const cur = parseFloat(getComputedStyle(lb).fontSize) || 0;
                     if (Math.abs(cur - SZ) < 0.05) return;
                     const prev = lb.style.fontSize, prevI = lb.style.getPropertyPriority('font-size');

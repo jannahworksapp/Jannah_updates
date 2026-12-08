@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3241",
-  "releaseNotes": "candidate: row size from record, no live-size write",
+  "latestVersion": "v3245",
+  "releaseNotes": "استيراد ذرّي: سجل المشروع لا يتغيّر أثناء الاستيراد، العدد النهائي بعد قراءة المخزن، وأرقام X من Y للاستيراد وحده",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 165
+  "versionCode": 169
 }

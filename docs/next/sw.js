@@ -4,10 +4,10 @@
 // v3099: every navigation is answered from the cache this worker owns. The page, config/updates.json and
 // /get/ are NEVER proxied to the old origin. A navigation that has nothing cached is not intercepted at all,
 // so the shell serves the bundled assets instead.
-const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/site/';
+const UPDATE_BASE = 'https://jannahworksapp.github.io/Jannah_updates/next/';
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3241';
-const CACHE_NAME = 'sc-v3241';
+const BUNDLED = 'v3245';
+const CACHE_NAME = 'sc-next-v3245';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
