@@ -1625,7 +1625,7 @@
             cmd('🆕', 'New Project', 'Clear everything', () => newProject())
         ]));
         T.push(folder('⚙️', 'Settings & Help', 'Options, themes, guide', [
-            cmd('⚙️', 'Settings', 'Full settings panel (display, units, save, presets)', () => { if (typeof window.SC_openDrawer === 'function') window.SC_openDrawer(); else openDynamicModal('settings'); }),
+            cmd('⚙️', 'Settings', 'Full settings panel (display, units, save, presets)', () => { if (typeof window.SC_openSettingsPage === 'function') window.SC_openSettingsPage(); else if (typeof window.SC_openDrawer === 'function') window.SC_openDrawer(); else openDynamicModal('settings'); }),
             cmd('📱', 'Android App (APK) / تطبيق أندرويد', 'Appears in Open with + Share', () => { window.open('app.html', '_blank'); }),
             cmd('🛰️', 'GPS Test', 'Permission, error code, last fix', () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); }),
             cmd('❔', 'Guide (HELP)', 'Every button and step', () => openDynamicModal('help')),
@@ -2092,7 +2092,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
            shows the Arabic name alone; in English it is unchanged. */
         const _aru = () => (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
         const ARlbl = t => { if (!_aru()) return t; const i = String(t).indexOf(' / '); return i > 0 ? String(t).slice(i + 3) : t; };
-        const defs = [['enabled', 'Auto-Snap / الالتقاط'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
+        const defs = [['enabled', 'Auto-Snap / الالتقاط'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / متعامد'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
         const sv=b=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
         const SNAP_SVG = {
             enabled: '🧲',
@@ -2471,7 +2471,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     // ---------------- SETTINGS PAGE (grouped dark toggles) ----------------
     function prefs() { try { return JSON.parse(localStorage.getItem('SC_UserPrefs') || '{}') || {}; } catch (e) { return {}; } }
     function setPref(k, v) { const p = prefs(); p[k] = v; try { localStorage.setItem('SC_UserPrefs', JSON.stringify(p)); } catch (e) {} }
-    const SNAPS = [['enabled', 'Auto-Snap / الالتقاط التلقائي'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
+    const SNAPS = [['enabled', 'Auto-Snap / الالتقاط التلقائي'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / متعامد'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
     function snapSet(k, on) {
         if (k === 'enabled') snapConfig.enabled = on; else { snapConfig[k] = on; }
         if (typeof populateSnapMenu === 'function') populateSnapMenu();
@@ -3806,20 +3806,29 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
    that landed on a tab under it. It keeps its shape, its place and its own copyCoords tap; a tap that lands on
    a control underneath is handed to that control instead. */
 (function () {
-  function cdEl() { return document.getElementById('coordDisplay'); }
+  /* v3266 (بند 12): the zone chip (#scZoneChip) and the snap chip (#snapStatus) sit over the command tab row the same
+     way the coordinate readout does, and swallowed the taps that landed on «رسم» and «تعديل» under them. Same rule as
+     the readout: shape, place, text and handler are untouched; a tap that lands on a control underneath is handed to
+     that control instead. */
+  var IDS = ['coordDisplay', 'scZoneChip', 'snapStatus'];
+  function el0(id) { return document.getElementById(id); }
   function under(x, y) {
-    var cd = cdEl(); if (!cd) return null;
-    var prev = cd.style.pointerEvents; cd.style.pointerEvents = 'none';
+    var prev = [], on = [];
+    IDS.forEach(function (id) { var e = el0(id); if (!e) return; prev.push(e.style.pointerEvents); e.style.pointerEvents = 'none'; on.push(e); });
     var el = null; try { el = document.elementFromPoint(x, y); } catch (_) { }
-    cd.style.pointerEvents = prev; return el;
+    on.forEach(function (e, i) { e.style.pointerEvents = prev[i]; });
+    return el;
   }
   function control(el) {
     if (!el || !el.closest) return null;
     return el.closest('button, .t, .sc-dk, .sc-tb, [onclick], a, input, select, textarea');
   }
+  function owner(node) {
+    for (var i = 0; i < IDS.length; i++) { var e = el0(IDS[i]); if (e && (node === e || (e.contains && e.contains(node)))) return e; }
+    return null;
+  }
   function pass(e) {
-    var cd = cdEl(); if (!cd) return;
-    if (!(e.target === cd || (cd.contains && cd.contains(e.target)))) return;
+    var cd = owner(e.target); if (!cd) return;
     var t = control(under(e.clientX, e.clientY));
     if (!t || t === cd || (cd.contains && cd.contains(t))) return;
     e.stopPropagation(); e.preventDefault();

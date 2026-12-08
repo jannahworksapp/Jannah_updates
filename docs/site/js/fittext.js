@@ -26,6 +26,7 @@
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
         if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
+        if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(el.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this fitter shrank the label to 8.4, size() wrote 8.9 back - the flick */
         if (el.closest && el.closest('#scDock')) return; // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
@@ -139,6 +140,7 @@
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
                 if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
+                if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this pass measured a phantom overflow and flicked the label between 8.4 and 8.9 */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;

@@ -1545,7 +1545,7 @@ function render() {
         } else if (ent.type === 'text') {
             const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
             const s = worldToScreen(ent.e, ent.n);
-            const tpx = ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12); let tx = s.x, ty = s.y;
+            const _tb = ent.h * scale; const _tAct = (typeof activeTool !== 'undefined' && (activeTool === 'text' || activeTool === 'textLine' || activeTool === 'drawText' || activeTool === 'drawTextAr')); const tpx = ent.h ? (_tAct ? Math.max(12, Math.min(26, _tb)) : (txtMode === 'auto' ? _tb : Math.max(9, Math.min(26, _tb)))) : lblPx(12); /* v3266 (17): readable while the text command is active, true scale after leaving it; ent.h is never changed */ let tx = s.x, ty = s.y;
             // v257 (18): the justification offset is applied ONCE, inside drawLabel, with the width that is actually drawn (Hershey or
             // measured, times the width factor). It used to be applied here too, at Arial metrics, so a right text moved two widths and a
             // centre text moved one width too far. The export was already right and is unchanged.
@@ -3380,7 +3380,7 @@ initDrawAndEditMenus();
         /* v3129 (Main 08:51): this loop rewrote the dock's own buttons from 312.5 to 310 and Home from 10 to 2 the moment the
            quick row collapsed - the app had already placed them. Buttons inside #scDock are placed by the app and are now
            left alone; only the floating buttons outside the dock are placed here. */
-        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { if (e.closest && e.closest('#scDock')) return false; if (e.classList && e.classList.contains('dist')) return false; if (/^DIST/.test((e.textContent || '').trim())) return false; if (e.closest && e.closest('#scRail')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left > X - 20 && r.left < X + 40 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
+        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { if (e.id === 'tbSelect' || e.id === 'tbPan') return false; /* v3266 (Main 21:43): Select and Pan are 44x44 by the column pass; this loop measured 44 against its own 50 and rewrote the width every pass, so the button went 44 <-> 50 forever */ if (e.closest && e.closest('#scDock')) return false; if (e.classList && e.classList.contains('dist')) return false; if (/^DIST/.test((e.textContent || '').trim())) return false; if (e.closest && e.closest('#scRail')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left > X - 20 && r.left < X + 40 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
         els.forEach(e => {
             const r = e.getBoundingClientRect();
             if (Math.abs(r.left - X) > 5 || Math.abs(r.width - CW) > 5) { ['left', 'width', 'min-width', 'max-width'].forEach(p => e.style.setProperty(p, p === 'left' ? X + 'px' : CW + 'px', 'important')); e.style.setProperty('right', 'auto', 'important'); e.style.setProperty('padding-left', '0', 'important'); e.style.setProperty('padding-right', '0', 'important'); }
@@ -4176,7 +4176,15 @@ function runResection() {
 }
 
 toolHandlers.set('zInterp', async pt => {
-    stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
+    /* v3266 (بند 7): the two known points were pushed with z = 0, so the Z1/Z2 prompts opened on 0 even when the point
+       had an elevation. The elevation is read from the point on the board nearest the pick (the pick snaps to it). */
+    const _zAt = (p) => {
+        let best = null, bd = 1e9;
+        try { (entities || []).forEach(en => { if (en && en.type === 'point' && isFinite(en.e) && isFinite(en.n)) { const d = Math.hypot(en.e - p.e, en.n - p.n); if (d < bd) { bd = d; best = en; } } }); } catch (_) { }
+        if (best && bd <= 0.05) { const zz = Number(best.z); if (isFinite(zz)) return zz; }
+        const pz = Number(p.z); return isFinite(pz) ? pz : 0;
+    };
+    stepPoints.push({ e: pt.e, n: pt.n, z: _zAt(pt) });
     if (stepPoints.length === 1) cmdPrompt.innerText = 'Z-INTERP [2/3]: Pick 2nd Known Z Point';
     else if (stepPoints.length === 2) cmdPrompt.innerText = 'Z-INTERP [3/3]: Pick Target Point';
     else if (stepPoints.length === 3) {

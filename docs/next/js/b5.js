@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3265';
+window.SC_VERSION = 'v3266';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -1964,16 +1964,42 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_installFromChannel = async function (onStep) {
         const base = 'https://jannahworksapp.github.io/Jannah_updates/site/';
         const say = t => { try { if (onStep) onStep(t); } catch (_) { } };
-        const m = await (await fetch(base + 'update.json?_=' + Date.now(), { cache: 'no-store' })).json();
+        /* v3266 (Main 21:47): the tap ended in "failed" on a phone with "Failed to execute 'json' on 'Response':
+           Unexpected end of JSON input" while the channel was healthy. A 304 (an If-None-Match the network layer
+           added) or a cut body arrives as a Response with no text, and .json() throws on it. One retry with a
+           fresh cache-bust and a plain parse, so a body that is not there is fetched again instead of reported. */
+        const getJSON = async url => {
+            let last = null;
+            for (let n = 0; n < 3; n++) {
+                try {
+                    const r = await fetch(url + '?_=' + Date.now() + (n ? '&r=' + n : ''), { cache: 'no-store' });
+                    if (!r || r.status === 304) { last = new Error('not-modified'); continue; }
+                    const txt = await r.text();
+                    if (!txt || !txt.trim()) { last = new Error('empty'); continue; }
+                    return JSON.parse(txt);
+                } catch (e) { last = e; }
+            }
+            throw last || new Error('no manifest');
+        };
+        const m = await getJSON(base + 'update.json');
         if (!m || !m.version || !Array.isArray(m.files) || !m.files.length) throw new Error('no manifest');
         const c = await caches.open('sc-' + m.version);
         let i = 0;
         for (const f of m.files) {
             i++;
             if (i % 20 === 0) say(i + ' / ' + m.files.length);
-            const r = await fetch(base + f, { cache: 'no-store' });
+            let r = await fetch(base + f, { cache: 'no-store' });
+            /* v3266 (Main 21:47): a 304 or an empty body is fetched once more before it is called a failure. */
+            for (let n = 0; n < 3; n++) {
+                if (r && r.ok && r.status !== 304) {
+                    const probe = await r.clone().blob();
+                    if (probe && probe.size) break;
+                }
+                r = await fetch(base + f + '?_=' + Date.now() + '&r=' + (n + 1), { cache: 'no-store' });
+            }
             if (!r || !r.ok) throw new Error(f);
             const body = await r.blob();
+            if (!body || !body.size) throw new Error(f);
             const h = new Headers();
             r.headers.forEach((v, k) => { if (k !== 'content-encoding' && k !== 'content-length') h.set(k, v); });
             await c.put(f, new Response(body, { status: 200, statusText: 'OK', headers: h }));
@@ -2339,6 +2365,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function migrate() {
         const s = store();
         if (s.current || Object.keys(s.list).length) return;
+        /* v3266 (بند 11): a pending recovery draft, or an answered «تجاهل», means the old single slot is work the user
+           already walked away from. It is not adopted into a named drawing again. */
+        try { if (window.SC_recIgnored || localStorage.getItem('scRecIgnored') === '1') return;
+              if (localStorage.getItem('SC_Recovery')) return; } catch (_) { }
         try {
             const raw = localStorage.getItem('SurveyCAD_Backup');
             if (!raw) return;
@@ -4129,6 +4159,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function fit(b) {
         try {
+            if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this fitter shrank 
+            /* v3266 (Main 21:52): the dock, the top bar and the floating column keep the label size size() writes (8.9 px,
+               the value on screen in 249 of 301 frames). This fitter wrote 10 / 9.5 / 8.4 over it and the label flicked. */
+            if (b.closest && b.closest('#scDock,#scTopbar,.fab-container,#scCmdBar,.scslot')) return; /* the dock, the top bar, the floating column and the command bar keep the size() label size */
             if (!b.getClientRects().length || !(b.textContent || '').trim()) return;
             var cs = getComputedStyle(b);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
@@ -4409,6 +4443,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
                 if (b.dataset.n1) return;
                 if (b.id === 'scFabGps') return; /* v3237: gpsFit is the only writer of the GPS label size */
+                if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two: 44x44 and the declared label size. This pass measured an overflow that was not there and wrote 8.4 px / line-height 1.12, the size() pass wrote 8.9 / 1.05 back, and the label flicked every pass. */
                 if (b.querySelector && b.querySelector('.sc-dk-lb[data-sc-own-size]')) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
@@ -4509,7 +4544,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const SID = String(Date.now()) + Math.random().toString(36).slice(2, 7); window.SC_recSID = SID;
     /* v3264 (Main 18:00): «تجاهل» outlives the page. The flag is kept on the device and only a real change (saveHistory)
        lifts it, so a fresh session cannot write a draft from the items it loaded with no change. */
-    try { if (localStorage.getItem('scRecIgnored') === '1') window.SC_recIgnored = 1; } catch (_) {}
+    try { if (localStorage.getItem('scRecIgnored') === '1') { window.SC_recIgnored = 1;
+        /* v3266 (بند 11): the ignore is bound to its time, so a stale draft left on the device is dropped at load and a
+           newer one (a crash after the ignore) is kept. */
+        const _ig = Number(localStorage.getItem('scRecIgnoredAt') || 0);
+        if (_ig) { let _dd = null; try { _dd = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
+            if (_dd && !(Number(_dd.ts) > _ig)) { try { localStorage.removeItem('SC_Recovery'); } catch (_) { } } }
+    } } catch (_) { }
     const get = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
     const del = () => { try { localStorage.removeItem(KEY); } catch (_) {} };
     const boardName = () => { // v263 (Main 20:13 item 18): the open board's name, from the live store, the saved-drawings store or the boards store
@@ -4538,6 +4579,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
     }
     window.SC_recoveryWrite = write;
+    /* v3266 (بند 8): a layer added to a board that has no saved record yet was lost on reload - nothing wrote the layer
+       set until an entity changed. This watches the layer set of the open board and saves the record when it moves.
+       It writes only on a real change, and only when a board is open. */
+    let _laySig = '';
+    setInterval(() => {
+        try {
+            if (typeof layers === 'undefined' || !layers) return;
+            const st = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+            if (!st || !st.current) { _laySig = ''; return; }
+            const sig = st.current + '|' + Array.from(layers.keys()).join('\u0001');
+            if (sig === _laySig) return;
+            if (_laySig && sig.slice(sig.indexOf('|')) !== _laySig.slice(_laySig.indexOf('|'))) {
+                try { if (window.SC_dwg && SC_dwg.saveCurrent) SC_dwg.saveCurrent(); } catch (_) { }
+            }
+            _laySig = sig;
+        } catch (_) { }
+    }, 2500);
     window.SC_recoveryClear = del;
     function offer() {
         /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
@@ -4603,7 +4661,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
+        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
+            /* v3266 (بند 11): the ignore time is recorded, and only the draft that existed at that moment is removed -
+               a draft written later (a new crash) is not touched. The legacy single slot goes with it, so migrate()
+               cannot bring the same work back as a drawing. */
+            try { const _t = Date.now(); localStorage.setItem('scRecIgnoredAt', String(_t));
+                  let _d = null; try { _d = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
+                  if (!_d || !(Number(_d.ts) > _t)) localStorage.removeItem('SC_Recovery');
+                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4740,9 +4805,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important');
         }
     }
+    /* v3266 (Main 21:52): the top bar's three buttons (colour, size, text) had two writers: this pass's 8.9 px with
+       !important and a restore that put the CSS base 12.1 px back on the frames where the 8.9 was removed, so the
+       label flicked. 8.9 px is what the owner wrote and what was on screen in 211 of 301 frames, so it is declared
+       here for the phone width and no other pass can move it. */
+    (function () {
+        try {
+            if (document.getElementById('scFontOwner')) return;
+            const st = document.createElement('style'); st.id = 'scFontOwner';
+            st.textContent = '@media (max-width:420px){#scBtnColor,#scBtnSize,#scBtnText{font-size:8.9px !important}}';
+            (document.head || document.documentElement).appendChild(st);
+        } catch (_) {}
+    })();
     function size(e) {
         var s = e.style;
-        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important'); /* v3265 */
+        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important'); /* v3266 */
         s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
         s.setProperty('box-sizing', 'border-box', 'important'); s.setProperty('padding', '0', 'important');
         s.setProperty('font-size', LB, 'important'); s.setProperty('line-height', '1.05', 'important');
@@ -4843,11 +4920,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var SZ = { scOrthoPill: [31, 31],
                    /* v3234 (Main 23:28): the zoom row's order was 10% narrower in WIDTH only; the height stays like every
                       other button. 40x44, written here and nowhere else - 40x40 cut the bottom of «إعادة رسم». */
-                   tbFit: [44, 44], tbUndo: [44, 44], tbRedo: [44, 44], tbRedraw: [44, 44] }; /* v3265 (Main 19:33): the four zoom buttons are 44x44 like every other icon button */
+                   tbFit: [44, 44], tbUndo: [44, 44], tbRedo: [44, 44], tbRedraw: [44, 44] }; /* v3266 (Main 19:33): the four zoom buttons are 44x44 like every other icon button */
         /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
            data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
         var _fl = parseFloat(e.dataset && e.dataset.scFluidW);
-        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 44) ? [_fl, 44] : [44, 44]); /* v3265 (Main 19:33): one square size 44x44 for every icon button */
+        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 44) ? [_fl, 44] : [44, 44]); /* v3266 (Main 19:33): one square size 44x44 for every icon button */
         var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
         var _small = !!(e.id && SZ[e.id]);
         var _quick = /^(tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id || '');
@@ -5170,7 +5247,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
                 /* a button the app had already dropped to a second line is pulled back onto the row */
                 if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
-                const ww = '44px'; /* v3265 (Main 19:09): every top tab is one square 44 wide */
+                const ww = '44px'; /* v3266 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
                 /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
                    Latin label and the Arabic ::after line with !important. A 30 px cell therefore cannot be fixed by a rule of

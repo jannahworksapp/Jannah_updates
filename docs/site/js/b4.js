@@ -1102,7 +1102,22 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     // ---------------- event wiring (additive) ----------------
     // service worker update
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => show('Update installed / \u062a\u0645 \u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062a\u062d\u062f\u064a\u062b', 'New version active on next load. / \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u062c\u062f\u064a\u062f \u0633\u064a\u0639\u0645\u0644 \u0639\u0646\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0627\u0644\u064a.', 'ok'));
+        navigator.serviceWorker.addEventListener('controllerchange', async () => {
+            /* v3266 (بند 5): the toast fired on every controllerchange, including a reload with no new build. It now
+               compares the live build (js/version.js and the worker cache name sc-vNNNN) with the build this page
+               loaded, and stays silent when they are the same. */
+            let _nv = '', _nc = '';
+            try { const _r = await fetch('js/version.js', { cache: 'no-store' }); const _t = await _r.text(); const _m = _t.match(/v(\d{3,})/); if (_m) _nv = 'v' + _m[1]; } catch (_) { }
+            try { const _r2 = await fetch('sw.js', { cache: 'no-store' }); const _t2 = await _r2.text(); const _m2 = _t2.match(/sc-v(\d{3,})/); if (_m2) _nc = 'v' + _m2[1]; } catch (_) { }
+            /* the page's own build is set late (b5.js), so wait for it before deciding; with no build to compare
+               against, stay silent rather than announce an update that may not exist. */
+            let _pv = String(window.SC_VERSION || '');
+            for (let _i = 0; _i < 40 && !_pv; _i++) { await new Promise(r => setTimeout(r, 200)); _pv = String(window.SC_VERSION || ''); }
+            if (!_pv) return;
+            const _diff = (_nv && _nv !== _pv) || (_nc && _nc !== _pv);
+            if (!_diff) return;
+            show('Update installed / \u062a\u0645 \u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062a\u062d\u062f\u064a\u062b', 'New version active on next load. / \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u062c\u062f\u064a\u062f \u0633\u064a\u0639\u0645\u0644 \u0639\u0646\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0627\u0644\u064a.', 'ok');
+        });
         navigator.serviceWorker.ready.then(reg => {
             reg.addEventListener('updatefound', () => show('Update downloading', 'A new version of JannahCAD is on its way.', 'info'));
         }).catch(() => {});
@@ -2891,7 +2906,7 @@ window.SC_acadText = function (t) {
             curE = e; curBC = M.bc || null; curIL = M.il || null;
             rep.read[e.type] = (rep.read[e.type] || 0) + 1;
             { const LK = String(e.layer || '0').toUpperCase(); rep.rl = rep.rl || {}; rep.rl[LK] = (rep.rl[LK] || 0) + 1; }
-            const id = !M.ident; const T = (x, y) => M.f(num(x), num(y));
+            const id = true; const T = (x, y) => M.f(num(x), num(y));
             const LL = M.L || [Math.cos(M.r || 0), Math.sin(M.r || 0), -Math.sin(M.r || 0), Math.cos(M.r || 0)];
             const TA = th => M.L ? Math.atan2(LL[1] * Math.cos(th) + LL[3] * Math.sin(th), LL[0] * Math.cos(th) + LL[2] * Math.sin(th)) : th + (M.r || 0);
             const MIR = M.L ? (LL[0] * LL[3] - LL[1] * LL[2] < 0) : false;
@@ -3061,6 +3076,15 @@ window.SC_acadText = function (t) {
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = importDb(db, nm);
+                /* v3266: the import pushed the entities onto the board but never created a drawing record, so File >
+                   Save / Share / Save copy read store().current as null and answered "No drawing is open" while the
+                   drawing was on the board. The record is created here, named after the file, so the three commands
+                   act on what was imported. Nothing else in the import changes. */
+                try { const _s = window.SC_dwg && SC_dwg.store && SC_dwg.store();
+                      if (_s && !_s.current && window.SC_dwg && SC_dwg.saveCurrent) {
+                          const _nm = (String(nm || 'Import').replace(/\.[A-Za-z0-9]+$/, '') || 'Import').slice(0, 40);
+                          SC_dwg.saveCurrent(_nm);
+                      } } catch (_) { }
                 // v191: rebar objects (RBCR_*) draw from graphics stored inside them. Second, separate pass: if it fails the rest of the drawing is already here and the report says so.
                 const rbKeys = Object.keys(rep.skipped).filter(k => /^UNK_RBCR/.test(k));
                 if (rbKeys.length) {
@@ -3520,6 +3544,15 @@ window.SC_acadText = function (t) {
         window.SC_dwListRepaint = function () { try { if (document.getElementById('scDwList')) window.SC_drawingsList(); } catch (_) { } };
         d.querySelectorAll('.scDwCl').forEach(b => b.onclick = () => {
             const n = b.getAttribute('data-n'), isCur = n === cur();
+            /* v3266 (بند 14): the ✕ asks before it closes the open drawing - Save / Close without saving / Cancel -
+               and never saves on its own. Other rows close directly; only the open drawing can lose work. */
+            if (isCur && window.SC_askSave && !window.__scCloseOk) {
+                window.__scCloseOk = 1;
+                const self = b;
+                window.SC_askSave(() => { try { self.onclick(); } finally { window.__scCloseOk = 0; } },
+                                  () => { window.__scCloseOk = 0; });
+                return;
+            }
             
             putOpen(openList().filter(x => x !== n));
             const rest = openList().filter(x => D().store().list[x]);
