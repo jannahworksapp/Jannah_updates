@@ -687,6 +687,11 @@ window.SC_curLayer = (window.SC_curLayer === '' || window.SC_curLayer === undefi
 window.SC_setCurLayer = function (n) { window.SC_curLayer = (n && layers.has(n)) ? n : ''; try { cmdPrompt.innerText = window.SC_curLayer ? ('CURRENT LAYER: ' + window.SC_curLayer + '. New items go on it.') : 'CURRENT LAYER: Auto (each command uses its own layer)'; } catch (_) { } openLayersModal(); };
 window.SC_setLayerColor = function (n, c) { const l = layers.get(n); if (l && /^#[0-9a-fA-F]{6}$/.test(c)) { l.color = c; try { render(); } catch (_) { } } };
 function openLayersModal() {
+    /* v3264 (Main 17:46 item j): the English labels of this window in an Arabic UI. Text only - no button is added,
+       removed or moved, and the stored layer keys are untouched: the Arabic name is a display name. */
+    const _arL = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+    const L = (en, ar) => (_arL ? ar : en);
+    const _layName = k => (_arL && ({ POINTS: 'نقاط', LINES: 'خطوط', DESIGN: 'تصميم' })[k]) || SC_layName(k);
     closeDropdowns();
     let layRows = '';
     let optHtml = '';
@@ -694,15 +699,15 @@ function openLayersModal() {
     const cur = window.SC_curLayer;
     const keys = Array.from(layers.keys());
     if (cur) { keys.splice(keys.indexOf(cur), 1); keys.unshift(cur); }
-    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">CURRENT LAYER / \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629: <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
+    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">${L('CURRENT LAYER / \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629', '\u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629')}: <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
     keys.forEach(key => {
         const val = layers.get(key);
         const cnt = entities.filter(x => x.layer === key).length;
         const isCur = key === cur;
-        optHtml += `<option value="${scEsc(key)}"${isCur ? ' selected' : ''}>${scEsc(SC_layName(key))}</option>`;
+        optHtml += `<option value="${scEsc(key)}"${isCur ? ' selected' : ''}>${scEsc(_layName(key))}</option>`;
         layRows += `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:5px;border-bottom:1px solid #30363d;${isCur ? 'background:#1f2a37;' : ''}">` +
-            `<input type="color" value="${scEsc(/^#[0-9a-fA-F]{6}$/.test(val.color) ? val.color : '#ffffff')}" data-n="${scEsc(key)}" aria-label="Layer colour" onchange="SC_setLayerColor(this.dataset.n,this.value)" style="width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;flex:none;background:none;">` +
-            `<span data-n="${scEsc(key)}" onclick="window.SC_pickLayer(this.dataset.n)" style="flex:1 1 96px;min-width:96px;color:${scEsc(val.color)};font-weight:bold;white-space:normal;overflow-wrap:anywhere;">${isCur ? '&#9733; ' : ''}${scEsc(SC_layName(key))}${({POINTS:' / \u0646\u0642\u0627\u0637',LINES:' / \u062E\u0637\u0648\u0637',DESIGN:' / \u062A\u0635\u0645\u064A\u0645'})[key] || ''} <span style="color:#8b949e;font-weight:normal;font-size:10px;">(${cnt} item${cnt === 1 ? '' : 's'})</span></span>` +
+            `<input type="color" value="${scEsc(/^#[0-9a-fA-F]{6}$/.test(val.color) ? val.color : '#ffffff')}" data-n="${scEsc(key)}" aria-label="${L('Layer colour','\u0644\u0648\u0646 \u0627\u0644\u0637\u0628\u0642\u0629')}" onchange="SC_setLayerColor(this.dataset.n,this.value)" style="width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;flex:none;background:none;">` +
+            `<span data-n="${scEsc(key)}" onclick="window.SC_pickLayer(this.dataset.n)" style="flex:1 1 96px;min-width:96px;color:${scEsc(val.color)};font-weight:bold;white-space:normal;overflow-wrap:anywhere;">${isCur ? '&#9733; ' : ''}${scEsc(_layName(key))}${_arL ? '' : ({POINTS:' / \u0646\u0642\u0627\u0637',LINES:' / \u062E\u0637\u0648\u0637',DESIGN:' / \u062A\u0635\u0645\u064A\u0645'})[key] || ''} <span style="color:#8b949e;font-weight:normal;font-size:10px;">(${_arL ? (cnt + ' \u0639\u0646\u0635\u0631') : (cnt + ' item' + (cnt === 1 ? '' : 's'))})</span></span>` +
             `<button class="sys-btn sc-vis" data-n="${scEsc(key)}" aria-label="${val.visible ? 'Visible / ظاهر' : 'Hidden / مخفي'}" aria-pressed="${val.visible ? 'true' : 'false'}" onclick="toggleLayerVis(this.dataset.n)" style="width:44px;min-width:44px;height:44px;padding:0;font-size:24px;line-height:1;font-weight:bold;color:${val.visible ? '#3fb950' : '#f85149'}">${val.visible ? '\u2713' : '\u2715'}</button>` +
             `</div>`;
 
@@ -711,23 +716,23 @@ function openLayersModal() {
     const html =
         `<div class="sc-layer-rows" style="margin:0 0 8px;width:100%;">${layRows}</div>` +
         `<div class="m-row">` +
-        `<input type="text" id="newLayName" placeholder="New Layer Name" style="margin:0;">` +
+        `<input type="text" id="newLayName" placeholder="${L('New Layer Name','\u0627\u0633\u0645 \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629')}" style="margin:0;">` +
         `<input type="color" id="newLayColor" value="#ff7b72" style="width:50px;height:36px;padding:2px;margin:0;">` +
-        `<button class="m-btn ok" style="flex:0.6;" onclick="createNewLayer()">+ Add</button>` +
+        `<button class="m-btn ok" style="flex:0.6;" onclick="createNewLayer()">${L('+ Add','+ \u0625\u0636\u0627\u0641\u0629')}</button>` +
         `</div>` +
         `<hr style="border-color:#30363d;">` +
         `<div style="font-size:11px;color:#ffd54f;margin-bottom:6px;" id="scSelCountRow">${(document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ('\u0627\u0644\u0645\u062d\u062f\u062f: ' + selectedIndices.size) : ('Selected Items: ' + selectedIndices.size)}</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn blue" onclick="closeModal(); activateTool('selectObj', 'SELECT: Tap items on screen');">Select on Screen</button>` +
-        `<button class="m-btn blue" onclick="selectSimilarItems()">Select Similar</button>` +
+        `<button class="m-btn blue" onclick="closeModal(); activateTool('selectObj', 'SELECT: Tap items on screen');">${L('Select on Screen','\u062a\u062d\u062f\u064a\u062f \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629')}</button>` +
+        `<button class="m-btn blue" onclick="selectSimilarItems()">${L('Select Similar','\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0645\u0627\u062b\u0644')}</button>` +
         `</div>` +
         `<div class="m-row">` +
         `<select id="selTargetLayer" style="margin:0;">${optHtml}</select>` +
-        `<button class="m-btn ok" onclick="moveSelectedToLayer()">Assign Layer</button>` +
+        `<button class="m-btn ok" onclick="moveSelectedToLayer()">${L('Assign Layer','\u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u0637\u0628\u0642\u0629')}</button>` +
         `</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn" style="background:#30363d;" onclick="window.SC_clearSel(); closeModal();">Clear Sel</button>` +
-        `<button class="m-btn red" onclick="closeModal()">Close</button>` +
+        `<button class="m-btn" style="background:#30363d;" onclick="window.SC_clearSel(); closeModal();">${L('Clear Sel','\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u062d\u062f\u064a\u062f')}</button>` +
+        `<button class="m-btn red" onclick="closeModal()">${L('Close','\u0625\u063a\u0644\u0627\u0642')}</button>` +
         `</div>`;
     showModal((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'الطبقات والتحديد' : 'Layers & Selection Manager', html); /* v3173 */
 }
@@ -911,7 +916,7 @@ window.SC_importBusySay = function () {
             const d = cpEl(); if (!d) return;
             const t = String(d.innerText || '');
             if (t && t.indexOf('IMPORTING...') < 0) lastReal = t;
-            if (window.SC_importBusy) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
+            if (window.SC_importBusy && !window.SC_impWaitDlg) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP; // v3263: keep the waiting-for-dialog line
         }, 200);
     }
     function end() {

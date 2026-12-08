@@ -672,7 +672,7 @@
     window.SC_dirty = false;
     try {
         const sh2 = window.saveHistory;
-        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
+        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; /* v3264 (Main 18:00): a real change lifts the «تجاهل» block, so a NEW draft is written for the new work only. */ try { if (window.SC_recIgnored) { window.SC_recIgnored = 0; localStorage.removeItem('scRecIgnored'); } } catch (_) {} return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
     } catch (_) {}
     window.SC_askSave = function (proceed, cancel) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
@@ -717,7 +717,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.SC_dirty && hardest()) writeRecovery('app hidden'); });
     window.addEventListener('pagehide', () => { if (window.SC_dirty && hardest()) writeRecovery('app closing'); });
     // delete the recovery copy whenever the user saves manually
-    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
+    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v3264 (Main 19:03): a successful save clears the unsaved mark at once instead of waiting for the 500 ms tick; a failed save keeps it */ try { document.querySelectorAll('.t.scU').forEach(function (x) { x.classList.remove('scU'); }); } catch (_) {} SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
     setTimeout(sc, 1500);
     let down = false, lastTouch = 0;
     ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { down = true; lastTouch = Date.now(); }, true));
@@ -2494,7 +2494,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             '<div class="sc-sp-row"><span>Contrast <b id="spCV">' + D.contrast + '%</b></span></div><input type="range" class="sc-slider" id="spCo" min="50" max="150" step="5" value="' + D.contrast + '">');
         if (!document.getElementById('scSpDdCss')) { const st = document.createElement('style'); st.id = 'scSpDdCss'; st.textContent = '.sc-sp-dseg{padding:10px 18px;margin:0 8px 8px 0;border:1px solid #30363d;border-radius:8px;background:#161b22;color:#e6edf3;font-size:14px}.sc-sp-dseg.on{background:#1f6feb;border-color:#58a6ff;color:#fff}'; document.head.appendChild(st); }
         { const P = p, sw = (key, cur, arr) => '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 8px">' + arr.map(c => '<button class="sc-sp-dd" data-dk="' + key + '" data-dv="' + c[0] + '" title="' + c[1] + '" style="width:44px;height:44px;border-radius:10px;border:2px solid ' + ((P[key] || '') === c[0] ? '#58a6ff' : '#30363d') + ';background:' + (c[0] || '#0d1117') + ';color:#8b949e;font-size:10px;padding:0">' + (c[0] ? '' : 'Default') + '</button>').join('') + '</div>';
-          h += grp('Drawing display', '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="1" fill="currentColor" fill-opacity=".35"/></svg>Background</span></div>' + sw('bg', P.bg, [['', 'Default'], ['#000000', 'Black'], ['#0d1b2a', 'Night blue'], ['#0f2a1d', 'Dark green'], ['#1c1c24', 'Dark gray'], ['#2a1a1a', 'Dark brown']]) +
+          h += grp('Drawing display', '<div class="sc-sp-row"><span id="spBgSw" role="switch" aria-checked="' + (p.bg ? 'true' : 'false') + '" style="cursor:pointer"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="1" fill="currentColor" fill-opacity="' + (p.bg ? '.35' : '.08') + '"/></svg>Background</span></div>' + sw('bg', P.bg, [['', 'Default'], ['#000000', 'Black'], ['#0d1b2a', 'Night blue'], ['#0f2a1d', 'Dark green'], ['#1c1c24', 'Dark gray'], ['#2a1a1a', 'Dark brown']]) +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="14" height="14"/><path d="M9 2v14M2 9h14"/></svg>Grid (squares)</span></div><div class="sc-sp-seg">' + [['1', 'On'], ['0', 'Off']].map(x => '<button class="sc-sp-dd sc-sp-dseg' + ((P.gridOn !== false) === (x[0] === '1') ? ' on' : '') + '" data-dk="gridOn" data-dv="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="14" height="14"/><path d="M9 2v14M2 9h14"/><circle cx="13" cy="13" r="3" fill="#58a6ff" stroke="none"/></svg>Grid color</span></div>' + sw('gridColor', P.gridColor, [['', 'Default'], ['#30363d', 'Gray'], ['#264a7a', 'Blue'], ['#3d5a3d', 'Green'], ['#5a4a2a', 'Brown']]) +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h14" stroke-width="1"/><path d="M2 9h14" stroke-width="2"/><path d="M2 14h14" stroke-width="3.5"/></svg>Line weight</span></div><div class="sc-sp-seg">' + [['1', 'Normal'], ['1.5', 'Medium'], ['2', 'Thick']].map(x => '<button class="sc-sp-dd sc-sp-dseg' + ((+(P.lineScale || 1)) === +x[0] ? ' on' : '') + '" data-dk="lineScale" data-dv="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>'); }
@@ -2524,6 +2524,20 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             pg.querySelectorAll('.sc-sp-dd[data-dk="' + key + '"]').forEach(x => { x.classList.toggle('on', x === b); if (x.style.width) x.style.borderColor = x === b ? '#58a6ff' : '#30363d'; });
             try { render(); } catch (_) { }
         });
+        /* v3263 (Main 17:32 item f): the square beside "Background" was a decorative icon (an SVG rect 14x12), so tapping it
+           did nothing. It is the switch for the chosen background colour now - it turns that colour off and back on. No
+           element is added, moved or resized; the icon's own fill shows the state. */
+        { const swB = pg.querySelector('#spBgSw');
+          if (swB) swB.onclick = () => {
+              const P2 = prefs(); const on = !!P2.bg;
+              let last = '#000000'; try { last = localStorage.getItem('sc_bg_last') || '#000000'; } catch (_) { }
+              if (on) { try { localStorage.setItem('sc_bg_last', P2.bg); } catch (_) { } P2.bg = ''; } else { P2.bg = last; }
+              if (window.SC_setDisplay) SC_setDisplay('bg', P2.bg); else setPref('bg', P2.bg);
+              swB.setAttribute('aria-checked', P2.bg ? 'true' : 'false');
+              const rc = swB.querySelector('rect'); if (rc) rc.setAttribute('fill-opacity', P2.bg ? '.35' : '.08');
+              pg.querySelectorAll('.sc-sp-dd[data-dk="bg"]').forEach(x => { const on2 = x.dataset.dv === P2.bg; x.classList.toggle('on', on2); if (x.style.width) x.style.borderColor = on2 ? '#58a6ff' : '#30363d'; });
+              try { render(); } catch (_) { }
+          }; }
         pg.querySelector('#spHelp').onclick = () => { openDynamicModal('help'); };
         pg.querySelector('#spUpd').onclick = async () => {
             const m = pg.querySelector('#spUpdMsg'); m.textContent = 'Checking...';
@@ -2582,6 +2596,32 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_openSave = openSave; window.SC_boardInfo = boardInfo;
     window.addEventListener('load', () => { sync(); setTimeout(sync, 1800); setTimeout(sync, 3500); });
     window.addEventListener('resize', sync);
+    /* v3264 (Main 18:15 and 18:22): a tap that landed in the 4-36 px gap between two buttons of a row hit the row
+       container and did nothing - the settings rows and the top icon row both swallowed it. The tap now goes to the
+       nearest button of that row. No button is added, moved, hidden or resized; the visible layout is unchanged. */
+    (function gapTap() {
+        const ROWS = '#scTopbar,.sc-sp-seg,.sc-sp-dseg,.sc-sp-row';
+        document.addEventListener('pointerdown', function (ev) {
+            try {
+                const t = ev.target;
+                if (!t || !t.closest) return;
+                const row = t.closest(ROWS);
+                if (!row || t !== row) return;
+                const bs = Array.prototype.slice.call(row.querySelectorAll('button')).filter(b => b.getClientRects().length && !b.disabled);
+                if (!bs.length) return;
+                let best = null, bd = Infinity;
+                bs.forEach(function (b) {
+                    const r = b.getBoundingClientRect();
+                    const d = Math.sqrt(Math.pow(r.left + r.width / 2 - ev.clientX, 2) + Math.pow(r.top + r.height / 2 - ev.clientY, 2));
+                    if (d < bd) { bd = d; best = b; }
+                });
+                if (!best) return;
+                const rb = best.getBoundingClientRect();
+                if (ev.clientY < rb.top - 14 || ev.clientY > rb.bottom + 14) return;
+                best.click();
+            } catch (_) { }
+        }, true);
+    })();
 })();
 
 // ===== js/touchsel.js =====
@@ -3760,4 +3800,52 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         apply: applyKeypad,
         show: function (mode) { kpMode = mode || kpMode; kpOpen = true; refreshKeypad(); }
     };
+})();
+
+/* v3265 (Main 19:09): the live coordinate readout sits on top of the command tab row and swallowed every tap
+   that landed on a tab under it. It keeps its shape, its place and its own copyCoords tap; a tap that lands on
+   a control underneath is handed to that control instead. */
+(function () {
+  function cdEl() { return document.getElementById('coordDisplay'); }
+  function under(x, y) {
+    var cd = cdEl(); if (!cd) return null;
+    var prev = cd.style.pointerEvents; cd.style.pointerEvents = 'none';
+    var el = null; try { el = document.elementFromPoint(x, y); } catch (_) { }
+    cd.style.pointerEvents = prev; return el;
+  }
+  function control(el) {
+    if (!el || !el.closest) return null;
+    return el.closest('button, .t, .sc-dk, .sc-tb, [onclick], a, input, select, textarea');
+  }
+  function pass(e) {
+    var cd = cdEl(); if (!cd) return;
+    if (!(e.target === cd || (cd.contains && cd.contains(e.target)))) return;
+    var t = control(under(e.clientX, e.clientY));
+    if (!t || t === cd || (cd.contains && cd.contains(t))) return;
+    e.stopPropagation(); e.preventDefault();
+    try { t.click(); } catch (_) { }
+  }
+  document.addEventListener('click', pass, true);
+})();
+
+/* v3265 (Main 19:09): one square size for every icon button - 44x44 at 360 px wide, no exceptions, including the four
+   zoom buttons that were 40 wide. This pass writes SIZE ONLY (width/height/min/max/padding). Position, order, labels
+   and handlers are left to the layout passes that own them, so nothing moves and nothing is renamed. */
+(function () {
+  function fix() {
+    try {
+      var list = document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb');
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i], s = el.style;
+        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important');
+        s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
+        s.setProperty('padding', '0', 'important'); s.setProperty('box-sizing', 'border-box', 'important');
+        var ic = el.querySelector('.sc-dk-ic,.sc-tb-ic'); if (ic) ic.style.setProperty('font-size', '16px', 'important');
+        var lb = el.querySelector('.sc-dk-lb,.sc-tb-lb'); if (lb) lb.style.setProperty('font-size', '9px', 'important');
+      }
+    } catch (_) { }
+  }
+  fix();
+  setInterval(fix, 300);
+  try { document.addEventListener('DOMContentLoaded', fix); } catch (_) { }
 })();

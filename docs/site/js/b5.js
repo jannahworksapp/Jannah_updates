@@ -1924,7 +1924,20 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3262';
+window.SC_VERSION = 'v3265';
+/* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
+   for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
+   stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
+window.SC_BUILD = { version: window.SC_VERSION || '', versionCode: null };
+try { document.documentElement.setAttribute('data-build', window.SC_BUILD.version); } catch (_) { }
+try {
+    fetch('config/updates.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        var vc = (j && (j.versionCode != null ? j.versionCode : (j.latest && j.latest.versionCode)));
+        if (vc == null) return;
+        window.SC_BUILD.versionCode = vc;
+        try { document.documentElement.setAttribute('data-build-code', String(vc)); } catch (_) { }
+    }).catch(function () { });
+} catch (_) { }
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2027,8 +2040,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (idle()) { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); return; }
         if (shown) return; shown = true;
         const b = document.createElement('div');
-        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#1f6feb;color:#fff;padding:12px;font-size:14px;font-weight:bold;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        b.innerHTML = '<span>إصدار جديد، اضغط للتحديث / New version, tap to update</span><button style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#21262d;color:#e6edf3;border:1px solid #30363d;font-weight:bold;">UPDATE</button>';
+        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:#1f6feb;color:#fff;padding:12px;font-size:14px;font-weight:bold;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        b.innerHTML = '<span>إصدار جديد، اضغط للتحديث / New version, tap to update</span><button style="min-height:44px;padding:0 16px;pointer-events:auto;border:0;border-radius:8px;background:#21262d;color:#e6edf3;border:1px solid #30363d;font-weight:bold;">UPDATE</button>';
         b.querySelector('button').onclick = () => { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); };
         document.body.appendChild(b);
     };
@@ -2727,7 +2740,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
             try {
-                if (!entities || !entities.length || !window.SC_dirty) return;
+                if (!entities || !entities.length || !window.SC_dirty || window.SC_recIgnored) return; // v3264: no new draft after «تجاهل»
                 const nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '(unsaved)';
                 const dft = { v: 1, ts: Date.now(), nm: nm, entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) };
                 /* v3181 (Main 13:01): a heavy board's draft does not fit in localStorage, so the draft write threw
@@ -2765,7 +2778,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             /* v3262 (Main 16:54): this path raised its OWN full-screen English confirm (#sc-hm-dlg z100001) on top of the
                Arabic recovery prompt, so two dialogs covered the dock. It now hands the draft to the single Arabic prompt
                and opens nothing itself; the restore code below is untouched and still runs from that one prompt. */
-            try { if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', raw); } catch (_) {}
+            try { if (!window.SC_recIgnored && !localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', raw); } catch (_) {} // v3264
             return false;
             entities = d.entities; idTags = d.idTags || new Array();
             if (d.sys && typeof COORD_SYSTEMS !== 'undefined' && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
@@ -3585,7 +3598,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         items.forEach((b, i) => { const t = root.querySelector('[data-th="' + i + '"]'); if (t) t.appendChild(thumb(b.d)); });
         const $ = s => root.querySelector(s);
         const bk = $('#hmBack'); if (bk) bk.onclick = () => { inFolder = null; render(); };
-        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:99999;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
+        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
         $('#hmFile').onclick = () => fileMenu();
         // v286 (Main 04:06): the message follows what the check actually did. "You have the latest version" is said ONLY
         // when the live version file was read and matched; a failed or offline check says so instead.
@@ -4492,6 +4505,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // cleared as soon as the board is saved properly. Drawings above the big-drawing limit live in IndexedDB and are not copied here.
 (function () {
     const KEY = 'SC_Recovery', EVERY = 30000;
+    /* v3264 (Main 18:33): a draft this session never wrote belongs to an earlier session and must survive the load. */
+    const SID = String(Date.now()) + Math.random().toString(36).slice(2, 7); window.SC_recSID = SID;
+    /* v3264 (Main 18:00): «تجاهل» outlives the page. The flag is kept on the device and only a real change (saveHistory)
+       lifts it, so a fresh session cannot write a draft from the items it loaded with no change. */
+    try { if (localStorage.getItem('scRecIgnored') === '1') window.SC_recIgnored = 1; } catch (_) {}
     const get = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
     const del = () => { try { localStorage.removeItem(KEY); } catch (_) {} };
     const boardName = () => { // v263 (Main 20:13 item 18): the open board's name, from the live store, the saved-drawings store or the boards store
@@ -4500,8 +4518,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { return JSON.parse(localStorage.getItem('SurveyCAD_Boards') || '{}').current || ''; } catch (_) { return ''; } };
     function write() {
         try {
+            /* v3264 (Main 17:56): after «تجاهل» the draft is gone for good - the writer must not put it back from the
+               items still in memory, even when SC_dirty is not false. Nothing else changes. */
+            if (window.SC_recIgnored) return;
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
-            if (window.SC_dirty === false) { del(); return; } // saved properly: nothing to recover
+            if (window.SC_dirty === false) { if (window.SC_recMine) del(); return; } // saved properly in THIS session: nothing to recover
             if (window.SC_isBig && window.SC_isBig()) return;  // big drawings are already kept in IndexedDB
             const d = {
                 entities: entities,
@@ -4512,7 +4533,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 layCase: (window.SC_layerCase || {}),
                 ts: Date.now(), cur: boardName()
             };
-            localStorage.setItem(KEY, JSON.stringify(d));
+            d.sid = SID;
+            if (!window.SC_recIgnored) { localStorage.setItem(KEY, JSON.stringify(d)); window.SC_recMine = 1; } // v3264: no draft after «تجاهل»
         } catch (_) {}
     }
     window.SC_recoveryWrite = write;
@@ -4544,7 +4566,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const _arRec = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar') || (function () { try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
         const _cnt = k => (window.SC_arCount ? window.SC_arCount(k, 'point') : k + ' نقطة');
         const _cntI = k => (window.SC_arCount ? window.SC_arCount(k, 'item') : k + ' عنصر');
-        const _nm = String(d.cur || ( _arRec ? 'لوحة بلا اسم' : 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        const _nm = String(d.cur || boardName() || ( _arRec ? 'لوحة بلا اسم' : 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
         try { window.SC_recHandled = 1; } catch (_) { } /* v3171: this is the one recovery prompt allowed to auto-fire */
         showModal(_arRec ? 'استرجاع لوحة غير محفوظة' : 'Recover unsaved board',
             '<div class="sc-note"><b>' + _nm + '</b><br>' + (_arRec ? (_cnt(pts) + '، ' + _cntI(n)) : (pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items'))) + '' + (_when ? '<br>' + _when : '') + '</div>' +
@@ -4581,7 +4603,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; if (_um) _um.style.pointerEvents = ''; del(); closeModal(); };
+        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4682,7 +4704,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var sel = document.getElementById('tbSelect');
     if (meas && sel) {
       var y2 = sel.getBoundingClientRect().top;
-      if (y2 > 0) meas.style.setProperty('top', (y2 - 47) + 'px', 'important');
+      if (y2 > 0 && meas.dataset.scParked !== '1' && !(function(){ try { const L=(JSON.parse(localStorage.getItem('sc_layout')||'{}')[innerWidth>innerHeight?'l':'p'])||{}; const k=meas.id||(meas.dataset.i!=null?'dk'+meas.dataset.i:'dk:'+meas.className.toString().replace(/\s+/g,'.')); return !!L[k]; } catch(_) { return false; } })()) meas.style.setProperty('top', (y2 - 47) + 'px', 'important'); // v3264: a dragged Measure keeps its place
     }
   }
   var t = null;
@@ -4720,7 +4742,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function size(e) {
         var s = e.style;
-        s.setProperty('width', '45px', 'important'); s.setProperty('min-width', '45px', 'important'); s.setProperty('max-width', '45px', 'important');
+        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important'); /* v3265 */
         s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
         s.setProperty('box-sizing', 'border-box', 'important'); s.setProperty('padding', '0', 'important');
         s.setProperty('font-size', LB, 'important'); s.setProperty('line-height', '1.05', 'important');
@@ -4821,11 +4843,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var SZ = { scOrthoPill: [31, 31],
                    /* v3234 (Main 23:28): the zoom row's order was 10% narrower in WIDTH only; the height stays like every
                       other button. 40x44, written here and nowhere else - 40x40 cut the bottom of «إعادة رسم». */
-                   tbFit: [40, 44], tbUndo: [40, 44], tbRedo: [40, 44], tbRedraw: [40, 44] };
+                   tbFit: [44, 44], tbUndo: [44, 44], tbRedo: [44, 44], tbRedraw: [44, 44] }; /* v3265 (Main 19:33): the four zoom buttons are 44x44 like every other icon button */
         /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
            data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
         var _fl = parseFloat(e.dataset && e.dataset.scFluidW);
-        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 45) ? [_fl, 44] : [45, 44]);
+        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 44) ? [_fl, 44] : [44, 44]); /* v3265 (Main 19:33): one square size 44x44 for every icon button */
         var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
         var _small = !!(e.id && SZ[e.id]);
         var _quick = /^(tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id || '');
@@ -5009,14 +5031,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3222 (Main 19:03): his answer «مثل الباقي» - the three palette buttons are dock-sized again, 45x44 with their
            labels under the icons, and the container is 45 wide with its height following the three. */
         w.style.setProperty('inset', '266px auto auto 4px', 'important');
-        w.style.setProperty('width', '45px', 'important');
-        w.style.setProperty('max-width', '45px', 'important');
+        w.style.setProperty('width', '44px', 'important');
+        w.style.setProperty('max-width', '44px', 'important');
         w.style.setProperty('gap', '4px', 'important');
         w.style.setProperty('height', 'auto', 'important');
         [].forEach.call(w.children, function (b) {
-            b.style.setProperty('width', '45px', 'important');
-            b.style.setProperty('max-width', '45px', 'important');
-            b.style.setProperty('min-width', '45px', 'important');
+            b.style.setProperty('width', '44px', 'important');
+            b.style.setProperty('max-width', '44px', 'important');
+            b.style.setProperty('min-width', '44px', 'important');
             b.style.setProperty('height', '44px', 'important');
             b.style.setProperty('min-height', '44px', 'important');
             b.style.setProperty('max-height', '44px', 'important');
@@ -5094,8 +5116,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    deliberately in the layout itself, which is the next step.
    ============================================================================================ */
 (function () {
+    /* v3264 (Main 18:36): the drag to rearrange the dock was being overwritten by this pass mid-gesture - it writes
+       left and top every 200 ms, so the button snapped back before the finger was lifted and the layout that got
+       saved had no movement in it. While a dock button is held, and for a moment after it is released, the pass
+       writes nothing; the drag's own save is the only writer in that window. */
+    let scDockDown = false, scDockUpAt = 0;
+    try {
+        document.addEventListener('pointerdown', e => { try { const t = e.target; if (t && t.closest && t.closest('#scDock .sc-dk')) scDockDown = true; } catch (_) {} }, true);
+        const _up = () => { try { if (scDockDown) { scDockDown = false; scDockUpAt = Date.now(); } } catch (_) {} };
+        document.addEventListener('pointerup', _up, true);
+        document.addEventListener('pointercancel', _up, true);
+    } catch (_) {}
     function spreadTop() {
         try {
+            if (scDockDown || (scDockUpAt && Date.now() - scDockUpAt < 900)) return;
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
             /* v3212: the seven top-row buttons are picked by NAME, not by where they happen to be. At 240 three of them
                had already wrapped to a second line, so a position filter only ever found four of them and the row kept
@@ -5136,7 +5170,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
                 /* a button the app had already dropped to a second line is pulled back onto the row */
                 if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
-                const ww = w + 'px';
+                const ww = '44px'; /* v3265 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
                 /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
                    Latin label and the Arabic ::after line with !important. A 30 px cell therefore cannot be fixed by a rule of
@@ -5211,14 +5245,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const RX = W - 50;
             /* a slot wrapper from an earlier pass still holds the button in flex flow - unwrap it so the inset is what paints */
             all.forEach(e => { try { const pa = e.parentElement; if (pa && pa.classList && pa.classList.contains('scslot') && pa.parentElement) { pa.parentElement.insertBefore(e, pa); pa.remove(); } } catch (_) { } });
+            /* v3264 (Main 18:36): a button the user dragged himself has its own saved slot in sc_layout, and this
+               pass kept forcing every dock button back into the right-hand column on the next tick - the drag was
+               saved and then erased on screen. A button with a saved position is left to that position here. */
+            const _userMoved = el => { try { const L = (JSON.parse(localStorage.getItem('sc_layout') || '{}')[innerWidth > innerHeight ? 'l' : 'p']) || {};
+                const k = el.id || (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : el.className.toString().replace(/\s+/g, '.'));
+                return !!L[k]; } catch (_) { return false; } };
             all.forEach((e, i) => {
+                if (e.dataset.scParked === '1' || _userMoved(e)) return; // v3264: a dragged button keeps the position the user gave it (park() marks it scParked)
                 if (e.style.getPropertyValue('position') !== 'fixed') e.style.setProperty('position', 'fixed', 'important');
                 const want = (top + i * step) + 'px';
                 if (e.style.getPropertyValue('top') !== want) e.style.setProperty('top', want, 'important');
                 if (e.style.getPropertyValue('bottom') !== 'auto') e.style.setProperty('bottom', 'auto', 'important');
                 const lx = RX + 'px';
                 if (e.style.getPropertyValue('left') !== lx) { e.style.setProperty('left', lx, 'important'); e.style.setProperty('right', 'auto', 'important'); }
-                if (e.style.getPropertyValue('width') !== '45px') { e.style.setProperty('width', '45px', 'important'); e.style.setProperty('min-width', '45px', 'important'); e.style.setProperty('max-width', '45px', 'important'); }
+                if (e.style.getPropertyValue('width') !== '44px') { e.style.setProperty('width', '44px', 'important'); e.style.setProperty('min-width', '44px', 'important'); e.style.setProperty('max-width', '44px', 'important'); }
                 if (e.style.getPropertyValue('height') !== '44px') { e.style.setProperty('height', '44px', 'important'); e.style.setProperty('min-height', '44px', 'important'); e.style.setProperty('max-height', '44px', 'important'); }
             });
         } catch (_) { }
@@ -5391,7 +5432,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 d.layers = (typeof layers !== 'undefined' && layers) ? Array.from(layers) : [];
                 d.unit = (window.SC_unitOf && window.SC_unitOf()) || 'meter';
             }
-            localStorage.setItem(KEY, JSON.stringify(d));
+            /* v3264 (Main 18:31, criterion 3): this writer runs every 200 ms and never checked SC_dirty, so a fresh
+               session wrote the board it had just loaded over a NEWER draft (4 unsaved items became 3). It writes only
+               when this session has unsaved changes - the same rule the other recovery writer already uses. */
+            if (!window.SC_recIgnored && window.SC_dirty !== false) localStorage.setItem(KEY, JSON.stringify(d));
         } catch (e) { window.SC_recoveryErr = 'rec:' + (e && e.message || e); }
         try {
             if (cur && s.list && s.list[cur]) {

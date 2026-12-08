@@ -1051,6 +1051,7 @@ function undo() {
     if (undoStack.length === 0) return;
     redoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Undo also clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
@@ -1059,6 +1060,7 @@ function redo() {
     if (redoStack.length === 0) return;
     undoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Redo clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
@@ -1914,6 +1916,7 @@ function SC_keepPending() {
 window.SC_keepPending = SC_keepPending;
 
 function activateTool(toolName, promptText) {
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: a new command clears the previous DIST readout
     SC_keepPending();
     closeDropdowns();
     activeTool = toolName;
@@ -2639,6 +2642,7 @@ function findEntityAt(pt) {
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: a delete tap clears a DIST readout
     if (deleteIdTagAt(pt)) return;
     const idx = findEntityAt(pt);
     if (idx !== -1) {
@@ -3167,7 +3171,11 @@ initDrawAndEditMenus();
         const syncTabsBottom = () => { try { const h = bar.offsetHeight; if (h > 0) tabs.style.setProperty('bottom', h + 'px', 'important'); } catch (_) { } };
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
-        const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) return; inp.value = ''; runTyped(v); };
+        const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+                try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
+                      window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
+                return; } inp.value = ''; runTyped(v); };
         bar.querySelector('button').onclick = go;
         inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); go(); } });
         inp.addEventListener('keyup', e => { if (e.key === 'Enter' || e.keyCode === 13) { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } } });
@@ -4116,6 +4124,7 @@ toolHandlers.set('extInt', pt => {
         if (inter) {
             const id = plotCogoPoint(inter.e, inter.n, inter.z, 'INT'); // v274 (z pass): calcLineIntersection already interpolates z; the tool was writing 0
             cmdPrompt.innerText = `INTERSECT: ${id} at E ${inter.e.toFixed(PRECISION)} N ${inter.n.toFixed(PRECISION)} Z ${(inter.z || 0).toFixed(PRECISION)}`; // v274 (Main 15:29): the command bar said nothing on completion
+            try { window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 8000); } catch (_) { } // v3263 (Main 17:26 item c): the intersection announcement stays on the bar
             showCalcOutput('Line-Line Intersection', `Point: ${id}<br>E: ${inter.e.toFixed(PRECISION)}<br>N: ${inter.n.toFixed(PRECISION)}`);
         } else {
             cmdPrompt.innerText = 'Lines are parallel (No intersection)';
@@ -4180,7 +4189,7 @@ toolHandlers.set('zInterp', async pt => {
             const dPart = dTotal > 0 ? ((t.e - p1.e) * (p2.e - p1.e) + (t.n - p1.n) * (p2.n - p1.n)) / dTotal : 0; // distance along p1-p2 (target projected on the line)
             const zOut = dTotal > 0 ? z1 + (dPart / dTotal) * (z2 - z1) : z1;
             const id = plotCogoPoint(t.e, t.n, zOut, 'Z_INT');
-            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br>Z = ${z1} + (${dPart/dTotal}) × (${z2} − ${z1})<br>Target is projected onto the baseline. ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
+            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br>Z = ${z1} + (${dPart/dTotal}) × (${z2} − ${z1})<br>Target is projected onto the baseline.<span class="sc-ar-only"> / الهدف مسقط على الخط الأساس.</span> ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
         }
         stepPoints = new Array();
     }
@@ -4190,3 +4199,27 @@ initMeasureAndCogoMenus();
 // =========================================================================
 // [END OF measure_cogo.js]
 // =========================================================================
+
+/* v3263 (Main 17:20, item 7): a tap that lands on a non-acting piece of chrome while a command is waiting for a point
+   used to be completely silent - the canvas never saw it, so nothing was written anywhere. One capture-phase listener
+   names the reason in the command bar that already exists. It never stops or blocks the event, and it stays quiet on
+   anything that really acts (button, tab, input, dialog), so a working control is never contradicted. */
+document.addEventListener('pointerdown', function (ev) {
+    try {
+        /* v3263: SC_cmdWantsPoint is read in the app but never set anywhere, so the real "a command is waiting for a
+           point" state is the same one b3's busy() uses: a tool that is neither select nor pan. */
+        const _waiting = (typeof activeTool !== 'undefined' && activeTool !== 'select' && activeTool !== 'pan') || (typeof stepPoints !== 'undefined' && stepPoints.length > 0) || !!window.SC_pendingOp;
+        if (!_waiting) return;
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        if (t.closest('button,[role=button],input,select,textarea,a,label,#scStrip,#scDock,.sc-dk,.fab-btn,#universalModal,.sc-hm-dlg,.sc-hm-dbox,#scPrompt,#scToast,.sc-cmd-row,.sc-snap-row,.sc-pg-card,.sc-hm-tab')) return;
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const _MSG = 'لم تُقبل النقطة هنا. المس وسط اللوحة.';
+        if (under && (under.tagName === 'CANVAS' || under.id === 'cadCanvas')) {
+            if (cmdPrompt.innerText === _MSG) cmdPrompt.innerText = '';
+            return;
+        }
+        cmdPrompt.innerText = _MSG;
+        try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
+    } catch (_) { }
+}, true);

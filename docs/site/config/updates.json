@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3262",
-  "releaseNotes": "v3262: SNAP labels Quadrant/Tangent/Node/Nearest through the existing AR table",
+  "latestVersion": "v3265",
+  "releaseNotes": "v3265: every icon button one square 44x44; the coordinate readout no longer blocks taps on the controls under it; the update banner no longer blocks the top bar; the OPENED count waits for the board to settle",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 184
+  "versionCode": 187
 }

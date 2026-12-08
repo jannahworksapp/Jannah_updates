@@ -1726,9 +1726,9 @@ window.SC_acadText = function (t) {
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
-        const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
+        const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;pointer-events:auto;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
         bt.onclick = () => {
             bt.textContent = '...';
             if (window.SC_dirty && !window.SC_updOK) { window.SC_askSave(() => { window.SC_updOK = true; bt.onclick(); }, null); bt.textContent = 'UPDATE'; return; }
@@ -1752,9 +1752,9 @@ window.SC_acadText = function (t) {
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
         pending = true;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
-        const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;font-size:14px;';
+        const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;pointer-events:auto;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;font-size:14px;';
         bt.onclick = () => {
             if (window.SC_dirty && !window.SC_updOK && window.SC_askSave) { window.SC_askSave(() => { window.SC_updOK = true; bt.onclick(); }, null); return; }
             window.SC_updTap = true; bt.textContent = '...';
@@ -2671,8 +2671,16 @@ window.SC_acadText = function (t) {
         const isText = !/\.(scad|zip|kmz|dxf|dwg|geojson|json|kml|gpx|sdr|gsi|xml)$/i.test(file.name) && !!txt;
         // v300 (Main 07:31): a .gpx opened from the device left the command line on "READING: t.gpx" for as long as the
         // Import dialog waited for a tap, which reads as a hang. The line now says what it is waiting for.
-        say('WAITING: ' + file.name + ' - tap Import in the dialog to continue, or Cancel');
+        /* v3263 (Main 17:32): the bar said "IMPORTING..." for as long as this dialog waited for a tap, which reads as a
+           hang. The line now says what the app is waiting for, and the import lock (b2.js) leaves it alone while the
+           dialog is open. */
+        const _prevSay = window.SC_sayUntil || 0;   // b5's restFix rewrites any line that is not a result ~0.2 s later
+        window.SC_impWaitDlg = 1;
+        window.SC_sayUntil = Math.max(_prevSay, Date.now() + 900000);
+        say('اختر طريقة الاستيراد من النافذة.');
         const o = await optionsDialog(file, txt, isText, entities.length > 0 || !!s.current);
+        window.SC_impWaitDlg = 0;
+        window.SC_sayUntil = _prevSay;
         if (!o) { say('OPEN CANCELLED'); return; }
         try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
         let nm = s.current, nm0 = o.name;
@@ -2739,6 +2747,17 @@ window.SC_acadText = function (t) {
                 if (window.SC_toast) SC_toast(window.SC_tv('OPENED {name}: duplicate check still running, count not final ({n} so far)', { name: nm, n: entities.length - before }), 9000);
                 return;
             }
+            /* v3265 (Main 19:26): the OPENED count was written while items were still landing - a merge of 4 lines into a
+               3-point board announced 2 or 3 depending on timing. The line now waits until the board has stopped growing
+               for 400 ms (bounded at 3 s), so the number is what this operation actually added. */
+            try {
+                let _last = -1, _stable = 0, _t0 = Date.now();
+                while (Date.now() - _t0 < 3000) {
+                    if (entities.length === _last) { _stable += 100; if (_stable >= 400) break; }
+                    else { _last = entities.length; _stable = 0; }
+                    await new Promise(function (r) { setTimeout(r, 100); });
+                }
+            } catch (_) { }
             const dups = window.SC_lastImportSkipped || 0, bi1 = badInfo(txt), badLines = bi1.real.length;
             const dxfSk = (window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? window.SC_lastDxfSkipped.join(', ') : '';
             let L = report(file, before, nm + (o.mode === 'add' ? '  (added to current project)' : '') + (o.mode === 'new' && nm !== nm0 ? '  (name existed, added a number)' : ''), txt);
@@ -3719,7 +3738,7 @@ window.SC_acadText = function (t) {
     s.setProperty('position', 'fixed', 'important');
     if (!_own) { s.setProperty('left', Math.round(x) + 'px', 'important'); s.setProperty('top', Math.round(y) + 'px', 'important'); }
     s.setProperty('right', 'auto', 'important'); s.setProperty('bottom', 'auto', 'important');
-    if (!_own) s.setProperty('width', Math.round(w) + 'px', 'important');
+    if (!_own) s.setProperty('width', '44px', 'important'); /* v3265 (Main 19:09): one square size for every icon button */
     // v266 (Main 08:10): a finger target is never under 44 px high - ID POINT and DIST were laid out at 41
     // v287 (Main 04:46): the touch floor applies to every fixed button here, not only the fab ones. On a short screen
     // the right column computes 42 px; height stays the layout's number and min-height keeps the finger target at 44
@@ -3727,12 +3746,12 @@ window.SC_acadText = function (t) {
     /* v3231 (Main 23:01 item 2): the four zoom buttons are 40x40 and were flipping to 40x44 because this floor lifted their
        min-height to 44 while the icon-size pass writes 40. The floor does not apply to them: they keep the layout's own
        height, so 40x40 has one writer and one size. Every other button keeps the 44 px finger floor. */
-    const _zoom = (el.id === 'tbFit' || el.id === 'tbUndo' || el.id === 'tbRedo' || el.id === 'tbRedraw');
+    const _zoom = false; /* v3265 (Main 19:09): the four zoom buttons are no exception any more - every icon button is 44x44 */
     const _h = Math.round(h), _minh = _zoom ? _h : ((innerWidth <= 260) ? _h : Math.max(44, _h)); // v308 (Main 13:33): at 240 wide on a short screen the 44 floor made neighbours overlap; there the box keeps the layout's own height. 320/360/412 unchanged
     /* v3234 (Main 23:19 item 1): the four zoom buttons have ONE size owner - enforce() in b5.js writes their 40x40.
        This pass wrote height 44 / min-height 44 on them, which is the 40x40 <-> 40x44 flip. It no longer writes their
        height or min-height; width 40 stays (same number enforce writes). */
-    if (!_zoom) { s.setProperty('height', _h + 'px', 'important'); s.setProperty('min-height', _minh + 'px', 'important'); }
+    { s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); }
     s.setProperty('min-width', '0', 'important');
     s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
   }
@@ -4038,6 +4057,10 @@ window.SC_acadText = function (t) {
     function pill() { const p = document.getElementById('scTmpClear'); if (p) p.remove(); } // v118: the CLEAR pill is removed. Readouts clear with Redraw (AutoCAD REDRAW removes blips), Esc, or when the next ID/DIST starts.
     function clear() { marks.length = 0; pill(); try { render(); } catch (_) {} try { cmdPrompt.innerText = 'READOUT CLEARED'; } catch (_) {} }
     window.SC_clearReadouts = clear;
+    /* v3263 (Main 17:24): a DIST readout used to stay on the board after the user deleted the measured item, pressed
+       Undo, or started another command; only a reload cleared it. This silent clearer is called from those three places
+       and leaves the bar text alone. SC_clearReadouts above is unchanged. */
+    window.SC_clearMarks = function () { try { if (marks.length) { marks.length = 0; render(); } } catch (_) { } };
     
     
     function box(txt, x, y, col) {

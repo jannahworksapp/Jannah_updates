@@ -1309,3 +1309,12 @@ html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi:
 #scBtnColor{background:#3a2418!important}
 #scBtnSize{background:#152b3a!important}
 #scBtnText{background:#1b3324!important}
+
+/* v3265 (Main 19:09): every icon button is one square 44x44 at 360 px width - no exceptions.
+   Only the size is set here; positions, order, labels and handlers stay exactly as they are. */
+#scDock .sc-dk, #scTopbar .sc-tb, body.sc-dock #scDock .sc-dk, body.sc-dock #scTopbar .sc-tb {
+  width: 44px !important; min-width: 44px !important; max-width: 44px !important;
+  height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+  flex: 0 0 44px !important; padding: 0 !important; box-sizing: border-box !important;
+}
+#scDock .sc-dk .sc-dk-ic, #scTopbar .sc-tb .sc-tb-ic, body.sc-dock #scTopbar .sc-tb .sc-tb-ic { font-size: 16px !important; line-height: 1 !important; }
