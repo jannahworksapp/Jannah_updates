@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3256';
+window.SC_VERSION = 'v3257';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5538,16 +5538,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3245 (Main 02:26): the next open says plainly that an import did not finish, with both numbers, and never lets a
        short board pass for the whole project. The marker is written before the board is written and cleared only by a
        verified commit, so if it is still here the import never finished. */
-    /* v3255: the previous project is put back BEFORE the app opens the current drawing, so the first board on screen
-       is the old project and the open takes no longer than before. */
-    (function () {
-        try {
-            var m0 = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); if (!m0 || !m0.prev || m0.done === true) return;
-            var s0 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-            var r0 = (s0.list && s0.list[m0.name]) || null;
-            if (s0.list && s0.list[m0.prev] && (!r0 || !r0.items)) { s0.current = m0.prev; localStorage.setItem('SC_Drawings', JSON.stringify(s0)); }
-        } catch (_) { }
-    })();
     setTimeout(function () {
         try {
             var m = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); if (!m) return;
@@ -5560,17 +5550,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (m.done === true) { localStorage.removeItem('SC_impPend'); return; }
             /* v3254: a kill during an import leaves the new drawing current and empty. Put the previous project back on
                the board first, so "your previous project is unchanged" is true on screen and not only in the store. */
-            var _restoredPrev = null;
-            try {
-                if (m.prev) {
-                    var _s9 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-                    var _rc9 = (_s9.list && _s9.list[m.name]) || null;
-                    if (_s9.list && _s9.list[m.prev] && _s9.current !== m.prev && (!_rc9 || !_rc9.items)) {
-                        _s9.current = m.prev; localStorage.setItem('SC_Drawings', JSON.stringify(_s9));
-                        if (window.SC_dwg && window.SC_dwg.openDrawing) { window.SC_dwg.openDrawing(m.prev); _restoredPrev = m.prev; }
-                    }
-                }
-            } catch (_) { }
+            /* v3257: no boot-side restore - the previous project is left exactly as the app would leave it. */
             var st = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
             var got = (st.list && st.list[m.name] && st.list[m.name].items) || n;
             if (!got) { try { var _rc = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); if (_rc && _rc.cur === m.name && _rc.items) got = _rc.items; } catch (_) { } }

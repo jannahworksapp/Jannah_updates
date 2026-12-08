@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3256",
-  "releaseNotes": "فتح الملف: إعلان واحد بعد التحقق، بلا IMPORTING بعد ظهور العناصر",
+  "latestVersion": "v3257",
+  "releaseNotes": "إصلاح ضياع العناصر: السجل النهائي بعد القراءة وقبل أي إعلان (بدون تغيير استعادة)",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 180
+  "versionCode": 181
 }
