@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3250';
+window.SC_VERSION = 'v3251';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5486,8 +5486,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_importCommit = function (name, expect) {
         try { (window.__commits = window.__commits || []).push({ expect: expect, t: Math.round(performance.now()), live: (typeof entities !== 'undefined' && entities) ? entities.length : -1, prompt: String((document.getElementById('cmdPrompt') || {}).innerText || '').slice(0, 40) }); } catch (_) { }
         return new Promise(function (resolve) {
-            try { var _mb0 = null; try { _mb0 = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
-                  localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: (_mb0 && typeof _mb0.base === 'number') ? _mb0.base : 0, at: Date.now() })); } catch (_) { }
+            /* v3251: the marker keeps the expect it was created with (null) until the read has finished. Writing a
+               live count here made an early entry leave «expect 3» behind, and the next open then cleared the marker
+               because the old project's own 3 items matched it - the interrupted import left no message at all. */
             var isBig = false; try { isBig = !!(window.SC_isBig && window.SC_isBig()); } catch (_) { }
             var commit = function (ok) {
                 /* v3245c: the count that is written and announced is the count the board holds when the importer has
@@ -5540,7 +5541,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var m = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); if (!m) return;
             var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
             var exp = +m.expect || 0;
-            if (exp && n >= exp) { localStorage.removeItem('SC_impPend'); return; } /* it did land in full */
+            /* v3251: only the STORED record holding the expected count proves the import landed in full. */
+            var _st0 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+            var _stored0 = (_st0.list && _st0.list[m.name] && _st0.list[m.name].items);
+            if (exp && _stored0 === exp) { localStorage.removeItem('SC_impPend'); return; }
             var st = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
             var got = (st.list && st.list[m.name] && st.list[m.name].items) || n;
             if (!got) { try { var _rc = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); if (_rc && _rc.cur === m.name && _rc.items) got = _rc.items; } catch (_) { } }

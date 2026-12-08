@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3250",
-  "releaseNotes": "استيراد ذرّي (مرشّح): الكتابة النهائية بعد انتهاء القراءة فعلياً عبر خطاف من قارئ الملف",
+  "latestVersion": "v3251",
+  "releaseNotes": "استيراد ذرّي (مرشّح): علامة الاستيراد تفضل بلا عدد لحد ما القراءة تخلص",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 174
+  "versionCode": 175
 }
