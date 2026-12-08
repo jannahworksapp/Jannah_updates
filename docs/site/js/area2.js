@@ -299,7 +299,7 @@ const A2AR = (en, ar) => (document.documentElement.getAttribute('data-sc-lang')=
             net = o.a - rem;
         }
         showCalcOutput(AR ? 'طرح المساحات' : 'Subtract Areas', AR
-            ? (rows + '<hr><b>الصافي: ' + fm(net) + ' م²</b> | محيط الخارجية ' + fm(o.p) + ' م' + (hp ? ' | محيط الفتحات ' + fm(hp) + ' م' : '') + '<br>' + egAr(net) + (H ? '<br>الارتفاع / العمق ' + H + ' م<br><b>صافي الحجم: ' + fm(net * H) + ' م³</b>' : ''))
+            ? (rows + '<hr><b>الصافي: <bdi dir="ltr">' + fm(net) + ' م²</bdi></b> | محيط الخارجية <bdi dir="ltr">' + fm(o.p) + ' م</bdi>' + (hp ? ' | محيط الفتحات <bdi dir="ltr">' + fm(hp) + ' م</bdi>' : '') + '<br>' + egAr(net) + (H ? '<br>الارتفاع / العمق <bdi dir="ltr">' + H + ' م</bdi><br><b>صافي الحجم: <bdi dir="ltr">' + fm(net * H) + ' م³</bdi></b>' : ''))
             : (rows + '<hr><b>NET: ' + fm(net) + ' m²</b> | Outer perimeter ' + fm(o.p) + ' m' + (hp ? ' | Holes perimeter ' + fm(hp) + ' m' : '') + '<br>' + units(net) + (H ? '<br>' + A2AR('Height / Depth ','الارتفاع أو العمق ') + H + ' م<br><b>Net Volume: ' + fm(net * H) + ' m³</b>' : '')));
         subOuter = null; subHoles = [];
         if (typeof setPanMode === 'function') setPanMode();

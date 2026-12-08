@@ -1,7 +1,8 @@
 {
-  "latestVersion": "v3272",
-  "releaseNotes": "v3266: every icon button one square 44x44; the coordinate readout no longer blocks taps on the controls under it; the update banner no longer blocks the top bar; the OPENED count waits for the board to settle",
+  "latestVersion": "v3275",
+  "releaseNotes": "v3275: the point tool takes the snap like the line tool (0.000 m); the drawing tab closes only from its own mark and the rest of the tab switches; layer visibility is stored with the board; Enter on an empty command line finishes the armed command (chainage result window); one export message; undo/redo say there is nothing to undo after a reload; the converter keeps its title and close mark while the result scrolls; ORTHO button 44x44 at 360 width",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 194
+  "versionCode": 199,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }

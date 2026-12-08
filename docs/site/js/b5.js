@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3272';
+window.SC_VERSION = 'v3275';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2690,6 +2690,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store(); if (!s.list[name]) return { ok: false, err: 'Drawing not found' };
         const big = !!s.list[name].big; delete s.list[name];
         if (s.current === name) { s.current = null; try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {} }
+        /* v3273 (Main 22:42): a deleted drawing came back because the delete only reached the list. Every other copy a
+           restore path can read is cleared here, for this name only:
+             SC_DraftV1       - the recovery draft, carries nm
+             SC_Recovery      - the 30-second recovery snapshot, carries nm (or none: then it is this board's)
+             SurveyCAD_Boards - the legacy {current} pointer
+             SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
+             sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
+        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !d.nm || d.nm === name) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && (!d.nm || d.nm === name)) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
+        try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
+        try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
         if (!saveStore(s)) return { ok: false, err: 'Could not save the list' };
         clearTimeout(bigTimers[name]); delete bigTimers[name]; delete BigMem[name]; if (big) await bigDel(name);
         metaMove(name, null); openListMove(name, null);
@@ -3649,7 +3661,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         items.forEach((b, i) => { const t = root.querySelector('[data-th="' + i + '"]'); if (t) t.appendChild(thumb(b.d)); });
         const $ = s => root.querySelector(s);
         const bk = $('#hmBack'); if (bk) bk.onclick = () => { inFolder = null; render(); };
-        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
+        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:100000;pointer-events:auto;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px;pointer-events:auto'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
         $('#hmFile').onclick = () => fileMenu();
         // v286 (Main 04:06): the message follows what the check actually did. "You have the latest version" is said ONLY
         // when the live version file was read and matched; a failed or offline check says so instead.
@@ -4345,7 +4357,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function fit(el) {
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
-        if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
+        if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { return; /* v3274: the size is CSS */ } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
         if (el.closest && el.closest('#scDock')) return; // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
@@ -4387,7 +4399,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
                 if (lb.dataset && lb.dataset.scOwnSize) return; /* v3239: a label the bar's fit pass sized on its own (Measure 8.75) keeps its size */
-                if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
+                if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { return; } /* v3274: the size is CSS */ // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;
                 var r = b.getBoundingClientRect();
@@ -4467,6 +4479,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps').forEach(function (b) {
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
+                /* v3274 (Main 22:46): on a phone-width screen the dock label size belongs to SC_fitBars (one size per bar), and
+                   dockFit below removes the inline size so that rule applies. This pass shrank the same label to 9.5 px, dockFit
+                   removed it again, and the two wrote each other's opposite value forever. It stands down for those labels here;
+                   every other button keeps this containment pass. */
+                if (dlb && window.innerWidth <= 420) return;
                 if (b.dataset.n1) return;
                 if (b.id === 'scFabGps') return; /* v3237: gpsFit is the only writer of the GPS label size */
                 if (b.id === 'scOrthoPill') return; /* v3272: same owner rule in the second fitter */
@@ -4495,11 +4512,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // A label that does not fit is shortened to one word instead of being shrunk, and nothing goes under 9.5 px.
     // The GPS Options button shows its own language alone at every width: "خيارات" one line in Arabic, "GPS Options" two lines in English.
     function railOneLine() {
-        var nar = window.innerWidth <= 260;
+        /* v3274 (Main 23:34): one line, one language, at every width - not only under 260 px. In Arabic the bar shows its
+           Arabic line alone at 10 px (no English line above it, no second ::after line), in English its English line alone.
+           The button stays 44x44 and the label box is 11 px, so the bar has scrollHeight == clientHeight. */
+        var nar = true;
         var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         var word = function (t) { t = String(t || '').trim(); if (t.indexOf(':') > -1) t = t.slice(t.lastIndexOf(':') + 1).trim(); var p = t.split(/\s+/); return p.length > 1 ? p[p.length - 1] : t; };
         var tw = function (txt, ref, arabic) { var pr = document.createElement('span'), cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null; pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + (af ? af.fontWeight : cs.fontWeight) + ';font-family:' + (af ? af.fontFamily : cs.fontFamily) + ';font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
-        document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn').forEach(function (b) {
+        document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#scTopbar .sc-tb').forEach(function (b) {
             try {
                 /* v3132 (Main 09:11): the dock GPS button's label belongs to the state pass in b4.js - it is the only writer that
                    knows the GPS state. This pass used to force the Arabic «خيارات» into an ::after line and hide the text, and the
@@ -4514,7 +4534,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     }
                     return;
                 }
-                var lb = b.querySelector('.sc-dk-lb') || b.querySelector('.lb'); if (!lb) return;
+                var lb = b.querySelector('.sc-dk-lb') || b.querySelector('.sc-tb-lb') || b.querySelector('.lb'); if (!lb) return;
                 if (!lb.dataset.n1t && (lb.textContent || '').trim()) lb.dataset.n1t = (lb.textContent || '').trim();
                 if (!lb.dataset.ar0 && (lb.getAttribute('data-ar') || '')) lb.dataset.ar0 = lb.getAttribute('data-ar');
                 var orig = lb.dataset.n1t || (lb.textContent || '').trim(), arO = lb.dataset.ar0 || (lb.getAttribute('data-ar') || '');
@@ -4534,25 +4554,72 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     var a = gpsOpt ? 'خيارات' : arO;
                     if (a && tw(a, lb, true) > room - 0.5) a = word(a);
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
-                    lb.style.setProperty('font-size', '0px', 'important');
+                    /* v3274 (Main 23:37): a label with no Arabic span of its own carries the Arabic as its OWN text, not as
+                       a second ::after line - one source, one line, nothing left in the box to clip. The ::after is switched
+                       off for these labels in the Arabic stylesheet. */
+                    try { if (a && lb.textContent !== a) lb.textContent = a; } catch (_) { }
+                    lb.style.setProperty('font-size', '10px', 'important');
+                    lb.style.setProperty('line-height', '11px', 'important');
                     lb.style.setProperty('line-height', '0', 'important');
                     /* v3213: this pass owns --sc-fit-dock in one-line mode, so the label size is decided HERE, against the room
                        the button actually has. In the fluid row a cell can be 30 px wide and «الرئيسية» is 29.8 px at 10 px, so
                        a fixed 10 px cut it. Never below 6 px. */
-                    var _f = 10;
-                    try { var _need = a ? tw(a, lb, true) : 0; if (_need > room - 1 && room > 6) _f = Math.max(6, Math.round(10 * (room - 1) / _need * 10) / 10); } catch (_) { }
-                    b.style.setProperty('--sc-fit-dock', _f + 'px');
+                    /* v3274 (Main 23:34): the label never goes under 10 px - a smaller size clips the Arabic strokes.
+                       A word that still does not fit was already shortened to one word above, never shrunk below 10. */
+                    b.style.setProperty('--sc-fit-dock', '10px');
+                    lb.style.setProperty('height', '11px', 'important');
+                    lb.style.setProperty('max-height', '11px', 'important');
                 } else {
-                    var s = orig; if (tw(s, lb, false) > room + 0.5) s = word(s);
+                    /* v3274 (Main 23:38): English keeps its own two lines when the word needs them - the text is never
+                       shortened and never clipped. The label takes the height it needs (22 px for two lines at 11 px)
+                       inside the same 44x44 button, so scrollHeight == clientHeight. */
+                    var s = orig; b.dataset.n1e = '1';
                     if (lb.textContent !== s) lb.textContent = s;
                     lb.style.setProperty('font-size', '10px', 'important');
-                    lb.style.setProperty('line-height', '1.05', 'important');
+                    /* v3274 (Main 00:15): English keeps the height its own line box needs. At line-height 11 px the box was
+                       11 px while the Latin glyph line needed 16 px, so every English label was cut. The box is auto and the
+                       line-height is the font's own 16 px; the button keeps its 44x44 and nothing is shortened. */
+                    lb.style.setProperty('line-height', '20px', 'important');
+                    lb.style.removeProperty('height');
+                    lb.style.setProperty('max-height', '40px', 'important');
+                    lb.style.setProperty('white-space', 'normal', 'important');
+                    /* v3274 (Main 23:42): the label was a shrinkable flex item inside the 44 px column, so the browser
+                       squeezed it to 11 px and the second line was clipped (clientHeight 11, scrollHeight 16). It is
+                       fixed-size now, and the icon gives up the room instead: 12 px icon + 22 px label fits the 42 px
+                       inner box. The button keeps its 44x44. */
+                    lb.style.setProperty('flex', '0 0 auto', 'important');
+                    var _ic = b.querySelector('.sc-tb-ic, .sc-dk-ic, .ic');
+                    if (_ic) { _ic.style.setProperty('flex', '0 0 auto', 'important'); _ic.style.setProperty('font-size', '12px', 'important'); _ic.style.setProperty('line-height', '12px', 'important'); }
+                    /* v3274 (Main 00:16): a two-line English label cannot sit with the 12 px icon inside the 44 px column
+                       (38 + 12 = 50). The button keeps its 44x44, so the label is stepped down until it holds ONE line
+                       instead of spilling out of the button. Never below 7 px, and the text is never shortened. */
+                    try { var _f = 10; var _g = 0; while (_f > 7 && lb.scrollHeight > 20 && _g++ < 8) { _f -= 0.5; lb.style.setProperty('font-size', _f + 'px', 'important'); } } catch (_) { }
                     b.style.setProperty('--sc-fit-dock', '10px');
                 }
             } catch (e) { window.__n1Err = String(e); }
         });
     }
-    function run() { if (window.SC_saveBusy && window.SC_saveBusy()) return; window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return; busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); } catch (e) {} }
+    /* v3274 (Main 00:18): the whole shell, not just the top rail. One pass, last in the chain, that makes every shell
+       label fit its own box: a label whose line is taller than its box gets an auto box (the button keeps its size), and a
+       word wider than its box steps down by 0.5 px until it fits, never below 7 px. Nothing is shortened and no button is
+       resized. */
+    function shellLabelFit() {
+        var SEL = '#scTopbar .sc-tb-lb,#scDock .sc-dk-lb,.fab-container .fab-btn .lb,#scBtnColor span:last-child,#scBtnSize span:last-child,#scBtnText span:last-child';
+        document.querySelectorAll(SEL).forEach(function (lb) {
+            try {
+                var b = lb.closest('button,[role=button]') || lb.parentElement; if (!b) return;
+                var br = b.getBoundingClientRect(); if (!br.width || getComputedStyle(b).display === 'none') return;
+                if (lb.scrollHeight - lb.clientHeight > 0) { lb.style.setProperty('height', 'auto', 'important'); lb.style.setProperty('max-height', 'none', 'important'); }
+                var guard = 0;
+                while (lb.scrollWidth - lb.clientWidth > 0 && guard++ < 10) {
+                    var fs = parseFloat(getComputedStyle(lb).fontSize);
+                    if (!(fs > 7)) break;
+                    lb.style.setProperty('font-size', (fs - 0.5) + 'px', 'important');
+                }
+            } catch (e) { }
+        });
+    }
+    function run() { if (window.SC_saveBusy && window.SC_saveBusy()) return; window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return; busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); shellLabelFit(); } catch (e) {} }
     function later() { if (pend) return; pend = true; setTimeout(() => (window.requestIdleCallback || (f => f()))(run, { timeout: 300 }), 450); }
     window.SC_fitText = run;
     addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('load', () => { later(); setTimeout(later, 1500); setTimeout(later, 5000); });
@@ -4817,7 +4884,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
-        if (e.dataset && e.dataset.scIdOwned === '1') return false;   /* v3234 (Main 23:21 item 2) */
+        if (e.dataset && e.dataset.scIdOwned === '1') return false;
+        /* v3274 (Main 22:58): a button inside a dialog is not an icon of the canvas bar. This pass was writing 44x44 and
+           8.9 px on the seven buttons of Layers & Selection (close, Auto, the four ticks, help) while the dialog's own
+           CSS says 20 and 24 px, so their font flipped 16 times in 301 frames. Dialogs keep their own sizes. */
+        if (e.closest && e.closest('#universalModal')) return false;   /* v3234 (Main 23:21 item 2) */
         /* v3231 (Main 23:01 items 2 and 3): the four zoom buttons and ORTHO are NOT icons for this pass. It was sizing them to
            45x44 and 8.9 px here while the icon-size pass (enforce) writes 40x40 for zoom and 31x31 with 7.9/8.2 px for ORTHO -
            two !important writers, so the box and the font flipped once per pass. Excluded here; enforce is the one owner. */
@@ -4887,14 +4958,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function RAW(e) { return (window.__scRawRect || Element.prototype.getBoundingClientRect).call(e); }
     function isIcon(e) {
         if (!e || !e.tagName) return false;
-        if (e.dataset && e.dataset.scIdOwned === '1') return false;   /* v3234 (Main 23:21 item 2) */
+        if (e.dataset && e.dataset.scIdOwned === '1') return false;
+        /* v3274 (Main 22:58): a button inside a dialog is not an icon of the canvas bar. This pass was writing 44x44 and
+           8.9 px on the seven buttons of Layers & Selection (close, Auto, the four ticks, help) while the dialog's own
+           CSS says 20 and 24 px, so their font flipped 16 times in 301 frames. Dialogs keep their own sizes. */
+        if (e.closest && e.closest('#universalModal')) return false;   /* v3234 (Main 23:21 item 2) */
         if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;
     }
     function glyph(n) { if (n && /^(svg|IMG|CANVAS)$/i.test(n.tagName)) { n.style.setProperty('width', GL, 'important'); n.style.setProperty('height', GL, 'important'); } }
-    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":40,"tbRedo":40,"tbFit":40,"tbRedraw":40,"scFabGps":45,"t:ID POINT":50,"t:ID":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":31,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:GPS":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":23,"scBtnSize":23,"scBtnText":23,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
+    var SLOT={"tbSelect":50,"tbPan":50,"tbUndo":40,"tbRedo":40,"tbFit":40,"tbRedraw":40,"scFabGps":45,"t:ID POINT":50,"t:ID":50,"t:DIST":50,"scQtTog":22,"scOrthoPill":44,"t:\ud83c\udfe0Home\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629":61,"t:Draw":50,"t:Edit":50,"t:Measure":50,"t:Points":45,"t:Snap":45,"t:COGO":45,"t:GPS Options":50,"t:GPS":50,"t:Field":45,"t:Data":45,"t:Layers":45,"t:Area":45,"t:Enter":52.7,"scBtnColor":23,"scBtnSize":23,"scBtnText":23,"hmUpd":46,"hmFile":46,"hmView":46,"hmSet":46,"hmLang":52,"hmPlus":58};
     function key(e) {
         if (e.id) return e.id;
         var t = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -4944,7 +5019,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3234 (Main 23:21 item 3): scQtTog's box is its CSS in b3.js (22x30). This pass wrote 45x44 on it (it is not in
            the SZ map, so it took the 45x44 default) - that is the size flip. No dimension from here. */
         if (e.id === 'scQtTog') return;
-        var SZ = { scOrthoPill: [31, 31],
+        var SZ = { scOrthoPill: [44, 44],
                    /* v3234 (Main 23:28): the zoom row's order was 10% narrower in WIDTH only; the height stays like every
                       other button. 40x44, written here and nowhere else - 40x40 cut the bottom of «إعادة رسم». */
                    tbFit: [44, 44], tbUndo: [44, 44], tbRedo: [44, 44], tbRedraw: [44, 44] }; /* v3266 (Main 19:33): the four zoom buttons are 44x44 like every other icon button */
@@ -4984,7 +5059,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             window.__scOrthoLat = /^[\x20-\x7E]+$/.test(_labTxt);
         }
         var _lat = window.__scOrthoLat;
-        var _fs = (e.id === 'scOrthoPill') ? (_lat ? '7.9px' : '8.2px') : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
+        /* v3274 (Main 23:43): the pill is 44x44 like the row and its label is 10 px, never 7.9/8.2 */
+        var _fs = (e.id === 'scOrthoPill') ? '10px' : (_quick ? LB : (_small ? (Math.round(parseFloat(LB) * _sz[0] / 45 * 10) / 10 + 'px') : LB));
         var _gl = (_small || _quick) ? (Math.round(parseFloat(GL) * _sz[0] / 45) + 'px') : GL;
         /* v3234 (Main 23:21 item 2): the ID button keeps 41x45 from the cell grid; this pass writes no dimension on it
            (label and glyph rules below still apply). */
@@ -5100,8 +5176,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3129 (Main 08:44): the pill is no longer re-parented into <body> - that reflow ran twice a second and was the
            source of the top-right jump. Its geometry is written once here, and again only on orientation/resize. */
         if (!o.getClientRects().length) return;
-        var s = o.style, want = { 'z-index': '9999', position: 'fixed', left: '0px', top: '392px', right: 'auto', bottom: 'auto', width: '45px', height: '44px', 'min-width': '45px', 'max-width': '45px', 'min-height': '44px', 'max-height': '44px', transform: 'none' };
-        for (var k in want) if (s.getPropertyValue(k) !== want[k]) s.setProperty(k, want[k], 'important');
+        /* v3274 (Main 22:46): this block wrote the pill 45x44 at left 0 / top 392, while the row-3 pass in b4.js is the declared
+           owner of the pill: 31x31 at its own x, top 82. Both were live, so the box and the position flipped between the two sets
+           of values - the jump the review measured on all four profiles. The owner is row 3; this write is gone. */
     }
     function go() { place(); window.addEventListener('orientationchange', place); window.addEventListener('resize', place); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
@@ -5150,52 +5227,74 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3197 (Main 15:11): dark backgrounds with the icons' own dark fills made every button read as an empty square.
        Light tint per control keeps each one's own colour and lets the existing glyph show. */
     var BG = { scBtnColor: '#f2e3d5', scBtnSize: '#dfeaf6', scBtnText: '#e0f0e4' };
+    /* v3274 (Main 22:46): this block used to re-write ~20 properties on every palette button from a
+       setInterval(place, 60) - 426 to 509 style mutations in two idle seconds, i.e. the whole UI re-laid out about
+       17 times a second forever. That constant churn is what the user sees as shaking buttons on his phone. The timer
+       is gone and every write is conditional: a property is written only when its current value differs. */
+    function S(el, p, v) { try { if (el.style.getPropertyValue(p) !== v) el.style.setProperty(p, v, 'important'); } catch (_) { } }
     function place() {
         var w = document.getElementById('scPropBtns');
         if (!w) return;
         /* v3222 (Main 19:03): his answer «مثل الباقي» - the three palette buttons are dock-sized again, 45x44 with their
            labels under the icons, and the container is 45 wide with its height following the three. */
-        w.style.setProperty('inset', '266px auto auto 4px', 'important');
-        w.style.setProperty('width', '44px', 'important');
-        w.style.setProperty('max-width', '44px', 'important');
-        w.style.setProperty('gap', '4px', 'important');
-        w.style.setProperty('height', 'auto', 'important');
+S(        w, 'inset', '266px auto auto 4px');
+S(        w, 'width', '44px');
+S(        w, 'max-width', '44px');
+S(        w, 'gap', '4px');
+S(        w, 'height', 'auto');
         [].forEach.call(w.children, function (b) {
-            b.style.setProperty('width', '44px', 'important');
-            b.style.setProperty('max-width', '44px', 'important');
-            b.style.setProperty('min-width', '44px', 'important');
-            b.style.setProperty('height', '44px', 'important');
-            b.style.setProperty('min-height', '44px', 'important');
-            b.style.setProperty('max-height', '44px', 'important');
-            b.style.setProperty('padding', '2px 0 3px', 'important');
-            b.style.setProperty('border-radius', '8px', 'important');
-            if (BG[b.id]) b.style.setProperty('background', BG[b.id], 'important');
+S(            b, 'width', '44px');
+S(            b, 'max-width', '44px');
+S(            b, 'min-width', '44px');
+S(            b, 'height', '44px');
+S(            b, 'min-height', '44px');
+S(            b, 'max-height', '44px');
+S(            b, 'padding', '2px 0 3px');
+S(            b, 'border-radius', '8px');
+if (BG[b.id]) S(b, 'background', BG[b.id]);
             /* v3196 (Main 15:08): at 25 px a 13 px icon plus a 6 px label read as an empty square. The label is dropped
                and the icon fills the button, so the shape itself says what it is. */
             var sv = b.querySelector('svg');
             /* v3196b (Main 15:11): the icon was in the markup but computed display:none, so the button painted as a bare
                coloured square. The display is forced here, with the same priority the hiding rule uses. */
             if (sv) {
-                sv.style.setProperty('display', 'block', 'important');
-                sv.style.setProperty('visibility', 'visible', 'important');
-                sv.style.setProperty('width', '19px', 'important');
-                sv.style.setProperty('height', '19px', 'important');
-                sv.setAttribute('width', '19'); sv.setAttribute('height', '19');
+S(                sv, 'display', 'block');
+S(                sv, 'visibility', 'visible');
+S(                sv, 'width', '19px');
+S(                sv, 'height', '19px');
+                if (sv.getAttribute('width') !== '19') sv.setAttribute('width', '19');
+                if (sv.getAttribute('height') !== '19') sv.setAttribute('height', '19');
             }
             /* v3222 (Main 19:03): the label is back under the icon, one line, inside the 45 px button. */
             [].forEach.call(b.querySelectorAll('.sc-pb-lb'), function (sp) {
-                sp.style.setProperty('display', 'block', 'important');
-                sp.style.setProperty('font-size', '8px', 'important');
-                sp.style.setProperty('line-height', '1.1', 'important');
-                sp.style.setProperty('max-width', '43px', 'important');
-                sp.style.setProperty('overflow', 'hidden', 'important');
-                sp.style.setProperty('white-space', 'nowrap', 'important');
-                sp.style.setProperty('text-align', 'center', 'important');
+S(                sp, 'display', 'block');
+S(                sp, 'font-size', '8px');
+S(                sp, 'line-height', '1.1');
+S(                sp, 'max-width', '43px');
+S(                sp, 'overflow', 'hidden');
+S(                sp, 'white-space', 'nowrap');
+S(                sp, 'text-align', 'center');
             });
         });
     }
-    setInterval(place, 60);
-    window.addEventListener('load', place);
+    /* v3274: the 60 ms timer is gone. The column is placed on load, on resize, on orientation change and whenever the
+       palette container appears or its children change. The retry ladder exists because the container and its three
+       buttons are created after this script is parsed: without it, the tint and the column geometry were only ever
+       written by the deleted timer. Every write is conditional, so a call that changes nothing writes nothing. */
+    var _obs = null, _tries = 0;
+    function arm() {
+        try { place(); } catch (_) { }
+        try {
+            var pw = document.getElementById('scPropBtns');
+            if (pw && !_obs && window.MutationObserver) { _obs = new MutationObserver(function () { try { place(); } catch (_) { } }); _obs.observe(pw, { childList: true }); }
+            if (pw && _tries > 1) { /* the three palette buttons can be re-created; the observer above covers that */ }
+        } catch (_) { }
+        if (++_tries < 12) setTimeout(arm, 250 + _tries * 100);
+    }
+    window.addEventListener('load', arm);
+    window.addEventListener('resize', arm);
+    window.addEventListener('orientationchange', arm);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
 })();
 
 /* ===== v3199 (Main 15:08 and 15:14) ============================================================
@@ -5291,10 +5390,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                    keeps its old behaviour until the second writer is found. */
                 if (w < 45) { if (b.dataset.scFluidW !== String(w)) b.dataset.scFluidW = String(w); }
                 else if (b.dataset.scFluidW) { delete b.dataset.scFluidW; }
-                const want = Math.round(i * step) + 'px';
-                if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
-                /* a button the app had already dropped to a second line is pulled back onto the row */
-                if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                /* v3274 (Main 23:55): a tab the user dragged has its own slot in sc_layout, and this pass put it back on the
+                   row on every 200 ms tick - the drag was saved and never applied. A tab with a saved slot keeps the place
+                   the user gave it; every other tab still belongs to this row. */
+                const _moved = (function(){ try { const L = (JSON.parse(localStorage.getItem('sc_layout') || '{}')[innerWidth > innerHeight ? 'l' : 'p']) || {}; const v = b.dataset.i != null ? L['dk' + b.dataset.i] : null; return (v && v.length === 2) ? v : null; } catch (_) { return null; } })();
+                if (_moved) {
+                    /* the saved slot is normalized to the screen: apply it here, because every other pass skips a scTopOwned tab */
+                    const _l = Math.round(_moved[0] * W) + 'px', _t = Math.round(_moved[1] * (window.innerHeight || document.documentElement.clientHeight || 0)) + 'px';
+                    if (b.style.getPropertyValue('left') !== _l) { b.style.setProperty('left', _l, 'important'); b.style.setProperty('right', 'auto', 'important'); }
+                    if (b.style.getPropertyValue('top') !== _t) b.style.setProperty('top', _t, 'important');
+                } else {
+                    const want = Math.round(i * step) + 'px';
+                    if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
+                    /* a button the app had already dropped to a second line is pulled back onto the row */
+                    if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                }
                 const ww = '44px'; /* v3266 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
                 /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
@@ -5362,6 +5472,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (all.length < 3) return;
             const step = 47;
             let top = Math.round(H * 0.20);
+            /* v3274 (Main 23:46, decision أ): ORTHO is 44x44 in the tool row and ends at 181, so the right column starts
+               below it at 185 instead of at 20 % of the screen. Read from the pill itself, not a fixed number. */
+            try {
+                const _p = document.getElementById('scOrthoPill');
+                if (_p) { const _pb = _p.getBoundingClientRect(); if (_pb.height && Math.round(_pb.bottom + 4) > top) top = Math.round(_pb.bottom + 4); }
+            } catch (_) { }
             const need = step * (all.length - 1) + 44;
             if (top + need > H - 80) top = Math.max(8, H - 80 - need);
             /* v3218 (Main 17:49): this pass is the OWNER of the whole right column - position AND size - so the column has
@@ -5375,9 +5491,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                saved and then erased on screen. A button with a saved position is left to that position here. */
             const _userMoved = el => { try { const L = (JSON.parse(localStorage.getItem('sc_layout') || '{}')[innerWidth > innerHeight ? 'l' : 'p']) || {};
                 const k = el.id || (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : el.className.toString().replace(/\s+/g, '.'));
-                return !!L[k]; } catch (_) { return false; } };
+                const v = L[k]; return (v && v.length === 2) ? v : null; } catch (_) { return null; } };
             all.forEach((e, i) => {
-                if (e.dataset.scParked === '1' || _userMoved(e)) return; // v3264: a dragged button keeps the position the user gave it (park() marks it scParked)
+                if (e.dataset.scParked === '1') return;
+                const _mv = _userMoved(e);
+                if (_mv) {
+                    /* v3274 (Main 23:57): a dragged button keeps its saved slot, and this pass applies it itself so the
+                       position is the same on every reload instead of whatever another applier left behind. */
+                    const _l2 = Math.round(_mv[0] * W) + 'px', _t2 = Math.round(_mv[1] * H) + 'px';
+                    if (e.style.getPropertyValue('left') !== _l2) { e.style.setProperty('left', _l2, 'important'); e.style.setProperty('right', 'auto', 'important'); }
+                    if (e.style.getPropertyValue('top') !== _t2) e.style.setProperty('top', _t2, 'important');
+                    return;
+                }
                 if (e.style.getPropertyValue('position') !== 'fixed') e.style.setProperty('position', 'fixed', 'important');
                 const want = (top + i * step) + 'px';
                 if (e.style.getPropertyValue('top') !== want) e.style.setProperty('top', want, 'important');

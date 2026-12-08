@@ -8,9 +8,9 @@
    instead of the live /site/ manifest. On /site/ it resolves to exactly the same URL as before. */
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
-const BUNDLED = 'v3272';
-const CACHE_NAME = 'sc-live-v3272';
-const META = 'sc-live-meta';
+const BUNDLED = 'v3275';
+const CACHE_NAME = 'sc-v3275';
+const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
 const APP_FILES = [
@@ -27,7 +27,7 @@ let lastCheck = 0;
 const readyP = (async () => {
   try { const c = await caches.open(META); const r = await c.match('/served'); served = r ? (await r.text()).trim() : ''; } catch (_) { }
 })();
-const cname = v => 'sc-live-' + v;
+const cname = v => 'sc-' + v;
 const num = v => String(v || '').trim().replace(/^[^0-9]*/, '').split('.').map(x => parseInt(x, 10) || 0).reduce((a, b) => a * 1000 + b, 0);
 const baseOf = m => String(m.base || UPDATE_BASE).replace(/\/?$/, '/');
 async function metaSet(v) { try { const c = await caches.open(META); await c.put('/served', new Response(v)); } catch (_) { } }
@@ -70,7 +70,7 @@ async function installVersion(m) {
     try {
       const ks = await caches.keys();
       const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
-      await Promise.all(ks.filter(k => k.indexOf('sc-live-') === 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
+      await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && k.indexOf('sc-live-') !== 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
     } catch (_) { }
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); cs.forEach(x => x.postMessage({ type: 'UPD_ACTIVE', cache: cname(m.version) })); } catch (_) { }
     return true;
@@ -112,7 +112,7 @@ self.addEventListener('activate', e => {
     }
     const keep = [cname(served), META, 'sc-vendor', 'sc-share'];
     const ks = await caches.keys();
-    await Promise.all(ks.filter(k => k.indexOf('sc-live-') === 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
+    await Promise.all(ks.filter(k => k.indexOf('sc-') === 0 && k.indexOf('sc-live-') !== 0 && keep.indexOf(k) < 0).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });

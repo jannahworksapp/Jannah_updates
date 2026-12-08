@@ -908,7 +908,9 @@ layers.set('LINES', { color: '#58a6ff', visible: true, locked: false });
 layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false });
 let activeLayer = 'POINTS';
 
-let snapConfig = { enabled: false, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
+/* v3274 (Main 00:22): the master started OFF and no control in the shell could turn it on, so every snap key was inert
+   for anyone who never opened the snap menu. The master starts ON now. A key tap still changes only that key (v3184). */
+let snapConfig = { enabled: true, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
 /* v3184 (Main 14:03): the snap switches were one-way. Tapping any type forced the master on, and nothing turned it back off,
    so a sweep left two settings on that were off before. The rule is now symmetric in the only way that holds both ways:
    a type tap changes that type and nothing else, and the master (Auto-Snap) is its own switch. Turning a type off can no
@@ -1743,9 +1745,19 @@ canvas.addEventListener('touchmove', e => {
     }
 });
 
-canvas.addEventListener('touchend', () => {
+canvas.addEventListener('touchend', (ev) => {
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     if (isDragging) { isDragging = false; return; }
+    /* v3274 (Main 00:33): a tap used to hand the tool cursorWorld, which only carries a snap when a touchmove ran first.
+       On a straight tap it was the raw tap point, so the snap search result was never used and every capture landed on
+       the finger. The snap is now taken at the tap point itself, and only when it finds one. */
+    try {
+        const tp = ev && ev.changedTouches && ev.changedTouches[0];
+        if (tp && activeTool !== 'pan') {
+            const sn = findAutoSnap(tp.clientX, tp.clientY, true);
+            if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
+        }
+    } catch (_) { }
     if (showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {
@@ -1894,11 +1906,184 @@ function toggleDropdown(id) {
     const isOpen = (el.style.display === 'block');
     closeDropdowns();
     if (!isOpen) el.style.display = 'block';
+    SC_syncPanelOpen();
 }
 
 function closeDropdowns() {
     document.querySelectorAll('.sub-dropdown').forEach(d => d.style.display = 'none');
+    SC_syncPanelOpen();
 }
+
+/* v3274 (Main 23:17): while a panel is open the floating columns step aside. The right column is found by where it
+   actually sits (its centre is within 60 px of the right edge), so no id list can go stale. */
+/* v3274 (Main 23:22): in Classic mode the tabs row sits above the tool row and the tool row was drawn at y=82, on top
+   of the tabs (they end at y=93). This offset is the height of the tabs row and it is the one number every pass below
+   reads: the tool row and the panels both move down by it, and rail/folder modes get 0. */
+function SC_classicOff() {
+    /* the body class is not a reliable signal: this build carries sc-rail while the tabs row is painted anyway, so the
+       offset is taken from the row that is actually on screen. No visible tabs row -> 0. */
+    try {
+        var r2 = document.querySelector('.ribbon-row2');
+        if (!r2) return 0;
+        var cs = getComputedStyle(r2);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return 0;
+        var r = r2.getBoundingClientRect();
+        if (r.height) return Math.round(r.height);
+        /* before the row is measured its height is 0 while it is still displayed; the row is a fixed 45-55 px band, so the
+           declared 45 is used for the very first layout pass and corrected on the next one. */
+        return 45;
+    } catch (_) { return 0; }
+}
+window.SC_classicOff = SC_classicOff;
+function SC_applyClassicOff() { try { document.documentElement.style.setProperty('--sc-classic-off', SC_classicOff() + 'px'); } catch (_) { } }
+/* v3274 (Main 23:22): the layout pass places the tool row at y=82 before the tabs row has a height, so the shift is applied
+   here once the row is measurable: only buttons that still sit exactly on 82 move, by the tabs row height, and only down. */
+function SC_shiftToolRow() {
+    try {
+        var off = SC_classicOff(); if (!off) return;
+        var ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+        var snap = [].slice.call(document.querySelectorAll('#scDock .sc-dk')).filter(function (b) { return /^Snap/i.test((b.innerText || '').trim()); })[0];
+        var list = ids.map(function (i) { return document.getElementById(i); }).filter(Boolean);
+        if (snap) list.push(snap);
+        list.forEach(function (b) {
+            /* the row is positioned with the inset shorthand, so the top is shifted inside that shorthand as well as on
+               the longhand - writing only top loses to the shorthand in the style attribute. */
+            var ins = b.style.getPropertyValue('inset');
+            if (ins) {
+                var parts = ins.split(/\s+/);
+                if (parts.length === 4 && parseFloat(parts[0]) === 82) {
+                    parts[0] = (82 + off) + 'px';
+                    b.style.setProperty('inset', parts.join(' '), 'important');
+                }
+            }
+            var t = parseFloat(b.style.getPropertyValue('top'));
+            if (t === 82) b.style.setProperty('top', (82 + off) + 'px', 'important');
+        });
+    } catch (_) { }
+}
+window.SC_shiftToolRow = SC_shiftToolRow;
+window.SC_applyClassicOff = SC_applyClassicOff;
+try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', SC_applyClassicOff); else SC_applyClassicOff();
+    [600, 1500, 3000, 5000].forEach(function (ms) { setTimeout(function () { try { SC_applyClassicOff(); SC_shiftToolRow(); } catch (_) { } }, ms); });
+    window.addEventListener('resize', function () { setTimeout(SC_shiftToolRow, 400); });
+    window.addEventListener('orientationchange', function () { setTimeout(SC_shiftToolRow, 500); });
+} catch (_) { }
+try { var _o1 = window.SC_applyUiMode; if (typeof _o1 === 'function' && !_o1.__off) { var _w1 = function () { var r = _o1.apply(this, arguments); try { SC_applyClassicOff(); } catch (_) { } return r; }; _w1.__off = 1; window.SC_applyUiMode = _w1; } } catch (_) { }
+try { new MutationObserver(SC_applyClassicOff).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) { }
+
+function SC_syncPanelOpen() {
+    try {
+        var open = [].slice.call(document.querySelectorAll('.sub-dropdown')).some(function (d) { return d.style.display === 'block'; });
+        document.body.classList.toggle('sc-panel-open', open);
+        var W = window.innerWidth || document.documentElement.clientWidth || 0;
+        if (open) {
+            /* The layout passes write display:flex !important inline on these buttons, and an inline !important beats any
+               stylesheet rule, so the column is stood down with an inline display:none !important of our own. The previous
+               value is kept on the element and put back when the panel closes. */
+            [].slice.call(document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb, #scQtTog, #scVerBadge')).forEach(function (b) {
+                var r = b.getBoundingClientRect();
+                var byEdge = b.id === 'scQtTog' || b.id === 'scVerBadge';
+                if (r.width && (byEdge || (r.x + r.width / 2) > W - 60) && !b.dataset.scPanelHid) {
+                    b.dataset.scPanelHid = b.style.getPropertyValue('display') || '1';
+                    b.style.setProperty('display', 'none', 'important');
+                    /* the quick-tools chevron is re-shown by its own pass, so it is also made invisible and untouchable -
+                       the same two lines b3.js already uses when the quick-tools strip opens (v3146). */
+                    if (b.id === 'scQtTog') { b.dataset.scPanelVis = b.style.getPropertyValue('visibility') || '1'; b.style.setProperty('visibility', 'hidden', 'important'); b.style.setProperty('pointer-events', 'none', 'important'); }
+                }
+            });
+        } else {
+            [].slice.call(document.querySelectorAll('[data-sc-panel-hid]')).forEach(function (b) {
+                var v = b.dataset.scPanelHid; delete b.dataset.scPanelHid;
+                if (v === '1' || !v) b.style.removeProperty('display'); else b.style.setProperty('display', v, 'important');
+                if (b.dataset.scPanelVis !== undefined) { var vv = b.dataset.scPanelVis; delete b.dataset.scPanelVis; if (vv === '1' || !vv) { b.style.removeProperty('visibility'); b.style.removeProperty('pointer-events'); } else b.style.setProperty('visibility', vv, 'important'); }
+            });
+        }
+    } catch (_) { }
+}
+window.SC_syncPanelOpen = SC_syncPanelOpen;
+
+/* v3274 (Main 23:30): the boot path sets data-sc-dir before b3.apply() runs, so <html dir> stayed ltr after a reload.
+   This mirrors data-sc-dir onto dir for both <html> and <body>, at boot, on every language switch and after a reload. */
+function SC_applyDir(){
+  try{
+    var h = document.documentElement;
+    var lang = h.getAttribute('data-sc-lang');
+    var d = h.getAttribute('data-sc-dir') || ((lang === 'ar' || lang === 'fa') ? 'rtl' : 'ltr');
+    if(h.getAttribute('dir') !== d) h.setAttribute('dir', d);
+    if(document.body && document.body.getAttribute('dir') !== d) document.body.setAttribute('dir', d);
+  }catch(e){}
+}
+window.SC_applyDir = SC_applyDir;
+
+/* v3274 (Main 23:39): while a command is waiting for a point, a tap near the left edge landed on a dock button
+   (Point Define at 0..44 x 512..556) and switched the running command. The dock and the floating buttons stop taking
+   touches for the length of the command, and take them back the moment it ends. The predicate is the one the app
+   already uses to mean "a command is active". */
+function SC_syncPickLayer(){
+  try{
+    var busy = false;
+    if (typeof activeTool !== 'undefined' && activeTool !== 'select' && activeTool !== 'pan') busy = true;
+    if (window.SC_cmdWantsPoint) busy = true;
+    if (typeof stepPoints !== 'undefined' && stepPoints && stepPoints.length > 0) busy = true;
+    var b = document.body; if (!b) return;
+    var want = busy ? '1' : '0';
+    if (b.getAttribute('data-sc-pick') !== want) b.setAttribute('data-sc-pick', want);
+  }catch(e){}
+}
+window.SC_syncPickLayer = SC_syncPickLayer;
+
+/* v3274 (Main 23:44): nothing may sit past the screen edge. #snapStatus is fixed-positioned by more than one pass and
+   landed at 300..364 on a 360 screen (its label cut). This pulls the two readouts back inside an 8 px margin, writing
+   only when the element is actually outside. */
+function SC_clampEdges(){
+  try{
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    ['snapStatus','scOrthoPill'].forEach(function(id){
+      var e = document.getElementById(id); if (!e) return;
+      var r = e.getBoundingClientRect(); if (!r.width) return;
+      var over = Math.round(r.right - (W - 8));
+      if (over > 0) {
+        var cur = parseFloat(e.style.getPropertyValue('left')) || r.left;
+        var want = Math.round(cur - over);
+        if (want < 4) want = 4;
+        if (Math.round(cur) !== want) e.style.setProperty('left', want + 'px', 'important');
+      }
+    });
+  }catch(e){}
+}
+window.SC_clampEdges = SC_clampEdges;
+try{
+  document.addEventListener('DOMContentLoaded', SC_clampEdges);
+  window.addEventListener('resize', SC_clampEdges);
+  window.addEventListener('load', function(){ setTimeout(SC_clampEdges, 120); setTimeout(SC_clampEdges, 900); });
+  setInterval(function(){ if (!document.hidden) SC_clampEdges(); }, 700);
+}catch(e){}
+
+try{
+  document.addEventListener('DOMContentLoaded', SC_syncPickLayer);
+  document.addEventListener('touchstart', SC_syncPickLayer, true);
+  document.addEventListener('mousedown', SC_syncPickLayer, true);
+  document.addEventListener('keyup', SC_syncPickLayer, true);
+  (function(){
+    var pr = document.getElementById('cmdPrompt');
+    if (pr) new MutationObserver(SC_syncPickLayer).observe(pr, {childList:true, characterData:true, subtree:true});
+    else document.addEventListener('DOMContentLoaded', function(){ var q=document.getElementById('cmdPrompt'); if(q) new MutationObserver(SC_syncPickLayer).observe(q, {childList:true, characterData:true, subtree:true}); });
+  })();
+  setInterval(function(){ if (!document.hidden) SC_syncPickLayer(); }, 400);
+}catch(e){}
+
+try{
+  new MutationObserver(SC_applyDir).observe(document.documentElement, {attributes:true, attributeFilter:['data-sc-dir','data-sc-lang','dir']});
+  SC_applyDir();
+  document.addEventListener('DOMContentLoaded', SC_applyDir);
+  window.addEventListener('load', function(){ setTimeout(SC_applyDir, 50); });
+}catch(e){}
+
+try {
+    var _pobs = new MutationObserver(function () { SC_syncPanelOpen(); });
+    [].slice.call(document.querySelectorAll('.sub-dropdown')).forEach(function (d) { _pobs.observe(d, { attributes: true, attributeFilter: ['style'] }); });
+} catch (_) { }
 
 // Leaving a command (Cancel, Esc, another tool, Pan) never throws away drawn work:
 // a polyline with 2+ picked vertices is kept as a polyline.
@@ -1990,7 +2175,7 @@ document.addEventListener('keydown', function (e) {
 }, false);
 
 function closeModal() {
-    { const _um = document.getElementById('universalModal'); _um.classList.remove('sc-export'); _um.style.display = 'none'; } // v306 (Main 13:04, defect 5): the export sheet's own class forces display:flex !important, so the class has to go before the sheet can come off the screen
+    { const _um = document.getElementById('universalModal'); _um.classList.remove('sc-export'); _um.classList.remove('cv2fix'); _um.style.display = 'none'; } // v306 (Main 13:04, defect 5): the export sheet's own class forces display:flex !important, so the class has to go before the sheet can come off the screen
     try { const cb = document.getElementById('calcOutBox'); if (cb) cb.removeAttribute('id'); } catch (_) {}
 }
 
@@ -2715,7 +2900,8 @@ toolHandlers.set('modPoint', pt => {
                 `<button class="m-btn ok" onclick="applyPointEdit()">Save Changes</button>` +
                 `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
                 `</div>`;
-            showModal('Modify Point: ' + (ent.id == null ? '' : ent.id), html);
+            const _arPt = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+            showModal((_arPt ? 'تعديل نقطة: ' : 'Modify Point: ') + (ent.id == null ? '' : ent.id), html);
             return;
         }
     }
@@ -2766,7 +2952,7 @@ window.SC_lineCircleT = function (a, b, en) {
 toolHandlers.set('trimLine', pt => {
     const idx = findEntityAt(pt);
     if (idx === -1 || entities.at(idx).type !== 'line') {
-        cmdPrompt.innerText = 'TRIM: Tap on a Line to trim';
+        cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'قص: اضغط على خط لقصه' : 'TRIM: Tap on a Line to trim';
         return;
     }
     const target = entities.at(idx);
@@ -3089,6 +3275,15 @@ initDrawAndEditMenus();
       document.body.appendChild(b);
       const sm = b.querySelector('small'); sm.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85';
     }
+    /* v3274 fix (dev 01:15, item 6): another pass replaced the pill's textContent, which removed the <span> the label is
+       written into, so the label froze in the language it was in and only a touch rebuilt it. The label element is
+       re-created here if it is gone, and the pill follows a language switch at once (observer below). */
+    if (!b.querySelector('span')) {
+      b.textContent = '';
+      const sp2 = document.createElement('span'); sp2.textContent = 'ORTHO'; b.appendChild(sp2);
+      const sm2 = document.createElement('small'); sm2.className = 'sc-ar-only'; sm2.textContent = '\u0639\u0645\u0648\u062F\u064A';
+      sm2.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85'; b.appendChild(sm2);
+    }
     const on = !!window.SC_ortho;
     b.style.background = on ? '#ffd54f' : '#21262d'; b.style.color = on ? '#161b22' : '#8b949e'; b.style.border = '1px solid ' + (on ? '#ffd54f' : '#30363d');
     b.setAttribute('aria-pressed', on ? 'true' : 'false'); var _sp0 = b.querySelector('span'); var _ar0 = (document.documentElement.getAttribute('data-sc-lang')==='ar'); if (_sp0) _sp0.textContent = _ar0 ? 'متعامد' : (on ? 'ORTHO ON' : 'ORTHO'); if (_ar0) { if (_sp0) { _sp0.setAttribute('data-ar4','solo'); _sp0.removeAttribute('data-ar'); } } else if (_sp0) _sp0.removeAttribute('data-ar4');
@@ -3119,6 +3314,11 @@ initDrawAndEditMenus();
     } catch (_) { }
   }
   const _pill0 = pill; pill = function () { _pill0(); }; window.SC_orthoPill = pill;
+  /* v3274 fix (dev 01:15, item 6): the label follows the language switch immediately, not on the next 1.5 s tick. */
+  try {
+    new MutationObserver(function () { try { pill(); } catch (_) { } })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'lang', 'dir'] });
+  } catch (_) { }
   window.addEventListener('keydown', function (e) { if (e.key === 'F8') { e.preventDefault(); window.SC_orthoToggle(); } });
   setInterval(pill, 1500);
   window.addEventListener('load', function () { pill(); setTimeout(pill, 1500); });
@@ -3172,6 +3372,10 @@ initDrawAndEditMenus();
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
+                try { if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
+                /* and otherwise press the FINISH button the user can see (chainage, join and every other armed command with a visible finish) */
+                try { const _f = document.getElementById('btnFinish'); if (_f) { const _q = _f.getBoundingClientRect(); if (getComputedStyle(_f).display !== 'none' && _q.width > 4) { _f.click(); return; } } } catch (_) { }
                 const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
                 try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
                       window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
@@ -3277,7 +3481,7 @@ initDrawAndEditMenus();
         if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length) { cmdPrompt.innerText = 'No match / \u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
         const norm = t => String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (AL[norm(q)]) q = AL[norm(q)];
         {
-            const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
+            const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else if (window.SC_pendingFinish && window.SC_pendingFinish()) { } else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else if (window.SC_pendingFinish && window.SC_pendingFinish()) { } else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
    no second exporter. DXF runs the very function the Export modal's AutoCAD button runs; PDF opens the Save As dialog,
    which is where the PDF format lives; SAVE opens Save As (the .scad project). */
             'dxf': () => { try { window.SC_saPreset = { scope: 'all', fmt: 'dxf' }; openDynamicModal('export'); } catch (e) { cmdPrompt.innerText = 'DXF export failed'; } },
@@ -3699,9 +3903,9 @@ function reportAreaUnits(areaD, perimD) {
     { const _ar = (function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar';}catch(e){return false;}})();
       showCalcOutput(_ar ? 'المساحة والمحيط' : 'Area & Perimeter',
         (_ar
-          ? `المساحة: ${areaM2.toFixed(PRECISION)} م²<br>` +
-            `المحيط: ${perimM.toFixed(PRECISION)} م<br>` +
-            `وحدات مصرية: ${fed} فدان، ${kir} قيراط، ${sahm} سهم`
+          ? `المساحة: <bdi dir="ltr">${areaM2.toFixed(PRECISION)} م²</bdi><br>` +
+            `المحيط: <bdi dir="ltr">${perimM.toFixed(PRECISION)} م</bdi><br>` +
+            `وحدات مصرية: <bdi dir="ltr">${fed} فدان، ${kir} قيراط، ${sahm} سهم</bdi>`
           : `Area (m²):      ${areaM2.toFixed(PRECISION)} m²<br>` +
             `Perimeter (m):  ${perimM.toFixed(PRECISION)} m<br>` +
             `Egyptian Units: ${fed} Fed, ${kir} Kirat, ${sahm} Sahm`) + du

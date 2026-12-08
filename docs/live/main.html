@@ -59,7 +59,23 @@ window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__
         .live-coords { color: #3fb950; font-weight: bold; cursor: pointer; }
         .snap-status { color: #ffd54f; font-size: 10px; font-weight: bold; }
 
-        .sub-dropdown { display: none; position: fixed; top: 106px; left: 8px; right: 8px; background: #161b22; border: 1px solid #58a6ff; border-radius: 8px; padding: 8px; z-index: 25; box-shadow: 0 8px 24px rgba(0,0,0,0.9); }
+        .sub-dropdown { display: none; position: fixed; top: calc(126px + var(--sc-classic-off, 0px)); left: 8px; right: 8px; background: #161b22; border: 1px solid #58a6ff; border-radius: 8px; padding: 8px; z-index: 25; box-shadow: 0 8px 24px rgba(0,0,0,0.9); }
+
+    /* v3274 (Main 23:17): a panel owns the screen while it is open. The tool row ends at 126 px, so the panel starts
+       there instead of at 106; the floating columns and the version badge step aside so nothing overlaps the panel
+       and no label is clipped. Every button in a panel is 44 px high and wraps instead of cutting its text. */
+    body.sc-panel-open .sub-dropdown { top: calc(126px + var(--sc-classic-off, 0px)) !important; z-index: 80 !important; max-height: calc(100vh - 140px); overflow-y: auto; }
+
+
+    body.sc-panel-open .sub-dropdown .drop-btn,
+    body.sc-panel-open .sub-dropdown button { min-height: 44px !important; height: auto !important; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; word-break: break-word; }
+    body.sc-panel-open #scPropBtns,
+    body.sc-panel-open .fab-container,
+    body.sc-panel-open #scFabGps,
+    body.sc-panel-open .fab-btn.dist,
+    body.sc-panel-open #scQtTog,
+    body.sc-panel-open #scVerBadge,
+    body.sc-panel-open .sc-hide-in-panel { display: none !important; }
         .drop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
         .drop-btn { background: #21262d; border: 1px solid #30363d; color: #e6edf3; padding: 10px 6px; border-radius: 6px; font-size: 12px; font-weight: bold; text-align: center; cursor: pointer; }
         .drop-btn.on { background: #238636; border-color: #3fb950; color: #fff; }
@@ -142,6 +158,39 @@ setTimeout(chk,12000)})();</script>
 }
 #scSplash:after{content:"";position:absolute;left:18%;right:18%;bottom:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e6c36a,transparent);opacity:.7;animation:scSpBar 2.2s ease-in-out infinite}
 @keyframes scSpBar{0%,100%{transform:scaleX(.35);opacity:.35}50%{transform:scaleX(1);opacity:.85}}
+
+    /* v3274 (Main 23:31) bidi: with dir=rtl on <html>/<body>, a Latin sentence that starts with a Latin letter but ends
+       with a period used to render the period at the START of the line. plaintext makes each line follow its own first
+       strong character, so English lines read left-to-right and Arabic lines right-to-left inside the same block. */
+    html[dir="rtl"] :where(p, li, small, .sc-note, .sc-toast, .sc-perm-txt, .sc-hm-desc, #modalBody p, #modalBody .sc-note, #scPrompt, #cmdPrompt) { unicode-bidi: plaintext; }
+    /* v3274 (Main 23:34): the Arabic line of a top bar label is its ::after; it is the same 10 px / 11 px as the label. */
+    html[data-sc-lang="ar"] #scTopbar .sc-tb-lb[data-ar]::after { content: none !important; display: none !important; }
+    /* v3274 (Main 23:34): a numeric readout stays LTR inside the RTL page - E, then N, then Z, and the grid/zoom read
+       in their own order. Only the readout, never the page. */
+    html[dir="rtl"] #coordDisplay, html[dir="rtl"] #scCoord, html[dir="rtl"] .sc-readout { direction: ltr !important; unicode-bidi: isolate !important; }
+    /* v3274 (Main 23:38): the dock label carries its Arabic as its own text too - one source, no ::after, no span line. */
+    html[data-sc-lang="ar"] #scDock .sc-dk-lb::after { content: none !important; display: none !important; }
+    html[data-sc-lang="ar"] #scDock .sc-dk-lb .sc-dk-ar { display: none !important; }
+    /* v3274 (Main 23:39): while a command waits for a point, no dock or floating button steals the tap. */
+    body[data-sc-pick="1"] #scDock .sc-dk,
+    body[data-sc-pick="1"] .fab-container .fab-btn,
+    body[data-sc-pick="1"] #scPropBtns button,
+    body[data-sc-pick="1"] #scFabGps { pointer-events: none !important; }
+    /* v3274 (Main 00:05): the board strip and the command strip sit over the canvas, and their empty areas were eating
+       taps meant for the drawing (a tap below y 660 in LINE mode did nothing, silently). The strips no longer receive
+       taps themselves; their own buttons and the command input still do. */
+    #scDwgTabs { pointer-events: none !important; }
+    /* v3274 fix (dev 01:10): the strip's own children are div.t (the tab), span.x (its close mark) and div.p ("+"), so the
+       old button/.cat-tab/[role=button]/input list matched nothing and the whole strip stayed dead. The matching now
+       names the real children; the strip's empty area still passes taps to the canvas. */
+    #scDwgTabs .t, #scDwgTabs .t *, #scDwgTabs .p, #scDwgTabs button, #scDwgTabs .cat-tab, #scDwgTabs [role=button], #scDwgTabs input { pointer-events: auto !important; }
+    #scCmdBar { pointer-events: none !important; }
+    #scCmdBar button, #scCmdBar input, #scCmdBar select, #scCmdBar #scQtTog { pointer-events: auto !important; }
+    /* v3274 fix (dev 01:16, item 7): in the default shell at 360 px the English placeholder "Type a command" needs
+       115.06 px, and the field had 95.98 px usable (box 117.98 - 20 px padding - 2 px border): ~19 px of it was cut.
+       Only the field's own inner padding and text size change, 10 px -> 2 px and 15 px -> 14 px, which leaves
+       110.45 px usable against 107.39 px needed. No button and no box is resized. Classic mode is untouched. */
+    body.sc-rail #scCmdBar input, body.sc-folders #scCmdBar input { padding-left: 2px !important; padding-right: 2px !important; font-size: 14px !important; }
 </style>
 <div id="scSplash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;background:#0a0e14;display:flex;flex-direction:column;align-items:center;transition:opacity .35s;" onclick="SC_hideSplash()">
 <div id="scSplTop" style="padding:0 20px;margin:16px 0 0;text-align:center;max-width:90%;">

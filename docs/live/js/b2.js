@@ -668,17 +668,39 @@ function moveSelectedToLayer() {
     cmdPrompt.innerText = `MOVED TO LAYER: ${targetLay}` + (hid ? ' (' + hid + ' hidden skipped)' : '');
 }
 
+/* v3274 fix (dev 01:11, item 3): hiding or showing a layer changed the Map only, so a reload brought every layer back
+   (the tester measured the layer visible again and visible:true in the stored record). The board record carries
+   `layers: Array.from(layers)` when it is written by snapshot(); this writes that one field into the record of the
+   board that is open now, through the same store the save path uses, and leaves entities untouched. */
+function persistLayerState() {
+    try {
+        const D = window.SC_dwg;
+        if (!D || !D.store || !D.saveStore) return;
+        const s = D.store();
+        if (!s || !s.current || !s.list || !s.list[s.current]) return;
+        s.list[s.current].layers = Array.from(layers);
+        D.saveStore(s);
+        /* the restore paths also read the crash-recovery slot, which carries its own copy of the layers - without this
+           the board record said visible:false and the slot brought the layer back visible after a reload. */
+        try {
+            if (typeof window.SC_slotWrite === 'function') window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} });
+        } catch (_) { }
+        try { const m = D.bigStore && D.bigStore.mem; if (m && m[s.current]) { m[s.current].layers = Array.from(layers); D.bigStore.flush(); } } catch (_) { }
+    } catch (_) { }
+}
+
 function createNewLayer() {
     const name = document.getElementById('newLayName').value.trim().toUpperCase();
     const color = document.getElementById('newLayColor').value;
     if (!name) return;
     layers.set(name, { color: color, visible: true, locked: false });
+    persistLayerState();
     openLayersModal();
 }
 
 function toggleLayerVis(name) {
     const l = layers.get(name);
-    if (l) { l.visible = !l.visible; if (!l.visible) { Array.from(selectedIndices).forEach(i => { if (entities[i] && entities[i].layer === name) selectedIndices.delete(i); }); } render(); openLayersModal(); }
+    if (l) { l.visible = !l.visible; if (!l.visible) { Array.from(selectedIndices).forEach(i => { if (entities[i] && entities[i].layer === name) selectedIndices.delete(i); }); } persistLayerState(); render(); openLayersModal(); }
 }
 
 // v286 (Mando 01:53, Main 03:45): the default current layer is "0" - the panel must show the layer items really go on.
@@ -4623,9 +4645,11 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             return (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
         }
 
+        let route = 'dl';
         try {
             if (where === 'picker' || (where === 'auto' && canPicker)) {
                 if (!canPicker) return viaDownload() + ' - note: folder picker not supported on this browser';
+                route = 'picker';
                 return await viaPicker();
             }
             /* v3269 (Main 22:28): Share must produce a file like Save copy. It used to call navigator.share() and, when the
@@ -4635,6 +4659,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             if (where === 'share' || (where === 'auto' && !canPicker && canShare)) {
                 const _arS = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
                 if (!canShare) return viaDownload() + (_arS ? ' — قائمة المشاركة غير مدعومة في هذا المتصفح، وحُفظ الملف في التنزيلات' : ' - note: share sheet not supported on this browser');
+                route = 'share';
                 try { return await viaShare(); }
                 catch (e) {
                     const why = (e && e.name) ? e.name : 'error';
@@ -4645,7 +4670,11 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         } catch (e) {
             if (e && e.name === 'AbortError') {
                 const _arS2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-                return viaDownload() + (_arS2 ? ' — أُلغيت المشاركة، وحُفظ الملف في التنزيلات' : ' - note: share cancelled; the file was downloaded instead');
+                /* v3274 fix (dev 01:23): AbortError comes from the folder picker as well as from the share sheet, and the
+                   line used to say "share cancelled" even when no share sheet was ever opened - a path that did not
+                   happen. One sentence now states only where the file actually went. */
+                if (route === 'picker') return viaDownload();
+                return viaDownload() + (_arS2 ? ' — لم تُفتح قائمة المشاركة، وحُفظ الملف في التنزيلات' : ' - note: the share sheet did not open; the file was saved to Downloads');
             }
             return viaDownload() + ' - note: ' + (e && e.message ? e.message : 'chosen method failed');
         }

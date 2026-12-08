@@ -306,7 +306,17 @@
         'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Node (Point)': 'عقدة (نقطة)', 'Nearest on Line': 'أقرب نقطة على الخط', 'Tangent (Circle)': 'مماس (دائرة)'});
     Object.assign(AR, {'Check Duplicates': 'فحص النقاط المكررة', 'Point Size': 'حجم النقطة', 'Traverse': 'المضلع', 'Leveling': 'المناسيب',
         /* v3172 (Main 12:21): «المناسيب» is a budget, not leveling; and two snap rows had no Arabic at all. */
-        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Node (Point)': 'عقدة (نقطة)', 'Nearest on Line': 'أقرب نقطة على الخط', 'Tangent (Circle)': 'مماس (دائرة)'});    window.SC_arPrompt = function (t) {
+        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Node (Point)': 'عقدة (نقطة)', 'Nearest on Line': 'أقرب نقطة على الخط', 'Tangent (Circle)': 'مماس (دائرة)'});    /* v3274 fix (dev 01:19, item 8): the five Edit step lines were English or mixed inside the Arabic bar. The bar
+       shows the Arabic of a prompt when this table has it, so the Arabic lives here, next to the others. */
+    Object.assign(PROMPT20, {
+        'COPY: tap BASE point': '\u0646\u0633\u062e: \u0627\u0636\u063a\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633',
+        'MIRROR [1/2]: tap 1ST mirror-line point': '\u0645\u0631\u0622\u0629 [1/2]: \u0627\u0636\u063a\u0637 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0644\u062e\u0637 \u0627\u0644\u0645\u0631\u0622\u0629',
+        'MIRROR [2/2]: tap 2ND mirror-line point': '\u0645\u0631\u0622\u0629 [2/2]: \u0627\u0636\u063a\u0637 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u062b\u0627\u0646\u064a\u0629 \u0644\u062e\u0637 \u0627\u0644\u0645\u0631\u0622\u0629',
+        'SCALE [1/3]: tap BASE point': '\u062a\u062d\u062c\u064a\u0645 [1/3]: \u0627\u0636\u063a\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633',
+        'SCALE [2/3]: tap REFERENCE length point': '\u062a\u062d\u062c\u064a\u0645 [2/3]: \u0627\u0636\u063a\u0637 \u0646\u0642\u0637\u0629 \u0637\u0648\u0644 \u0627\u0644\u0645\u0631\u062c\u0639',
+        'SCALE [3/3]: tap NEW length point': '\u062a\u062d\u062c\u064a\u0645 [3/3]: \u0627\u0636\u063a\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0637\u0648\u0644 \u0627\u0644\u062c\u062f\u064a\u062f'
+    });
+    window.SC_arPrompt = function (t) {
         t = String(t || '').trim(); if (!t || /[\u0600-\u06FF]/.test(t)) return '';
         { const _e = PROMPT20[t] || PROMPT20[_n20(t)]; if (_e) return _e; }
         for (let fi = 0; fi < PRFULL.length; fi++) { const fm = PRFULL[fi][0].exec(t); if (fm) { const fv = (typeof PRFULL[fi][1] === 'function') ? PRFULL[fi][1].apply(null, fm) : PRFULL[fi][1]; if (fv) return fv; } }
@@ -3769,7 +3779,27 @@ window.SC_acadText = function (t) {
        row flipped between 0/53/105/158/210/315 and 2/67/116/165/214/312. */
     const _own = !!(el.dataset && el.dataset.scTopOwned === '1');
     s.setProperty('position', 'fixed', 'important');
-    if (!_own) { s.setProperty('left', Math.round(x) + 'px', 'important'); s.setProperty('top', Math.round(y) + 'px', 'important'); }
+    if (!_own) {
+        s.setProperty('left', Math.round(x) + 'px', 'important');
+        /* v3274 (Main 23:22): the tool row sits at y=82, which is inside the tabs row (it ends at 103). The offset is read
+           here, at write time, because at DOMContentLoaded the tabs row has no height yet. Only that one row moves. */
+        var _ty = Math.round(y);
+        /* v3274 (Main 23:33): the tool row is written from the layout's own number (82 at 360) while the tabs row above it
+           grows to 103 in classic mode, so the tools landed inside the tabs. The shift is read from the tabs row's real
+           bottom at write time, for the tool-row buttons only, so the row can never sit inside the tabs whatever the
+           tabs row's height turns out to be. */
+        try {
+            var _TR = { tbFit: 1, tbUndo: 1, tbRedo: 1, tbRedraw: 1, scOrthoPill: 1, scQtTog: 1 };
+            if (el.id && _TR[el.id]) {
+                var _r2 = document.querySelector('.ribbon-row2');
+                if (_r2 && getComputedStyle(_r2).display !== 'none') {
+                    var _rb = _r2.getBoundingClientRect();
+                    if (_rb.height > 0 && _ty < _rb.bottom + 3) _ty = Math.round(_rb.bottom + 3);
+                }
+            }
+        } catch (_) { }
+        s.setProperty('top', _ty + 'px', 'important');
+    }
     s.setProperty('right', 'auto', 'important'); s.setProperty('bottom', 'auto', 'important');
     if (!_own) s.setProperty('width', '44px', 'important'); /* v3265 (Main 19:09): one square size for every icon button */
     // v266 (Main 08:10): a finger target is never under 44 px high - ID POINT and DIST were laid out at 41
@@ -3841,10 +3871,13 @@ window.SC_acadText = function (t) {
        row sit on one top edge (82), with equal gaps, and the last one ends exactly at the right edge. No new writer was
        added - the numbers changed here, in the pass that already owns the row. ORTHO is placed here too, with its own
        31x31 box: put() applies the 44 px finger floor and would lose the size he set. */
-    { const _r3 = [q.id('tbFit'), q.id('tbUndo'), q.id('tbRedo'), q.id('tbRedraw'), q.dk(4), q.id('scOrthoPill')];
-      const _w3 = [40, 40, 40, 40, 45, 31];
+    { const _off3 = (typeof SC_classicOff === 'function') ? SC_classicOff() : 0; /* v3274: Classic keeps the tabs row clear */
+      const _r3 = [q.id('tbFit'), q.id('tbUndo'), q.id('tbRedo'), q.id('tbRedraw'), q.dk(4), q.id('scOrthoPill')];
+      /* v3274 (Main 23:43): ORTHO was 31x31 and ended exactly on the right edge, so its label was cut at 360. It is
+         44x44 like the rest of the row now, and the row keeps an 8 px right margin so nothing touches the edge. */
+      const _w3 = [40, 40, 40, 40, 45, 44];
       const _tw = _w3.reduce((a, b) => a + b, 0);
-      const _gp = _r3.length > 1 ? (W - _tw) / (_r3.length - 1) : 0;
+      const _gp = _r3.length > 1 ? (W - 8 - _tw) / (_r3.length - 1) : 0;
       let _x = 0;
       _r3.forEach((el, i) => {
         const _l = Math.round(_x); _x += _w3[i] + _gp;
@@ -3852,15 +3885,18 @@ window.SC_acadText = function (t) {
         if (i === 5) {
           const o = el.style;
           o.setProperty('position', 'fixed', 'important');
-          o.setProperty('left', _l + 'px', 'important'); o.setProperty('top', '82px', 'important');
+          o.setProperty('left', _l + 'px', 'important'); o.setProperty('top', (82 + ((typeof SC_classicOff === 'function') ? SC_classicOff() : 0)) + 'px', 'important');
           o.setProperty('right', 'auto', 'important'); o.setProperty('bottom', 'auto', 'important');
-          o.setProperty('width', '31px', 'important'); o.setProperty('height', '31px', 'important');
-          o.setProperty('min-width', '31px', 'important'); o.setProperty('max-width', '31px', 'important');
-          o.setProperty('min-height', '31px', 'important'); o.setProperty('max-height', '31px', 'important');
+          o.setProperty('width', '44px', 'important'); o.setProperty('height', '44px', 'important');
+          o.setProperty('min-width', '44px', 'important'); o.setProperty('max-width', '44px', 'important');
+          o.setProperty('min-height', '44px', 'important'); o.setProperty('max-height', '44px', 'important');
+          try { var _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+                var _want = _ar ? 'متعامد' : 'ORTHO';
+                if ((o.length, el.textContent || '').trim() !== _want) el.textContent = _want; } catch (_) { }
           o.setProperty('z-index', '75', 'important'); o.setProperty('transform', 'none', 'important');
           return;
         }
-        P(el, _l, 82, _w3[i], 44);
+        P(el, _l, 82 + ((typeof SC_classicOff === 'function') ? SC_classicOff() : 0), _w3[i], 44);
       });
     }
     // left column: ZOOM ALL under the zone chip, precision below it
@@ -4240,10 +4276,25 @@ window.SC_acadText = function (t) {
             const o = window[name]; if (typeof o !== 'function' || o.__st) return;
             const w = function () {
                 const picking = (typeof stepPoints !== 'undefined' && stepPoints.length > 0); // undo of a picked point keeps its own message
+                let has = true;
+                try {
+                    has = (name === 'undo')
+                        ? (typeof undoStack !== 'undefined' && undoStack.length > 0)
+                        : (typeof redoStack !== 'undefined' && redoStack.length > 0);
+                } catch (_) { has = true; }
                 const r = o.apply(this, arguments);
                 try {
                     if (!picking) {
                         const n = entities.length, pts = entities.filter(e => e.type === 'point').length, ar = !!(window.SC_lang && SC_lang() === 'ar');
+                        /* v3274 fix (dev 01:23): after a save+reload the session history is empty, so nothing is undone,
+                           yet the bar still announced "تم التراجع: 3 عنصر". With no history the line now says so instead of
+                           claiming a change. The message inside a session with history is untouched. */
+                        if (!has) {
+                            cmdPrompt.innerText = ar
+                                ? (name === 'undo' ? 'لا يوجد ما يُتراجع عنه بعد إعادة التحميل' : 'لا يوجد ما يُعاد بعد إعادة التحميل')
+                                : (name === 'undo' ? 'UNDO: nothing to undo after a reload' : 'REDO: nothing to redo after a reload');
+                            return r;
+                        }
                         cmdPrompt.innerText = ar ? ((name === 'undo' ? 'تم التراجع' : 'تمت الإعادة') + ': ' + n + ' عنصر (' + pts + ' نقطة)')
                             : ((name === 'undo' ? 'UNDO' : 'REDO') + ': ' + n + (n === 1 ? ' item' : ' items') + ' (' + pts + (pts === 1 ? ' point' : ' points') + ')');
                     }
@@ -4468,7 +4519,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
   var PREF_AR = { 'NEW DRAWING': 'رسم جديد', 'NEW PROJECT': 'مشروع جديد', 'DRAWING': 'رسم', 'SAVED': 'تم الحفظ', 'OPENED': 'تم الفتح',
     'AREA OF SELECTED': 'المنطقة المحددة', 'SELECTED': 'المحدد', 'AREA': 'المساحة', 'TOTAL': 'الإجمالي', 'PERIMETER': 'المحيط',
     'VOLUME': 'الحجم', 'LAYER': 'الطبقة', 'POINT': 'نقطة', 'LINE': 'خط', 'POLYLINE': 'خط متعدد', 'CIRCLE': 'دائرة', 'RECTANGLE': 'مستطيل' };
-  var PHR_AR = [[/Area of Selected/g, 'المنطقة المحددة'], [/Area of selected/g, 'المنطقة المحددة'], [/Tap on the drawing/gi, 'اضغط على الرسم']];
+  var PHR_AR = [[/Area of Selected/g, 'المنطقة المحددة'], [/Area of selected/g, 'المنطقة المحددة'], [/Tap on the drawing/gi, 'اضغط على الرسم'], [/^Move \[/, 'نقل ['], [/^Rotate \[/, 'تدوير [']];
   var UM15 = { 'not declared': 'غير معلنة', 'metres': 'متر', 'meters': 'متر', 'feet': 'قدم', 'inches': 'بوصة', 'millimetres': 'مليمتر', 'centimetres': 'سنتيمتر' };
   var MIX = [[/DXF IMPORTED: (\d+) ENTIT(?:Y|IES) \(units: ([^)]+)\)/g, function (mm, n, u) { var _u = UM15[String(u).trim()] || String(u).trim(); return 'تم استيراد DXF: ' + n + ' ' + (n === '1' ? 'عنصر' : 'عناصر') + ' (الوحدات: ' + _u + ')'; }],
     [/WARNING: coordinates look like UTM ([^,]+), drawing is UTM ([^ ]+) - check before saving/g, 'تحذير: الإحداثيات تبدو UTM $1، والرسم UTM $2 - راجع قبل الحفظ'],

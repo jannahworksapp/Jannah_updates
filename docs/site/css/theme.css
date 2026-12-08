@@ -922,7 +922,7 @@ html[data-sc-lang="ar"] #scCmdBar{ min-height:66px !important; }
 #scDwgTabs .t .n{ max-width:none !important; min-width:0 !important; flex:0 1 auto !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
 html[data-sc-lang="ar"] #scDwgTabs .t .n{ direction:rtl; }
 /* v295 (Main 06:37): the close mark of a drawing tab was 11x20 px. Its touch area is widened with a transparent layer (nothing moves: the mark and the name keep their place); the layer stops at the bar edge on the left and under the name on the right (the name is painted above it). Height is the bar's 30 px. */
-#scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:34px !important; height:34px !important; margin:-7px !important; padding:0 !important; line-height:32px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 34px !important; } /* v297: the 32x32 touch box is the mark's own box (negative margin keeps the layout of the old 20x20); no overflowing ::before, so scrollWidth = clientWidth */
+#scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:24px !important; height:24px !important; margin:0 !important; padding:0 !important; line-height:22px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 24px !important; } /* v3274 fix (dev 01:23): the close mark was 34x34 with a -7px margin inside a ~54px tab, so it covered the middle of the tab and a tap there closed the drawing instead of switching it. The mark is now 24x24 at the tab's own edge; every other part of the tab switches. */
 #scDwgTabs{ height:35px !important; } /* v296: 33 px strip (1 px border + 32 px inside), fully above the command bar, so the close mark has a 32x32 touch area */
 
 /* v266 (Main 08:21): the Arabic File menu was taller than its box (670 in 590 at 320) and the Close button fell
@@ -1318,3 +1318,10 @@ html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi:
   flex: 0 0 44px !important; padding: 0 !important; box-sizing: border-box !important;
 }
 #scDock .sc-dk .sc-dk-ic, #scTopbar .sc-tb .sc-tb-ic, body.sc-dock #scTopbar .sc-tb .sc-tb-ic { font-size: 16px !important; line-height: 1 !important; }
+
+/* v3274 fix (dev 01:31): in the Coordinate Converter the modal box itself scrolled, so #modalTitle and #scModalX left the
+   screen as soon as a result made the content taller than the viewport (measured: title top -212, close top -254 at
+   scrollTop 283). Scoped to the converter by the class its own open() adds, so no other sheet changes: the header row stays
+   and only #modalBody scrolls. */
+.modal.cv2.cv2fix{ overflow:hidden !important; display:flex !important; flex-direction:column; }
+.modal.cv2.cv2fix #modalBody{ overflow-y:auto !important; overflow-x:hidden !important; flex:1 1 auto; min-height:0; }

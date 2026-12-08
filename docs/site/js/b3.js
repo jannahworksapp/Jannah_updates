@@ -39,6 +39,9 @@
             '<button class="m-btn ok" id="cv2Go">CONVERT</button><div id="cv2Res"></div>';
         showModal('Coordinate Converter', html);
         document.getElementById('universalModal').classList.add('cv2');
+        /* v3274 fix (dev 01:31): the modal itself scrolled, so the title and the close mark left the screen once a result
+           made it taller than the viewport. The converter's own class keeps this to this modal only: header stays, body scrolls. */
+        document.getElementById('universalModal').classList.add('cv2fix');
         const $ = id => document.getElementById(id);
         const inp = document.createElement('input'); inp.type = 'file'; inp.id = 'cv2File'; inp.accept = '.csv,.txt,.xyz,.pts,.pnt,.dat,.kml,.gpx,.geojson,.json,.dxf,.scad,text/*'; inp.style.display = 'none'; $('modalBody').appendChild(inp);
         let src = { name: 'typed.txt', txt: '' }, orderConfirmed = false, dir = 'fwd', parsed = null, out = null, auto = { dir: 'fwd', swap: false };
@@ -976,6 +979,13 @@
            The chosen language is kept now, so the retry below fills the strings in when the file arrives. */
         else if (code !== 'en') { const _d = (code === 'ar' || code === 'fa') ? 'rtl' : 'ltr'; h.setAttribute('data-sc-dir', _d); h.setAttribute('data-sc-lang', code); h.setAttribute('lang', code); }
         else { h.removeAttribute('data-sc-dir'); h.setAttribute('data-sc-lang', 'en'); h.setAttribute('lang', 'en'); } // v274: <html lang> follows the active language
+        /* v3274 (Main 23:30): dir was never set anywhere - html kept dir=ltr with data-sc-dir=rtl. Both <html> and
+           <body> now carry dir with every language switch, and it survives a reload because apply() runs on boot. */
+        try {
+            const _d = (code === 'en') ? 'ltr' : ((packs[code] && packs[code].dir) || ((code === 'ar' || code === 'fa') ? 'rtl' : 'ltr'));
+            h.setAttribute('dir', _d);
+            if (document.body) document.body.setAttribute('dir', _d);
+        } catch (_) { }
         if (S || stripAr) { walk(document.body); start(); }
         try { if (window.SC_homeRefresh) window.SC_homeRefresh(); } catch (_) { } // the Home screen is drawn again in the new language
     }
@@ -2380,7 +2390,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         let fs = 10;
         items.forEach((it, i) => { if (best[i] >= FLOOR && best[i] < fs) fs = best[i]; });
         if (fs < FLOOR) fs = FLOOR;
-        document.documentElement.style.setProperty(varName, fs + 'px');
+        if (document.documentElement.style.getPropertyValue(varName) !== fs + 'px') document.documentElement.style.setProperty(varName, fs + 'px'); /* v3274: write only when it changes */
         if (window.innerWidth <= 420) items.forEach((it, i) => {
             /* Measure is written before the ncFit guard: a bar label that the containment pass already touched carries
                that flag, and it was skipping this one number. */
@@ -2394,8 +2404,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     _st.textContent = '#scDock#scDock .sc-dk .sc-dk-lb[data-sc-own-size],#scDock#scDock .sc-dk-lb[data-sc-own-size]{font-size:8.75px!important}';
                     (document.head || document.documentElement).appendChild(_st);
                 }
-                it.lb.style.setProperty('font-size', '8.75px', 'important');
-                it.lb.dataset.scOwnSize = '8.75';
+                if (it.lb.style.getPropertyValue('font-size') !== '8.75px') it.lb.style.setProperty('font-size', '8.75px', 'important');
+                if (it.lb.dataset.scOwnSize !== '8.75') it.lb.dataset.scOwnSize = '8.75';
                 return;
             }
             if (it.btn.dataset.ncFit) return;
@@ -2403,8 +2413,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                width probe used here cannot see that (it measures with the probe's own metrics). One number, one writer. */
             const _t = (it.lb.textContent || '').trim();
             const own = (_t === 'Measure') ? 8.75 : (best[i] < fs ? best[i] : fs);
-            it.lb.style.setProperty('font-size', own + 'px', 'important');
-            if (own !== fs) it.lb.dataset.scOwnSize = String(own); else delete it.lb.dataset.scOwnSize; });
+            /* v3274 (Main 23:00): this wrote a per-label inline size (10 / 9.5 px) at phone width while b3's 300 ms pass
+               wrote 9 px and dockFit/prFit deleted the property - three writers on one label. The size is one CSS rule
+               now (scBarLabelCss below); only the Measure label keeps its own 8.75 above, because it is the one label
+               whose Latin word does not fit 9 px. */
+            void own; });
         window.SC_fitOwn = items.map((it, i) => ({ t: (it.lb.textContent || '').trim().slice(0, 12), group: fs, own: best[i] < fs ? best[i] : fs }));
         return fs;
     }
@@ -2416,6 +2429,34 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             if (dock.length) fitGroup(dock, '--sc-fit-dock'); if (quick.length) fitGroup(quick, '--sc-fit-quick');
         } catch (e) { }
     }
+    /* v3274 (Main 23:00): ONE rule for the bar label size at phone width, and no inline writer anywhere.
+       Specificity beats body.sc-dock #scDock .sc-dk .sc-dk-lb{12.1px} by two ids. */
+    (function () {
+        try {
+            if (document.getElementById('scBarLabelCss')) return;
+            var st = document.createElement('style'); st.id = 'scBarLabelCss';
+            st.textContent = '@media (max-width:420px){#scDock#scDock .sc-dk .sc-dk-lb,#scTopbar#scTopbar .sc-tb .sc-tb-lb{font-size:9px !important}}';
+            (document.head || document.documentElement).appendChild(st);
+        } catch (_) { }
+    })();
+    /* v3274 (Main 23:08): in Classic mode the tabs row (.ribbon-row2, 45 px tall at 360) is drawn under the three
+       status chips, which are laid out over it, so the tabs read as covered and cannot be tapped. This shifts the
+       chips down by exactly the tabs row height in Classic only; rail and folder modes are untouched. A transform is
+       used so no inline top written by another pass is fought over. */
+    (function () {
+        try {
+            if (document.getElementById('scClassicTabsCss')) return;
+            var st = document.createElement('style'); st.id = 'scClassicTabsCss';
+            st.textContent = 'body:not(.sc-rail):not(.sc-folders) .ribbon-row3{transform:translateY(45px) !important}' +
+                             'body:not(.sc-rail):not(.sc-folders) .ribbon-row2{position:relative;z-index:60}' +
+                             'body:not(.sc-rail):not(.sc-folders) .ribbon-row2 .cat-tab,body:not(.sc-rail):not(.sc-folders) .ribbon-row2 [role=button]{min-height:44px !important}' +
+                             /* v3274 (Main 23:10): in Classic the hint sentence was on screen twice - the command bar's own
+                                span.pr and the status line #cmdPrompt. One line only: the span is hidden in Classic and stays
+                                exactly as it is in rail. */
+                             'body:not(.sc-rail):not(.sc-folders) #scCmdBar .pr{display:none !important}';
+            (document.head || document.documentElement).appendChild(st);
+        } catch (_) { }
+    })();
     window.SC_fitBars = run;
     let t = null; const later = () => { clearTimeout(t); t = setTimeout(run, 120); };
     window.addEventListener('resize', later); window.addEventListener('orientationchange', later);
@@ -2896,7 +2937,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             return { o: o, srcs: x.srcs };
         });
     }
-    function joinMsg(en, ar) { try { cmdPrompt.innerText = en; if (window.SC_toast) SC_toast(en + '\n' + ar, 6000); } catch (_) {} }
+    /* v3274 fix (dev 01:18, item 8): in the Arabic UI the Join messages stayed English in the command bar. The Arabic
+       text already existed as the second argument; in Arabic mode it now becomes the bar line itself. */
+    function joinMsg(en, ar) {
+        try {
+            const _a = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+            cmdPrompt.innerText = (_a && ar) ? ar : en;
+            if (window.SC_toast) SC_toast((_a && ar) ? ar : (en + '\n' + ar), 6000);
+        } catch (_) { }
+    }
     function runJoin() {
         joinFinishWire(false);
         const uf = (typeof scF2 === 'function') ? scF2() : 1, tol = 1e-6 / uf;
@@ -2973,6 +3022,19 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         window.SC_pendingOp = null; runJoin();
     };
     // The command chosen before any selection continues by itself once something is selected.
+    /* v3274 fix (dev 01:12, item 4): typing finish (or done) while Join is collecting went through the generic finish
+       path, which looks for a '<tool>_finish' handler, finds none because Join runs in select mode, and drops to pan
+       mode with the two items still selected - nothing merged. This is the single hook the typed word and the FINISH
+       button share. It refuses (returns false) unless Join is really collecting 2+ items, so every other command keeps
+       its old path. */
+    window.SC_pendingFinish = function () {
+        try {
+            const po = window.SC_pendingOp;
+            if (!po || !po.collect) return false;
+            if (!(typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.size >= 2)) return false;
+            window.SC_pendingOp = null; runJoin(); return true;
+        } catch (_) { return false; }
+    };
     function joinFinishWire(on) {
         if (typeof btnFinish === 'undefined' || !btnFinish) return;
         if (on) {
@@ -2984,8 +3046,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const po = window.SC_pendingOp; if (!po || selectedIndices.size === 0) return false;
         if (po.collect) {
             const joinable = [...selectedIndices].filter(i => { const en = entities.at(i); return en && (en.type === 'line' || en.type === 'arc' || (en.type === 'pline' && !en.closed)); }).length, skipped = selectedIndices.size - joinable;
-            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'; }
-            else { joinFinishWire(false); cmdPrompt.innerText = 'JOIN: 1 selected - tap at least one more line / polyline'; }
+            if (selectedIndices.size >= 2) { joinFinishWire(true); const _aJ = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); cmdPrompt.innerText = _aJ ? ('دمج: ' + selectedIndices.size + ' محدد' + (skipped ? ' (' + skipped + ' لا يمكن دمجها: دوائر أو أشكال مغلقة)' : '') + ' - اضغط المزيد أو اضغط إنهاء') : ('JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'); }
+            else { joinFinishWire(false); const _aJ2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); cmdPrompt.innerText = _aJ2 ? 'دمج: محدد 1 - اضغط على خط أو بولي لاين آخر على الأقل' : 'JOIN: 1 selected - tap at least one more line / polyline'; }
             return true;
         }
         window.SC_pendingOp = null; if (po.run) setTimeout(po.run, 0); else armTwoTap(po.tool, po.msg); return true;
@@ -3846,11 +3908,17 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
       var list = document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb');
       for (var i = 0; i < list.length; i++) {
         var el = list[i], s = el.style;
-        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important');
-        s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
-        s.setProperty('padding', '0', 'important'); s.setProperty('box-sizing', 'border-box', 'important');
-        var ic = el.querySelector('.sc-dk-ic,.sc-tb-ic'); if (ic) ic.style.setProperty('font-size', '16px', 'important');
-        var lb = el.querySelector('.sc-dk-lb,.sc-tb-lb'); if (lb) lb.style.setProperty('font-size', '9px', 'important');
+        if (s.getPropertyValue('width') !== '44px') s.setProperty('width', '44px', 'important');
+        if (s.getPropertyValue('min-width') !== '44px') s.setProperty('min-width', '44px', 'important');
+        if (s.getPropertyValue('max-width') !== '44px') s.setProperty('max-width', '44px', 'important');
+        if (s.getPropertyValue('height') !== '44px') s.setProperty('height', '44px', 'important');
+        if (s.getPropertyValue('min-height') !== '44px') s.setProperty('min-height', '44px', 'important');
+        if (s.getPropertyValue('max-height') !== '44px') s.setProperty('max-height', '44px', 'important');
+        if (s.getPropertyValue('padding') !== '0px') s.setProperty('padding', '0', 'important');
+        if (s.getPropertyValue('box-sizing') !== 'border-box') s.setProperty('box-sizing', 'border-box', 'important');
+        var ic = el.querySelector('.sc-dk-ic,.sc-tb-ic'); if (ic && ic.style.getPropertyValue('font-size') !== '16px') ic.style.setProperty('font-size', '16px', 'important');
+        /* v3274 (Main 23:00): the bar label size is CSS now (one rule below), not an inline write every 300 ms. */
+        void 0;
       }
     } catch (_) { }
   }
