@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3264';
+window.SC_VERSION = 'v3265';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2040,8 +2040,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (idle()) { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); return; }
         if (shown) return; shown = true;
         const b = document.createElement('div');
-        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#1f6feb;color:#fff;padding:12px;font-size:14px;font-weight:bold;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        b.innerHTML = '<span>إصدار جديد، اضغط للتحديث / New version, tap to update</span><button style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#21262d;color:#e6edf3;border:1px solid #30363d;font-weight:bold;">UPDATE</button>';
+        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:#1f6feb;color:#fff;padding:12px;font-size:14px;font-weight:bold;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        b.innerHTML = '<span>إصدار جديد، اضغط للتحديث / New version, tap to update</span><button style="min-height:44px;padding:0 16px;pointer-events:auto;border:0;border-radius:8px;background:#21262d;color:#e6edf3;border:1px solid #30363d;font-weight:bold;">UPDATE</button>';
         b.querySelector('button').onclick = () => { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); };
         document.body.appendChild(b);
     };
@@ -3598,7 +3598,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         items.forEach((b, i) => { const t = root.querySelector('[data-th="' + i + '"]'); if (t) t.appendChild(thumb(b.d)); });
         const $ = s => root.querySelector(s);
         const bk = $('#hmBack'); if (bk) bk.onclick = () => { inFolder = null; render(); };
-        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:99999;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
+        { const lg = $('#hmLang'); if (lg) lg.onclick = e => { e.stopPropagation(); const old = document.getElementById('scLangMenu'); if (old) { old.remove(); return; } const r = lg.getBoundingClientRect(), m = document.createElement('div'); m.id = 'scLangMenu'; m.setAttribute('data-no-i18n', '1'); m.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;right:8px;top:' + (r.bottom + 4) + 'px;background:#161b22;color:#e6edf3;border:1px solid #5f788f;border-radius:10px;padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)'; const cur = window.SC_lang(); (window.SC_LANGS || [['en', 'English']]).forEach(L => { const b = document.createElement('button'); b.textContent = (L[0] === cur ? '✓ ' : '') + L[1]; b.style.cssText = 'display:block;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:15px;padding:0 10px'; b.onclick = ev => { ev.stopPropagation(); m.remove(); window.SC_setLang(L[0]); try { cmdPrompt.innerText = 'LANGUAGE: ' + L[1]; } catch (_) { } setTimeout(render, 150); }; m.appendChild(b); }); document.body.appendChild(m); const away = ev => { if (!m.contains(ev.target) && ev.target !== lg) { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('touchstart', away, true); } }; document.addEventListener('mousedown', away, true); document.addEventListener('touchstart', away, true); }; }
         $('#hmFile').onclick = () => fileMenu();
         // v286 (Main 04:06): the message follows what the check actually did. "You have the latest version" is said ONLY
         // when the live version file was read and matched; a failed or offline check says so instead.
@@ -4742,7 +4742,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function size(e) {
         var s = e.style;
-        s.setProperty('width', '45px', 'important'); s.setProperty('min-width', '45px', 'important'); s.setProperty('max-width', '45px', 'important');
+        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important'); /* v3265 */
         s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
         s.setProperty('box-sizing', 'border-box', 'important'); s.setProperty('padding', '0', 'important');
         s.setProperty('font-size', LB, 'important'); s.setProperty('line-height', '1.05', 'important');
@@ -4843,11 +4843,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var SZ = { scOrthoPill: [31, 31],
                    /* v3234 (Main 23:28): the zoom row's order was 10% narrower in WIDTH only; the height stays like every
                       other button. 40x44, written here and nowhere else - 40x40 cut the bottom of «إعادة رسم». */
-                   tbFit: [40, 44], tbUndo: [40, 44], tbRedo: [40, 44], tbRedraw: [40, 44] };
+                   tbFit: [44, 44], tbUndo: [44, 44], tbRedo: [44, 44], tbRedraw: [44, 44] }; /* v3265 (Main 19:33): the four zoom buttons are 44x44 like every other icon button */
         /* v3213: a top-row dock button whose cell is narrower than 45 (the fluid row at 240) declares that width as
            data-sc-fluid-w, and this is the pass that honours it. Nothing else may size those buttons. */
         var _fl = parseFloat(e.dataset && e.dataset.scFluidW);
-        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 45) ? [_fl, 44] : [45, 44]);
+        var _sz = (e.id && SZ[e.id]) ? SZ[e.id] : ((_fl >= 24 && _fl < 44) ? [_fl, 44] : [44, 44]); /* v3265 (Main 19:33): one square size 44x44 for every icon button */
         var _bw = _sz[0] + 'px', _bh = _sz[1] + 'px';
         var _small = !!(e.id && SZ[e.id]);
         var _quick = /^(tbFit|tbUndo|tbRedo|tbRedraw)$/.test(e.id || '');
@@ -5031,14 +5031,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3222 (Main 19:03): his answer «مثل الباقي» - the three palette buttons are dock-sized again, 45x44 with their
            labels under the icons, and the container is 45 wide with its height following the three. */
         w.style.setProperty('inset', '266px auto auto 4px', 'important');
-        w.style.setProperty('width', '45px', 'important');
-        w.style.setProperty('max-width', '45px', 'important');
+        w.style.setProperty('width', '44px', 'important');
+        w.style.setProperty('max-width', '44px', 'important');
         w.style.setProperty('gap', '4px', 'important');
         w.style.setProperty('height', 'auto', 'important');
         [].forEach.call(w.children, function (b) {
-            b.style.setProperty('width', '45px', 'important');
-            b.style.setProperty('max-width', '45px', 'important');
-            b.style.setProperty('min-width', '45px', 'important');
+            b.style.setProperty('width', '44px', 'important');
+            b.style.setProperty('max-width', '44px', 'important');
+            b.style.setProperty('min-width', '44px', 'important');
             b.style.setProperty('height', '44px', 'important');
             b.style.setProperty('min-height', '44px', 'important');
             b.style.setProperty('max-height', '44px', 'important');
@@ -5170,7 +5170,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
                 /* a button the app had already dropped to a second line is pulled back onto the row */
                 if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
-                const ww = w + 'px';
+                const ww = '44px'; /* v3265 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
                 /* v3213: the label size in the dock comes from one variable, --sc-fit-dock, and theme.css applies it to both the
                    Latin label and the Arabic ::after line with !important. A 30 px cell therefore cannot be fixed by a rule of
@@ -5259,7 +5259,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (e.style.getPropertyValue('bottom') !== 'auto') e.style.setProperty('bottom', 'auto', 'important');
                 const lx = RX + 'px';
                 if (e.style.getPropertyValue('left') !== lx) { e.style.setProperty('left', lx, 'important'); e.style.setProperty('right', 'auto', 'important'); }
-                if (e.style.getPropertyValue('width') !== '45px') { e.style.setProperty('width', '45px', 'important'); e.style.setProperty('min-width', '45px', 'important'); e.style.setProperty('max-width', '45px', 'important'); }
+                if (e.style.getPropertyValue('width') !== '44px') { e.style.setProperty('width', '44px', 'important'); e.style.setProperty('min-width', '44px', 'important'); e.style.setProperty('max-width', '44px', 'important'); }
                 if (e.style.getPropertyValue('height') !== '44px') { e.style.setProperty('height', '44px', 'important'); e.style.setProperty('min-height', '44px', 'important'); e.style.setProperty('max-height', '44px', 'important'); }
             });
         } catch (_) { }

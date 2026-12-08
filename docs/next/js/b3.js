@@ -3801,3 +3801,51 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         show: function (mode) { kpMode = mode || kpMode; kpOpen = true; refreshKeypad(); }
     };
 })();
+
+/* v3265 (Main 19:09): the live coordinate readout sits on top of the command tab row and swallowed every tap
+   that landed on a tab under it. It keeps its shape, its place and its own copyCoords tap; a tap that lands on
+   a control underneath is handed to that control instead. */
+(function () {
+  function cdEl() { return document.getElementById('coordDisplay'); }
+  function under(x, y) {
+    var cd = cdEl(); if (!cd) return null;
+    var prev = cd.style.pointerEvents; cd.style.pointerEvents = 'none';
+    var el = null; try { el = document.elementFromPoint(x, y); } catch (_) { }
+    cd.style.pointerEvents = prev; return el;
+  }
+  function control(el) {
+    if (!el || !el.closest) return null;
+    return el.closest('button, .t, .sc-dk, .sc-tb, [onclick], a, input, select, textarea');
+  }
+  function pass(e) {
+    var cd = cdEl(); if (!cd) return;
+    if (!(e.target === cd || (cd.contains && cd.contains(e.target)))) return;
+    var t = control(under(e.clientX, e.clientY));
+    if (!t || t === cd || (cd.contains && cd.contains(t))) return;
+    e.stopPropagation(); e.preventDefault();
+    try { t.click(); } catch (_) { }
+  }
+  document.addEventListener('click', pass, true);
+})();
+
+/* v3265 (Main 19:09): one square size for every icon button - 44x44 at 360 px wide, no exceptions, including the four
+   zoom buttons that were 40 wide. This pass writes SIZE ONLY (width/height/min/max/padding). Position, order, labels
+   and handlers are left to the layout passes that own them, so nothing moves and nothing is renamed. */
+(function () {
+  function fix() {
+    try {
+      var list = document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb');
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i], s = el.style;
+        s.setProperty('width', '44px', 'important'); s.setProperty('min-width', '44px', 'important'); s.setProperty('max-width', '44px', 'important');
+        s.setProperty('height', '44px', 'important'); s.setProperty('min-height', '44px', 'important'); s.setProperty('max-height', '44px', 'important');
+        s.setProperty('padding', '0', 'important'); s.setProperty('box-sizing', 'border-box', 'important');
+        var ic = el.querySelector('.sc-dk-ic,.sc-tb-ic'); if (ic) ic.style.setProperty('font-size', '16px', 'important');
+        var lb = el.querySelector('.sc-dk-lb,.sc-tb-lb'); if (lb) lb.style.setProperty('font-size', '9px', 'important');
+      }
+    } catch (_) { }
+  }
+  fix();
+  setInterval(fix, 300);
+  try { document.addEventListener('DOMContentLoaded', fix); } catch (_) { }
+})();
