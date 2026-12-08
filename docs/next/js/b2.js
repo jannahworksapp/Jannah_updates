@@ -898,13 +898,13 @@ window.SC_importBusySay = function () {
     function start() {
         window.SC_importLockStats.starts++;
         const c = cpEl();
-        if (depth === 0) { lastReal = ''; t0 = Date.now(); try { if (c) c.innerText = IMP; } catch (_) { } }
+        if (depth === 0) { lastReal = ''; t0 = Date.now(); if (!window.SC_barHold) { try { if (c) c.innerText = IMP; } catch (_) { } } }
         depth++; window.SC_importBusy = true;
         if (!iv) iv = setInterval(() => {
             const d = cpEl(); if (!d) return;
             const t = String(d.innerText || '');
             if (t && t.indexOf('IMPORTING...') < 0) lastReal = t;
-            if (window.SC_importBusy) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
+            if (window.SC_importBusy && !window.SC_barHold) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
         }, 200);
     }
     function end() {
@@ -1420,9 +1420,9 @@ async function parseDXF(raw) {
                 .replace(/WARNING: coordinates look like UTM ([^,]+), drawing is UTM (\S+) - check before saving/, function (m, a1, a2) { return 'تحذير: الإحداثيات تبدو UTM ' + a1 + '، والرسم UTM ' + a2 + ' - راجع قبل الحفظ'; })
                 .replace(/WARNING: the file is about (\d+) (km|m) from the nearest point in this drawing - check before saving/g, function (m, a1, u) { return 'تحذير: الملف بعيد عن أقرب نقطة في هذا الرسم بحوالي ' + a1 + ' ' + (u === 'km' ? 'كيلومتر' : 'متر') + ' - راجع قبل الحفظ'; })
                 : '';
-            cmdPrompt.innerText = `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : added === 2 ? 'عنصران' : (added >= 3 && added <= 10) ? 'عناصر' : 'عنصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : '');
+            if (!(window.SC_importing && window.SC_openPathAnnounce)) { cmdPrompt.innerText =  `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : added === 2 ? 'عنصران' : (added >= 3 && added <= 10) ? 'عناصر' : 'عنصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : ''); }
         } else {
-            cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '');
+            if (!(window.SC_importing && window.SC_openPathAnnounce)) { cmdPrompt.innerText =  `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); }
         } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 

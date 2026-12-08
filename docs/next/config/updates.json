@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3255",
-  "releaseNotes": "استيراد ذرّي (مرشّح): إرجاع المشروع السابق قبل فتح الرسم",
+  "latestVersion": "v3256",
+  "releaseNotes": "فتح الملف: إعلان واحد بعد التحقق، بلا IMPORTING بعد ظهور العناصر",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 179
+  "versionCode": 180
 }

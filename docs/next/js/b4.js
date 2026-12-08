@@ -2728,6 +2728,9 @@ window.SC_acadText = function (t) {
             if (nb) { entities.splice(before); try { selectedIndices.clear(); render(); } catch (_) {} const m = 'IMPORT STOPPED: ' + nb + ' item(s) have absurd or invalid coordinates - nothing imported / توقف الاستيراد: إحداثيات غير صالحة - لم يتم استيراد شيء'; rollbackHist(); clearInterval(opIv); say(m); if (window.SC_toast) SC_toast(window.SC_tv('IMPORT STOPPED: {n} item(s) have absurd or invalid coordinates - nothing imported', { n: nb }), 8000); return; }
         }
         if (entities.length > before) {
+            /* v3256: the items are on the board - hold the bar line (no IMPORTING again) and let this path be the only
+               one that announces, once the final write is verified. */
+            window.SC_barHold = 1; window.SC_openPathAnnounce = 1;
             window.SC_dwg.saveCurrent(nm);
             try { zoomExtents(); const w0 = screenToWorld(width / 2, height / 2); cursorWorld.e = w0.e; cursorWorld.n = w0.n; updateLiveCoords(w0.e, w0.n, 0); render(); } catch (_) {}
             // v260 (Main, 09:25): wait for the duplicate guard to actually finish, not a fixed 450 ms. Under load the
@@ -2777,6 +2780,8 @@ window.SC_acadText = function (t) {
                         Promise.resolve(window.SC_importCommit(nm, n)).then(function (ok) { res(!!ok); }, function () { res(false); });
                     };
                     window.SC_commitFire = fire;
+                    /* v3256: this path already holds the file text and the importer has returned, so the read is over. */
+                    setTimeout(function () { try { if (window.SC_commitFire === fire) fire(); } catch (_) { } }, 0);
                     setTimeout(function () { try { if (window.SC_commitFire === fire) fire(); } catch (_) { } }, 40000);
                 });
             } catch (_) { _impOK = false; }
@@ -2791,6 +2796,7 @@ window.SC_acadText = function (t) {
                 clearInterval(opIv); clearInterval(wdIv);
                 return;
             }
+            try { window.SC_barHold = 0; window.SC_openPathAnnounce = 0; } catch (_) { }
             say('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail);
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
