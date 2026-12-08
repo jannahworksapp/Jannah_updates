@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3257';
+window.SC_VERSION = 'v3244';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2342,25 +2342,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
-        /* v3245b (Main 02:26): an import is not the project yet. While an import is running the drawings record is
-           left exactly as it was - its count, its stored entities and its marker - and only the device store is
-           written, so the commit can read it back. The count reaches the record once, at the commit. */
-        const _imp = !!window.SC_importing, _old = _imp ? s.list[nm] : null;
-        const snap = snapshot();
-        s.list[nm] = snap;
+        s.list[nm] = snapshot();
         s.current = nm;
-        if (_imp) {
-            if (_old) { try { _old.importing = true; } catch (_) {} s.list[nm] = _old; }
-            else { snap.items = 0; snap.importing = true; try { delete snap.entities; } catch (_) {} }
-        }
         window.SC_cntMismatch = null;
         /* v3133 (Main 09:21): saveStore's own toast cannot know that the recovery slot will accept the data a line later, so it stays
            quiet here and SC_qsave says the true thing (device only, not in the list) after reading the persisted list back. */
         let okStore; window.SC_saveQuiet = true;
         try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
-        window.SC_saveOK = okStore; window.SC_saveBig = !!snap.big; window.SC_saveBigOnly = !okStore && !!snap.big;
+        window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
-        if (snap.big) {
+        if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
             return nm;
@@ -2417,28 +2408,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {}
             cmdPrompt.innerText = 'OPENED: ' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
         };
-        /* v3245 (Main 02:26): a record still marked as importing never passes its count off as the whole project. */
-        try {
-            var _sI = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-            var _mI = null; try { _mI = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
-            var _expI = (_mI && _mI.name === name && _mI.expect) ? _mI.expect : 0;
-            if (_mI && _mI.name === name) {
-                if (!_expI) { try { var _sN = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); _expI = (_sN.list && _sN.list[name] && _sN.list[name].items) || 0; } catch (_) { } }
-                /* v3245d: both numbers are about the import only: items of it kept, of the items the file was to bring. */
-                var _baseI = (_mI && typeof _mI.base === 'number') ? _mI.base : 0;
-                var _totI = _expI ? Math.max(0, _expI - _baseI) : 0;
-                var _keptI = _expI ? Math.max(0, Math.min(entities.length, _expI) - _baseI) : 0;
-                window.SC_impIncomplete = { got: _keptI, expect: _totI, board: entities.length, base: _baseI };
-                var _arI2 = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-                var _msgI = _arI2
-                    ? (_totI ? ('استيراد غير مكتمل: ' + _keptI + ' من ' + _totI + ' - المشروع السابق كما هو. أعد المحاولة.')
-                             : ('استيراد غير مكتمل: توقف قبل اكتمال القراءة - المشروع السابق كما هو. أعد المحاولة.'))
-                    : (_totI ? ('IMPORT NOT COMPLETE: ' + _keptI + ' of ' + _totI + ' - your previous project is unchanged. Try again.')
-                             : ('IMPORT NOT COMPLETE: it stopped before the file was fully read - your previous project is unchanged. Try again.'));
-                try { cmdPrompt.innerText = _msgI; } catch (_) { }
-                if (window.SC_toast) { try { window.SC_toast(_msgI, 14000); } catch (_) { } }
-            }
-        } catch (_) { }
         const chk = dd => warnCount(name, d.items, dd);
         if (d.big) {
             if (BigMem[name]) { apply(BigMem[name]); chk(BigMem[name]); return true; }
@@ -4601,7 +4570,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     let asSig = '', asBusy = false;
     const asSigNow = () => { const u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0; let h = 0; try { const n = entities.length, st = Math.max(1, Math.floor(n / 200)); for (let i = 0; i < n; i += st) { const e = entities[i]; h = (h * 31 + (+(e && (e.e || (e.p1 && e.p1.e) || (e.pts && e.pts[0] && e.pts[0].e)) || 0) * 1000 | 0)) | 0; } } catch (_) {} return entities.length + ':' + u + ':' + h; };
     function autoSave() {
-        if (window.SC_importing) return; /* v3245: an import is not the project yet */
         if (asBusy) return; asBusy = true;
         try {
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
@@ -5397,10 +5365,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             localStorage.setItem(KEY, JSON.stringify(d));
         } catch (e) { window.SC_recoveryErr = 'rec:' + (e && e.message || e); }
         try {
-            /* v3245 (Main 02:26, atomic import): while an import is running no count reaches the drawings record.
-               The record's items is the only number the app trusts on the next open, so it changes once, at the
-               end, after the store has been read back and verified (SC_importCommit). */
-            if (cur && s.list && s.list[cur] && !window.SC_importing) {
+            if (cur && s.list && s.list[cur]) {
                 var rec = s.list[cur];
                 if (rec.items !== n || rec.big !== isBig) {
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
@@ -5479,95 +5444,5 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (e) { }
     }
     function boot() { keep(); setInterval(function () { if (window.SC_saveBusy && window.SC_saveBusy()) return; keep(); }, 250); }
-    /* v3245 (Main 02:26): one place decides that an import is finished. The board is written to the store first, the
-       store is read back and its count compared with the board, and only then is the drawings record written with the
-       count. A kill before that leaves the previous project exactly as it was; the store record of the new board is an
-       orphan and is reported on the next open instead of being shown as the whole project. */
-    window.SC_importCommit = function (name, expect) {
-        try { (window.__commits = window.__commits || []).push({ expect: expect, t: Math.round(performance.now()), live: (typeof entities !== 'undefined' && entities) ? entities.length : -1, prompt: String((document.getElementById('cmdPrompt') || {}).innerText || '').slice(0, 40) }); } catch (_) { }
-        return new Promise(function (resolve) {
-            /* v3251: the marker keeps the expect it was created with (null) until the read has finished. Writing a
-               live count here made an early entry leave «expect 3» behind, and the next open then cleared the marker
-               because the old project's own 3 items matched it - the interrupted import left no message at all. */
-            var isBig = false; try { isBig = !!(window.SC_isBig && window.SC_isBig()); } catch (_) { }
-            var commit = function (ok) {
-                /* v3245c: the count that is written and announced is the count the board holds when the importer has
-                   finished, not the one it held when this function was entered. */
-                try { if (ok && typeof entities !== 'undefined' && entities) { expect = entities.length; var _mb = null; try { _mb = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); } catch (_) { }
-                    localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: (_mb && typeof _mb.base === 'number') ? _mb.base : 0, at: Date.now() })); } } catch (_) { }
-                window.SC_importing = false;
-                var stored = null;
-                if (ok) {
-                    try { window.SC_recoveryNow && window.SC_recoveryNow(); } catch (_) { }
-                    try { var s = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); stored = s && s.list && s.list[name] && s.list[name].items; } catch (_) { }
-                }
-                var good = !!ok && stored === expect;
-                /* v3253: only a commit that verified the store sets done, and a marker without done is never treated
-                   as a finished import by the next open. */
-                try { if (good) { localStorage.setItem('SC_impPend', JSON.stringify({ name: String(name), expect: expect, base: ((function () { try { var b0 = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); return (b0 && typeof b0.base === 'number') ? b0.base : 0; } catch (_) { return 0; } })()), done: true, at: Date.now() })); localStorage.removeItem('SC_impPend'); } } catch (_) { }
-                try { var _s2 = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-                      if (_s2.list && _s2.list[name] && _s2.list[name].importing) { delete _s2.list[name].importing; localStorage.setItem('SC_Drawings', JSON.stringify(_s2)); } } catch (_) { }
-                resolve(good);
-            };
-            /* v3245: the importer may still be adding items when this is reached. Nothing is committed while it is
-               busy: the commit waits for it to finish, then verifies the store, so the count written is the final one. */
-            /* v3245e: the import lock (SC_importBusy) is held by the caller that awaits this commit, so waiting for it
-               to clear deadlocked the commit until the 40 s cap and the announcement came 40 s late. The commit now
-               waits for the importer's own pending flag, or - when the lock is held by our own caller - for the entity
-               count to stand still for six samples, which means the reader has finished. */
-            var waited = 0;
-            var start = function () {
-                var pend = false; try { pend = !!window.SC_importPending; } catch (_) { }
-                var lock = false; try { lock = !!window.SC_importBusy; } catch (_) { }
-                /* v3245f: the reader's own completion line on the command bar is the only signal that the file has
-                   been read to the end - the entity count is not (a 170k-point polyline appears as one item only when
-                   it is finished, so the count stands still for seconds in the middle of a read). The import lock is
-                   held by the caller that awaits this commit, so it is not waited on either. */
-                var readDone = false; try { readDone = (window.SC_readDone || 0) > (window.SC_readDone0 || 0); } catch (_) { }
-                var ready = readDone || (!lock && !pend);
-                if (!ready && waited >= 40000) ready = true;
-                if (!ready) { waited += 300; setTimeout(start, 300); return; }
-                if (!isBig) { commit(true); return; }
-                if (typeof window.SC_bigEnsure === 'function') {
-                    window.SC_bigEnsure(name, expect).then(function (ok) { commit(!!ok); }, function () { commit(false); });
-                } else { commit(true); }
-            };
-            start();
-        });
-    };
-    /* v3245 (Main 02:26): the next open says plainly that an import did not finish, with both numbers, and never lets a
-       short board pass for the whole project. The marker is written before the board is written and cleared only by a
-       verified commit, so if it is still here the import never finished. */
-    setTimeout(function () {
-        try {
-            var m = JSON.parse(localStorage.getItem('SC_impPend') || 'null'); if (!m) return;
-            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
-            var exp = +m.expect || 0;
-            /* v3251: only the STORED record holding the expected count proves the import landed in full. */
-            /* v3253: a marker that survived means the import did not finish, unless the commit stamped done on its way
-               out. No count comparison can clear it - the record is rewritten on boot by other writers, so its count
-               is not proof either. */
-            if (m.done === true) { localStorage.removeItem('SC_impPend'); return; }
-            /* v3254: a kill during an import leaves the new drawing current and empty. Put the previous project back on
-               the board first, so "your previous project is unchanged" is true on screen and not only in the store. */
-            /* v3257: no boot-side restore - the previous project is left exactly as the app would leave it. */
-            var st = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-            var got = (st.list && st.list[m.name] && st.list[m.name].items) || n;
-            if (!got) { try { var _rc = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); if (_rc && _rc.cur === m.name && _rc.items) got = _rc.items; } catch (_) { } }
-            /* v3245d: both numbers are about the import only. */
-            var _base = (typeof m.base === 'number') ? m.base : 0;
-            var tot = exp ? Math.max(0, exp - _base) : 0;
-            var kept = exp ? Math.max(0, Math.min(got, exp) - _base) : 0;
-            var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-            var msg = (ar
-                ? (tot ? ('استيراد غير مكتمل: ' + kept + ' من ' + tot + ' - المشروع السابق كما هو. أعد المحاولة من فتح ملف.')
-                       : ('استيراد غير مكتمل: توقف قبل اكتمال القراءة - المشروع السابق كما هو. أعد المحاولة من فتح ملف.'))
-                : (tot ? ('IMPORT NOT COMPLETE: ' + kept + ' of ' + tot + ' - your previous project is unchanged. Try again from Open file.')
-                       : ('IMPORT NOT COMPLETE: it stopped before the file was fully read - your previous project is unchanged. Try again from Open file.')));
-            window.SC_impIncomplete = { got: kept, expect: tot, name: m.name, board: got, base: _base };
-            try { var pr = document.getElementById('cmdPrompt'); if (pr) pr.innerText = msg; } catch (_) { }
-            if (window.SC_toast) { try { window.SC_toast(msg, 16000); } catch (_) { } }
-        } catch (_) { }
-    }, 4500);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

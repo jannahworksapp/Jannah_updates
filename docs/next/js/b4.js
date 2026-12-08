@@ -1922,9 +1922,7 @@ window.SC_acadText = function (t) {
     const put = s => { try { localStorage.setItem(LS, JSON.stringify(s)); return true; } catch (_) { return false; } };
     const orig = window.newProject;
     function saveAs(name) {
-        /* v3245h: a record written here had no items key at all, and items is the only count the app trusts on the
-           next open - the key vanished from the record instead of changing. It is written with the count now. */
-        const s = st(); s.list[name] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), items: (typeof entities !== 'undefined' && entities) ? entities.length : 0, big: !!(window.SC_isBig && window.SC_isBig()), updatedAt: Date.now() }; s.current = name; return put(s);
+        const s = st(); s.list[name] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), updatedAt: Date.now() }; s.current = name; return put(s);
     }
     function doNew() {
         const s = st(); s.current = null; put(s);          // so pagehide cannot overwrite the saved drawing with the empty one
@@ -2216,7 +2214,7 @@ window.SC_acadText = function (t) {
         document.getElementById('scOpenSave').onclick = async () => {
             const n = ((await SC_ask('اسم الحفظ / Save name:', 'Drawing ' + new Date().toISOString().slice(0, 10))) || '').trim();
             if (!n) return;
-            try { const s = JSON.parse(localStorage.getItem('SC_Drawings')) || { current: null, list: {} }; const _k = (s.list[n] && window.SC_uniqueName) ? window.SC_uniqueName(n, s) : n; s.list[_k] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), items: (typeof entities !== 'undefined' && entities) ? entities.length : 0, updatedAt: Date.now() }; s.current = null; localStorage.setItem('SC_Drawings', JSON.stringify(s)); } catch (_) {}
+            try { const s = JSON.parse(localStorage.getItem('SC_Drawings')) || { current: null, list: {} }; const _k = (s.list[n] && window.SC_uniqueName) ? window.SC_uniqueName(n, s) : n; s.list[_k] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), updatedAt: Date.now() }; s.current = null; localStorage.setItem('SC_Drawings', JSON.stringify(s)); } catch (_) {}
             d.remove(); go();
         };
     }
@@ -2671,21 +2669,9 @@ window.SC_acadText = function (t) {
         if (!o) { say('OPEN CANCELLED'); return; }
         try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
         let nm = s.current, nm0 = o.name;
-        const _prevCur0 = s.current || null; /* v3254: the project to put back if the import is cut short */
         if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm); }
         try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
         const before = entities.length;
-        /* v3245 (Main 02:26): from here until the commit the board is not the project yet. The count is not written
-           anywhere, so a kill leaves the previous project as it was. */
-        try {
-            window.SC_importing = true;
-            window.SC_readDone0 = window.SC_readDone || 0;
-            localStorage.setItem('SC_impPend', JSON.stringify({ name: nm, expect: null, base: before, prev: (o.mode === 'new' ? _prevCur0 : null), at: Date.now() }));
-            /* v3245: the record of the board being imported is marked, so no open can read its count as the whole
-               project while the store is still being written. The mark is cleared only by the commit. */
-            const _sM = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-            if (_sM.list && _sM.list[nm]) { _sM.list[nm].importing = true; localStorage.setItem('SC_Drawings', JSON.stringify(_sM)); }
-        } catch (_) { }
         const u0 = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
         const d0 = !!window.SC_dirty;
         const rollbackHist = () => { try { while (typeof undoStack !== 'undefined' && undoStack && undoStack.length > u0) undoStack.pop(); window.SC_dirty = d0; } catch (_) {} };
@@ -2728,9 +2714,6 @@ window.SC_acadText = function (t) {
             if (nb) { entities.splice(before); try { selectedIndices.clear(); render(); } catch (_) {} const m = 'IMPORT STOPPED: ' + nb + ' item(s) have absurd or invalid coordinates - nothing imported / توقف الاستيراد: إحداثيات غير صالحة - لم يتم استيراد شيء'; rollbackHist(); clearInterval(opIv); say(m); if (window.SC_toast) SC_toast(window.SC_tv('IMPORT STOPPED: {n} item(s) have absurd or invalid coordinates - nothing imported', { n: nb }), 8000); return; }
         }
         if (entities.length > before) {
-            /* v3256: the items are on the board - hold the bar line (no IMPORTING again) and let this path be the only
-               one that announces, once the final write is verified. */
-            window.SC_barHold = 1; window.SC_openPathAnnounce = 1;
             window.SC_dwg.saveCurrent(nm);
             try { zoomExtents(); const w0 = screenToWorld(width / 2, height / 2); cursorWorld.e = w0.e; cursorWorld.n = w0.n; updateLiveCoords(w0.e, w0.n, 0); render(); } catch (_) {}
             // v260 (Main, 09:25): wait for the duplicate guard to actually finish, not a fixed 450 ms. Under load the
@@ -2765,38 +2748,6 @@ window.SC_acadText = function (t) {
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before), entities.slice(0, before)) : ''); if (_zwO) tail += ' | ' + _zwO; }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
-            /* v3245 (Main 02:26): the import is announced only after the store has been written, read back and the
-               drawings record written with the final count. */
-            /* v3250: the final write starts when the READ ends, not when this tail happens to run. b2's file reader
-               fires the hook after the read; the timeout is the fallback for paths that never fire it. */
-            let _impOK = true;
-            try {
-                _impOK = await new Promise(function (res) {
-                    var done = false;
-                    var fire = function () {
-                        if (done) return; done = true;
-                        try { if (window.SC_commitFire === fire) window.SC_commitFire = null; } catch (_) { }
-                        var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
-                        Promise.resolve(window.SC_importCommit(nm, n)).then(function (ok) { res(!!ok); }, function () { res(false); });
-                    };
-                    window.SC_commitFire = fire;
-                    /* v3256: this path already holds the file text and the importer has returned, so the read is over. */
-                    setTimeout(function () { try { if (window.SC_commitFire === fire) fire(); } catch (_) { } }, 0);
-                    setTimeout(function () { try { if (window.SC_commitFire === fire) fire(); } catch (_) { } }, 40000);
-                });
-            } catch (_) { _impOK = false; }
-            if (!_impOK) {
-                window.SC_importing = false;
-                const _arI = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-                const _mi = _arI
-                    ? ('الاستيراد لم يكتمل - لم تُكتب اللوحة على الجهاز. المشروع القديم كما هو. أعد المحاولة.')
-                    : ('IMPORT NOT COMPLETE - the board was not written to device storage. Your previous project is unchanged. Try again.');
-                say(_mi);
-                if (window.SC_toast) { try { window.SC_toast(_mi, 14000); } catch (_) { } }
-                clearInterval(opIv); clearInterval(wdIv);
-                return;
-            }
-            try { window.SC_barHold = 0; window.SC_openPathAnnounce = 0; } catch (_) { }
             say('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail);
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
@@ -2808,7 +2759,6 @@ window.SC_acadText = function (t) {
                 if (_pr && String(_pr.innerText || '').indexOf('WARNING: coordinates') < 0 && String(_pr.innerText || '').indexOf('\u062a\u062d\u0630\u064a\u0631:') < 0) _pr.innerText = String(_pr.innerText || '') + ' | ' + _zwF; } } catch (_) {}
         } else {
             rollbackHist();
-            try { window.SC_importing = false; localStorage.removeItem('SC_impPend'); } catch (_) { }
             window.SC_dwg.saveCurrent(nm);
             /* v3064 (Main 04:30): "NOTHING IMPORTED from t.sdr" alone says nothing. When the file's items were all duplicates
                of what is already on the board, the line now says so with the count, and the toast says it in Arabic. */

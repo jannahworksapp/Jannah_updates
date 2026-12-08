@@ -898,13 +898,13 @@ window.SC_importBusySay = function () {
     function start() {
         window.SC_importLockStats.starts++;
         const c = cpEl();
-        if (depth === 0) { lastReal = ''; t0 = Date.now(); if (!window.SC_barHold) { try { if (c) c.innerText = IMP; } catch (_) { } } }
+        if (depth === 0) { lastReal = ''; t0 = Date.now(); try { if (c) c.innerText = IMP; } catch (_) { } }
         depth++; window.SC_importBusy = true;
         if (!iv) iv = setInterval(() => {
             const d = cpEl(); if (!d) return;
             const t = String(d.innerText || '');
             if (t && t.indexOf('IMPORTING...') < 0) lastReal = t;
-            if (window.SC_importBusy && !window.SC_barHold) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
+            if (window.SC_importBusy) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP;
         }, 200);
     }
     function end() {
@@ -1048,11 +1048,7 @@ function handleFileImport(input) {
         } else {
             window.SC_commentLines = 0; parseImportedText(content);
         }
-        } finally { /* v3068: the lock is owned by the funnel that actually adds the items (parseDXF / parseImportedText / SC_importEntities), so nothing is opened twice here */
-            /* v3245g (Main 02:26): this is the one place that runs when the file has been READ TO THE END, whatever
-               format took it. The atomic import's final write waits for this counter, not for a guess. */
-            try { window.SC_readDone = (window.SC_readDone || 0) + 1; } catch (_) { }
-            try { if (window.SC_commitFire) window.SC_commitFire(); } catch (_) { } }
+        } finally { /* v3068: the lock is owned by the funnel that actually adds the items (parseDXF / parseImportedText / SC_importEntities), so nothing is opened twice here */ }
     };
     reader.readAsText(file);
 }
@@ -1420,9 +1416,9 @@ async function parseDXF(raw) {
                 .replace(/WARNING: coordinates look like UTM ([^,]+), drawing is UTM (\S+) - check before saving/, function (m, a1, a2) { return 'تحذير: الإحداثيات تبدو UTM ' + a1 + '، والرسم UTM ' + a2 + ' - راجع قبل الحفظ'; })
                 .replace(/WARNING: the file is about (\d+) (km|m) from the nearest point in this drawing - check before saving/g, function (m, a1, u) { return 'تحذير: الملف بعيد عن أقرب نقطة في هذا الرسم بحوالي ' + a1 + ' ' + (u === 'km' ? 'كيلومتر' : 'متر') + ' - راجع قبل الحفظ'; })
                 : '';
-            if (!(window.SC_importing && window.SC_openPathAnnounce)) { cmdPrompt.innerText =  `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : added === 2 ? 'عنصران' : (added >= 3 && added <= 10) ? 'عناصر' : 'عنصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : ''); }
+            cmdPrompt.innerText = `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : added === 2 ? 'عنصران' : (added >= 3 && added <= 10) ? 'عناصر' : 'عنصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : '');
         } else {
-            if (!(window.SC_importing && window.SC_openPathAnnounce)) { cmdPrompt.innerText =  `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); }
+            cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '');
         } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
