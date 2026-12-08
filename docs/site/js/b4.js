@@ -303,10 +303,10 @@
     });
     Object.assign(AR, {'Check Duplicates': 'فحص النقاط المكررة', 'Point Size': 'حجم النقطة', 'Traverse': 'المضلع', 'Leveling': 'المناسيب',
         /* v3172 (Main 12:21): «المناسيب» is a budget, not leveling; and two snap rows had no Arabic at all. */
-        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Tangent (Circle)': 'مماس (دائرة)'});
+        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Node (Point)': 'عقدة (نقطة)', 'Nearest on Line': 'أقرب نقطة على الخط', 'Tangent (Circle)': 'مماس (دائرة)'});
     Object.assign(AR, {'Check Duplicates': 'فحص النقاط المكررة', 'Point Size': 'حجم النقطة', 'Traverse': 'المضلع', 'Leveling': 'المناسيب',
         /* v3172 (Main 12:21): «المناسيب» is a budget, not leveling; and two snap rows had no Arabic at all. */
-        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Tangent (Circle)': 'مماس (دائرة)'});    window.SC_arPrompt = function (t) {
+        'Grid Volumes': 'حجوم الشبكة', 'Quadrant (Circle)': 'ربع (دائرة)', 'Node (Point)': 'عقدة (نقطة)', 'Nearest on Line': 'أقرب نقطة على الخط', 'Tangent (Circle)': 'مماس (دائرة)'});    window.SC_arPrompt = function (t) {
         t = String(t || '').trim(); if (!t || /[\u0600-\u06FF]/.test(t)) return '';
         { const _e = PROMPT20[t] || PROMPT20[_n20(t)]; if (_e) return _e; }
         for (let fi = 0; fi < PRFULL.length; fi++) { const fm = PRFULL[fi][0].exec(t); if (fm) { const fv = (typeof PRFULL[fi][1] === 'function') ? PRFULL[fi][1].apply(null, fm) : PRFULL[fi][1]; if (fv) return fv; } }

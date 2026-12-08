@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3261';
+window.SC_VERSION = 'v3262';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2762,9 +2762,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (!raw && window.SC_dwgBig && window.SC_dwgBig.get) { try { const bd = await window.SC_dwgBig.get('__draft'); if (bd) raw = JSON.stringify(bd); } catch (_) {} }
             if (!raw) return false;
             const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) { localStorage.removeItem(DRAFT_KEY); return false; }
-            const when = new Date(d.ts).toLocaleString();
-            const ok = await window.SC_confirm('An unsaved draft from ' + when + ' (' + d.entities.length + ' item(s)) was found. Restore it?\nوُجدت مسودة غير محفوظة من ' + when + ' (' + d.entities.length + ' عنصر). استرجاعها؟');
-            if (!ok) { localStorage.removeItem(DRAFT_KEY); return false; }
+            /* v3262 (Main 16:54): this path raised its OWN full-screen English confirm (#sc-hm-dlg z100001) on top of the
+               Arabic recovery prompt, so two dialogs covered the dock. It now hands the draft to the single Arabic prompt
+               and opens nothing itself; the restore code below is untouched and still runs from that one prompt. */
+            try { if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', raw); } catch (_) {}
+            return false;
             entities = d.entities; idTags = d.idTags || new Array();
             if (d.sys && typeof COORD_SYSTEMS !== 'undefined' && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
             if (typeof d.unit === 'string') window.SC_dwgUnit = d.unit;
@@ -2779,7 +2781,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return true;
         } catch (_) { return false; }
     };
-    window.addEventListener('load', () => { setTimeout(() => { try { window.SC_autodraftCheck(false); } catch (_) {} }, 1500); });
+    /* v3262: run before the Arabic prompt's own 1200 ms timer, so the handoff lands in the same load. */
+    window.addEventListener('load', () => { setTimeout(() => { try { window.SC_autodraftCheck(false); } catch (_) {} }, 800); });
 })();
 
 // ===== js/guard.js =====
@@ -4515,6 +4518,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_recoveryWrite = write;
     window.SC_recoveryClear = del;
     function offer() {
+        /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
+           many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
+        if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
         if (document.getElementById('scRecYes')) return;
@@ -4533,7 +4539,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return D.getDate() + '/' + (D.getMonth() + 1) + '/' + D.getFullYear() + ' ' + z(D.getHours()) + ':' + z(D.getMinutes()); })();
         /* v3158 (Main 11:42): the crash dialog is the worst moment to show English to an Arabic user - one language,
            Arabic whole, counts through SC_arCount. */
-        const _arRec = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
+        /* v3262 (Main 16:54): on the home screen the language attribute is not set yet when this fires, so the prompt came
+           out in English. The stored language is authoritative and is written before anything else, so it is read too. */
+        const _arRec = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar') || (function () { try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
         const _cnt = k => (window.SC_arCount ? window.SC_arCount(k, 'point') : k + ' نقطة');
         const _cntI = k => (window.SC_arCount ? window.SC_arCount(k, 'item') : k + ' عنصر');
         const _nm = String(d.cur || ( _arRec ? 'لوحة بلا اسم' : 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -4551,6 +4559,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             _um.querySelectorAll('button,.m-btn,input,select,textarea,#scModalX').forEach(b => { b.style.pointerEvents = 'auto'; });
         }
         document.getElementById('scRecYes').onclick = () => {
+            window.SC_recAnswered = 1;
             if (_um) _um.style.pointerEvents = '';
             try {
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
@@ -4572,7 +4581,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { if (_um) _um.style.pointerEvents = ''; del(); closeModal(); };
+        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; if (_um) _um.style.pointerEvents = ''; del(); closeModal(); };
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';

@@ -1874,7 +1874,9 @@ function populateSnapMenu() {
     items.forEach(it => {
         const btn = document.createElement('div');
         btn.className = 'drop-btn' + (snapConfig[it.k] === false ? '' : ' on');
-        btn.innerText = it.t;
+        /* v3262: the snap list drew the raw English label while the AR table already had both strings. Keep the English
+           label whenever the table has no entry, so no row can ever come out empty. */
+        btn.innerText = (window.SC_arLabel && window.SC_arLabel(it.t)) || it.t;
         btn.onclick = () => {
             if (window.SC_snapToggle) window.SC_snapToggle(it.k);
             else { snapConfig.enabled = true; snapConfig[it.k] = (snapConfig[it.k] === false); }
