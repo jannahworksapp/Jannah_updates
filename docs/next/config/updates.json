@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3244",
-  "releaseNotes": "v3244: تنسيق (Measure 8.75، التبويبات 10 و9.5، ID 10، GPS 9، tbFit 9، COGO «الإحداثيات») + سطر القائمة بحجم السجل + تمريرات المقاس تتنحى وقت الحفظ",
+  "latestVersion": "v3262",
+  "releaseNotes": "v3262: SNAP labels Quadrant/Tangent/Node/Nearest through the existing AR table",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 168
+  "versionCode": 184
 }
