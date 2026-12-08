@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3263';
+window.SC_VERSION = 'v3264';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2740,7 +2740,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
             try {
-                if (!entities || !entities.length || !window.SC_dirty) return;
+                if (!entities || !entities.length || !window.SC_dirty || window.SC_recIgnored) return; // v3264: no new draft after «تجاهل»
                 const nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '(unsaved)';
                 const dft = { v: 1, ts: Date.now(), nm: nm, entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) };
                 /* v3181 (Main 13:01): a heavy board's draft does not fit in localStorage, so the draft write threw
@@ -2778,7 +2778,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             /* v3262 (Main 16:54): this path raised its OWN full-screen English confirm (#sc-hm-dlg z100001) on top of the
                Arabic recovery prompt, so two dialogs covered the dock. It now hands the draft to the single Arabic prompt
                and opens nothing itself; the restore code below is untouched and still runs from that one prompt. */
-            try { if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', raw); } catch (_) {}
+            try { if (!window.SC_recIgnored && !localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', raw); } catch (_) {} // v3264
             return false;
             entities = d.entities; idTags = d.idTags || new Array();
             if (d.sys && typeof COORD_SYSTEMS !== 'undefined' && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
@@ -4505,6 +4505,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // cleared as soon as the board is saved properly. Drawings above the big-drawing limit live in IndexedDB and are not copied here.
 (function () {
     const KEY = 'SC_Recovery', EVERY = 30000;
+    /* v3264 (Main 18:33): a draft this session never wrote belongs to an earlier session and must survive the load. */
+    const SID = String(Date.now()) + Math.random().toString(36).slice(2, 7); window.SC_recSID = SID;
+    /* v3264 (Main 18:00): «تجاهل» outlives the page. The flag is kept on the device and only a real change (saveHistory)
+       lifts it, so a fresh session cannot write a draft from the items it loaded with no change. */
+    try { if (localStorage.getItem('scRecIgnored') === '1') window.SC_recIgnored = 1; } catch (_) {}
     const get = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
     const del = () => { try { localStorage.removeItem(KEY); } catch (_) {} };
     const boardName = () => { // v263 (Main 20:13 item 18): the open board's name, from the live store, the saved-drawings store or the boards store
@@ -4513,8 +4518,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { return JSON.parse(localStorage.getItem('SurveyCAD_Boards') || '{}').current || ''; } catch (_) { return ''; } };
     function write() {
         try {
+            /* v3264 (Main 17:56): after «تجاهل» the draft is gone for good - the writer must not put it back from the
+               items still in memory, even when SC_dirty is not false. Nothing else changes. */
+            if (window.SC_recIgnored) return;
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
-            if (window.SC_dirty === false) { del(); return; } // saved properly: nothing to recover
+            if (window.SC_dirty === false) { if (window.SC_recMine) del(); return; } // saved properly in THIS session: nothing to recover
             if (window.SC_isBig && window.SC_isBig()) return;  // big drawings are already kept in IndexedDB
             const d = {
                 entities: entities,
@@ -4525,7 +4533,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 layCase: (window.SC_layerCase || {}),
                 ts: Date.now(), cur: boardName()
             };
-            localStorage.setItem(KEY, JSON.stringify(d));
+            d.sid = SID;
+            if (!window.SC_recIgnored) { localStorage.setItem(KEY, JSON.stringify(d)); window.SC_recMine = 1; } // v3264: no draft after «تجاهل»
         } catch (_) {}
     }
     window.SC_recoveryWrite = write;
@@ -4594,7 +4603,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
+        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4695,7 +4704,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var sel = document.getElementById('tbSelect');
     if (meas && sel) {
       var y2 = sel.getBoundingClientRect().top;
-      if (y2 > 0) meas.style.setProperty('top', (y2 - 47) + 'px', 'important');
+      if (y2 > 0 && meas.dataset.scParked !== '1' && !(function(){ try { const L=(JSON.parse(localStorage.getItem('sc_layout')||'{}')[innerWidth>innerHeight?'l':'p'])||{}; const k=meas.id||(meas.dataset.i!=null?'dk'+meas.dataset.i:'dk:'+meas.className.toString().replace(/\s+/g,'.')); return !!L[k]; } catch(_) { return false; } })()) meas.style.setProperty('top', (y2 - 47) + 'px', 'important'); // v3264: a dragged Measure keeps its place
     }
   }
   var t = null;
@@ -5107,8 +5116,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    deliberately in the layout itself, which is the next step.
    ============================================================================================ */
 (function () {
+    /* v3264 (Main 18:36): the drag to rearrange the dock was being overwritten by this pass mid-gesture - it writes
+       left and top every 200 ms, so the button snapped back before the finger was lifted and the layout that got
+       saved had no movement in it. While a dock button is held, and for a moment after it is released, the pass
+       writes nothing; the drag's own save is the only writer in that window. */
+    let scDockDown = false, scDockUpAt = 0;
+    try {
+        document.addEventListener('pointerdown', e => { try { const t = e.target; if (t && t.closest && t.closest('#scDock .sc-dk')) scDockDown = true; } catch (_) {} }, true);
+        const _up = () => { try { if (scDockDown) { scDockDown = false; scDockUpAt = Date.now(); } } catch (_) {} };
+        document.addEventListener('pointerup', _up, true);
+        document.addEventListener('pointercancel', _up, true);
+    } catch (_) {}
     function spreadTop() {
         try {
+            if (scDockDown || (scDockUpAt && Date.now() - scDockUpAt < 900)) return;
             const W = window.innerWidth || document.documentElement.clientWidth || 0;
             /* v3212: the seven top-row buttons are picked by NAME, not by where they happen to be. At 240 three of them
                had already wrapped to a second line, so a position filter only ever found four of them and the row kept
@@ -5224,7 +5245,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const RX = W - 50;
             /* a slot wrapper from an earlier pass still holds the button in flex flow - unwrap it so the inset is what paints */
             all.forEach(e => { try { const pa = e.parentElement; if (pa && pa.classList && pa.classList.contains('scslot') && pa.parentElement) { pa.parentElement.insertBefore(e, pa); pa.remove(); } } catch (_) { } });
+            /* v3264 (Main 18:36): a button the user dragged himself has its own saved slot in sc_layout, and this
+               pass kept forcing every dock button back into the right-hand column on the next tick - the drag was
+               saved and then erased on screen. A button with a saved position is left to that position here. */
+            const _userMoved = el => { try { const L = (JSON.parse(localStorage.getItem('sc_layout') || '{}')[innerWidth > innerHeight ? 'l' : 'p']) || {};
+                const k = el.id || (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : el.className.toString().replace(/\s+/g, '.'));
+                return !!L[k]; } catch (_) { return false; } };
             all.forEach((e, i) => {
+                if (e.dataset.scParked === '1' || _userMoved(e)) return; // v3264: a dragged button keeps the position the user gave it (park() marks it scParked)
                 if (e.style.getPropertyValue('position') !== 'fixed') e.style.setProperty('position', 'fixed', 'important');
                 const want = (top + i * step) + 'px';
                 if (e.style.getPropertyValue('top') !== want) e.style.setProperty('top', want, 'important');
@@ -5404,7 +5432,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 d.layers = (typeof layers !== 'undefined' && layers) ? Array.from(layers) : [];
                 d.unit = (window.SC_unitOf && window.SC_unitOf()) || 'meter';
             }
-            localStorage.setItem(KEY, JSON.stringify(d));
+            /* v3264 (Main 18:31, criterion 3): this writer runs every 200 ms and never checked SC_dirty, so a fresh
+               session wrote the board it had just loaded over a NEWER draft (4 unsaved items became 3). It writes only
+               when this session has unsaved changes - the same rule the other recovery writer already uses. */
+            if (!window.SC_recIgnored && window.SC_dirty !== false) localStorage.setItem(KEY, JSON.stringify(d));
         } catch (e) { window.SC_recoveryErr = 'rec:' + (e && e.message || e); }
         try {
             if (cur && s.list && s.list[cur]) {

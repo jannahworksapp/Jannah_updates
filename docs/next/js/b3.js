@@ -672,7 +672,7 @@
     window.SC_dirty = false;
     try {
         const sh2 = window.saveHistory;
-        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
+        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; /* v3264 (Main 18:00): a real change lifts the «تجاهل» block, so a NEW draft is written for the new work only. */ try { if (window.SC_recIgnored) { window.SC_recIgnored = 0; localStorage.removeItem('scRecIgnored'); } } catch (_) {} return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
     } catch (_) {}
     window.SC_askSave = function (proceed, cancel) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
@@ -717,7 +717,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.SC_dirty && hardest()) writeRecovery('app hidden'); });
     window.addEventListener('pagehide', () => { if (window.SC_dirty && hardest()) writeRecovery('app closing'); });
     // delete the recovery copy whenever the user saves manually
-    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
+    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v3264 (Main 19:03): a successful save clears the unsaved mark at once instead of waiting for the 500 ms tick; a failed save keeps it */ try { document.querySelectorAll('.t.scU').forEach(function (x) { x.classList.remove('scU'); }); } catch (_) {} SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
     setTimeout(sc, 1500);
     let down = false, lastTouch = 0;
     ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { down = true; lastTouch = Date.now(); }, true));
@@ -2596,6 +2596,32 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_openSave = openSave; window.SC_boardInfo = boardInfo;
     window.addEventListener('load', () => { sync(); setTimeout(sync, 1800); setTimeout(sync, 3500); });
     window.addEventListener('resize', sync);
+    /* v3264 (Main 18:15 and 18:22): a tap that landed in the 4-36 px gap between two buttons of a row hit the row
+       container and did nothing - the settings rows and the top icon row both swallowed it. The tap now goes to the
+       nearest button of that row. No button is added, moved, hidden or resized; the visible layout is unchanged. */
+    (function gapTap() {
+        const ROWS = '#scTopbar,.sc-sp-seg,.sc-sp-dseg,.sc-sp-row';
+        document.addEventListener('pointerdown', function (ev) {
+            try {
+                const t = ev.target;
+                if (!t || !t.closest) return;
+                const row = t.closest(ROWS);
+                if (!row || t !== row) return;
+                const bs = Array.prototype.slice.call(row.querySelectorAll('button')).filter(b => b.getClientRects().length && !b.disabled);
+                if (!bs.length) return;
+                let best = null, bd = Infinity;
+                bs.forEach(function (b) {
+                    const r = b.getBoundingClientRect();
+                    const d = Math.sqrt(Math.pow(r.left + r.width / 2 - ev.clientX, 2) + Math.pow(r.top + r.height / 2 - ev.clientY, 2));
+                    if (d < bd) { bd = d; best = b; }
+                });
+                if (!best) return;
+                const rb = best.getBoundingClientRect();
+                if (ev.clientY < rb.top - 14 || ev.clientY > rb.bottom + 14) return;
+                best.click();
+            } catch (_) { }
+        }, true);
+    })();
 })();
 
 // ===== js/touchsel.js =====
