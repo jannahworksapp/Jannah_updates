@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3246';
+window.SC_VERSION = 'v3247';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5512,13 +5512,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                to clear deadlocked the commit until the 40 s cap and the announcement came 40 s late. The commit now
                waits for the importer's own pending flag, or - when the lock is held by our own caller - for the entity
                count to stand still for six samples, which means the reader has finished. */
-            var waited = 0, stable = 0, lastN = -1;
+            var waited = 0;
             var start = function () {
                 var pend = false; try { pend = !!window.SC_importPending; } catch (_) { }
                 var lock = false; try { lock = !!window.SC_importBusy; } catch (_) { }
-                var n = -1; try { n = (typeof entities !== 'undefined' && entities) ? entities.length : -1; } catch (_) { }
-                if (n === lastN && !pend) { stable++; } else { stable = 0; lastN = n; }
-                var ready = (!lock && !pend) || (!pend && stable >= 6) || waited >= 40000;
+                /* v3245f: the reader's own completion line on the command bar is the only signal that the file has
+                   been read to the end - the entity count is not (a 170k-point polyline appears as one item only when
+                   it is finished, so the count stands still for seconds in the middle of a read). The import lock is
+                   held by the caller that awaits this commit, so it is not waited on either. */
+                var ready = (!lock && !pend);
+                if (!ready) { var pr = ''; try { pr = String((document.getElementById('cmdPrompt') || {}).innerText || ''); } catch (_) { }
+                    if (/DXF IMPORTED|تم استيراد|NO POINTS FOUND|NOTHING FOUND|لم يتم استيراد/i.test(pr) && !/IMPORTING|جاري الاستيراد/i.test(pr)) ready = true; }
+                if (!ready && waited >= 40000) ready = true;
                 if (!ready) { waited += 300; setTimeout(start, 300); return; }
                 if (!isBig) { commit(true); return; }
                 if (typeof window.SC_bigEnsure === 'function') {

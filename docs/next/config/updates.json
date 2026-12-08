@@ -1,7 +1,7 @@
 {
-  "latestVersion": "v3246",
-  "releaseNotes": "استيراد ذرّي (مرشّح): سجل المشروع لا يتغيّر أثناء الاستيراد، الإعلان بعد اكتمال القراءة وقراءة المخزن، وأرقام X من Y للاستيراد وحده",
+  "latestVersion": "v3247",
+  "releaseNotes": "استيراد ذرّي (مرشّح): الإعلان بعد نهاية قراءة الملف وقراءة المخزن رجوع",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 170
+  "versionCode": 171
 }
