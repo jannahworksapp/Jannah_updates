@@ -1924,7 +1924,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3245';
+window.SC_VERSION = 'v3246';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5508,10 +5508,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             };
             /* v3245: the importer may still be adding items when this is reached. Nothing is committed while it is
                busy: the commit waits for it to finish, then verifies the store, so the count written is the final one. */
-            var waited = 0;
+            /* v3245e: the import lock (SC_importBusy) is held by the caller that awaits this commit, so waiting for it
+               to clear deadlocked the commit until the 40 s cap and the announcement came 40 s late. The commit now
+               waits for the importer's own pending flag, or - when the lock is held by our own caller - for the entity
+               count to stand still for six samples, which means the reader has finished. */
+            var waited = 0, stable = 0, lastN = -1;
             var start = function () {
-                var busy = false; try { busy = !!(window.SC_importBusy || window.SC_importPending); } catch (_) { }
-                if (busy && waited < 40000) { waited += 300; setTimeout(start, 300); return; }
+                var pend = false; try { pend = !!window.SC_importPending; } catch (_) { }
+                var lock = false; try { lock = !!window.SC_importBusy; } catch (_) { }
+                var n = -1; try { n = (typeof entities !== 'undefined' && entities) ? entities.length : -1; } catch (_) { }
+                if (n === lastN && !pend) { stable++; } else { stable = 0; lastN = n; }
+                var ready = (!lock && !pend) || (!pend && stable >= 6) || waited >= 40000;
+                if (!ready) { waited += 300; setTimeout(start, 300); return; }
                 if (!isBig) { commit(true); return; }
                 if (typeof window.SC_bigEnsure === 'function') {
                     window.SC_bigEnsure(name, expect).then(function (ok) { commit(!!ok); }, function () { commit(false); });
