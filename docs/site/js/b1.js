@@ -1753,6 +1753,9 @@ canvas.addEventListener('touchend', (ev) => {
        the finger. The snap is now taken at the tap point itself, and only when it finds one. */
     try {
         const tp = ev && ev.changedTouches && ev.changedTouches[0];
+        /* v3275 fix (dev 01:40): keep the raw finger point beside the snapped one. TRIM picks the line the finger touched,
+           and the snapped point can sit on a different line (the crossing), which split the wrong line. */
+        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY); } catch (_) { } }
         if (tp && activeTool !== 'pan') {
             const sn = findAutoSnap(tp.clientX, tp.clientY, true);
             if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
@@ -2950,7 +2953,10 @@ window.SC_lineCircleT = function (a, b, en) {
     return ts.filter(t => { const x = a.e + t * dx - en.center.e, y = a.n + t * dy - en.center.n; const rel = (((Math.atan2(y, x) - st) % T) + T) % T; return rel <= span + 1e-9; });
 };
 toolHandlers.set('trimLine', pt => {
-    const idx = findEntityAt(pt);
+    /* v3275 fix (dev 01:40): pick with the finger point, not the snapped point (measured: a tap on the horizontal line at
+       the crossing split the vertical line, because the snap moved the pick onto it). */
+    const pt0 = window.SC_lastRawTap || pt;
+    const idx = findEntityAt(pt0);
     if (idx === -1 || entities.at(idx).type !== 'line') {
         cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'قص: اضغط على خط لقصه' : 'TRIM: Tap on a Line to trim';
         return;
@@ -2961,7 +2967,7 @@ toolHandlers.set('trimLine', pt => {
     // v274 (Main 15:23): a target line of zero length used to return with no word at all
     if (SC_tol.below(len2, SC_tol.M.LEN2)) { cmdPrompt.innerText = 'TRIM: the line has zero length (start = end), so there is nothing to trim'; return; }
 
-    const tClick = Math.max(0, Math.min(1, ((pt.e - target.p1.e) * dx + (pt.n - target.p1.n) * dy) / len2));
+    const tClick = Math.max(0, Math.min(1, ((pt0.e - target.p1.e) * dx + (pt0.n - target.p1.n) * dy) / len2));
     const segs = getAllSegments();
     let tParams = new Array(0, 1);
 
@@ -3527,6 +3533,18 @@ initDrawAndEditMenus();
         if (pr.textContent !== show) pr.textContent = show;
     }
     function closeAsk(n) {
+        /* v3275 fix (dev 01:44): the dialog asked even when the board had nothing unsaved - measured on v3275 with two fully
+           saved boards, closing A popped Save / Don't save / Cancel, and it also asked when closing A while the draft was B's.
+           It now asks only when the closed tab is the open board and its live board differs from its saved record; a board
+           that is not open holds no live work, so it closes straight away. */
+        let _dirty = false;
+        try {
+            const s = st();
+            /* v3275 fix (dev 01:46): the app's own edit flag, not the presence of a recovery key and not a record comparison.
+               A board that is not the open one holds no live work, so closing it never asks. */
+            if (n === s.current) _dirty = !!window.SC_dirty;
+        } catch (_) { _dirty = false; }
+        if (!_dirty) { closeTab(n, false); return; }
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100001;
         const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = n; t.style.paddingLeft = '30px';
         const box = document.createElement('div'); box.className = 'sc-hm-dbox'; const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';

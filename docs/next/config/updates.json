@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3275",
-  "releaseNotes": "v3275: the point tool takes the snap like the line tool (0.000 m); the drawing tab closes only from its own mark and the rest of the tab switches; layer visibility is stored with the board; Enter on an empty command line finishes the armed command (chainage result window); one export message; undo/redo say there is nothing to undo after a reload; the converter keeps its title and close mark while the result scrolls; ORTHO button 44x44 at 360 width",
+  "latestVersion": "v3276",
+  "releaseNotes": "v3276: trim cuts the line the finger touched (12 px taps accepted); the tab close asks only when the open board has real unsaved work; a failed save says so plainly instead of claiming a device copy; a new board asks before it clears unsaved work; the converter close and help marks no longer overlap",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 199,
+  "versionCode": 200,
   "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }

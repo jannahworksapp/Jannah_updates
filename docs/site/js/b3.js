@@ -19,7 +19,12 @@
             '.cv2-tbl td.ch{color:#f0b429;font-weight:bold}.cv2-note{font-size:11px;color:#8b949e;margin-top:3px;word-break:break-word}' +
             '.cv2-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.cv2-bar .m-btn{flex:1 1 40%;min-height:40px}' +
             '.cv2-result{table-layout:fixed}.cv2-result th:first-child{width:28px}.cv2-result td{white-space:normal;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid #30363d;padding:4px 2px}.cv2-result th{font-size:10px}' +
-            '.cv2 #cv2Go{width:100%;min-height:46px;margin-top:4px}';
+            '.cv2 #cv2Go{width:100%;min-height:46px;margin-top:4px}' +
+            /* v3275 fix (dev 01:48): in the converter the close mark and the help mark overlapped - measured 48x44 at x 228..276
+               for the close and 44x44 at x 246..290 for help, so a tap on the close mark centre opened the help. They are now
+               pinned to the two corners of the converter sheet with a gap, and the close mark wins any remaining overlap. */
+            'html body #universalModal.cv2 #scModalX{right:6px !important;top:6px !important;z-index:9 !important}' +
+            'html body #universalModal.cv2 #scHelpBtn{right:60px !important;top:6px !important;z-index:8 !important}';
         document.head.appendChild(s);
     }
     function open() {

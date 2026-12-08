@@ -3179,8 +3179,11 @@ window.SC_acadText = function (t) {
                list" for a heavy board that was in the list and restored from Home. The count of a big record is items. */
             _persisted = !_d ? null : (_d.big ? (typeof _d.items === 'number' ? _d.items : null) : ((_d.entities || []).length));
         } catch (_) { _persisted = null; }
-        window.SC_saveDeviceOnly = (_persisted !== entities.length);
-        if (window.SC_saveDeviceOnly) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
+        /* v3275 fix (dev 01:47): device-only now requires the recovery slot to have really taken the data - saveCurrent sets the
+           flag from the two writes. With BOTH writes blocked this line still claimed the drawing was saved on the device (measured). */
+        const _notInList = (_persisted !== entities.length);
+        window.SC_saveDeviceOnly = _notInList && !!window.SC_saveDeviceOnly;
+        if (_notInList) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
         else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
         try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
         const pts = entities.filter(e => e.type === 'point').length;
@@ -3220,7 +3223,7 @@ window.SC_acadText = function (t) {
                 return nm;
             }
             if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
-            try { cmdPrompt.innerText = 'QSAVE FAILED: ' + nm + ' not saved'; } catch (_) {}
+            try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) {}
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
         }

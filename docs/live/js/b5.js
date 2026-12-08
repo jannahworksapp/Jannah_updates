@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3275';
+window.SC_VERSION = 'v3276';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2407,14 +2407,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
-        let okBk = true; try { window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }); } catch (_) { okBk = false; }
+        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }) !== false); } catch (_) { okBk = false; }
         /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
            drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
            failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
         try { window.__dbg = { okStore: okStore, okBk: okBk, before: window.SC_saveOK }; } catch (_) {}
-        if (!okStore && okBk) { window.SC_saveOK = false; window.SC_saveDeviceOnly = true; }
+        /* v3275 fix (dev 01:44): when BOTH the drawings list and the recovery slot refuse the write, the user was told nothing
+           (measured on v3275 with both writes blocked: the drawing stayed in memory and no message appeared at all). The
+           failure is announced here, the one place every save route passes through, and the device-only flag now follows
+           the two writes instead of a stale value. */
+        window.SC_saveDeviceOnly = (!okStore && !!okBk);
+        if (!okStore && okBk) { window.SC_saveOK = false; }
         else if (okStore) { window.SC_saveDeviceOnly = false; }
-        if (!okStore && !okBk) window.SC_saveOK = false;
+        if (!okStore && !okBk) {
+            window.SC_saveOK = false;
+            try {
+                const _arF = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+                if (window.SC_toast) window.SC_toast(_arF
+                    ? '✖ لم يُحفظ: ذاكرة الجهاز ممتلئة أو محظورة. الرسم ما زال في الذاكرة.'
+                    : '✖ NOT SAVED: device storage is full or blocked. The drawing is still in memory.', 9000);
+                try { cmdPrompt.innerText = _arF ? ('فشل الحفظ: ' + nm + ' لم يُحفظ — الرسم ما زال في الذاكرة') : ('SAVE FAILED: ' + nm + ' not saved — the drawing is still in memory'); } catch (_) { }
+            } catch (_) { }
+        }
         return nm;
     }
 
@@ -2725,9 +2739,50 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return out;
     }
     window.SC_dwgRecover = recoverOrphans;
+    /* v3275 (dev 01:45): does the open board differ from its saved record? Same test the tab close uses. */
+    window.SC_boardHasUnsaved = function () {
+        /* the app's own edit flag (set on every edit, cleared on save and on Don't save) */
+        try { return !!window.SC_dirty; } catch (_) { return false; }
+    };
+    /* v3275 (dev 01:45): the Save / Don't save / Cancel choice before a new board clears unsaved work. */
+    window.SC_askBoardUnsaved = function (cb) {
+        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
+        const t = document.createElement('div'); t.className = 'sc-hm-dt';
+        t.textContent = ar ? 'عمل غير محفوظ في اللوحة الحالية' : 'Unsaved work in the open drawing';
+        t.style.paddingLeft = '30px';
+        const box = document.createElement('div'); box.className = 'sc-hm-dbox';
+        const bar = document.createElement('div'); bar.className = 'sc-hm-db';
+        bar.style.display = 'flex'; bar.style.flexDirection = 'column'; bar.style.flexWrap = 'wrap';
+        const mk = (txt, order, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '4px 0'; b.style.order = order; b.onclick = () => { try { d.remove(); } catch (_) { } fn(); }; return b; };
+        const bc = mk(ar ? 'إلغاء' : 'Cancel', 3, () => cb('cancel'));
+        const bn = mk(ar ? 'بدون حفظ' : "Don't save", 2, () => cb('discard'));
+        const bs = mk(ar ? 'حفظ' : 'Save', 1, () => cb('save'));
+        bar.append(bc, bn, bs);
+        const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close');
+        x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border-radius:14px;border:1px solid #30363d;background:#161b22;color:#e6edf3;';
+        x.onclick = () => { try { d.remove(); } catch (_) { } cb('cancel'); };
+        box.style.position = 'relative'; box.append(x, t, bar); d.appendChild(box); document.body.appendChild(d);
+    };
     window.SC_dwg = {
         payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            /* v3275 fix (dev 01:45): creating a board cleared the open board's unsaved work with no word - measured on v3275:
+               A saved with one line plus a second unsaved line, a new board B created and edited, and A's second line was
+               gone from the record and from the draft together. A board with unsaved work now gets the same
+               Save / Don't save / Cancel choice the tab close gives, and nothing is cleared until the user answers. */
+            if (!window.SC_newBoardAskOK && window.SC_boardHasUnsaved && window.SC_boardHasUnsaved()) {
+                try {
+                    window.SC_newBoardAskOK = true;
+                    window.SC_askBoardUnsaved(function (how) {
+                        window.SC_newBoardAskOK = false;
+                        if (how === 'cancel') return;
+                        if (how === 'save') { try { window.SC_qsaveNoAsk = true; saveCurrent(); } finally { window.SC_qsaveNoAsk = false; } }
+                        window.SC_dwg.newBoard(nm);
+                    });
+                    return;
+                } catch (_) { window.SC_newBoardAskOK = false; }
+            }
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
             zoomExtents(); render();
