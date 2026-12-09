@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تحديث / Update</title>
+<style>body{background:#0d1117;color:#e6edf3;font:14px/1.6 system-ui,sans-serif;margin:0;padding:24px}pre{color:#8b949e;white-space:pre-wrap}</style>
+</head><body>
+<div id="st">جارٍ التنظيف… / Cleaning…</div>
+<pre id="log"></pre>
+<script>
+(function () {
+  var log = document.getElementById('log'), out = [];
+  function say(s) { out.push(s); log.textContent = out.join('\n'); }
+  async function run() {
+    // 1) unregister every service worker of this origin
+    try {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var i = 0; i < regs.length; i++) { try { await regs[i].unregister(); say('sw unregistered: ' + (regs[i].scope || '')); } catch (e) { } }
+      say('sw total: ' + regs.length);
+    } catch (e) { say('sw error: ' + e.message); }
+    // 2) delete asset caches only (names starting with sc-) - no localStorage, no IndexedDB
+    try {
+      var ks = await caches.keys(), n = 0;
+      for (var j = 0; j < ks.length; j++) { if (/^sc-/.test(ks[j])) { try { await caches.delete(ks[j]); n++; say('cache deleted: ' + ks[j]); } catch (e) { } } }
+      say('caches deleted: ' + n + ' of ' + ks.length);
+    } catch (e) { say('cache error: ' + e.message); }
+    // 3) open the app with a cache-busting query
+    document.getElementById('st').textContent = 'جارٍ الفتح… / Opening…';
+    setTimeout(function () { location.replace('./main.html?_r=' + Date.now()); }, 600);
+  }
+  run();
+})();
+</script>
+</body></html>

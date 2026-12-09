@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3295",
-  "releaseNotes": "v3295 preview: text only, nothing moved or resized. The download status line and the export toast are Arabic in the Arabic UI on both routes (Save As .scad and Export Board PDF), the two Traverse validation messages are Arabic, and the Parcel Table empty message names the shapes in Arabic (مضلع، مستطيل، دائرة) instead of Polygon, Rectangle, Circle. plus v3294: the Draw Point method panel closes on a board tap outside it. plus v3293: traverse step names, Leveling label المناسيب, Coord Converter محول الإحداثيات, MULTIPLE PARCELS prompt complete in both languages.",
-  "force": false,
-  "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 219,
-  "base": "https://jannahworksapp.github.io/Jannah_updates/live/"
+ "latestVersion": "v3308",
+ "releaseNotes": "v3307: the durable recovery record can no longer be replaced by an older one. Measured before the fix: the record grew to 479 (the board with the new item) then went back to 464 (the older board without it). Now a record whose ts is not newer is never written, and on the next open the newest draft is the one the recovery prompt loads. No visual change.",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 231,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/live/"
 }

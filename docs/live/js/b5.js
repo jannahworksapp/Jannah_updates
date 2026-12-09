@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3295';
+window.SC_VERSION = 'v3308';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4001,15 +4001,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function num(v) { return String(v == null ? '' : v).trim().replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
     async function check() {
-        // v3099: inside the APK build the update prompt never appears; the worker upgrades the files by itself.
-        if (window.SCAndroid) { window.SC_updCheck = 'ok'; return 'ok'; }
         // v286 (Main 04:06): the check now REPORTS its outcome. Before, a failed or offline check returned silently and the
         // Home Update button then said "You have the latest version" - a claim nothing had verified.
         if (busy) return 'busy';
         if (!navigator.onLine) { window.SC_updCheck = 'offline'; return 'offline'; }
         busy = true;
         try {
-            const t = await (window.SC_verText ? window.SC_verText() : (await fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' })).text());
+            /* v3300 (Main 17:25): inside the APK the check must be real too. The version is read from the absolute
+               channel URL, never from a relative path and never from SC_verText (a local copy), so an APK that runs
+               from packaged assets still sees the published version. */
+            const _vu = 'https://jannahworksapp.github.io/Jannah_updates/site/js/version.js'; /* v3298 (Main 18:43): absolute in every case, so no service worker or local asset can answer the version read */
+            const t = await ((window.SC_verText && !window.SCAndroid) ? window.SC_verText() : (await fetch(_vu + '?_=' + Date.now(), { cache: 'no-store' })).text());
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (!m) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
             if (!(num(m[1]) > num(window.SC_VERSION))) {
@@ -4019,7 +4021,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 // untouched: nothing is applied or downloaded from here either way.
                 let feedOk = true;
                 try {
-                    let r = await fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' });
+                    let r = await fetch('https://jannahworksapp.github.io/Jannah_updates/site/config/updates.json?_=' + Date.now(), { cache: 'no-store' });
                     if (!r || !r.ok) { const r2 = await fetch('updates.json?_=' + Date.now(), { cache: 'no-store' }); feedOk = !!(r2 && r2.ok); }
                 } catch (_) { feedOk = false; }
                 if (!feedOk) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }

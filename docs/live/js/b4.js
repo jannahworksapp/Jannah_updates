@@ -1765,6 +1765,10 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099: never inside the APK build
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
+        /* v3300 (Main 18:51): the bar follows the channel number, not the worker's waiting state. A fresh install can
+           leave a waiting worker while the page is already the newest build, which showed "A new version is ready" on
+           a page that had nothing to update. */
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
@@ -1790,6 +1794,7 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) { hadCtl = true; return; } /* v3300 */
         pending = true;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
@@ -1911,6 +1916,10 @@ window.SC_acadText = function (t) {
         // 1) topmost small things close first: suggestion list, exit dialog, version dialog, in-app dialogs
         const sg = document.getElementById('scCmdSug'); if (sg && sg.style.display !== 'none') { sg.style.display = 'none'; return; }
         const dlg = document.getElementById('scExitDlg'); if (dlg) { dlg.remove(); return; }
+        /* v3301 (Main 20:05, defect 216): Back closes the Save As dialog and cancels it, and the exit dialog
+           is never raised while it is open. Same button the user's Cancel taps: no visual change. */
+        const sad = document.getElementById('scSaveAsDlg');
+        if (sad) { const cb = document.getElementById('scSaNo2'); if (cb) cb.click(); if (document.getElementById('scSaveAsDlg')) sad.remove(); return; }
         const vis = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
         if (vis('scVerDlg')) { document.getElementById('scVerDlg').remove(); return; }
         const hd = document.querySelector('.sc-hm-dlg'); if (hd) { const cb = hd.querySelector('.sc-hm-btn'); if (cb) cb.click(); else hd.remove(); return; }
@@ -3248,8 +3257,12 @@ window.SC_acadText = function (t) {
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
         }
-        if (window.SC_toast) window.SC_toast(msg, 5000);
-        try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {}
+        /* v3302 (Main 20:32, defect 217): Chrome flushes localStorage to disk on a timer (measured: a write lost at 1 s
+           and 3 s, kept at 6 s), so a hard kill right after SAVE lost the project while the line already said saved.
+           The same record is now committed to IndexedDB and the transaction is awaited; only then is the line written.
+           The words, the counts and the styling are unchanged. */
+        const _ann = () => { if (window.SC_toast) window.SC_toast(msg, 5000); try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {} };
+        try { if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit(nm).then(_ann, _ann); } else { _ann(); } } catch (_) { _ann(); }
         /* v3041 (Main 23:03): SAVE saves in place and says so - no Save As dialog. Save As stays its own command.
            The storage-full path above still offers Save As, because that is the only way to save in that case. */
         return nm;
@@ -3283,6 +3296,7 @@ window.SC_acadText = function (t) {
                 const s = window.SC_dwg.store();
                 if (s.list[name] && name !== cur() && !confirm('Replace "' + name + '"? / استبدال؟')) return;
                 window.SC_dwg.saveCurrent(name);
+                try { if (window.SC_durable && window.SC_durable.commit) await window.SC_durable.commit(name); } catch (_) { }
                 const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
                 const res = await window.SC_saveFile(payload, name + '.scad', 'application/json', 'auto');
                 window.SC_lastSaved = { name, at: Date.now(), items: entities.length };
@@ -4700,4 +4714,159 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     } catch (e) { }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pass); else setTimeout(pass, 400);
+})();
+
+/* ===== v3302 (Main 20:32, defect 217): a save is only "saved" once it is on disk.
+   Measured on v3301: localStorage.setItem followed by a hard kill at 1 s and at 3 s lost the record, and the same
+   write survived a kill at 6 s. Chrome commits localStorage on a timer, so the line under the board could not be
+   trusted. This keeps the same SC_Drawings record in IndexedDB and resolves only when the transaction is complete
+   (complete = written), and on the next open it puts a durable copy back when the localStorage copy is missing or
+   holds fewer items for that project. Nothing here changes a word, a colour or a position. */
+(function () {
+    var DB = 'sc_durable', ST = 'p', KEY = 'SC_Drawings', META = 'SC_Drawings__meta';
+    function idb() {
+        return new Promise(function (res, rej) {
+            if (!window.indexedDB) return rej(new Error('no idb'));
+            var r = indexedDB.open(DB, 1);
+            r.onupgradeneeded = function () { try { r.result.createObjectStore(ST); } catch (_) { } };
+            r.onsuccess = function () { res(r.result); };
+            r.onerror = function () { rej(r.error || new Error('idb open failed')); };
+        });
+    }
+    function put(key, val) {
+        return idb().then(function (db) {
+            return new Promise(function (res, rej) {
+                var tx = db.transaction(ST, 'readwrite');
+                tx.objectStore(ST).put(val, key);
+                tx.oncomplete = function () { try { db.close(); } catch (_) { } res(true); };
+                tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } rej(tx.error); };
+            });
+        });
+    }
+    function get(key) {
+        return idb().then(function (db) {
+            return new Promise(function (res) {
+                var tx = db.transaction(ST, 'readonly'), q = tx.objectStore(ST).get(key);
+                q.onsuccess = function () { try { db.close(); } catch (_) { } res(q.result === undefined ? null : q.result); };
+                q.onerror = function () { try { db.close(); } catch (_) { } res(null); };
+            });
+        });
+    }
+    function commit(name) {
+        var raw = null, n = 0;
+        try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
+        try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
+        if (!raw) return Promise.resolve(false);
+        return put(KEY, raw).then(function () {
+            return put(META, { name: name || '', items: n, at: Date.now() });
+        }).then(function () { window.SC_durableAt = Date.now(); return true; });
+    }
+    window.SC_durable = { commit: commit, get: get, put: put };
+    function restore() {
+        /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
+        get('SC_Recovery').then(function (R) {
+            if (!R) return;
+            var L = null; try { L = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            if (L === R) return;
+            var at = recTsOf(R);
+            if (!(at > 0)) return;
+            /* v3307: localStorage may hold an OLDER draft; the durable record wins whenever its ts is the newer one.
+               (v3306 only filled an empty localStorage, so an older draft stayed in front of the recovery prompt.) */
+            var lt = L ? recTsOf(L) : 0;
+            if (lt && !(at > lt)) return;
+            /* v3308: «تجاهل» is honoured across sessions, not only inside the tab that ignored it. */
+            var ig = 0; try { ig = +(localStorage.getItem('scRecIgnoredAt') || 0); } catch (_) { }
+            if (ig && !(at > ig)) return;
+            return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
+            try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
+            location.reload(); });
+        }).catch(function () { });
+        get(KEY).then(function (S) {
+            if (!S || typeof S !== 'string') return;
+            return get(META).then(function (M) {
+                var L = null; try { L = localStorage.getItem('SC_Drawings'); } catch (_) { }
+                if (L === S) return;
+                var need = false;
+                if (!L) need = true;
+                else {
+                    try {
+                        var lo = JSON.parse(L), so = JSON.parse(S), nm = (M && M.name) || (so && so.current) || '';
+                        var rec = so && so.list && so.list[nm], have = lo && lo.list && lo.list[nm];
+                        var want = rec ? (rec.big ? (+rec.items || 0) : ((rec.entities || []).length)) : (+(M && M.items) || 0);
+                        var got = have ? (have.big ? (+have.items || 0) : ((have.entities || []).length)) : -1;
+                        need = !have || want > got;
+                    } catch (_) { need = true; }
+                }
+                if (!need) return;
+                try { localStorage.setItem('SC_Drawings', S); } catch (_) { return; }
+                window.SC_durableRestored = true;
+                location.reload();
+            });
+        }).catch(function () { });
+    }
+    /* v3305 (Main 21:23): the autosave is OFF by the owner's order (SC_AUTOSAVE_OFF, v3193), so the only record of an
+       unsaved board is the recovery writer, which writes localStorage alone every 1.5 s. Both records are now copied to
+       IndexedDB as they change, and both are put back on the next open when localStorage lost them. */
+    /* v3307 (Main 21:44): measured on v3305/v3306 - the SC_Recovery record in IndexedDB went 464 -> 479 at +3521 ms
+       (the board WITH the new item) and back to 464 at +5421 ms, because this mirror copied the older localStorage
+       record over the newer durable one. Rule now: a record whose ts is not newer than the one already stored is never
+       written. recTs is the newest ts this page has stored, seeded from the durable record at startup. */
+    function recTsOf(raw) { try { var o = JSON.parse(raw); return (+(o && o.ts)) || 0; } catch (_) { return 0; } }
+    var recTs = 0;
+    get('SC_Recovery').then(function (R) { if (R) { var t = recTsOf(R); if (t > recTs) recTs = t; } }).catch(function () { });
+    function mirror(key, last) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw || raw === last.v) return last;
+            if (key === 'SC_Recovery') {
+                var t = recTsOf(raw);
+                if (!(t > recTs)) { last.v = raw; return last; }   /* v3307: no older record over a newer one */
+                recTs = t;
+            }
+            last.v = raw;
+            put(key, raw).then(function () { return put(key + '__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+        return last;
+    }
+    var wDraw = { v: '' }, wRec = { v: '' };
+    var WATCH_MS = 500;
+    setInterval(function () { wDraw = mirror('SC_Drawings', wDraw); wRec = mirror('SC_Recovery', wRec); }, WATCH_MS);
+    window.SC_durableWatchMs = WATCH_MS;
+    /* v3306 (Main 21:38): watching the two keys was not enough. An edit does not change SC_Drawings at all, and the
+       recovery writer skips while SC_dirty is false, so a named project's new item reached no storage. This watches the
+       BOARD itself - entity count, undo depth and the dirty flag - and writes the recovery record straight to
+       IndexedDB when any of them changes. Same record shape the app's own recovery prompt reads. */
+    function boardSig() {
+        try {
+            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            var u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
+            return n + '|' + u + '|' + (window.SC_dirty ? 1 : 0);
+        } catch (_) { return ''; }
+    }
+    var lastSig = '';
+    function boardTick() {
+        try {
+            var sig = boardSig();
+            if (!sig || sig === lastSig) return;
+            lastSig = sig;
+            if (typeof entities === 'undefined' || !entities || !entities.length) return;
+            var rec = {
+                v: 1, ts: Date.now(),
+                nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
+                entities: entities,
+                idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : ''),
+                unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter',
+                layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
+                ltypes: window.SC_ltypes || {}
+            };
+            if (rec.ts <= recTs) return;      /* v3307: never replace a newer durable record with an older board */
+            recTs = rec.ts;
+            var raw = JSON.stringify(rec);
+            put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+    }
+    setInterval(boardTick, WATCH_MS);
+    if (document.readyState === 'complete') setTimeout(restore, 1500);
+    else window.addEventListener('load', function () { setTimeout(restore, 1500); });
 })();
