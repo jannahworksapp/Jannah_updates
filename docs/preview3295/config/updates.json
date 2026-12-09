@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3295",
+  "releaseNotes": "v3295 preview: text only, nothing moved or resized. The download status line and the export toast are Arabic in the Arabic UI on both routes (Save As .scad and Export Board PDF), the two Traverse validation messages are Arabic, and the Parcel Table empty message names the shapes in Arabic (مضلع، مستطيل، دائرة) instead of Polygon, Rectangle, Circle. plus v3294: the Draw Point method panel closes on a board tap outside it. plus v3293: traverse step names, Leveling label المناسيب, Coord Converter محول الإحداثيات, MULTIPLE PARCELS prompt complete in both languages.",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 219,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3295/"
+}
