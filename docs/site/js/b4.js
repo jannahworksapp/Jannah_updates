@@ -4764,6 +4764,15 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     window.SC_durable = { commit: commit, get: get, put: put };
     function restore() {
         try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
+        /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
+        get('SC_Recovery').then(function (R) {
+            if (!R) return;
+            var L = null; try { L = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            if (L === R) return;
+            try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
+            try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
+            location.reload();
+        }).catch(function () { });
         get(KEY).then(function (S) {
             if (!S || typeof S !== 'string') return;
             return get(META).then(function (M) {
@@ -4788,6 +4797,22 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             });
         }).catch(function () { });
     }
+    /* v3305 (Main 21:23): the autosave is OFF by the owner's order (SC_AUTOSAVE_OFF, v3193), so the only record of an
+       unsaved board is the recovery writer, which writes localStorage alone every 1.5 s. Both records are now copied to
+       IndexedDB as they change, and both are put back on the next open when localStorage lost them. */
+    function mirror(key, last) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw || raw === last.v) return last;
+            last.v = raw;
+            put(key, raw).then(function () { return put(key + '__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+        return last;
+    }
+    var wDraw = { v: '' }, wRec = { v: '' };
+    var WATCH_MS = 500;
+    setInterval(function () { wDraw = mirror('SC_Drawings', wDraw); wRec = mirror('SC_Recovery', wRec); }, WATCH_MS);
+    window.SC_durableWatchMs = WATCH_MS;
     if (document.readyState === 'complete') setTimeout(restore, 1500);
     else window.addEventListener('load', function () { setTimeout(restore, 1500); });
 })();

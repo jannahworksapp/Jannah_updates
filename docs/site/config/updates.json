@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3304",
- "releaseNotes": "v3304: the Save button now commits the project record to IndexedDB and shows its line only when that transaction is complete, the same rule SAVE already follows. No visual change.",
+ "latestVersion": "v3305",
+ "releaseNotes": "v3305: the unsaved-board recovery record and the project record are copied to IndexedDB as they change, every 500 ms, and both are put back on the next open, so a hard kill no longer loses them. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 227,
+ "versionCode": 228,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
