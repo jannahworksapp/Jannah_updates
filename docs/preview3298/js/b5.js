@@ -3194,7 +3194,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!h) { cmdPrompt.innerText = parcels.length ? 'No new closed parcel at tap' : 'No closed parcel at tap'; return; }
         const ent = h.ent, s = h.s;
         parcels.push(ent); stepPoints.push(pt); // keeps the tool armed until FINISH
-        cmdPrompt.innerText = 'PARCEL ' + parcels.length + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m. Tap next parcel or FINISH';
+        cmdPrompt.innerText = _arQf() ? ('قطعة ' + parcels.length + ': ' + fm(s.a) + ' م² | ' + fm(s.p) + ' م. اضغط القطعة التالية أو إنهاء') : ('PARCEL ' + parcels.length + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m. Tap next parcel or FINISH');
         btnFinish.style.display = 'inline-block';
     });
     toolHandlers.set('areaMulti_finish', () => {
