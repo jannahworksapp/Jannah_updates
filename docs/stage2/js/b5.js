@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3320';
+window.SC_VERSION = 'v3321';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4806,6 +4806,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { }
     }, 2500);
     window.SC_recoveryClear = del;
+    /* v3321 (measured 00:25 on v3320): the ladder offered a record this session had just written, so the recovery prompt
+       covered a command result. A record is only offered when it was written before this page loaded. */
+    const SC_BOOT_TS = Date.now();
+    function bootedBefore(ts) {
+        let t = +ts || 0; if (t && t < 1e12) t = t * 1000;
+        return t > 0 && t < SC_BOOT_TS;
+    }
+    function anyDialogOpen() {
+        const u = document.getElementById('universalModal');
+        if (u) { try { const cs = getComputedStyle(u); if (cs.display !== 'none' && cs.visibility !== 'hidden' && u.getBoundingClientRect().height > 2) return true; } catch (e) { } }
+        const r = document.getElementById('scResultBox') || document.querySelector('.sc-result,.sc-resbox');
+        if (r) { try { const b = r.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(r).display !== 'none') return true; } catch (e) { } }
+        return false;
+    }
     function offer() {
         /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
            many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
@@ -4819,6 +4833,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
         }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        if (!bootedBefore(d.ts)) return;   /* v3321: a record written by this session is never offered */
+        if (anyDialogOpen()) return;       /* v3321: never over a result box or an open dialog */
         /* v3312: the same rule as the restore path in js/b4.js - a named record only for its own project, a record with
            no name only when it is newer than the open project's last save. Nothing deleted, no name invented. */
         try {

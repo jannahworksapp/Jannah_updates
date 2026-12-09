@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3320",
- "releaseNotes": "v3320: recovery prompt hardening, awaiting independent measurement. offer() is now checked on a ladder (1200, 2000, 3200, 5000, 8000, 10000 ms) instead of once; the board name is read from nm or cur so the board watcher's record is offered too; when SC_Recovery holds the watcher's shape and SC_DraftV1 holds the full record, the prompt reads SC_DraftV1. The board watcher never writes an empty record over a draft, never rewrites a draft that already holds at least as many entities, and keeps the older timestamp. The recovery dialog rises above the permissions gate while it is open and its layer is restored on close. Previous note - v3319: js/v19layout.js supplies default positions only, a saved sc_layout position is applied and never written over, and the file is in the worker cache and in update.json (148 paths).",
+ "latestVersion": "v3321",
+ "releaseNotes": "v3321: the recovery prompt no longer covers a command result. A record is offered only when it was written before the current page loaded (its ts must be older than the page load time), and never while a result box or any dialog is open. Measured locally on the guard: a record written after load is not offered, a record from an earlier session is offered, and an open dialog suppresses the prompt. Previous note - v3320 hardened the recovery prompt (re-check ladder, both record shapes, draft-key fallback, board watcher never overwriting a fuller draft).",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 243,
+ "versionCode": 244,
  "base": "https://jannahworksapp.github.io/Jannah_updates/stage2/"
 }
