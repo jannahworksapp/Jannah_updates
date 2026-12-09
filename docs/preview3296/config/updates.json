@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3296",
+  "releaseNotes": "v3296 preview: the Measure tab shows «قياس» as its own label in the Arabic UI (one line inside the same 44x44 button, no second line), and four visible lines that were still English are Arabic: the Leveling row «المناسيب», the Coord Converter row «محول الإحداثيات», «توقيع (سمت ومسافة)» and «توقيع (فروق الشرق والشمال)». Text only: no button moved or resized. plus v3295: Arabic download status line and export toast on both routes, Arabic Traverse validation messages, Arabic shape names in the Parcel Table message.",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 220,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3296/"
+}
