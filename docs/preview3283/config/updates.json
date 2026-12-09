@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3283",
+  "releaseNotes": "v3283 preview: dock tab row restored to the v3279 seven-tab geometry (Home matched by class, not by its translated label); Home key shows its Arabic label once",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 207,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3283/"
+}
