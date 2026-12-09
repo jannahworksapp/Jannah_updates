@@ -26,7 +26,6 @@ setTimeout(function(){try{localStorage.setItem('sc_boot','0')}catch(e){}},7000);
 window.SC_verText=function(){var n=Date.now();if(window.__scVerP&&n-(window.__scVerT||0)<2000)return window.__scVerP;window.__scVerT=n;window.__scVerP=fetch('js/version.js?_='+n,{cache:'no-store'}).then(function(r){return r.text();}).catch(function(){return '';});return window.__scVerP;};
 window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__scCfgP=fetch('config/settings.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return window.__scCfgP;};
 </script>
-<script src="js/reclog.js" defer></script>
 <script src="js/b1.js" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>JannahCAD | Survey</title>
