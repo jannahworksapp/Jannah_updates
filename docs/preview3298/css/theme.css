@@ -1345,3 +1345,8 @@ html[dir="rtl"] #cmdPrompt, html[dir="rtl"] .sc-note, html[dir="rtl"] #scToast, 
    first columns. The wrapper scrolls sideways inside the dialog. No column, value, size or button changes. */
 #modalBody .tw { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 #modalBody .tw > table { max-width: none; }
+
+/* v3298 (owner order, 13:11): the board search row is 20% shorter (66px -> 52.8px). Nothing else changes:
+   the Enter slot, the command input and the hint line keep their own sizes and are centred in the shorter row. */
+html[data-sc-lang="ar"] #scCmdBar,
+#scCmdBar { min-height: 52.8px !important; height: 52.8px !important; }
