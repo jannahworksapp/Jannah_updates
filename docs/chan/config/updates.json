@@ -1,0 +1,8 @@
+{
+ "latestVersion": "v3322",
+ "releaseNotes": "v3322 (/chan/): the /site/ v3307 tree with four recovery and window fixes ported line by line and nothing else. The recovery prompt is offered only for a record written before this page loaded; it never opens over a result box or an open dialog; it reads SC_DraftV1 when the recovery key holds no entities; and it rises above the permissions gate while it is open, returning the layer on close. The board watcher never writes a record with no entities over one that has entities. No layout, text, size, place, row or colour changes.",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 245,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
+}
