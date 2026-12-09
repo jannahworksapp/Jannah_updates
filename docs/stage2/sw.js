@@ -9,12 +9,13 @@
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
 const BUNDLED = 'v3279';
-const CACHE_NAME = 'sc-v3317';
+const CACHE_NAME = 'sc-v3318';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
 const APP_FILES = [
   './', './index.html', './main.html', './js/b1.js', './js/b2.js', './js/b3.js', './js/b4.js', './js/b5.js',
+  './js/v19layout.js',
   './js/version.js', './manifest.json', './css/theme.css', './lang/ar.js', './lang/zh.js',
   './lang/ru.js', './lang/es.js', './lang/fa.js', './icons/logo.svg',
   './fonts/AmiriQuran-Regular.woff2', './fonts/AmiriQuran-Regular.ttf', './js/dwgworker.js',

@@ -124,6 +124,7 @@
   "js/topbar.js",
   "js/touchsel.js",
   "js/ux.js",
+  "js/v19layout.js",
   "js/verses.js",
   "js/version.js",
   "js/zone.js",
