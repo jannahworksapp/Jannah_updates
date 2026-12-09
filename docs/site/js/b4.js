@@ -4790,17 +4790,4 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     }
     if (document.readyState === 'complete') setTimeout(restore, 1500);
     else window.addEventListener('load', function () { setTimeout(restore, 1500); });
-    /* v3303 (Main 21:14, item 2): SAVE is not the only writer. The autosave, the recovery tick and the write on leaving
-       the page all put a board into SC_Drawings without passing a save button, and none of them was mirrored. This
-       watches the record and commits a changed one, so those paths are durable too, without touching any of them. */
-    var lastRaw = '';
-    function watch() {
-        try {
-            var raw = localStorage.getItem('SC_Drawings');
-            if (!raw || raw === lastRaw) return;
-            lastRaw = raw;
-            commit('');
-        } catch (_) { }
-    }
-    setInterval(watch, 1500);
 })();

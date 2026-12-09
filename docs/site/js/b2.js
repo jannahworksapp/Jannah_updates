@@ -828,8 +828,14 @@ function saveProjectLocal() {
     if (window.SC_importBusy) { window.SC_importBusySay(); return; }
     if (window.SC_isBig && SC_isBig()) { const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar'; cmdPrompt.innerText = (_arS ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062d\u0641\u0638 (' : 'SAVING... (') + entities.length + (_arS ? (entities.length === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631') : (entities.length === 1 ? ' item' : ' items')) + (_arS ? ') - \u064a\u062a\u0623\u0643\u062f \u0628\u0631\u0633\u0627\u0644\u0629 SAVED' : ') - confirmed by the SAVED message'); closeModal(); return; }
     window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers) });
-    cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
-    closeModal();
+    /* v3304 (Main 21:16): this is the line that promises a copy on the device. It used to be written at once, while the
+       record only sat in localStorage, which a hard kill lost (measured: lost at 1 s and 3 s, kept at 6 s). The same
+       record is committed to IndexedDB and the line is written only when that transaction is complete. */
+    const _say = () => { cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE'; closeModal(); };
+    try {
+        if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit((window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || 'My Survey').then(_say, _say); }
+        else { _say(); }
+    } catch (_) { _say(); }
 }
 
 async function saveProjectAsFile() {

@@ -1,5 +1,5 @@
 {
- "version": "v3303",
+ "version": "v3304",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3303: every write of the project record is now mirrored to IndexedDB (autosave included, not only SAVE), and the update notice appears when the channel build is newer than the page even on a first visit. No visual change."
+ "releaseNotes": "v3304: the Save button now commits the project record to IndexedDB and shows its line only when that transaction is complete, the same rule SAVE already follows. No visual change."
 }

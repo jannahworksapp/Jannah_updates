@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3303",
- "releaseNotes": "v3303: every write of the project record is now mirrored to IndexedDB (autosave included, not only SAVE), and the update notice appears when the channel build is newer than the page even on a first visit. No visual change.",
+ "latestVersion": "v3304",
+ "releaseNotes": "v3304: the Save button now commits the project record to IndexedDB and shows its line only when that transaction is complete, the same rule SAVE already follows. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 226,
+ "versionCode": 227,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
