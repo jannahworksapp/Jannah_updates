@@ -4881,7 +4881,20 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                by a board that is only the saved copy of the open project while the record holds more items. A real edit
                (the board differs from the saved copy) and a growing board still write as before. */
             var raw = JSON.stringify(rec);
+            /* v3320 (measured 00:10 on v3319): a 695-byte recovery draft became a 707-byte src:'tick' record about a second
+               after the edit - 12 bytes is exactly ,"src":"tick" - and the prompt then never appeared. Two rules now:
+               a record with no entities never replaces one with entities, and a draft that already holds at least as many
+               entities as this tick is left alone. When it does write, it keeps the older ts, so the board watcher can
+               never make the draft look newer than it is. */
             get('SC_Recovery').then(function (old) {
+                try {
+                    var o = JSON.parse(old || 'null');
+                    if (!rec.entities || !rec.entities.length) return;            /* never an empty record over a draft */
+                    if (o && Array.isArray(o.entities) && o.entities.length) {
+                        if (+o.ts) rec.ts = Math.min(rec.ts, +o.ts);               /* keep the older ts */
+                        if (o.entities.length >= rec.entities.length) return;      /* the draft already covers this board */
+                    }
+                } catch (_) { }
                 try {
                     var o = JSON.parse(old || 'null');
                     if (o && o.entities && o.entities.length > rec.entities.length) {
