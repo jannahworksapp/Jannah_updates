@@ -643,8 +643,8 @@
         document.body.classList.add('sc-shell');
         document.querySelectorAll('.sys-group .sys-btn').forEach(b => { const o = b.getAttribute('onclick') || ''; if (/openDynamicModal|SC_openFile/.test(o)) b.classList.add('sc-hide'); });
         const bar = el('<div id="scAppBar">' +
-            '<button id="scbFile"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
-            '<button id="scbHelp"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
+            '<button id="scbFile" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
+            '<button id="scbHelp" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
         const grp = rib.querySelector('.sys-group');
         const tt = { scbFile: 'ملف / File', scbSet: 'إعدادات / Settings', scbHelp: 'ملاحظات / Notes' };
         ['scbFile','scbHelp','scbSet'].forEach(id => { const b0 = bar.querySelector('#' + id); if (b0) bar.appendChild(b0); });
@@ -717,7 +717,7 @@
     const b=document.createElement('button');b.className='fab-btn';b.id='scFabGps';b.innerHTML='<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g stroke="#3fb950"><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g><circle cx="12" cy="12" r="1.6" fill="#3fb950" stroke="none"/></svg></span><span class="lb">GPS POINT</span>';
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
-    const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');if(lb){var _ar=document.documentElement.getAttribute('data-sc-lang')==='ar';/* v3122 (Main 08:16): the floating GPS button carries its state word only - the button already says GPS - so the label fits its 45 px box at the dock's 10 px like every other label. */ lb.textContent=_ar?(!on?'GPS: متوقف':(fix?'GPS: يعمل':'GPS: انتظار')):(!on?'OFF':(fix?'ON':'WAIT'));if(_ar)lb.setAttribute('data-ar4','solo');}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
+    const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');if(lb){var _ar=document.documentElement.getAttribute('data-sc-lang')==='ar';/* v3122 (Main 08:16): the floating GPS button carries its state word only - the button already says GPS - so the label fits its 45 px box at the dock's 10 px like every other label. */ var _v=_ar?(!on?'متوقف':(fix?'يعمل':'انتظار')):(!on?'OFF':(fix?'ON':'WAIT'));if(lb.textContent!==_v)lb.textContent=_v; /* v3287 (dev 04:40, Main 04:36): the state word only, as this pass's own comment always said - the «GPS: » prefix made the label wider than its box, so the dock fit pass shortened it and this pass put it back every 500 ms (24 writes in 6 s). */if(_ar)lb.setAttribute('data-ar4','solo');}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
     const ic=b.querySelector('.ic');if(ic&&ic.dataset.t!=='1'){ic.dataset.t='1';ic.style.setProperty('line-height','0','important');ic.style.setProperty('margin-bottom','2px','important');const sv=ic.querySelector('svg');if(sv){sv.setAttribute('width','18');sv.setAttribute('height','18');}}
     if(lb&&lb.dataset.t!=='1'){lb.dataset.t='1';lb.style.setProperty('font-size','9.5px','important');lb.style.setProperty('letter-spacing','-0.2px','important');lb.style.setProperty('white-space','nowrap','important');lb.style.setProperty('line-height','1.1','important');lb.style.setProperty('font-weight','700','important');lb.style.setProperty('letter-spacing','0','important');}};
     setInterval(upd,500);
@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3279';
+window.SC_VERSION = 'v3289';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -3526,7 +3526,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { if (isCur && typeof entities !== 'undefined' && entities) return entities; } catch (_) { }
         return null;
     }
-    function info(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' pts · ' + n + (n === 1 ? ' item' : ' items') + ''; }
+    function info(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return (document.documentElement.getAttribute('data-sc-lang')==='ar') ? (np + ' نقطة · ' + n + (n === 1 ? ' عنصر' : ' عناصر')) : (np + ' pts · ' + n + (n === 1 ? ' item' : ' items')); }
     function infoAr(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' \u0646\u0642\u0637\u0629 \u00b7 ' + n + (n === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631'); }
 
     // ---- actions ----
@@ -3550,7 +3550,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function cardMenu(b) {
         const d = dlg(esc(b.name), '<div class="sc-hm-opts">' +
-            ['open|فتح', 'fav|' + (b.fav ? 'إزالة من المفضلة' : 'مفضلة'), 'ren|تغيير الاسم', 'dup|نسخ', 'mv|نقل إلى مجلد', 'loc|الموقع', 'shr|مشاركة', 'del|حذف'].map(x => { const p = x.split('|'); const _a = (window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_a ? ' data-ar="' + esc(_a) + '" data-no-i18n="1"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
+            ['open|Open|فتح', 'fav|' + (b.fav ? 'Remove favorite|إزالة من المفضلة' : 'Favorite|مفضلة'), 'ren|Rename|تغيير الاسم', 'dup|Copy|نسخ', 'mv|Move to folder|نقل إلى مجلد', 'loc|Location|الموقع', 'shr|Share|مشاركة', 'del|Delete|حذف'].map(x => { const p = x.split('|'); const _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); const _en = p[1], _ar = p[2] || ((window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''); const _t = _isAr ? (_ar || _en) : _en; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_isAr && _ar ? ' data-ar="' + esc(_ar) + '" data-no-i18n="1"' : ' data-no-i18n="1"') + '>' + _t + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
         d.querySelectorAll('.sc-hm-opt').forEach(o => o.onclick = () => {
             const a = o.dataset.a; d.remove(); const m = meta(), s = window.SC_dwg.store();
             if (a === 'open') enter(b.name);
@@ -3586,7 +3586,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             else if (a === 'ren') askName('Rename', b.name, v => {
                 if (v === b.name) return; const s2 = window.SC_dwg.store(); if (s2.list[v]) return 'Name exists';
                 window.SC_dwg.rename(b.name, v).then(r => { if (!r.ok && window.SC_toast) SC_toast('\u2716 ' + r.err, 7000); render(); }); });
-            else if (a === 'del') confirmDlg('Delete "' + b.name + '"?', () => { window.SC_dwg.remove(b.name).then(() => render()); });
+            else if (a === 'del') confirmDlg((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('حذف «' + b.name + '»؟') : ('Delete "' + b.name + '"?'), () => { window.SC_dwg.remove(b.name).then(() => render()); });
         });
     }
     // v150: ONE place for file actions, each with the exact place it reads from / writes to
@@ -3704,7 +3704,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const folders = (!inFolder && (tab === 'all' || tab === 'recent') && !q) ? m.folders : [];
         let h = ((window.SC_FLAGS && window.SC_FLAGS.trialLabel) ? '<div id="scTrialTag" data-no-i18n="1" style="text-align:center;font:700 11px system-ui,sans-serif;color:#7a5200;background:#ffe8a3;padding:3px 8px;white-space:nowrap">Trial version / نسخة تجريبية</div>' : '') + '<div class="sc-hm-top">' +
             (inFolder ? '<button class="sc-hm-ic" id="hmBack">◀</button><div class="sc-hm-title">📁 ' + esc(inFolder) + '</div>' : '<div class="sc-hm-title" style="display:flex;align-items:center;gap:8px;min-width:0"><img src="icons/logo.svg" alt="" width="34" height="34" style="flex:none;border-radius:9px"><div style="min-width:0;line-height:1.15"><div style="font-size:15px;white-space:nowrap;font-weight:800">JannahCAD</div><div style="font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:.5px"><span data-ar="مساحة" data-no-i18n="1">Survey</span> <span style="font-size:14px;font-weight:800;color:#d9480f;margin:0 0 0 4px">' + esc(String(window.SC_VERSION || '')) + '</span></div>' + '</div></div>') +
-            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
+            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
         h += '<div class="sc-hm-tabs">' + [['recent', 'Recent'], ['fav', 'Favorites'], ['all', 'All']].map(t => '<button class="sc-hm-tab' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
         h += '<div class="sc-hm-search" style="display:flex;gap:8px;align-items:center"><input id="hmQ" placeholder="Search" value="' + esc(q) + '" style="flex:1;min-width:0"><button id="hmLang" title="Input language: English or Arabic" style="flex:none;width:52px;min-height:42px;border-radius:10px;border:1px solid #5f788f;background:transparent;color:inherit;font-size:14px;font-weight:700">' + (String((window.SC_lang && window.SC_lang()) || 'en').toUpperCase()) + '</button></div>' + ((window.SC_lang ? SC_lang() : 'en') === 'ar' ? '<div data-no-i18n="1" style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35;direction:rtl">⏻ نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط علي طاقة الجهاز وبطئ العمل</div>' : '<div style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35">⏻ We recommend turning GPS off when not in use, to save battery and avoid slowing the app.</div>') + '<div class="sc-hm-body ' + view + '">';
         // v273 (Main 10:04): Files opens the device picker, so the screen says so and lists the files opened this
@@ -3780,6 +3780,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const b = document.createElement('button'); b.className = 'sc-dk sc-dk-home';
         b.innerHTML = '<span class="sc-dk-ic">🏠</span><span class="sc-dk-lb">Home</span><span class="sc-dk-ar">الرئيسية</span>';
         b.onclick = show; d.insertBefore(b, d.firstChild);
+        /* v3283 (Main 03:45): in Arabic the label pass translates .sc-dk-lb to «الرئيسية» while .sc-dk-ar already
+           carries the same word, so the key read «الرئيسيةالرئيسية». The second copy is hidden; no size changes. */
+        try {
+            var _hid = function () {
+                if ((document.documentElement.getAttribute('data-sc-lang') || '') !== 'ar') return;
+                var lb = b.querySelector('.sc-dk-lb'), ar = b.querySelector('.sc-dk-ar');
+                if (!lb || !ar) return;
+                var txt = (lb.textContent || '').trim();
+                if (/[\u0600-\u06FF]/.test(txt)) { ar.style.display = 'none'; } else { ar.style.display = ''; }
+            };
+            setTimeout(_hid, 120); setTimeout(_hid, 900); setTimeout(_hid, 2500);
+        } catch (_) { }
     }
     const saveView = () => { try { sessionStorage.setItem('sc_view', root && root.style.display === 'flex' ? 'home' : 'board'); } catch (e) { } };
     window.addEventListener('pagehide', saveView); document.addEventListener('visibilitychange', saveView);
@@ -4585,6 +4597,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var nar = true;
         var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         var word = function (t) { t = String(t || '').trim(); if (t.indexOf(':') > -1) t = t.slice(t.lastIndexOf(':') + 1).trim(); var p = t.split(/\s+/); return p.length > 1 ? p[p.length - 1] : t; };
+        /* v3287 (dev 04:18, Main 04:17 item 1): the full-vs-short decision is measured with one fixed font, not with the
+           font of the moment: the label's ::after font exists only while data-ar is set, so the same string measured 41.7 px
+           on one tick and 40.9 px on the next and the label flipped. Same family as the Arabic line in theme.css. */
+        var twAr = function (txt) { var pr = document.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:400;font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
         var tw = function (txt, ref, arabic) { var pr = document.createElement('span'), cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null; pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + (af ? af.fontWeight : cs.fontWeight) + ';font-family:' + (af ? af.fontFamily : cs.fontFamily) + ';font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#scTopbar .sc-tb').forEach(function (b) {
             try {
@@ -4615,16 +4631,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); b.style.removeProperty('--sc-fit-dock');
                     return;
                 }
+                /* v3280 (dev 02:37, item 6): a label that owns its size (data-sc-own-size, the Measure label at 8.75 px,
+                   owned by b3's fit) is left alone here. This pass wrote 10 px over it on every tick and the two fought:
+                   40 changes in 301 frames on v3279. */
+                if (lb.dataset.scOwnSize) { lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); return; }
                 var cs = getComputedStyle(b), room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                /* v3287 (dev 04:17): the room a dock label is measured against is frozen at its first value per viewport
+                   width. This pass writes --sc-fit-dock, the dock cell width follows the label, so reading clientWidth
+                   again on the next tick gave a different room and the label flipped between the full Arabic text and
+                   its last word (53 textContent writes in 301 frames on #tbFit). One room per viewport, no loop. */
+                if (b.dataset.fitVW !== String(window.innerWidth) || !b.dataset.fitRoom) { b.dataset.fitVW = String(window.innerWidth); b.dataset.fitRoom = String(room); }
+                if (b.dataset.fitRoom) room = parseFloat(b.dataset.fitRoom) || room;
                 b.dataset.n1 = '1'; b.dataset.ncFit = '1'; lb.dataset.fitN = '1';
                 if (arOnly) {
                     var a = gpsOpt ? 'خيارات' : arO;
-                    if (a && tw(a, lb, true) > room - 0.5) a = word(a);
+                    if (a && twAr(a) > room) a = word(a); /* v3287: compare with the real room, not room - 0.5 */
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
                     /* v3274 (Main 23:37): a label with no Arabic span of its own carries the Arabic as its OWN text, not as
                        a second ::after line - one source, one line, nothing left in the box to clip. The ::after is switched
                        off for these labels in the Arabic stylesheet. */
-                    try { if (a && lb.textContent !== a) lb.textContent = a; } catch (_) { }
+                    try { if (a && lb.textContent !== a) lb.textContent = a; if (a && b.closest && b.closest('.fab-container')) lb.dataset.fitShort = '1'; } catch (_) { }
                     lb.style.setProperty('font-size', '10px', 'important');
                     lb.style.setProperty('line-height', '11px', 'important');
                     lb.style.setProperty('line-height', '0', 'important');
@@ -5428,7 +5454,14 @@ S(                sp, 'text-align', 'center');
             const NAMES = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Field'];
             const pool = [...document.querySelectorAll('#scDock .sc-dk')];
             const row = [];
-            NAMES.forEach(nm => { const hit = pool.find(b => !row.includes(b) && new RegExp(nm, 'i').test(b.innerText || '')); if (hit) row.push(hit); });
+            /* v3284 (Main 03:49): the seven tabs are matched by NAME, but the Arabic labels are Arabic only (بيانات، مساحة، نقاط،
+               طبقات، ميداني), so the Latin names matched two tabs out of seven in Arabic mode and the row was never spread.
+               Each name now carries its Arabic label too, and Home is matched by class. No text and no size is changed. */
+            /* v3286 (Main 03:56): the seven tabs are matched by their identity, not by their text. Matching on text broke the
+               row once the labels were translated, and any later text change would break it again. Home carries the class
+               sc-dk-home; the other six carry their own data-i. No text and no size is touched. */
+            const IDX = { Home: 'home', Data: 8, Area: 11, COGO: 5, Points: 3, Layers: 10, Field: 7 };
+            NAMES.forEach(nm => { const hit = pool.find(b => !row.includes(b) && ((nm === 'Home') ? !!(b.classList && b.classList.contains('sc-dk-home')) : String(b.dataset ? b.dataset.i : '') === String(IDX[nm]))); if (hit) row.push(hit); });
             if (row.length < 3 || !W) return;
             /* v3212 (Main 16:50): the row stays on ONE line at every width - the cell shrinks instead of wrapping.
                At 360 the cell is 45 (the design size); below that it is whatever fits with a 4 px gap, down to a floor. */
@@ -5471,6 +5504,13 @@ S(                sp, 'text-align', 'center');
                     if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
                     /* a button the app had already dropped to a second line is pulled back onto the row */
                     if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                }
+                /* v3280 (dev 02:42): in RTL the Home key stayed a static flex child, so it flowed to the right edge
+                   (x 368 on a 412 screen) while Field's slot was written at x 367 - the two overlapped and a tap on Home
+                   landed on Field (measured: Home hit 0/301 frames, Field 301/301). The Home key now takes its own slot
+                   the same way the other six do, so its left is applied and no tab covers it. */
+                if (b.classList && b.classList.contains('sc-dk-home') && b.style.getPropertyValue('position') !== 'fixed') {
+                    b.style.setProperty('position', 'fixed', 'important');
                 }
                 const ww = '44px'; /* v3266 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
@@ -5844,3 +5884,35 @@ S(                sp, 'text-align', 'center');
     function boot() { keep(); setInterval(function () { if (window.SC_saveBusy && window.SC_saveBusy()) return; keep(); }, 250); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* v3280 (dev 02:48): a Latin-only label inside the Arabic page was drawn in RTL order, so "2-Point Resection" read
+   "Point Resection-2" (measured on v3279: the digit sat at x 254, right of the word at 199). unicode-bidi:plaintext did
+   not settle it, so a Latin-only label is given dir="ltr" here - the label renders left to right while the row keeps its
+   RTL place and its right alignment. No text is changed and no size moves. */
+(function () {
+    function fixLatin() {
+        try {
+            if (document.documentElement.getAttribute('dir') !== 'rtl') return;
+            var sel = '#scStrip button, #scStrip .sc-k, .sc-hm-opt, #modalBody button, #modalBody .sc-chip, #modalBody .drop-btn, #scDock .sc-dk-lb, #scTopbar .sc-tb-lb, .sc-hm-btn, #cmdPrompt, #scTopbar button, #scTopbar span, button, .sc-chip, .sc-k';
+            var els = document.querySelectorAll(sel);
+            for (var i = 0; i < els.length; i++) {
+                var e = els[i], t = (e.textContent || '').trim();
+                if (!t || t.length > 80) continue;
+                var hasAr = /[\u0600-\u06FF]/.test(t), hasLa = /[A-Za-z]/.test(t);
+                if (hasLa && !hasAr) {
+                    if (e.getAttribute('dir') !== 'ltr') { e.setAttribute('dir', 'ltr'); e.style.textAlign = 'right'; }
+                } else if (e.getAttribute('dir') === 'ltr') { e.removeAttribute('dir'); e.style.textAlign = ''; }
+            }
+        } catch (_) { }
+    }
+    window.SC_fixLatinDir = fixLatin;
+    var t = null, later = function () { clearTimeout(t); t = setTimeout(fixLatin, 120); };
+    try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); } catch (_) { }
+    window.addEventListener('load', function () { setTimeout(fixLatin, 400); setTimeout(fixLatin, 1500); });
+    document.addEventListener('click', function () { setTimeout(fixLatin, 150); }, true);
+})();
+
+/* v3280 (dev 03:35): the isolate pass that wrote U+2066/U+2069 into every number was removed on the owner's order -
+   control characters must never sit inside a text node (they travel into copies and exports). Direction isolation is done
+   with CSS on the element that needs it, not with characters in the text. */
+

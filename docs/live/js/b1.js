@@ -1757,7 +1757,11 @@ canvas.addEventListener('touchend', (ev) => {
         const tp = ev && ev.changedTouches && ev.changedTouches[0];
         /* v3275 fix (dev 01:40): keep the raw finger point beside the snapped one. TRIM picks the line the finger touched,
            and the snapped point can sit on a different line (the crossing), which split the wrong line. */
-        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY); } catch (_) { } }
+        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY - scFingerOff()); } catch (_) { } }
+        /* v3280 (dev 03:12): the raw tap point used the bare clientY while every other finger conversion subtracts the
+           42 px finger offset, so TRIM's pick sat 42 px (4.2 m at the default scale) below the finger and landed on the
+           crossing line instead of the line touched. Measured on v3279: a tap 3 px under the crossing trimmed the
+           vertical, and a tap on the horizontal far from the crossing answered "tap on a line". */
         if (tp && activeTool !== 'pan') {
             const sn = findAutoSnap(tp.clientX, tp.clientY, true);
             if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
@@ -2299,7 +2303,40 @@ function zoomExtents() {
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = height - 12;
+    const L = 66, R = width - 78;
+    let T = (window.SC_notesTop || 104) + 8;
+    /* v3286 (Main 03:58): the band ended 12 px above the window edge, so a drawing whose height/width ratio was over
+       about 2 was fitted into the strip behind the bottom bars and its lowest points landed under them (measured on
+       412x820: one point of fifteen at y=774 while the bars start at 667). B is now the top of whatever bar actually
+       sits at the bottom of the screen, measured from the DOM, not assumed. */
+    let _bb = 12;
+    try {
+        const _H = window.innerHeight || document.documentElement.clientHeight || height;
+        /* only the two bars that own the bottom of the screen, by id - a generic search could catch a toast or a popup */
+        ['scDwgTabs', 'scCmdBar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height < 4) return;
+            const cut = _H - r.top;
+            if (cut > _bb) _bb = cut;
+        });
+    } catch (_) { }
+    /* v3287 (dev 04:26, Main 04:24 item 3): the top of the free band is the bottom of the top bar, measured by id, not a
+       guessed 104 + 8. On 412x915 the tall case put the highest point at y=100 while the top bar reaches 170, so the drawing
+       started under the bar. The band never starts above the bar. */
+    /* v3287 (dev 04:33, Main 04:31): the top of the free band is the lowest bottom of the top-pinned rows, measured by id:
+       the top bar, the coordinate readout and the quick-tools row (undo/redo/fit/redraw/ortho). On 412x915 that row ends at
+       126, so the band starts at 132. The earlier fixed 170 was a guess and left 44 px of canvas unused. */
+    try {
+        ['scTopbar', 'coordDisplay', 'tbUndo', 'tbRedo', 'tbFit', 'tbRedraw', 'scOrthoPill'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height > 4 && r.bottom + 6 > T) T = r.bottom + 6;
+        });
+    } catch (_) { }
+    const B = height - _bb - 6;
     const aw = Math.max(80, R - L), ah = Math.max(80, B - T);
     // v284 (Main): Zoom All fills the SCREEN, not the narrow strip between the side bars. Fitting to aw/ah
     // left a wide drawing at 38% (240) / 59% (390) of the canvas width, which reads as a tiny drawing.
@@ -2494,7 +2531,7 @@ function ptSay(en, ar) {
 function ptBad(field, err, raw) {
     const F = PT_FIELDS[field], v = String(raw == null ? '' : raw).trim();
     const en = { empty: F.en + ' is empty. Enter a number.', sign: F.en + ' is only a sign. Enter a number.', comma: F.en + ' has a comma in the wrong place: ' + v + '. Use 1234,56 or 1234.56.', letters: F.en + ' is not a number: ' + v + '. Enter digits only.', big: F.en + ' is too large to be a coordinate: ' + v + '.' }[err];
-    const ar = { empty: F.ar + ' فارغ. اكتب رقما.', sign: F.ar + ' إشارة وحدها. اكتب رقما.', comma: F.ar + ' فيه فاصلة في مكان غلط: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقما: ' + v + '. اكتب أرقام بس.', big: F.ar + ' أكبر من إنه يكون إحداثي: ' + v + '.' }[err];
+    const ar = { empty: F.ar + ' فارغ. اكتب رقما.', sign: F.ar + ' إشارة وحدها. اكتب رقما.', comma: F.ar + ' به فاصلة في موضع خاطئ: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقما: ' + v + '. اكتب أرقاماً فقط.', big: F.ar + ' أكبر من أن يكون إحداثياً: ' + v + '.' }[err];
     ptSay('PLOT POINT: ' + en, 'رسم نقطة: ' + ar);
     try { const el = document.getElementById('mPt' + field.toUpperCase()); if (el) { el.style.borderColor = '#f85149'; el.focus(); } } catch (_) { }
 }
@@ -3381,14 +3418,35 @@ initDrawAndEditMenus();
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
                 /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
-                try { if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
+                /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
+                   is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select
+                   tool fell through here and the hint was printed with the two lines still unmerged. */
+                try { if (window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
                 /* and otherwise press the FINISH button the user can see (chainage, join and every other armed command with a visible finish) */
                 try { const _f = document.getElementById('btnFinish'); if (_f) { const _q = _f.getBoundingClientRect(); if (getComputedStyle(_f).display !== 'none' && _q.width > 4) { _f.click(); return; } } } catch (_) { }
                 const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
                 try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
                       window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
                 return; } inp.value = ''; runTyped(v); };
-        bar.querySelector('button').onclick = go;
+        /* v3287 (dev 04:44, Main 04:43): the on-screen Enter ran go() only, while the keyboard's Enter also reaches enterKey()
+           (js/b3.js:808-816 -> js/b3.js:795-807), which is what calls finishActiveCommand() for JOIN and AREA. The button now
+           walks the same path first, under the listener's own guards (no modal, not the home screen, not the idle select/pan
+           tools), and falls back to go() exactly as before when nothing is armed. No size, text or place changes. */
+        bar.querySelector('button').onclick = () => {
+            try {
+                const _m = document.getElementById('universalModal');
+                const _modalOpen = !!(_m && _m.style.display === 'block');
+                const _home = document.body.classList.contains('sc-home-on');
+                if (_modalOpen || _home) { go(); return; }
+                /* JOIN lives in the select tool, where enterKey() declines; its finish hook is SC_pendingFinish(). It is tried
+                   first and refuses by itself when nothing is armed. Then the listener's own guards for enterKey(). */
+                if (window.SC_pendingFinish && window.SC_pendingFinish()) return;
+                /* only a command that already holds drawn points (POLYLINE, CHAINAGE, AREA pick points) goes to enterKey();
+                   MOVE and the other no-point commands keep the old empty-Enter behaviour exactly, which is go() below. */
+                if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && activeTool !== 'select' && activeTool !== 'pan' && window.SC_enterKey && window.SC_enterKey()) return;
+            } catch (e) { try { console.warn('scEnterBtn', e); } catch (_) { } }
+            go();
+        };
         inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); go(); } });
         inp.addEventListener('keyup', e => { if (e.key === 'Enter' || e.keyCode === 13) { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } } });
         inp.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); go(); } });
@@ -4077,13 +4135,13 @@ function openStakeoutAzModal() {
     const html =
         `<input type="text" inputmode="decimal" id="soAzE" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a E \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Easting (E)') + `">` +
         `<input type="text" inputmode="decimal" id="soAzN" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Northing (N)') + `">` +
-        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="` + (A ? '\u0627\u0644\u0632\u0627\u0648\u064a\u0629 (45.5 \u0623\u0648 45-30-00)' : 'Azimuth (45.5 or 45-30-00)') + `">` +
+        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="` + (A ? '\u0627\u0644\u0633\u0645\u062a (45.5 \u0623\u0648 45-30-00)' : 'Azimuth (45.5 or 45-30-00)') + `">` +
         `<input type="text" inputmode="decimal" id="soAzDist" placeholder="` + (A ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0623\u0641\u0642\u064a\u0629 (\u0645)' : 'Horizontal Distance (m)') + `">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutAz()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal(A ? '\u062a\u0648\u0642\u064a\u0639 (\u0632\u0627\u0648\u064a\u0629 \u0648\u0645\u0633\u0627\u0641\u0629)' : 'Stakeout (Azimuth & Dist)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0633\u0645\u062a \u0648\u0645\u0633\u0627\u0641\u0629)' : 'Stakeout (Azimuth & Dist)', html);
 }
 
 function runStakeoutAz() {
@@ -4114,7 +4172,7 @@ function openStakeoutDeltaModal() {
         `<button class="m-btn ok" onclick="runStakeoutDelta()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal(A ? '\u062a\u0648\u0642\u064a\u0639 (\u0641\u0631\u0642 E \u0648 N)' : 'Stakeout (Delta dE, dN)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0641\u0631\u0642 \u0634\u0631\u0642\u064a \u0648\u0634\u0645\u0627\u0644\u064a)' : 'Stakeout (Delta dE, dN)', html);
 }
 
 function runStakeoutDelta() {

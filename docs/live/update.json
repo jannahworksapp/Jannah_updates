@@ -1,5 +1,5 @@
 {
- "version": "v3279",
+ "version": "v3289",
  "base": "https://jannahworksapp.github.io/Jannah_updates/live/",
  "files": [
   "CNAME",
@@ -149,6 +149,5 @@
   "vendor/tess/tesseract.min.js.LICENSE.txt",
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
- ],
- "versionCode": 203
+ ]
 }

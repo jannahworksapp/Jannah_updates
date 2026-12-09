@@ -10,7 +10,7 @@
         'Points': 'نقاط', 'Snap': 'التقاط', 'COGO': 'COGO', 'GPS Options': 'خيارات الموقع', 'Field': 'ميداني', 'Data': 'بيانات',
         'Layers': 'طبقات', 'Area': 'مساحة', 'Color': 'لون', 'Size': 'حجم', 'Text': 'نص', 'Enter': 'إدخال'
     };
-    Object.assign(AR, {"Open a file": "فتح ملف", "Save As...": "حفظ باسم...", "Import": "استيراد", "Export": "تصدير", "Save copy to Downloads": "حفظ نسخة في التنزيلات", "Notes": "الملاحظات", "Tools": "أدوات", "Untitled": "بدون عنوان", "Survey": "مساحة", "＋ New Board": "＋ لوحة جديدة", "Open File": "فتح ملف", "New Folder": "مجلد جديد", "Favorite": "إضافة للمفضلة", "Remove favorite": "إزالة من المفضلة", "Move to folder": "نقل إلى مجلد", "Share": "مشاركة", "Join": "دمج", "New": "جديد", "Open": "فتح", "Drawings": "الرسومات", "Save": "حفظ", "Save As": "حفظ باسم", "Rename Project": "إعادة تسمية المشروع", "Export Board PDF": "تصدير اللوحة PDF", "Close": "إغلاق", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Area of Selected": "مساحة المحدد", "Subtract Areas": "طرح المساحات", "Area by Coordinates": "مساحة بالإحداثيات", "Parcel Table": "جدول القطع", "Height / Depth: OFF": "الارتفاع / العمق: إيقاف", "Grid Volumes": "حجوم الشبكة", "End Area Volumes": "حجوم المقاطع", "Stakeout (Az & Dist)": "توقيع (سمت ومسافة)", "Stakeout (Angle & Dist)": "توقيع (زاوية ومسافة)", "Stakeout (Delta dE,dN)": "توقيع (فرق شرقي وشمالي)", "Stakeout (Offset 2-Pts)": "توقيع (إزاحة بنقطتين)", "Stakeout (Line Sta/Off)": "توقيع (محطة وإزاحة على خط)", "Offset by Interval (Sta)": "إزاحة بفترات (محطات)", "Offset by Target Area": "إزاحة بمساحة مطلوبة", "Perp Drop Pt on Line": "إسقاط عمودي على خط", "Station & Offset Query": "استعلام محطة وإزاحة", "Divide Line (Equal)": "تقسيم خط (متساوي)", "Line-Line Intersect": "تقاطع خطين", "2-Point Resection": "تقاطع خلفي بنقطتين", "Z-Interpolate": "استيفاء المنسوب", "Import Points": "استيراد نقاط", "Export Points": "تصدير نقاط", "Point Table": "جدول النقاط", "Paste": "لصق", "Check Duplicates": "فحص النقاط المكررة", "Point Size (PDSIZE)": "حجم النقطة (PDSIZE)", "Save Points": "حفظ النقاط", "Board Info": "معلومات اللوحة", "Layers & Selection": "الطبقات والتحديد", "Labels": "التسميات", "Label Fields": "حقول التسمية", "Traverse": "مضلع (المضلع)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Point (Pick / E,N,Z)": "نقطة (اختيار / E,N,Z)", "Line (2-Pts / Snap)": "خط (نقطتان / التقاط)", "Polyline": "خط متعدد", "Rectangle (2-Pts)": "مستطيل (نقطتان)", "Rotated Rect (3-Pts)": "مستطيل مائل (3 نقاط)", "Circle (Center+R)": "دائرة (مركز + نصف قطر)", "Circle (2-Pts Dia)": "دائرة (قطر بنقطتين)", "Arc (3-Pts)": "قوس (3 نقاط)", "Offset (Parallel)": "إزاحة (موازي)", "Leader Note": "ملاحظة بسهم", "Precision (decimals)": "الدقة (كسور عشرية)", "Move Item": "نقل عنصر", "Copy": "نسخ", "Rotate": "تدوير", "Mirror": "مرآة", "Scale": "تحجيم", "Modify Point (E,N,Z)": "تعديل نقطة (E,N,Z)", "Delete Item / ID Tag": "حذف عنصر / رقم النقطة", "Trim Line": "قص خط", "Extend Line": "مد خط", "2D Dist & Azimuth": "مسافة أفقية وسمت", "3D Slope Dist & %": "مسافة مائلة ونسبة %", "Chainage (Cumul)": "التراكمي (Chainage)", "Angle (3-Pts DMS)": "زاوية (3 نقاط د/ق/ث)", "Perp Dist to Line": "مسافة عمودية على خط", "Update": "تحديث", "File": "ملف", "Recent": "الأخيرة", "Favorites": "المفضلة", "All": "الكل", "Files": "الملفات", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +"});
+    Object.assign(AR, {"Open a file": "فتح ملف", "Save As...": "حفظ باسم...", "Import": "استيراد", "Export": "تصدير", "Save copy to Downloads": "حفظ نسخة في التنزيلات", "Notes": "الملاحظات", "Tools": "أدوات", "Untitled": "بدون عنوان", "Survey": "مساحة", "＋ New Board": "＋ لوحة جديدة", "Open File": "فتح ملف", "New Folder": "مجلد جديد", "Favorite": "إضافة للمفضلة", "Remove favorite": "إزالة من المفضلة", "Move to folder": "نقل إلى مجلد", "Share": "مشاركة", "Join": "دمج", "New": "جديد", "Open": "فتح", "Drawings": "الرسومات", "Save": "حفظ", "Save As": "حفظ باسم", "Rename Project": "إعادة تسمية المشروع", "Export Board PDF": "تصدير اللوحة PDF", "Close": "إغلاق", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Area of Selected": "مساحة المحدد", "Subtract Areas": "طرح المساحات", "Area by Coordinates": "مساحة بالإحداثيات", "Parcel Table": "جدول القطع", "Height / Depth: OFF": "الارتفاع / العمق: إيقاف", "Grid Volumes": "حجوم الشبكة", "End Area Volumes": "حجوم المقاطع", "Stakeout (Az & Dist)": "توقيع (سمت ومسافة)", "Stakeout (Angle & Dist)": "التوقيع (زاوية ومسافة)", "Stakeout (Delta dE,dN)": "التوقيع (فرق شرقي وشمالي)", "Stakeout (Offset 2-Pts)": "توقيع (إزاحة بنقطتين)", "Stakeout (Line Sta/Off)": "توقيع (محطة وإزاحة على خط)", "Offset by Interval (Sta)": "إزاحة بفترات (محطات)", "Offset by Target Area": "إزاحة بمساحة مطلوبة", "Perp Drop Pt on Line": "إسقاط عمودي على خط", "Station & Offset Query": "استعلام محطة وإزاحة", "Divide Line (Equal)": "تقسيم خط (متساوي)", "Line-Line Intersect": "تقاطع خطين", "2-Point Resection": "تقاطع خلفي بنقطتين", "Z-Interpolate": "استيفاء المنسوب", "Import Points": "استيراد نقاط", "Export Points": "تصدير نقاط", "Point Table": "جدول النقاط", "Paste": "لصق", "Check Duplicates": "فحص النقاط المكررة", "Point Size (PDSIZE)": "حجم النقطة (PDSIZE)", "Save Points": "حفظ النقاط", "Board Info": "معلومات اللوحة", "Layers & Selection": "الطبقات والتحديد", "Labels": "التسميات", "Label Fields": "حقول التسمية", "Traverse": "مضلع (المضلع)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Point (Pick / E,N,Z)": "نقطة (اختيار / E,N,Z)", "Line (2-Pts / Snap)": "خط (نقطتان / التقاط)", "Polyline": "خط متعدد", "Rectangle (2-Pts)": "مستطيل (نقطتان)", "Rotated Rect (3-Pts)": "مستطيل مائل (3 نقاط)", "Circle (Center+R)": "دائرة (مركز + نصف قطر)", "Circle (2-Pts Dia)": "دائرة (قطر بنقطتين)", "Arc (3-Pts)": "قوس (3 نقاط)", "Offset (Parallel)": "إزاحة (موازي)", "Leader Note": "ملاحظة بسهم", "Precision (decimals)": "الدقة (كسور عشرية)", "Move Item": "نقل عنصر", "Copy": "نسخ", "Rotate": "تدوير", "Mirror": "مرآة", "Scale": "تحجيم", "Modify Point (E,N,Z)": "تعديل نقطة (E,N,Z)", "Delete Item / ID Tag": "حذف عنصر / رقم النقطة", "Trim Line": "قص خط", "Extend Line": "مد خط", "2D Dist & Azimuth": "مسافة أفقية وسمت", "3D Slope Dist & %": "مسافة مائلة ونسبة %", "Chainage (Cumul)": "التراكمي (Chainage)", "Angle (3-Pts DMS)": "زاوية (3 نقاط د/ق/ث)", "Perp Dist to Line": "مسافة عمودية على خط", "Update": "تحديث", "File": "ملف", "Recent": "الأخيرة", "Favorites": "المفضلة", "All": "الكل", "Files": "الملفات", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +"});
     Object.assign(AR, {"Help": "مساعدة", "Reset layout": "إعادة ضبط التخطيط", "Auto (Arial + Arabic)": "تلقائي (Arial + عربي)", "Naskh (Arabic classic)": "نسخ (كلاسيكي)", "Kufi (Arabic modern)": "كوفي (حديث)", "Sans Arabic (clean)": "عربي بسيط", "Mono (CAD style)": "أحادي (نمط CAD)", "OK": "موافق", "Cancel": "إلغاء", "Area by Coordinates": "مساحة بالإحداثيات", "Calculate": "احسب", "Calculate and draw on board": "احسب وارسم على اللوحة", "End Area Volumes": "حجوم المقاطع", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Map Zone (UTM)": "نطاق الخريطة (UTM)", "Home (no folder)": "الرئيسية (بدون مجلد)", "Delete": "حذف", "Rename": "إعادة تسمية", "Move to": "نقل إلى", "Location": "الموقع", "Default font": "الخط الافتراضي", "Cell dX (m)": "بعد الخلية dX (م)", "Cell dY (m)": "بعد الخلية dY (م)", "Formation level (m)": "منسوب التشكيل (م)", "Shrink % (fill)": "الانكماش % (ردم)", "Swell % (cut)": "الانتفاخ % (حفر)", "Point size in meters (Absolute Units)": "حجم النقطة بالمتر (وحدات مطلقة)", "Min accuracy to record (filter weak fixes)": "أقل دقة للتسجيل (تجاهل القراءات الضعيفة)", "Auto-record every (track mode)": "تسجيل تلقائي كل (وضع المسار)", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Target Map Zone (For Google Earth / Maps.me):": "نطاق الخريطة الهدف (Google Earth / Maps.me):", "Grid Volumes": "حجوم الشبكة", "Don't save": "لا تحفظ", "Save": "حفظ"});
 
     // Arabic second line for the running command's prompt (phrase table; unmatched parts such as numbers and IDs are kept).
@@ -1037,9 +1037,9 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<div class="sc-pg-card">' +
             '<h2>JannahCAD</h2>' +
             '<p class="sc-pg-sub">Before you start, the app asks for these permissions. It works without them, but these features need them:'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:</span></p>' +
-            row((window.SC_ico||(()=>''))('pin'), 'Location (GPS)'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الموقع (GPS)</span>', 'Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.</span>') +
-            row((window.SC_ico||(()=>''))('bell'), 'Notifications'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الإشعارات</span>', 'Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.</span>') +
-            row((window.SC_ico||(()=>''))('disk'), 'Local storage'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">التخزين المحلي</span>', 'Your drawings stay saved on this device. No account, no upload, everything works offline.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.</span>') +
+            row((window.SC_ico||(()=>''))('pin'), 'Location (GPS)'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الموقع (GPS)</span>', 'Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.</span>') +
+            row((window.SC_ico||(()=>''))('bell'), 'Notifications'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الإشعارات</span>', 'Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.</span>') +
+            row((window.SC_ico||(()=>''))('disk'), 'Local storage'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">التخزين المحلي</span>', 'Your drawings stay saved on this device. No account, no upload, everything works offline.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.</span>') +
             '<div class="sc-pg-btns">' +
             '<button class="m-btn ok" id="scPgAllow">ALLOW &amp; START<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">السماح والبدء</span></button>' +
             '<button class="m-btn" id="scPgSkip">START WITHOUT<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">البدء بدون أذونات</span></button>' +
@@ -1047,6 +1047,20 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<p class="sc-pg-note">You can change this any time in SETTINGS &gt; Permissions.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يمكنك التغيير في أي وقت من الإعدادات ثم الأذونات.</span></p>' +
             '</div>';
         document.body.appendChild(ov);
+        /* v3280 (dev 02:39): every title carries an English node and an Arabic span. When the text dictionary translates the
+           English node to Arabic the title shows the same Arabic twice (measured on v3279: «الموقع (GPS)الموقع (GPS)»).
+           The span is hidden only where the title itself already reads Arabic, so a title the dictionary does not translate
+           keeps its Arabic line. One copy per title. */
+        try {
+            var _hideDup = function () {
+                if ((document.documentElement.getAttribute('data-sc-lang') || '') !== 'ar') return;
+                ov.querySelectorAll('.sc-pg-row b').forEach(function (b) {
+                    var t = (b.firstChild && b.firstChild.nodeValue) || '';
+                    if (/[\u0600-\u06FF]/.test(t)) { var sp = b.querySelector('span.sc-pg-ar'); if (sp) sp.style.display = 'none'; }
+                });
+            };
+            setTimeout(_hideDup, 60); setTimeout(_hideDup, 400); setTimeout(_hideDup, 1200);
+        } catch (_) { }
         document.getElementById('scPgAllow').onclick = async () => {
             const btn = document.getElementById('scPgAllow');
             btn.disabled = true; btn.innerText = 'ASKING...';
@@ -2590,7 +2604,7 @@ window.SC_acadText = function (t) {
         const pipe = /\|/.test(String(txt || ''));
         return {
             en: pipe ? 'the separator "|" is not supported - use comma, semicolon, tab or space'
-                     : 'the columns are not understood - each line needs two numbers (E, N); pick the ترتيب الأعمدة yourself',
+                     : 'the columns are not understood - each line needs two numbers (E, N); pick the column order yourself',
             ar: pipe ? 'الفاصل "|" غير مدعوم - استخدم فاصلة أو فاصلة منقوطة أو تاب أو مسافة'
                      : 'الأعمدة غير مفهومة - كل سطر يحتاج رقمين (E, N)، اختر ترتيب الأعمدة بنفسك'
         };
@@ -2598,7 +2612,10 @@ window.SC_acadText = function (t) {
     window.SC_unreadableWhy = unreadableWhy;
     window.SC_noDetectMsg = function (txt) {
         const w = unreadableWhy(txt);
-        return 'Could not detect the columns - nothing imported: ' + w.en + (scIsAr() ? ' / ' + w.ar + ' / تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء' : '');
+        /* v3287 (dev 04:30, Main 04:29 item 1): one language per mode. The old line glued an English sentence, an Arabic
+           sentence and a second Arabic sentence with ' / ' between them, so Arabic mode read half English. */
+        return scIsAr() ? ('تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء: ' + w.ar)
+                        : ('Could not detect the columns - nothing imported: ' + w.en);
     };
     function noDetectMsg(txt) { return window.SC_noDetectMsg(txt); }
     function optionsDialog(file, txt, isText, hasBoard) {
@@ -2616,14 +2633,17 @@ window.SC_acadText = function (t) {
                    command tree, and stacked a third grey line under the file name. Removed. */
                 (isText ? '<div style="font-size:11px;color:#8b949e;margin-top:8px;">البيانات / DATA (first rows):</div><pre id="scIoPrev" style="margin:2px 0;padding:6px;background:#0d1117;border-radius:8px;font-size:11px;direction:ltr;overflow:auto;max-height:110px;">' + esc(rows.join('\n')) + '</pre><div id="scIoParsed" style="font-size:11px;color:#3fb950;"></div>' : '') +
                 '<label style="' + lab + '">اسم المشروع / Project name</label><input id="scIoName" dir="auto" style="' + inp + '" value="' + esc(baseName(file.name)).replace(/"/g, '&quot;') + '">' +
-                (isText ? '<label style="' + lab + '">ترتيب الأعمدة / ترتيب الأعمدة</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
+                (isText ? '<label style="' + lab + '">ترتيب الأعمدة / Column order</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
                     '<label style="' + lab + '">الفاصل / Delimiter</label><select id="scIoDel" style="' + inp + '"><option value="auto">Auto / تلقائي</option><option value="comma">Comma ,</option><option value="space">Space / Tab</option><option value="semi">Semicolon ;</option></select>' +
                     '<label style="' + lab + '">الوحدات / Units</label><select id="scIoUnit" style="' + inp + '"><option value="m">Meters / متر</option><option value="ftus">US survey feet</option><option value="ft">International feet</option></select>' +
                     '' : '') +
                 '<div style="display:flex;gap:6px;margin-top:10px;">' + B('scIoNew', 'مشروع جديد / New project', '#238636') + (hasBoard && !/\.scad$/i.test(file.name) ? B('scIoAdd', 'إضافة / Add to current', '#1f6feb') : '') + '</div>' + '<div style="margin-top:6px;">' + B('scIoNo', 'إلغاء / Cancel', '#21262d').replace('flex:1', 'width:100%') + '</div></div>';
             document.body.appendChild(d);
             const g = id => document.getElementById(id);
-            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; el.textContent = decimalCommaAmbiguous(txt) ? 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة' : noDetectMsg(txt); return; } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
+            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; /* v3288 (dev 05:12, Main 05:10): this dialog is bilingual in every other label, so the rejection carries the English line and the
+                       Arabic line under it - both always, whatever the UI language. The Arabic line is the one Main dictated. */
+                    if (decimalCommaAmbiguous(txt)) { el.textContent = 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة'; return; }
+                    { const _w = unreadableWhy(txt); el.style.whiteSpace = 'pre-line'; el.textContent = 'Could not detect the columns - nothing imported: ' + _w.en + '\n' + 'لم يتم التعرف على الأعمدة، لم يُستورد شيء: كل سطر يحتاج رقمين (E, N). اختر ترتيب الأعمدة بنفسك.'; return; } } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
             const done = mode => {
                 if (isText) {
                     const od = g('scIoOrd').value, dl0 = g('scIoDel').value;
@@ -2735,7 +2755,7 @@ window.SC_acadText = function (t) {
         } catch (_) { } }, 1000);
         let how = 'handleFileImport';
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
-        if (isText && !ord0) { const m = 'IMPORT STOPPED: ' + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
+        if (isText && !ord0) { const m = (scIsAr() ? 'الاستيراد متوقف: ' : 'IMPORT STOPPED: ') + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
         if (isText && ord0) { const chk2 = commitCheck(txt, ord0, o.delim, o.unit); if (!chk2.ok) { say(chk2.msg); if (window.SC_toast) SC_toast(chk2.msg, 8000); return; } const r0 = chk2.res; saveHistory(); try { if (window.SC_guardArm) SC_guardArm(); } catch (_) {} r0.pts.forEach(p => entities.push(p)); how = 'route'; window.__scSkipLines = r0.skipped; }
         if (how === 'handleFileImport' && /\.xml$/i.test(file.name) && /<LandXML/i.test(txt) && window.SC_parseLandXML) { const lx = window.SC_parseLandXML(txt); if (lx.length) { saveHistory(); lx.forEach(e => entities.push(e)); } how = 'route'; }
         if (how === 'handleFileImport' && window.SC_routeFile) { const h2 = await window.SC_routeFile(file, 'import'); if (h2) how = 'route'; }
@@ -4181,7 +4201,7 @@ window.SC_acadText = function (t) {
         entities.push({ type: 'text', idLabel: true, e: pt.e, n: pt.n, z: +z || 0, text: txt, h: st ? st.h : 12 / scale, layer: st ? st.layer : 'DESIGN' });
         try { render(); } catch (_) {}
         try { setPanMode(); } catch (_) {} // ID POINT runs once per use, then ends (AutoCAD-style single pick; only COPY repeats)
-        cmdPrompt.innerText = 'ID: ' + one + '  (text object added: Erase removes it; Clear ID labels removes all)';
+        cmdPrompt.innerText = 'ID: ' + one + '  ' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '(تمت إضافة نص: احذفه بأمر Erase، أو امسح كل تسميات ID)' : '(text object added: Erase removes it; Clear ID labels removes all)');
     };
     window.SC_clearIdLabels = function () {
         const n = entities.filter(e => e.idLabel).length; if (!n) { cmdPrompt.innerText = 'No ID labels'; return; }
@@ -4605,7 +4625,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         try {
             const ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
             const set = (btn, en, arT) => {
-                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return;
+                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return; /* v3287 (dev 04:41, Main 04:36): a label the dock fit pass shortened stays shortened - this pass put the full Arabic text back and the fit pass cut it again (4 writes, two values, on the ID button). */ if (lb.dataset.fitShort) return;
                 const t = ar ? arT : en;
                 if (lb.textContent !== t) lb.textContent = t;
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
@@ -4645,4 +4665,36 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fix, 400)); else setTimeout(fix, 400);
         setInterval(fix, 700);
     })();
+})();
+/* v3287 (dev 04:20, Main 04:19 item 2): one pass, one rule - an element whose own visible text is already Arabic never
+   gets a second Arabic line from [data-ar]::after. The switch already exists (data-ar4="solo" turns that ::after off in
+   theme.css:1200), so this is the layer, not a button-by-button patch. The fabs, the dock and the top bar keep their own
+   one-line pass in b5.js and are left alone. */
+(function () {
+    if (window.__scArDup) return; window.__scArDup = 1;
+    var AR = /[\u0600-\u06FF]/;
+    var SKIP = '.fab-container,#scDock,#scTopbar';
+    function arOn() { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
+    function own(el) { try { return (el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } }
+    function pass() {
+        if (!arOn()) return;
+        document.querySelectorAll('[data-ar]:not([data-ar4])').forEach(function (el) {
+            try {
+                if (el.closest(SKIP)) return;
+                if (!AR.test(own(el))) return;
+                if (getComputedStyle(el, '::after').content === 'none') return;
+                el.setAttribute('data-ar4', 'solo');
+            } catch (e) { }
+        });
+        document.querySelectorAll('[data-ar][data-ar4="solo"]').forEach(function (el) {
+            try { if (el.closest(SKIP)) return; if (!AR.test(own(el))) el.removeAttribute('data-ar4'); } catch (e) { }
+        });
+    }
+    try { window.__scArDupPass = pass; } catch (e) { }
+    var q = false;
+    try {
+        new MutationObserver(function () { if (q) return; q = true; setTimeout(function () { q = false; try { pass(); } catch (e) { } }, 80); })
+            .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    } catch (e) { }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pass); else setTimeout(pass, 400);
 })();

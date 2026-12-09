@@ -878,10 +878,14 @@
             const home = window.SC_homeVisible && SC_homeVisible(); const a = home ? null : info();
             if (!a) { if (el.style.display !== 'none') el.style.display = 'none'; last = ''; return; }
             const t = a.join('  \u00b7  ');
-            if (el.textContent !== t) { el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
+            /* v3280 (dev 03:36): the coordinate pair is one LTR unit inside the Arabic line, so "-6.000" keeps its minus on
+               the left. Isolation is CSS on a span; the text itself carries no control characters. */
+            const _esc = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const _html = _esc(t).replace(/(-?\d+(?:\.\d+)?),\s(-?\d+(?:\.\d+)?)/g, '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">$1, $2</span>');
+            if (el.textContent !== t) { el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
             const tp = top(), key = t + '|' + tp + '|' + innerWidth;
             if (key === last) return; last = key;
-            el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
+            el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
     }, 250);
 })();
@@ -993,6 +997,10 @@
         } catch (_) { }
         if (S || stripAr) { walk(document.body); start(); }
         try { if (window.SC_homeRefresh) window.SC_homeRefresh(); } catch (_) { } // the Home screen is drawn again in the new language
+        /* v3287 (dev 04:46, Main 04:44): the canvas grid line carries the language of the last paint. On a cold Arabic load the
+           first paint happens before the pack arrives, so «GRID: 5m / ZOOM: x10» stayed English until the user pressed Redraw.
+           One redraw here - the same call the Redraw button makes - and the first frame is in the UI language. */
+        try { if (typeof render === 'function') render(); } catch (_) { }
     }
     function load(code, cb) {
         if (code === 'en' || packs[code]) return cb();

@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3279",
-  "releaseNotes": "v3279: the dock keys now stack above the tabs row, so a tap on the Snap tab reaches it and opens the snap strip (the snap master key inside it turns auto-snap on); the snap default is off again as in v3272; the ⋮ list on a board card is Arabic",
+  "latestVersion": "v3289",
+  "releaseNotes": "v3289 preview: the Home header's File button shows «File» once with «ملف» under it (it was drawing «ملف» twice); the CSV import dialog labels the column order «ترتيب الأعمدة / Column order»; its rejection message carries the English line and the Arabic line under it; plus v3288/v3287: one source for the version number, on-screen Enter finishes the armed command (JOIN 2->1, POLYLINE and AREA pick points create their drawing), no dock label flicker, band 132, Stakeout names",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 203,
-  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
+  "versionCode": 213,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/live/"
 }
