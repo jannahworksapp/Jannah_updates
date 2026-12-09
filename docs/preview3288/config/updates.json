@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3288",
+  "releaseNotes": "v3288 preview: the version number has one source - the build writes js/version.js and its merged copy inside js/b5.js and fails on any mismatch (v3287 shipped with b5.js still reading v3286); plus the v3287 work: on-screen Enter finishes the armed command (JOIN 2->1, POLYLINE 3 points) with idle and no-point commands unchanged; no dock label flicker; no duplicate Arabic line in the options row; band 132; one-language import message; Stakeout names",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 212,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3288/"
+}
