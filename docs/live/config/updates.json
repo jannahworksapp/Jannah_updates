@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3289",
-  "releaseNotes": "v3289 preview: the Home header's File button shows «File» once with «ملف» under it (it was drawing «ملف» twice); the CSV import dialog labels the column order «ترتيب الأعمدة / Column order»; its rejection message carries the English line and the Arabic line under it; plus v3288/v3287: one source for the version number, on-screen Enter finishes the armed command (JOIN 2->1, POLYLINE and AREA pick points create their drawing), no dock label flicker, band 132, Stakeout names",
+  "latestVersion": "v3291",
+  "releaseNotes": "v3291 preview: the ORTHO pill holds one colour state (the two style writers that flipped it 8 times in 301 frames are down to one; size, position and the colours themselves unchanged); plus v3290: the coordinate-entry key in the command options row says «إحداثيات» under E,N,Z instead of «إدخال»; plus v3289: Home File button draws «ملف» once, CSV import labels the column order «ترتيب الأعمدة / Column order» and its rejection carries the English and the Arabic line, one source for the version number, on-screen Enter finishes the armed command, no dock label flicker, band 132, Stakeout names",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 213,
+  "versionCode": 215,
   "base": "https://jannahworksapp.github.io/Jannah_updates/live/"
 }

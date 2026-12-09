@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3289';
+window.SC_VERSION = 'v3291';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -5716,12 +5716,11 @@ S(                sp, 'text-align', 'center');
             void els; void W;
             /* v3217: Snap and ORTHO are positioned by the row owner in b4.js now; this pass adds no position and no lift. */
             if (ortho) {
-                if (ortho.style.getPropertyValue('background-color') !== 'rgb(43, 51, 64)') {
-                    ortho.style.setProperty('background', '#2b3340', 'important');
-                    ortho.style.setProperty('border', '1px solid #46505f', 'important');
-                    ortho.style.setProperty('border-radius', '6px', 'important');
-                    ortho.style.setProperty('color', '#e6edf3', 'important');
-                }
+                /* v3291 (defect fix): the colour block that used to sit here is gone. It rewrote the pill's surface
+                   every 250 ms with !important and fought the toggle's own colour write (b1.js, every 1500 ms), which
+                   is the 1.44 s two-colour flicker measured on v3289 (8 changes in 301 frames at 20 ms). The surface
+                   #2b3340 / #e6edf3 / border #46505f is now written once, when the pill is created, and this pass
+                   writes no colour. z-index and white-space below are not colour and stay. */
                 if (ortho.style.getPropertyValue('z-index') !== '75') ortho.style.setProperty('z-index', '75', 'important');
                 /* v3222 (Main 19:02): the word must sit inside the 31 px pill. Latin "ORTHO" at 8.2 px is wider than the box,
                    so it ran off the screen edge. The size steps down until the label measures inside the pill. */
