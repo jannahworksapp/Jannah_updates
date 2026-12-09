@@ -4816,7 +4816,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            no name only when it is newer than the open project's last save. Nothing deleted, no name invented. */
         try {
             const _cur = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '';
-            const _nm = d.nm ? String(d.nm) : '';
+            /* v3320 (measured 00:14): the board watcher's record carries the board name in nm and the open project in
+               cur; a record with entities is a draft whatever its src. Both are read here, so a tick record is offered too. */
+            const _nm = d.nm ? String(d.nm) : (d.cur ? String(d.cur) : '');
             if (_nm) { if (_cur && _nm !== String(_cur)) return; }
             else if (_cur) {
                 let _savedAt = 0;
@@ -4952,7 +4954,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             w.__overHome = true; window.showModal = w; try { showModal = w; } catch (_) { }
         }
     } catch (_) { }
-    window.addEventListener('load', () => setTimeout(offer, 1200));
+    /* v3320 (measured 00:14 on v3319): offer() ran exactly once, 1200 ms after load. When the recovery record was written
+       after that single check - the board watcher writes it about a second after the edit - nothing ever looked again, so
+       the prompt never appeared and the unsaved items were lost. It is now checked on a short ladder instead of once; each
+       call still returns at once if the prompt is already open or already answered, so no second dialog can appear. */
+    window.addEventListener('load', () => { [1200, 2000, 3200, 5000, 8000, 10000].forEach(t => setTimeout(offer, t)); });
 })();
 
 
