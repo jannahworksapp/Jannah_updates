@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3318",
+ "latestVersion": "v3319",
  "releaseNotes": "v3318: js/v19layout.js was missing from the service-worker cache list and from update.json, so the worker answered 503 for it and the board drew without its right column on any device that had opened the app once. It is now cached and listed (148 paths), and the worker cache is sc-v3318. The layout file now supplies default positions only: a position saved in sc_layout is applied and never written over, and sc_layout is never deleted. v3317 kept the owner's saved arrangement instead of wiping it at first launch. v3316 gave the recovery record a board name. v3315 stopped the board tick from replacing a fuller unsaved board with the loaded one.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 241,
+ "versionCode": 242,
  "base": "https://jannahworksapp.github.io/Jannah_updates/stage2/"
 }
