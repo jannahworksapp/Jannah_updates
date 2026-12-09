@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3323';
+window.SC_VERSION = 'v3324';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2408,7 +2408,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
            start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
            items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
-        if (okStore) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+        /* v3324 (/chan/, measured 01:16 with the removal counter): this line cleared BOTH slots on every successful
+           save, and the home screen re-saves the drawing that was loaded at start-up (b5.js:3774 -> saveCurrent). On the
+           crash path it removed SC_DraftV1 and SC_Recovery at 859 ms after the open and again at 186 ms after the durable
+           reload, both holding 2 entities, before offer() could read them. Now a slot is cleared only when it holds
+           nothing or holds exactly the board being saved; a slot with work this save does not contain is kept. */
+        if (okStore) {
+            const _slotRedundant = raw => { try { const o = JSON.parse(raw || 'null');
+                if (!o || !Array.isArray(o.entities) || !o.entities.length) return true;
+                return JSON.stringify(o.entities) === JSON.stringify(entities); } catch (_) { return true; } };
+            let _sDr = null, _sRc = null;
+            try { _sDr = localStorage.getItem('SC_DraftV1'); _sRc = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
+            if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+        }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
@@ -4790,6 +4803,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { }
     }, 2500);
     window.SC_recoveryClear = del;
+    /* v3324 (/chan/ measurement build): instrumentation only - the recovery prompt fixes are unchanged. */
     /* v3322 (/chan/): the recovery prompt fixes ported from v3321, line by line. Nothing else in this file changes.
        1) A record written by this session is never offered: its ts must be older than this page's load time.
        2) The prompt never opens over a result box or an open dialog. */
