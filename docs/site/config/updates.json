@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3306",
- "releaseNotes": "v3306: a change on the board now reaches IndexedDB as a recovery record every 500 ms, so an unsaved item survives a hard kill and the existing recovery prompt brings it back. No visual change.",
+ "latestVersion": "v3307",
+ "releaseNotes": "v3307: the durable recovery record can no longer be replaced by an older one. Measured before the fix: the record grew to 479 (the board with the new item) then went back to 464 (the older board without it). Now a record whose ts is not newer is never written, and on the next open the newest draft is the one the recovery prompt loads. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 229,
+ "versionCode": 230,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

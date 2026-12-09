@@ -4769,11 +4769,12 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             if (!R) return;
             var L = null; try { L = localStorage.getItem('SC_Recovery'); } catch (_) { }
             if (L === R) return;
-            /* v3306: only when localStorage has nothing and the durable record is newer than the last save, so a saved
-               board is never replaced by an older draft. */
-            if (L) return;
-            var at = 0; try { at = (JSON.parse(R).ts) || 0; } catch (_) { }
+            var at = recTsOf(R);
             if (!(at > 0)) return;
+            /* v3307: localStorage may hold an OLDER draft; the durable record wins whenever its ts is the newer one.
+               (v3306 only filled an empty localStorage, so an older draft stayed in front of the recovery prompt.) */
+            var lt = L ? recTsOf(L) : 0;
+            if (lt && !(at > lt)) return;
             return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
             try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
             try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
@@ -4806,10 +4807,22 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     /* v3305 (Main 21:23): the autosave is OFF by the owner's order (SC_AUTOSAVE_OFF, v3193), so the only record of an
        unsaved board is the recovery writer, which writes localStorage alone every 1.5 s. Both records are now copied to
        IndexedDB as they change, and both are put back on the next open when localStorage lost them. */
+    /* v3307 (Main 21:44): measured on v3305/v3306 - the SC_Recovery record in IndexedDB went 464 -> 479 at +3521 ms
+       (the board WITH the new item) and back to 464 at +5421 ms, because this mirror copied the older localStorage
+       record over the newer durable one. Rule now: a record whose ts is not newer than the one already stored is never
+       written. recTs is the newest ts this page has stored, seeded from the durable record at startup. */
+    function recTsOf(raw) { try { var o = JSON.parse(raw); return (+(o && o.ts)) || 0; } catch (_) { return 0; } }
+    var recTs = 0;
+    get('SC_Recovery').then(function (R) { if (R) { var t = recTsOf(R); if (t > recTs) recTs = t; } }).catch(function () { });
     function mirror(key, last) {
         try {
             var raw = localStorage.getItem(key);
             if (!raw || raw === last.v) return last;
+            if (key === 'SC_Recovery') {
+                var t = recTsOf(raw);
+                if (!(t > recTs)) { last.v = raw; return last; }   /* v3307: no older record over a newer one */
+                recTs = t;
+            }
             last.v = raw;
             put(key, raw).then(function () { return put(key + '__at', Date.now()); }).catch(function () { });
         } catch (_) { }
@@ -4847,6 +4860,8 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
                 ltypes: window.SC_ltypes || {}
             };
+            if (rec.ts <= recTs) return;      /* v3307: never replace a newer durable record with an older board */
+            recTs = rec.ts;
             var raw = JSON.stringify(rec);
             put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });
         } catch (_) { }

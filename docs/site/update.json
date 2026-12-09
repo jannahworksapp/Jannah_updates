@@ -1,5 +1,5 @@
 {
- "version": "v3306",
+ "version": "v3307",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3306: a change on the board now reaches IndexedDB as a recovery record every 500 ms, so an unsaved item survives a hard kill and the existing recovery prompt brings it back. No visual change."
+ "releaseNotes": "v3307: the durable recovery record can no longer be replaced by an older one. Measured before the fix: the record grew to 479 (the board with the new item) then went back to 464 (the older board without it). Now a record whose ts is not newer is never written, and on the next open the newest draft is the one the recovery prompt loads. No visual change."
 }
