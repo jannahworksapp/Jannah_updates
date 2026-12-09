@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3294",
+  "releaseNotes": "v3294 preview: the Draw Point method panel closes when the board is tapped outside it (it used to stay on screen with no command armed); no element moved or resized. plus v3293: traverse step names fully Arabic, Leveling label المناسيب, Coord Converter محول الإحداثيات, POINT prompt Arabic at creation, MULTIPLE PARCELS prompt complete in both languages.",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 218,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3294/"
+}
