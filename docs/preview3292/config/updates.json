@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3292",
+  "releaseNotes": "v3292 preview: the MULTIPLE PARCELS hint now names the on-screen «إنهاء» button and says it appears after the first parcel (before, it named FINISH while no FINISH button existed yet); the SUBTRACT first step is Arabic like the rest («طرح [1/2]» instead of «SUBTRACT [1/2]»); plus v3291/v3290: the ORTHO pill holds one colour state, the coordinate-entry key reads «إحداثيات» under E,N,Z, plus v3289: Home File button draws «ملف» once, CSV import labels the column order, one source for the version number, no dock label flicker, band 132, Stakeout names",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 216,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3292/"
+}
