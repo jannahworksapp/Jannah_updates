@@ -3252,7 +3252,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return; }
         const l = shapesList(selectedIndices);
         if (!l.length) { cmdPrompt.innerText = 'No closed shape (Polygon, Rectangle, Circle) in the selection'; return; }
-        summary(l, 'Area of Selected');
+        summary(l, (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'المنطقة المحددة' : 'Area of Selected');
     };
     // Select first, then choose Area: the shapes already selected are measured at once (no second tap needed).
     { const _at = window.activateTool || activateTool;

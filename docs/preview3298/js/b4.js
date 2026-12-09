@@ -4407,7 +4407,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                command-name translation nor the phrase table matched and the line stayed English after an Arabic step 1.
                Step 2 now carries the same command name as step 1, so it goes through the same translator. */
             const T2 = kind === '2d' ? 'DIST 2D' : 'DIST 3D'; // v3219: same command name step 1 shows
-            if (stepPoints.length === 1) { cmdPrompt.innerText = T2 + ' [2/2]: Pick 2nd Point'; return; }
+            if (stepPoints.length === 1) { const _ar2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); const _h2 = _ar2 ? ((window.SC_arCmd && window.SC_arCmd(T2)) || T2) : T2; cmdPrompt.innerText = _h2 + ' [2/2]: ' + (_ar2 ? 'حدّد النقطة الثانية' : 'Pick 2nd Point'); return; }
             const a = stepPoints[0], b = stepPoints[1]; stepPoints = new Array();
             const de = b.e - a.e, dn = b.n - a.n, hd = Math.hypot(de, dn), p = Pr();
             /* v3220 (Main 18:36): this prompt carried the "(SLOPE)" command name, so it stayed English like step 2 did. */
