@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3322';
+window.SC_VERSION = 'v3323';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2719,8 +2719,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
              SurveyCAD_Boards - the legacy {current} pointer
              SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
              sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
-        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !d.nm || d.nm === name) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
-        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && (!d.nm || d.nm === name)) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        /* v3323 (/chan/, measured 01:03): these two lines removed any record whose name was missing or equal to the
+           board being opened - and on this tree the record carries cur/sid, not nm - so a crash record with entities was
+           erased at the next open and the recovery prompt found nothing. A record that holds entities is now kept until
+           the recovery is accepted or discarded; only an empty record is cleaned up here. */
+        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
