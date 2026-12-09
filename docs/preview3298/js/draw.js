@@ -176,7 +176,7 @@ toolHandlers.set('line', pt => {
         saveHistory();
         entities.push({ type: 'line', p1: stepPoints.at(0), p2: stepPoints.at(1), layer: SC_dl('LINES') });
         stepPoints = new Array();
-        cmdPrompt.innerText = 'LINE CREATED. Choose LINE again for the next line';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar')) ? 'تم رسم الخط. اختر خطاً آخر للخط التالي' : 'LINE CREATED. Choose LINE again for the next line';
     }
 });
 

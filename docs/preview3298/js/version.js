@@ -89,3 +89,5 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 // build stamp: any tester can read the exact build from the page
+
+window.SC_BUILD = 'v3298-0eb0e313';
