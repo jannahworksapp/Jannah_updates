@@ -253,7 +253,7 @@
         const corrRows = r.corr.map((c, i) => '<tr><td>L' + (i + 1) + '</td><td>' + c.e.toFixed(dec + 1) + '</td><td>' + c.n.toFixed(dec + 1) + '</td></tr>').join('');
         const ptRows = r.adj.map((p, i) => '<tr><td>T' + (i + 1) + '</td><td>' + p.e.toFixed(dec) + '</td><td>' + p.n.toFixed(dec) + '</td></tr>').join('');
         const legRows = r.adjLegs.map((l, i) => '<tr><td>T' + (i + 1) + '-T' + (i + 2) + '</td><td>' + l.len.toFixed(dec) + '</td><td>' + C().fmtDMS(l.az, 1) + '</td></tr>').join('');
-        const html = '<div class="c2">' + stepHead(4, STEPS) + '<div class="kv"><b>' + B('Adjusted result') + '</b> (' + (T.closed ? (T.method === 'transit' ? 'Transit' : 'Bowditch') : esc('Open traverse: no adjustment')) + ')<br>' +
+        const html = '<div class="c2">' + stepHead(4, STEPS) + '<div class="kv"><b>' + B('Adjusted result') + '</b> (' + (T.closed ? (T.method === 'transit' ? 'Transit' : ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar')) ? 'باودتش' : 'Bowditch') : esc('Open traverse: no adjustment')) + ')<br>' +
             (T.closed ? B('Check after adjustment') + ': ' + (r.closeCheck).toFixed(dec + 2) + ' m <span class="good">\u2713</span><br>' + B('Area') + ': <b>' + r.area.toFixed(3) + ' m\u00b2</b> = ' + (r.area / fed).toFixed(5) + ' fed<br>' : '') + '</div>' +
             (T.closed ? '<div class="kv"><b>' + B('Corrections per leg') + '</b></div><div class="tw"><table><tr><th>Leg</th><th>dE</th><th>dN</th></tr>' + corrRows + '</table></div>' : '') +
             '<div class="kv"><b>' + B('Adjusted coordinates') + '</b></div><div class="tw"><table><tr><th>Pt</th><th>E</th><th>N</th></tr>' + ptRows + '</table></div>' +
