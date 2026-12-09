@@ -100,7 +100,7 @@
                 '<button class="sc-opt-btn sc-opt-coll" title="Hide bar">▾</button>' +
                 '<button class="sc-opt-btn sc-opt-cancel" title="Cancel command">✕</button>';
             document.body.appendChild(bar);
-            { const A = { pick: 'اختيار', type: 'إدخال', pid: 'رقم نقطة', da: 'مسافة/سمت' }; bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (A[b.dataset.o]) b.setAttribute('data-ar', A[b.dataset.o]); }); }
+            { const A = { pick: 'اختيار', type: 'إحداثيات', pid: 'رقم نقطة', da: 'مسافة/سمت' }; bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (A[b.dataset.o]) b.setAttribute('data-ar', A[b.dataset.o]); }); }
             bar.querySelector('[data-o="pick"]').onclick = () => { cmdPrompt.innerText = 'Pick points on screen (default).'; };
             bar.querySelector('[data-o="type"]').onclick = typeCoords;
             bar.querySelector('[data-o="pid"]').onclick = usePointId;
