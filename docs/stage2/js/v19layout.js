@@ -22,9 +22,13 @@
       document.getElementById('tbRedo'), document.getElementById('tbRedraw'), dk(4),
       dk(6), document.getElementById('scOrthoPill')];
   }
+  /* v3318: found by class and id, never by the visible label. The label search is only a last fallback - it failed in
+     English and left the fourth slot of the column empty. */
+  function fab(sel, label) { return document.querySelector(sel) || byText(label); }
   function colEls() {
     return [document.getElementById('scBtnColor'), document.getElementById('scBtnSize'),
-      document.getElementById('scBtnText'), byText('مسافة'), document.querySelector('.fab-btn:not(.dist):not(.sc-qt)'), dk(2),
+      document.getElementById('scBtnText'), fab('.fab-container .fab-btn.dist', 'مسافة'),
+      fab('.fab-container .fab-btn:not(.dist):not(.sc-qt)', 'نقطة'), dk(2),
       document.getElementById('tbSelect'), document.getElementById('tbPan'), dk(0), dk(1)];
   }
   /* v3318 (owner order «انا ال هرتب»): this file supplies DEFAULTS only. A button whose key already has a slot in
