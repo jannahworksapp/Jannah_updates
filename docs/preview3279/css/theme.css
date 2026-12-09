@@ -1,0 +1,1332 @@
+/* ============================================================
+   SurveyCAD Pro - THEME FILE (css/theme.css)
+   Change the colors below to restyle the whole app.
+   This file loads after the built-in styles, so it wins.
+   Entity/layer colors on the canvas come from the LAYERS
+   screen inside the app, not from this file.
+   ============================================================ */
+:root {
+    --sc-bg: #0a0e14;          /* app background */
+    --sc-panel: #161b22;       /* top ribbon background */
+    --sc-panel-2: #21262d;     /* buttons, inactive */
+    --sc-border: #30363d;      /* borders */
+    --sc-text: #e6edf3;        /* main text */
+    --sc-text-dim: #8b949e;    /* dim text */
+    --sc-accent: #58a6ff;      /* app title, accents */
+    --sc-blue: #1f6feb;        /* primary buttons */
+    --sc-green: #238636;       /* ok / go buttons */
+    --sc-red: #da3633;         /* danger buttons */
+    --sc-warn: #ffd54f;        /* warnings, point color hint */
+}
+
+body, html { background: var(--sc-bg); color: var(--sc-text); }
+.top-ribbon { background: var(--sc-panel); border-bottom-color: var(--sc-border); }
+.ribbon-row1, .ribbon-row2 { border-bottom-color: var(--sc-panel-2); }
+.app-title { color: var(--sc-accent); }
+.sys-btn { background: var(--sc-panel-2); border-color: var(--sc-border); color: var(--sc-text); }
+.sys-btn.blue { background: var(--sc-blue); border-color: var(--sc-accent); }
+.sys-btn.green { background: var(--sc-green); }
+.cat-tab { color: var(--sc-text); }
+.live-coords { color: var(--sc-green); }
+.snap-status { color: var(--sc-warn); }
+.sub-dropdown { background: var(--sc-panel); border-color: var(--sc-border); }
+.drop-btn { background: var(--sc-panel-2); color: var(--sc-text); border-color: var(--sc-border); }
+.drop-btn.on { border-color: var(--sc-green); color: var(--sc-green); }
+.fab-btn { background: var(--sc-green); border-color: var(--sc-green); }
+.fab-btn.dist { background: var(--sc-blue); border-color: var(--sc-accent); }
+.cmd-strip { background: var(--sc-panel); border-top-color: var(--sc-border); color: var(--sc-warn); }
+.btn-finish { background: var(--sc-green); }
+.btn-cancel { background: var(--sc-red); }
+.modal { background: var(--sc-panel); border-color: var(--sc-border); color: var(--sc-text); }
+.modal h3 { color: var(--sc-accent); }
+.modal input, .modal select, .modal textarea { background: var(--sc-bg); color: var(--sc-text); border-color: var(--sc-border); }
+.m-btn.ok { background: var(--sc-green); }
+.m-btn.blue { background: var(--sc-blue); }
+.m-btn.red { background: var(--sc-red); }
+.data-tbl th { color: var(--sc-accent); }
+.data-tbl td { border-color: var(--sc-border); }
+
+/* Update banner + activation gate (used by js/control.js) */
+/* v3046 (Main 00:13): the update bar sat under the home screen (elementFromPoint returned a home button, not UPDATE). It is the one thing that must be reachable, so it goes above every layer. */
+.sc-update-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 95000; background: var(--sc-blue); color: #fff; padding: 10px 12px; font-size: 13px; font-weight: bold; display: flex; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+.sc-update-bar button { background: #fff; color: var(--sc-blue); border: none; border-radius: 5px; padding: 5px 12px; font-weight: bold; cursor: pointer; }
+.sc-update-bar .sc-later { background: transparent; color: #fff; border: 1px solid #fff; }
+.sc-gate { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 70; background: var(--sc-bg); display: flex; align-items: center; justify-content: center; }
+.sc-gate .sc-gate-box { background: var(--sc-panel); border: 1px solid var(--sc-border); border-radius: 10px; padding: 20px; width: 86%; max-width: 340px; text-align: center; }
+.sc-gate h2 { color: var(--sc-accent); font-size: 16px; margin: 0 0 10px; }
+.sc-gate p { color: var(--sc-text-dim); font-size: 12px; }
+.sc-gate input { width: 100%; padding: 10px; margin: 8px 0; background: var(--sc-bg); color: var(--sc-text); border: 1px solid var(--sc-border); border-radius: 6px; font-size: 14px; text-align: center; letter-spacing: 1px; }
+.sc-gate button { width: 100%; padding: 11px; background: var(--sc-green); color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; }
+.sc-gate .sc-gate-err { color: var(--sc-red); font-size: 12px; min-height: 16px; }
+
+/* ============================================================
+   POLISH PACK (additive) - touch feel, clarity, themes
+   ============================================================ */
+.sys-btn, .cat-tab, .drop-btn, .m-btn, .fab-btn, .sc-chip { transition: background .15s ease, transform .06s ease, border-color .15s ease; }
+.sys-btn:active, .cat-tab:active, .drop-btn:active, .m-btn:active, .fab-btn:active, .sc-chip:active { opacity: .72; }
+.drop-btn { min-height: 42px; display: flex; align-items: center; justify-content: center; line-height: 1.15; }
+.cat-tab { min-height: 34px; }
+.modal { border-radius: 12px; }
+.modal h3 { letter-spacing: .3px; }
+.m-btn { min-height: 44px; }
+.ribbon-row1::-webkit-scrollbar, .modal::-webkit-scrollbar { width: 0; height: 0; }
+.res-box { line-height: 1.7; }
+
+/* Settings screen + help guide */
+.sc-set-section { margin-bottom: 12px; padding: 10px; background: var(--sc-bg); border: 1px solid var(--sc-border); border-radius: 8px; }
+.sc-set-title { font-size: 11px; font-weight: bold; color: var(--sc-accent); margin-bottom: 8px; letter-spacing: .6px; text-transform: uppercase; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-chip { padding: 7px 12px; border-radius: 16px; background: var(--sc-panel-2); border: 1px solid var(--sc-border); font-size: 12px; font-weight: bold; cursor: pointer; color: var(--sc-text); }
+.sc-chip.on { background: var(--sc-green); color: #fff; border-color: var(--sc-green); }
+.sc-note { font-size: 10px; color: var(--sc-text-dim); margin-top: 6px; line-height: 1.45; }
+.sc-help-sec { margin-bottom: 10px; }
+.sc-help-sec b { color: var(--sc-accent); font-size: 12px; display: block; margin-bottom: 2px; }
+.sc-help-sec div { font-size: 11px; color: var(--sc-text); line-height: 1.55; }
+
+/* Light theme */
+body.sc-theme-light {
+    --sc-bg: #eef1f5; --sc-panel: #ffffff; --sc-panel-2: #dde3ea;
+    --sc-border: #b9c2cc; --sc-text: #1a2027; --sc-text-dim: #5b6470;
+    --sc-accent: #0b5cad; --sc-blue: #1f6feb; --sc-green: #2da44e;
+    --sc-red: #d1242f; --sc-warn: #9a6700;
+}
+/* High-contrast theme */
+body.sc-theme-contrast {
+    --sc-bg: #000000; --sc-panel: #0a0a0a; --sc-panel-2: #1a1a1a;
+    --sc-border: #666666; --sc-text: #ffffff; --sc-text-dim: #cccccc;
+    --sc-accent: #ffdf00; --sc-blue: #4d9fff; --sc-green: #00d26a;
+    --sc-red: #ff4d4d; --sc-warn: #ffdf00;
+}
+
+/* ============================================================
+   COMMAND FOLDERS panel (used by js/commander.js)
+   Slide-up sheet; rows are big touch targets.
+   ============================================================ */
+#scCmdPanel {
+    position: fixed; left: 0; right: 0; bottom: 0; top: 12%;
+    z-index: 55; display: none; flex-direction: column;
+    background: var(--sc-panel); border-top: 1px solid var(--sc-border);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.55);
+    font-family: inherit;
+}
+.sc-cmd-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid var(--sc-border);
+}
+.sc-cmd-back {
+    background: var(--sc-panel-2); color: var(--sc-text);
+    border: 1px solid var(--sc-border); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer;
+}
+.sc-cmd-path {
+    flex: 1; font-size: 12px; font-weight: bold; color: var(--sc-accent);
+    letter-spacing: .4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sc-cmd-close {
+    background: var(--sc-panel-2); color: var(--sc-text);
+    border: 1px solid var(--sc-border); border-radius: 6px;
+    width: 34px; height: 34px; font-size: 14px; cursor: pointer;
+}
+.sc-cmd-list { flex: 1; overflow-y: auto; padding: 6px 8px 18px; }
+.sc-cmd-row {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 50px; padding: 8px 10px; margin-bottom: 4px;
+    background: var(--sc-panel-2); border: 1px solid var(--sc-border);
+    border-radius: 9px; cursor: pointer; transition: transform .06s ease, border-color .15s ease;
+}
+.sc-cmd-row:active { opacity: .72; border-color: var(--sc-accent); }
+.sc-cmd-ic { font-size: 19px; width: 26px; text-align: center; flex: 0 0 26px; }
+.sc-cmd-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sc-cmd-tx b { font-size: 13.5px; color: var(--sc-text); }
+.sc-cmd-tx i { font-style: normal; font-size: 10.5px; color: var(--sc-text-dim); margin-top: 1px; }
+.sc-cmd-ar { color: var(--sc-text-dim); font-size: 16px; }
+.sc-snap-state { font-size: 11px; font-weight: bold; color: var(--sc-text-dim); padding: 4px 10px; border-radius: 12px; border: 1px solid var(--sc-border); }
+.sc-snap-state.on { color: #fff; background: var(--sc-green); border-color: var(--sc-green); }
+
+/* GPS folder box */
+.sc-gps-box { padding: 6px 4px; }
+.sc-gps-status {
+    font-size: 12.5px; font-weight: bold; padding: 10px;
+    background: var(--sc-bg); border: 1px solid var(--sc-border);
+    border-radius: 8px; margin-bottom: 10px; color: var(--sc-text);
+}
+.sc-gps-lbl {
+    display: block; font-size: 11px; font-weight: bold; color: var(--sc-text-dim);
+    margin: 10px 2px 6px; text-transform: uppercase; letter-spacing: .5px;
+}
+.sc-gps-box select {
+    width: 100%; padding: 10px; background: var(--sc-bg); color: var(--sc-text);
+    border: 1px solid var(--sc-border); border-radius: 7px; font-size: 13px;
+}
+.sc-gps-box .m-row { display: flex; gap: 8px; margin-top: 10px; }
+.sc-gps-box .m-btn { flex: 1; min-height: 44px; border-radius: 8px; font-weight: bold; }
+.sc-gps-chip { min-width: 52px; text-align: center; }
+
+/* Folder mode: hide classic command ribbon rows, keep the map + system bar */
+body.sc-folders .ribbon-row2,
+body.sc-folders .cmd-strip { display: none; }
+
+/* Repeat-mode indicator bar (used by js/commander.js) */
+#scRepBar {
+    position: fixed; top: 54px; left: 8px; right: 8px; z-index: 56;
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--sc-blue); color: #fff; border-radius: 8px;
+    padding: 8px 12px; font-size: 12.5px; font-weight: bold;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.5);
+}
+#scRepBar .sc-rep-stop {
+    background: var(--sc-red); color: #fff; border: none; border-radius: 6px;
+    padding: 6px 14px; font-weight: bold; font-size: 12px; cursor: pointer;
+}
+.sc-rep-btn {
+    color: var(--sc-text-dim); border: 1px solid var(--sc-border); border-radius: 50%;
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex: 0 0 34px; cursor: pointer;
+}
+.sc-rep-btn:active { background: var(--sc-blue); color: #fff; opacity: .72; }
+
+/* Command options bar (used by js/cmdopts.js) */
+#scOptBar {
+    position: fixed; left: 8px; right: 8px; bottom: 46px; z-index: 54;
+    display: none; align-items: center; gap: 6px; padding: 6px 8px;
+    background: var(--sc-panel); border: 1px solid var(--sc-border);
+    border-radius: 9px; box-shadow: 0 3px 12px rgba(0,0,0,0.45);
+}
+#scOptBar.collapsed { left: 8px; right: 8px; }
+#scOptBar { pointer-events: none; }
+#scOptBar button, #scOptBar input, #scOptBar select, #scOptBar a { pointer-events: auto; }
+#scOptBar .sc-opt-name { flex: 1 1 auto; min-width: 0; font-size: 11px; line-height: 1.25; color: var(--sc-text); overflow: hidden; }
+#scOptBar .sc-opt-name b { color: var(--sc-accent); }
+#scOptBar .sc-opt-name i { font-style: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#scOptBar .sc-opt-name u { text-decoration: none; display: block; font-size: 9px; color: #8b949e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v75: in portrait the right-column tabs (59px wide) stay visible and tappable: the options bar stops left of them */
+@media (orientation: portrait) { body.sc-dock #scOptBar { right: 76px !important; } }
+#scOptBar .sc-opt-lbl { font-size: 10px; font-weight: bold; color: var(--sc-accent); letter-spacing: .5px; flex: 0 0 auto; }
+#scOptBar .sc-opt-row { flex: 1 1 auto; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; -webkit-overflow-scrolling: touch; }
+#scOptBar .sc-opt-row::-webkit-scrollbar { display: none; }
+#scOptBar .sc-opt-btn {
+    flex: 0 0 auto; min-width: 62px; min-height: 38px; padding: 6px 8px;
+    background: var(--sc-panel-2); color: var(--sc-text);
+    border: 1px solid var(--sc-border); border-radius: 7px;
+    font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap;
+}
+#scOptBar .sc-opt-btn:active { background: var(--sc-blue); color: #fff; opacity: .72; }
+#scOptBar .sc-opt-fin { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+#scOptBar .sc-opt-cancel { background: #7f1d1d; border-color: #ef4444; color: #fecaca; min-width: 36px; }
+#scOptBar .sc-opt-coll { min-width: 32px; }
+
+/* Side command rail + flyout (Mando 7:53 layout) */
+#scRail {
+    position: fixed; left: 4px; top: 20%; z-index: 52;
+    display: none; flex-direction: column; gap: 5px;
+    max-height: 72%; overflow-y: auto;
+}
+.sc-rail-btn {
+    width: 56px; min-height: 48px; padding: 4px 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--sc-panel); border: 1px solid var(--sc-border); border-radius: 9px;
+    color: var(--sc-text); cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.sc-rail-btn.on { border-color: var(--sc-accent); background: var(--sc-blue); color: #fff; }
+.sc-rail-btn:active { opacity: .72; }
+.sc-rail-ic { font-size: 17px; line-height: 1; }
+.sc-rail-lb { font-size: 8px; font-weight: bold; letter-spacing: .2px; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-rail-hide { min-height: 30px; color: var(--sc-text-dim); font-size: 13px; }
+#scRailTab {
+    position: fixed; left: 0; top: 40%; z-index: 52;
+    width: 22px; height: 56px; border-radius: 0 9px 9px 0;
+    background: var(--sc-panel); border: 1px solid var(--sc-border); border-left: none;
+    color: var(--sc-accent); font-size: 14px; cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+}
+#scFlyout {
+    position: fixed; left: 66px; top: 20%; bottom: 8%; width: 246px; z-index: 53;
+    display: none; flex-direction: column;
+    background: var(--sc-panel); border: 1px solid var(--sc-border);
+    border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+}
+#scFlyout .sc-cmd-row { min-height: 46px; }
+
+/* Rail mode also clears the classic ribbon */
+body.sc-rail .ribbon-row2,
+body.sc-rail .cmd-strip { display: none; }
+
+/* Side settings drawer + pinned flyout (Mando 7:54) */
+#scDrawer {
+    position: fixed; right: 0; top: 54px; bottom: 46px; width: min(330px, 88vw); z-index: 60;
+    display: none; flex-direction: column;
+    background: var(--sc-panel); border-left: 1px solid var(--sc-border);
+    box-shadow: -6px 0 24px rgba(0,0,0,0.5);
+}
+#scDrawer .sc-drw-head {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-bottom: 1px solid var(--sc-border);
+    font-size: 13px; font-weight: bold; color: var(--sc-accent); letter-spacing: .5px;
+}
+#scDrawer .sc-drw-body { flex: 1; overflow-y: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
+.sc-drw-sec { border: 1px solid var(--sc-border); border-radius: 9px; margin-bottom: 8px; overflow: hidden; }
+.sc-drw-sec-h {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; min-height: 42px; background: var(--sc-panel-2);
+    cursor: pointer; font-size: 12px; font-weight: bold; color: var(--sc-text);
+}
+.sc-drw-sec-h:active { background: var(--sc-blue); color: #fff; }
+.sc-drw-arrow { color: var(--sc-text-dim); font-size: 12px; }
+.sc-drw-sec-b { padding: 10px 12px; }
+.sc-drw-sec.closed .sc-drw-sec-b { display: none; }
+.sc-drw-lbl { font-size: 10.5px; font-weight: bold; color: var(--sc-accent); margin: 8px 0 4px; letter-spacing: .4px; }
+.sc-swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.sc-sw {
+    width: 36px; height: 36px; border-radius: 8px; border: 2px solid var(--sc-border);
+    cursor: pointer; color: var(--sc-text-dim); font-size: 11px; font-weight: bold;
+}
+.sc-sw.on { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent); }
+.sc-sw:active { opacity: .72; }
+.sc-slider { width: 100%; margin: 4px 0 8px; accent-color: var(--sc-blue); height: 28px; }
+.sc-cmd-pin {
+    background: none; border: 1px solid var(--sc-border); border-radius: 6px;
+    color: var(--sc-text-dim); width: 30px; height: 30px; cursor: pointer; font-size: 13px; margin-left: auto;
+}
+.sc-cmd-pin.on { color: var(--sc-accent); border-color: var(--sc-accent); }
+#scFlyout.pinned { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent), 0 6px 24px rgba(0,0,0,0.55); }
+
+/* Permission gate + toasts (js/perms.js) */
+#scPermGate { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 400; background: rgba(2,6,23,.92); display: flex; align-items: center; justify-content: center; padding: 16px; }
+/* v273 (Main 09:41): the first-run gate sat UNDER the home screen (#scHome z-index 90000), so a real finger hit
+   .sc-hm-body.list and START WITHOUT did nothing (5 taps, 0 effect). The gate now sits above everything. */
+#scPermGate { z-index: 100500 !important; } /* above #scSplash (100000) and the home screen (90000) */
+.sc-pg-card { background: var(--sc-panel); border: 1px solid var(--sc-border); border-radius: 14px; padding: 18px 16px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; }
+/* v273 (Main 09:41): at 320x568 the card's buttons fell below the card's own scroll box, so a real tap landed on
+   #scPermGate instead of the button. The button row is now a sticky footer inside the card. */
+.sc-pg-card{ max-height: calc(100vh - 24px) !important; }
+.sc-pg-btns{ position: sticky !important; bottom: -18px; z-index: 3; background: var(--sc-panel); padding: 8px 0 4px; }
+.sc-pg-card h2 { margin: 0 0 4px; color: var(--sc-accent); font-size: 20px; }
+.sc-pg-sub { color: var(--sc-text); font-size: 12.5px; margin: 0 0 10px; }
+.sc-pg-row { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+.sc-pg-ic { font-size: 22px; flex: 0 0 auto; }
+.sc-pg-row b { color: var(--sc-text); font-size: 13px; }
+.sc-pg-row p { margin: 2px 0 0; color: #9aa7b4; font-size: 11.5px; line-height: 1.5; }
+.sc-pg-btns { display: flex; gap: 8px; margin-top: 14px; }
+.sc-pg-btns .m-btn { flex: 1; }
+.sc-pg-note { color: #8b949e; font-size: 10.5px; margin-top: 10px; }
+#scToastHost { position: fixed; top: 64px; left: 112px; right: 8px; transform: none; z-index: 380; display: flex; flex-direction: column; gap: 6px; width: auto; max-width: 380px; pointer-events: none; }
+.sc-toast { pointer-events: auto; background: rgba(30,41,59,.97); border: 1px solid var(--sc-border); border-left: 4px solid var(--sc-blue); border-radius: 9px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.5); animation: scToastIn .25s ease-out; cursor: pointer; }
+.sc-toast b { display: block; color: var(--sc-text); font-size: 12.5px; }
+.sc-toast span { color: #9aa7b4; font-size: 11px; }
+.sc-toast-ok { border-left-color: #22c55e; }
+.sc-toast-warn { border-left-color: #eab308; }
+.sc-toast-err { border-left-color: #ef4444; }
+.sc-toast.out { opacity: 0; transform: translateY(-8px); transition: all .4s; }
+@keyframes scToastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* Long-press magnifier (js/precise.js) */
+#scMagnifier { position: fixed; z-index: 90; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.6); pointer-events: none; touch-action: none; }
+
+/* Drawing manager (js/drawings.js) */
+.sc-dwg-row { border: 1px solid var(--sc-border); border-radius: 9px; padding: 8px; margin-bottom: 6px; background: var(--sc-panel-2); }
+.sc-dwg-row.cur { border-color: var(--sc-accent); }
+.sc-dwg-main b { color: var(--sc-text); font-size: 13px; display: block; }
+.sc-dwg-main span { color: #8b949e; font-size: 10.5px; display: block; margin: 2px 0 6px; }
+.sc-dwg-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.sc-dwg-btns .m-btn { flex: 1; min-width: 62px; min-height: 32px; font-size: 10.5px; padding: 4px; }
+
+/* v43 dark sweep: no white/light surfaces anywhere. Zero-specificity defaults, every class rule still wins. */
+:root { color-scheme: dark; }
+:where(button) { background-color: #21262d; color: #e6edf3; }
+:where(input, select, textarea) { background-color: #0d1117; color: #e6edf3; }
+:where(option) { background-color: #161b22; color: #e6edf3; }
+.m-btn:not(.ok):not(.blue):not(.red) { background: #21262d; border: 1px solid #30363d; }
+.sc-update-bar button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+
+/* v47 top row: all four buttons the same dark colour, lower height, larger text; status line on one line */
+html .sc-shell .sys-group .sys-btn.blue, html .sc-shell .sys-group #scbFile, html .sc-shell .sys-group #scbSet, html .sc-shell .sys-group #scbHelp {
+  background: #21262d !important; border: 1px solid #30363d !important; color: #e6edf3 !important;
+  min-height: 36px !important; height: 36px; font-weight: bold !important; line-height: 1.1 !important; padding: 0 2px !important; border-radius: 7px !important;
+}
+html .sc-shell .sys-group #scbFile, html .sc-shell .sys-group #scbHelp { font-size: 12px !important; }
+html .sc-shell .sys-group .sys-btn.blue, html .sc-shell .sys-group #scbSet { font-size: 10.5px !important; }
+html .sc-shell .sys-group #scbFile.on, html .sc-shell .sys-group #scbSet.on { background: #21262d !important; border-bottom: 2px solid #58a6ff !important; }
+#scRail { top: 100px !important; }
+#coordDisplay { white-space: nowrap; font-size: clamp(9px, 2.8vw, 13px); }
+.snap-status { white-space: nowrap; font-size: clamp(9.5px, 2.6vw, 10.5px); }
+#scZoneChip { white-space: nowrap; font-size: 10px !important; }
+input[type=file]::file-selector-button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; }
+
+/* ===== Bottom dock + command strip (js/dock.js) ===== */
+#scDock { position: fixed; left: 0; right: 0; bottom: 0; height: 58px; z-index: 60; display: none; background: #0d1117; border-top: 1px solid var(--sc-border); padding-bottom: env(safe-area-inset-bottom); }
+.sc-dk { flex: 1 1 0; min-width: 0; background: transparent; border: 0; color: #9aa4b2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0; }
+.sc-dk-ic { font-size: 20px; line-height: 1; }
+.sc-dk-lb { font-size: 10px; font-weight: bold; }
+.sc-dk-ar { font-size: 9px; opacity: .8; }
+.sc-dk.on { color: #fff; background: #12315e; border-top: 2px solid var(--sc-accent); }
+#scStrip { position: fixed; left: 0; right: 0; bottom: 58px; z-index: 59; background: #0d1117f2; border-top: 1px solid var(--sc-border); overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 8px; -webkit-overflow-scrolling: touch; }
+#scStrip.sc-st-tall { overflow-y: auto; max-height: 40vh; flex-wrap: wrap; }
+.sc-st { flex: 0 0 auto; min-width: 74px; max-width: 96px; min-height: 64px; background: #161b22; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 6px 4px; }
+.sc-st:active { background: #1f6feb; }
+.sc-st-ic { font-size: 22px; line-height: 1; }
+.sc-st-lb { font-size: 10px; line-height: 1.15; text-align: center; white-space: normal; word-break: break-word; }
+.sc-st-back, .sc-st-x { border-color: #444c56; color: #9aa4b2; }
+body.sc-dock #scRail, body.sc-dock #scRailTab, body.sc-dock #scFlyout { display: none !important; }
+body.sc-dock .fab-container { bottom: 72px; }
+body.sc-dock #btnLocate { bottom: 182px; }
+body.sc-dock #scRepBar { bottom: 66px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #scDock { left: auto; top: var(--sc-top, 68px); bottom: 0; width: 64px; height: auto; flex-direction: column; border-top: 0; border-left: 1px solid var(--sc-border); }
+  #scStrip { left: auto; bottom: 0; top: var(--sc-top, 68px); right: 64px; width: 210px; flex-direction: column; flex-wrap: nowrap; overflow-y: auto; overflow-x: hidden; border-top: 0; border-left: 1px solid var(--sc-border); max-height: none; }
+  #scStrip .sc-st { flex-direction: row; max-width: none; min-height: 48px; justify-content: flex-start; padding: 6px 10px; }
+  #scStrip .sc-st-lb { text-align: left; font-size: 12px; }
+  .sc-dk-ar { display: none; }
+  body.sc-dock .fab-container { bottom: 12px; right: 76px; }
+  body.sc-dock #btnLocate { bottom: 120px; right: 76px; }
+}
+
+/* ===== Home screen (js/home.js) ===== */
+#scHome { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 90000; background: #0a0e14; color: #e6edf3; flex-direction: column; }
+.sc-hm-top { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: #0d1117; border-bottom: 1px solid var(--sc-border); }
+.sc-hm-title { flex: 1; font-size: 18px; font-weight: bold; } .sc-hm-title span { font-size: 12px; color: #8b949e; margin-inline-start: 6px; }
+.sc-hm-ic { width: 44px; height: 44px; border-radius: 10px; background: #161b22; border: 1px solid var(--sc-border); color: #e6edf3; font-size: 18px; }
+.sc-hm-tabs { display: flex; background: #0d1117; border-bottom: 1px solid var(--sc-border); }
+.sc-hm-tab { flex: 1; min-height: 46px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: #8b949e; font-size: 13px; font-weight: bold; }
+.sc-hm-tab.on { color: #fff; border-bottom-color: var(--sc-accent); }
+.sc-hm-search { padding: 8px 12px; } .sc-hm-search input, .sc-hm-in { width: 100%; box-sizing: border-box; min-height: 42px; background: #161b22; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; padding: 0 12px; font-size: 15px; }
+.sc-hm-body { flex: 1; overflow-y: auto; padding: 4px 12px 150px; }
+.sc-hm-body.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
+.sc-hm-card { position: relative; display: flex; align-items: center; gap: 10px; background: #161b22; border: 1px solid var(--sc-border); border-radius: 12px; padding: 8px; margin-bottom: 8px; min-height: 72px; }
+.grid .sc-hm-card { flex-direction: column; align-items: stretch; margin: 0; }
+.sc-hm-th { width: 96px; height: 66px; border-radius: 8px; overflow: hidden; background: #0a0e14; display: flex; align-items: center; justify-content: center; font-size: 34px; flex: 0 0 auto; }
+.grid .sc-hm-th { width: 100%; height: 90px; } .sc-hm-th canvas { width: 100%; height: 100%; }
+.sc-hm-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .sc-hm-meta b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc-hm-meta span { font-size: 11px; color: #8b949e; }
+.sc-hm-dots { width: 44px; height: 44px; margin: -2px; background: transparent; border: 0; color: #8b949e; font-size: 22px; flex: 0 0 auto; } .grid .sc-hm-dots { position: absolute; right: 4px; bottom: 4px; }
+.sc-hm-empty { text-align: center; color: #8b949e; padding: 50px 10px; font-size: 14px; grid-column: 1 / -1; }
+.sc-hm-fab { position: absolute; right: 18px; bottom: 84px; width: 58px; height: 58px; border-radius: 50%; background: #1f6feb; border: 0; color: #fff; font-size: 28px; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+.sc-hm-plus { position: absolute; right: 18px; bottom: 150px; flex-direction: column; gap: 8px; align-items: stretch; }
+.sc-hm-plus button { min-height: 46px; padding: 0 16px; background: #161b22; border: 1px solid var(--sc-accent); border-radius: 23px; color: #e6edf3; font-size: 14px; text-align: start; }
+.sc-hm-nav { display: flex; background: #0d1117; border-top: 1px solid var(--sc-border); height: 62px; padding-bottom: env(safe-area-inset-bottom); }
+.sc-hm-nav button { flex: 1; background: transparent; border: 0; color: #8b949e; font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .sc-hm-nav button span { font-size: 10px; } .sc-hm-nav button.on { color: #58a6ff; }
+.sc-hm-dlg { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 90001; background: rgba(0,0,0,.66); display: flex; align-items: center; justify-content: center;; }
+.sc-hm-dbox { width: min(88vw, 380px); max-height: 80vh; overflow-y: auto; background: #161b22; border: 1px solid var(--sc-border); border-radius: 14px; padding: 14px; }
+.sc-hm-dt { font-size: 15px; font-weight: bold; margin-bottom: 10px; } .sc-hm-err { color: #f85149; font-size: 12px; min-height: 16px; margin-top: 4px; }
+.sc-hm-db { display: flex; gap: 8px; margin-top: 10px; } .sc-hm-btn { flex: 1; min-height: 44px; background: #21262d; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; font-size: 13px; } .sc-hm-btn.pri { background: #1f6feb; border-color: #58a6ff; } .sc-hm-btn.red, .sc-hm-opt.red { background: #5b1d1d; border-color: #f85149; }
+.sc-hm-opts { display: flex; flex-direction: column; gap: 6px; } .sc-hm-opt { min-height: 46px; background: #21262d; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; font-size: 14px; text-align: start; padding: 0 14px; }
+body.sc-home-on #scDock, body.sc-home-on #scStrip { display: none !important; }
+@media (orientation: landscape) and (max-height: 520px) { .sc-hm-body { padding-right: 90px; } .sc-hm-fab { bottom: 72px; } .sc-hm-plus { bottom: 138px; } .sc-hm-nav { height: 58px; flex-direction: row; } .sc-hm-nav button { flex-direction: row; gap: 8px; font-size: 18px; } .sc-hm-nav button span { font-size: 12px; } .sc-hm-top { padding: 4px 12px; } .sc-hm-tab { min-height: 38px; } .sc-hm-search { padding: 4px 12px; } .sc-hm-search input { min-height: 36px; } }
+
+/* ===== Top icon row (js/topbar.js) ===== */
+#scTopbar { display: flex; background: #0d1117; border-top: 1px solid var(--sc-border); padding: 2px 4px; gap: 4px; }
+.sc-tb { flex: 1 1 0; min-width: 0; min-height: 46px; background: #161b22; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; }
+.sc-tb:active { background: #1f6feb; } .sc-tb-ic { font-size: 18px; line-height: 1; } .sc-tb-lb { font-size: 9px; text-align: center; line-height: 1.1; }
+.sc-hm-db.tb-col { flex-direction: column; }
+@media (orientation: landscape) and (max-height: 520px) { .sc-tb { min-height: 34px; flex-direction: row; gap: 4px; } .sc-tb-ic { font-size: 14px; } }
+body.sc-topbar #scRight { top: calc(var(--sc-top, 116px) + 8px) !important; }
+body.sc-topbar #scLayMenu { top: calc(var(--sc-top, 116px) + 44px) !important; }
+@media (orientation: landscape) and (max-height: 520px) { .sc-hm-db.tb-col { flex-direction: row; flex-wrap: wrap; } .sc-hm-db.tb-col .sc-hm-btn { flex: 1 1 45%; min-height: 40px; } body.sc-topbar #scRight { right: 70px !important; } }
+@media (orientation: landscape) and (max-height: 520px) { #scDock { overflow-y: auto; } .sc-dk { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 31px; padding: 2px 8px; } .sc-dk-ic { font-size: 15px; } .sc-dk-lb { font-size: 11px; } #scDock { width: 96px; } #scStrip { right: 96px; } body.sc-dock .fab-container { right: 106px; } body.sc-dock #btnLocate { right: 106px; } body.sc-topbar #scRight { right: 100px !important; } }
+
+/* ===== Settings page (js/topbar.js) ===== */
+#scSetPage { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 90500; background: #0a0e14; color: #e6edf3; display: flex; flex-direction: column; }
+.sc-sp-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #0d1117; border-bottom: 1px solid var(--sc-border); }
+.sc-sp-body { flex: 1; overflow-y: auto; padding: 10px 12px 40px; }
+.sc-sp-grp { background: #161b22; border: 1px solid var(--sc-border); border-radius: 12px; margin-bottom: 12px; padding: 4px 12px 10px; }
+.sc-sp-gt { color: var(--sc-accent); font-size: 12px; font-weight: bold; letter-spacing: .5px; padding: 10px 0 4px; }
+.sc-sp-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #21262d; font-size: 14px; gap: 8px; } .sc-sp-row:last-child { border-bottom: 0; }
+.sc-sw { flex: 0 0 auto; width: 52px; height: 30px; border-radius: 15px; background: #30363d; border: 0; position: relative; padding: 0; }
+.sc-sw i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #e6edf3; transition: left .15s; }
+.sc-sw.on { background: #238636; } .sc-sw.on i { left: 25px; }
+.sc-sp-th { flex: 1 1 28%; min-height: 44px; background: #21262d; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; font-size: 12px; } .sc-sp-th.on { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+.sc-sp-seg { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 0; } .sc-sp-sg { flex: 1 1 28%; min-height: 44px; background: #21262d; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; font-size: 13px; } .sc-sp-sg.on { background: #1f6feb; border-color: #58a6ff; }
+/* tool option bar (Finish / Cancel / Pick...) must sit ABOVE the bottom dock */
+body.sc-dock #scOptBar { bottom: 64px !important; z-index: 70 !important; }
+body.sc-dock #scRepBar { bottom: 112px; z-index: 70; }
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock #scOptBar { bottom: 6px !important; right: 102px !important; } }
+
+#scPrompt { position: fixed; left: 8px; right: 8px; bottom: 114px; z-index: 200; background: #0d1117f5; border: 1px solid #d29922; color: #f0c040; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: bold; line-height: 1.3; pointer-events: none; }
+.sc-st-state { font-size: 9px; font-weight: bold; color: #8b949e; } .sc-st-tog.on { border-color: #3fb950; } .sc-st-tog.on .sc-st-state { color: #3fb950; }
+@media (orientation: landscape) and (max-height: 520px) { #scPrompt { bottom: 52px; right: 110px; } }
+body.sc-dock .sc-toast, body.sc-dock #scToastHost{pointer-events:none!important}
+.sc-hm-sec{color:#8b949e;font-size:13px;font-weight:700;margin:14px 4px 6px}
+.sc-hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sc-hm-cmd{background:#161b22;border:1px solid #30363d;border-radius:12px;color:#e6edf3;min-height:76px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:22px}
+.sc-hm-cmd b{font-size:10.5px;font-weight:600;text-align:center;line-height:1.2;color:#c9d1d9}
+.sc-hm-cmd.on{border-color:#238636;background:#12261a}
+.sc-hm-body.pg{display:block;overflow-y:auto}
+@media (orientation: landscape) and (max-height: 520px){.sc-hm-grid{grid-template-columns:repeat(5,1fr)}}
+/* Landscape: give the drawing more room (compact top rows, one-line prompt) */
+@media (orientation: landscape) and (max-height: 520px) {
+  html .sc-shell .sys-group { height: 26px; }
+  html .sc-shell .sys-group .sys-btn, html .sc-shell .sys-group #scbFile, html .sc-shell .sys-group #scbSet, html .sc-shell .sys-group #scbHelp, html .sc-shell .sys-group #scbNotes { min-height: 0 !important; height: 26px !important; padding: 0 8px !important; flex-direction: row !important; gap: 6px !important; line-height: 1 !important; font-size: 11px !important; }
+  html .sc-shell .ribbon-row1 { min-height: 0 !important; height: 30px !important; padding-top: 2px !important; padding-bottom: 0 !important; }
+  html .sc-shell .ribbon-row3 { min-height: 0 !important; height: 20px !important; }
+  .sc-tb { min-height: 30px !important; }
+  #scTopbar { padding-top: 1px !important; padding-bottom: 1px !important; }
+  #scPrompt { padding: 3px 10px !important; font-size: 12px !important; border-radius: 8px !important; }
+}
+/* One place per function: hide duplicate shortcuts in the new UI */
+body.sc-dock #scrLay, body.sc-dock #scrView, body.sc-dock #btnLocate { display: none !important; }
+.m-row:has(#scSetSave), .m-row:has(#scSetImport), .m-row:has(#scDrwSave), .m-row:has(#scDrwImport) { display: none !important; }
+
+body.sc-dock #scbFile, body.sc-dock #scbSet, body.sc-dock #scbHelp { display: none !important; }
+.sc-hm-nav button { min-width: 0; padding-left: 1px; padding-right: 1px; } .sc-hm-nav button span { font-size: 8px; }
+
+/* ---- STAGE: folders as ONE right-side column (portrait + landscape), Save Project top command ---- */
+#scSaveProj { display: none; width: 100%; min-height: 36px; background: #161b22; color: #e6edf3; border: 1px solid var(--sc-border); border-radius: 8px; font-size: 13px; font-weight: bold; margin: 2px 0; }
+@media (orientation: portrait) {
+  #scDock { left: auto; top: var(--sc-top, 68px); bottom: 0; width: 70px; height: auto; flex-direction: column; border-top: 0; border-left: 1px solid var(--sc-border); overflow-y: auto; }
+  .sc-dk { flex: 0 0 auto; min-height: 54px; }
+  .sc-dk-ar { display: none; }
+  #scStrip { left: auto; bottom: 0; top: var(--sc-top, 68px); right: 76px; width: 190px; flex-direction: column; flex-wrap: nowrap; overflow-y: auto; overflow-x: hidden; border-top: 0; border-left: 1px solid var(--sc-border); max-height: none; }
+  #scStrip.sc-st-tall { max-height: none; }
+  #scStrip .sc-st { flex-direction: row; max-width: none; min-height: 48px; justify-content: flex-start; padding: 6px 10px; }
+  #scStrip .sc-st-lb { text-align: left; font-size: 12px; }
+  body.sc-dock .fab-container { bottom: 12px; right: 80px; }
+  body.sc-dock #scRepBar { bottom: 12px; right: 80px; }
+  #scPrompt { right: 78px; bottom: 12px; }
+  body.sc-dock #scOptBar { right: 76px !important; left: 6px !important; }
+  body.sc-dock #scStrip { padding-bottom: 130px; }
+  body.sc-topbar #scRight { right: 74px !important; }
+}
+#tbPan.on, #tbSelect.on { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+/* STAGE: no floating Snap (Snap is a folder); Precision sits at the top under the command row */
+body.sc-dock #scrSnap { display: none !important; }
+body.sc-dock.sc-topbar #scRight { top: calc(var(--sc-top, 68px) + 4px) !important; right: auto !important; left: 8px !important; bottom: auto !important; flex-direction: row !important; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.sc-dock #scPrompt, body.sc-dock #scOptBar { right: 100px !important; }
+  #scSaveProj { min-height: 28px; font-size: 12px; }
+  body.sc-dock #scStrip { bottom: 100px !important; padding-bottom: 8px; }
+}
+body.sc-dock #scRepBar { top: auto !important; height: auto !important; }
+
+/* ===== v58: MAIN SCREEN ONLY (#scHome): light non-white background, text +20% (Mando 22:20) ===== */
+#scHome:not(.hm-dark) { background: #8499b1; color: #0a1520; }
+#scHome:not(.hm-dark) .sc-hm-top, #scHome:not(.hm-dark) .sc-hm-tabs, #scHome:not(.hm-dark) .sc-hm-nav { background: #a1b4c9; border-color: #5f788f; }
+#scHome:not(.hm-dark) .sc-hm-title { font-size: 22px; color: #0a1520; } #scHome:not(.hm-dark) .sc-hm-title span { font-size: 14px; color: #3d556b; }
+#scHome:not(.hm-dark) .sc-hm-ic { background: #9db0c6; border-color: #5f788f; color: #0a1520; font-size: 22px; }
+#scHome:not(.hm-dark) .sc-hm-tab { font-size: 16px; color: #3d556b; } #scHome:not(.hm-dark) .sc-hm-tab.on { color: #0b3d91; border-bottom-color: #0b3d91; }
+#scHome:not(.hm-dark) .sc-hm-search input { background: #9db0c6; border-color: #5f788f; color: #0a1520; font-size: 18px; }
+#scHome:not(.hm-dark) .sc-hm-search input::placeholder { color: #566f86; }
+#scHome:not(.hm-dark) .sc-hm-card { background: #9db0c6; border-color: #5f788f; }
+#scHome:not(.hm-dark) .sc-hm-th { background: #0a0e14; }
+#scHome:not(.hm-dark) .sc-hm-meta b { font-size: 17px; color: #0a1520; } #scHome:not(.hm-dark) .sc-hm-meta span { font-size: 13px; color: #3d556b; }
+#scHome:not(.hm-dark) .sc-hm-dots { color: #3d556b; font-size: 26px; }
+#scHome:not(.hm-dark) .sc-hm-empty { color: #3d556b; font-size: 17px; }
+#scHome:not(.hm-dark) .sc-hm-nav button { color: #3d556b; font-size: 24px; } #scHome:not(.hm-dark) .sc-hm-nav button span { font-size: 12px; } #scHome:not(.hm-dark) .sc-hm-nav button.on { color: #0b3d91; }
+#scHome:not(.hm-dark) .sc-hm-plus button { background: #9db0c6; color: #0a1520; font-size: 17px; border-color: #0b3d91; }
+#scHome:not(.hm-dark) .sc-hm-sec { color: #1f3447; font-size: 16px; } #scHome:not(.hm-dark) .sc-hm-cmd { background: #9db0c6; border-color: #5f788f; color: #0a1520; } #scHome:not(.hm-dark) .sc-hm-cmd b { font-size: 12.5px; color: #0a1520; }
+/* v59: main screen grid view, rows size to their content (cards were clipped) */
+#scHome .sc-hm-body.grid { grid-auto-rows: max-content; align-items: start; }
+#scHome .grid .sc-hm-card { height: auto; min-height: 0; overflow: visible; padding-bottom: 12px; }
+#scHome .grid .sc-hm-meta b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+#scHome .sc-hm-fa { display:flex; gap:6px; padding:0 10px 8px; } #scHome .sc-hm-fa button { flex:1; min-height:44px; border-radius:10px; border:1px solid #5f788f; background:#9db0c6; color:#0b3d91; font-weight:bold; font-size:13px; }
+#scHome.hm-dark .sc-hm-fa button { background:#21262d; border-color:#30363d; color:#e6edf3; }
+.sc-sp-ht { flex: 1 1 28%; min-height: 44px; background: #21262d; border: 1px solid var(--sc-border); border-radius: 10px; color: #e6edf3; font-size: 12px; } .sc-sp-ht.on { background: #1f6feb; border-color: #1f6feb; }
+body:has(#scSetPage) #universalModal { z-index: 91000 !important; }
+
+/* v63: three fixed quick buttons on the board: GPS POINT, ID POINT, DIST (Mando 23:22) */
+body.sc-dock .fab-container { left: 8px !important; right: auto !important; bottom: 118px !important; top: auto !important; flex-direction: column !important; gap: 8px !important; z-index: 40; }
+body.sc-dock .fab-container .fab-btn { display: flex !important; flex-direction: column; align-items: center; justify-content: center; width: 64px !important; min-height: 46px !important; font-size: 10px !important; padding: 2px !important; }
+body.sc-dock .fab-container .fab-btn .ic { font-size: 16px; line-height: 1; }
+body.sc-dock .fab-container .fab-btn .lb { font-size: 9px; }
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock .fab-container { bottom: 62px !important; flex-direction: row !important; } body.sc-dock #scTopbar .sc-tb { min-height: 34px !important; height: 34px; } }
+
+/* v63: main menus = FIRST ROW at the very top of the board (Mando 23:23). Draw/Edit open as a right strip from 20% height. */
+body.sc-dock #scDock { top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important; width: auto !important; height: 50px !important; flex-direction: row !important; overflow-x: auto !important; overflow-y: hidden !important; border: 0 !important; border-bottom: 1px solid var(--sc-border) !important; padding: 0 !important; z-index: 70; -webkit-overflow-scrolling: touch; }
+body.sc-dock .sc-dk { flex: 0 0 auto !important; width: auto !important; min-width: 62px; min-height: 48px !important; flex-direction: column !important; justify-content: center; gap: 0 !important; padding: 2px 8px !important; }
+body.sc-dock .sc-dk-ic { font-size: 17px !important; }
+body.sc-dock .sc-dk-lb { font-size: 10px !important; }
+body.sc-dock .sc-dk.on { border-top: 0; border-bottom: 2px solid var(--sc-accent); }
+body.sc-dock .top-ribbon { top: 50px !important; }
+body.sc-dock #scStrip { top: var(--sc-top, 130px) !important; left: 0 !important; right: 0 !important; bottom: auto !important; width: auto !important; max-height: 64px !important; flex-direction: row !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; border: 0 !important; border-bottom: 1px solid var(--sc-border) !important; padding: 6px 8px !important; }
+body.sc-dock #scStrip .sc-st { flex-direction: column !important; justify-content: center !important; min-height: 48px !important; max-width: 110px !important; padding: 2px 8px !important; }
+body.sc-dock #scStrip .sc-st-lb { text-align: center !important; font-size: 10px !important; }
+body.sc-dock #scStrip.sc-st-tall { max-height: 40vh !important; flex-wrap: wrap !important; overflow-y: auto !important; }
+body.sc-dock { --sc-side-top: max(20vh, calc(var(--sc-top, 130px) + 6px)); }
+body.sc-dock .sc-dk[data-i="0"], body.sc-dock .sc-dk[data-i="1"] { position: fixed !important; right: 0; width: 62px !important; min-width: 0 !important; min-height: 52px !important; background: #0d1117; border: 1px solid var(--sc-border) !important; border-right: 0 !important; border-radius: 10px 0 0 10px; z-index: 71; }
+body.sc-dock .sc-dk[data-i="0"] { top: var(--sc-side-top); }
+body.sc-dock .sc-dk[data-i="1"] { top: calc(var(--sc-side-top) + 58px); }
+body.sc-dock .sc-dk[data-i="0"].on, body.sc-dock .sc-dk[data-i="1"].on { background: #12315e; border-color: var(--sc-accent) !important; }
+/* v286 (review, 1280x720): the dock is ONE fixed row 48 px high, but Draw (data-i=0) and Edit (data-i=1) were pushed
+   144/199 px below it by a layout pass, so they rendered outside the clipped dock: the canvas took every tap and no
+   drawing or editing command could be reached by touching the screen. On a wide screen they stay in the row with the
+   other dock buttons. Phones (<=699 px) keep their own placement untouched. */
+@media (min-width: 700px), (orientation: landscape) {
+  body.sc-dock #scDock .sc-dk[data-i="0"], body.sc-dock #scDock .sc-dk[data-i="1"] { top: 0 !important; bottom: auto !important; left: auto !important; right: auto !important; }
+}
+body.sc-dock #scStrip.sc-vs { top: var(--sc-side-top) !important; left: auto !important; right: 66px !important; bottom: 56px !important; width: 168px !important; max-height: none !important; flex-direction: column !important; flex-wrap: nowrap !important; overflow-y: auto !important; overflow-x: hidden !important; border: 1px solid var(--sc-border) !important; border-radius: 10px; padding: 6px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st { flex-direction: row !important; justify-content: flex-start !important; max-width: none !important; min-height: 44px !important; padding: 4px 10px !important; flex: 0 0 auto; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb { text-align: left !important; font-size: 12px !important; }
+/* left strip: light one-tap commands (Pan, Undo, Redo, Fit, Redraw) + Precision above it */
+body.sc-dock #scTopbar { position: fixed !important; left: 0; top: calc(var(--sc-top, 130px) + 44px); width: 58px; display: flex; flex-direction: column !important; gap: 4px; padding: 0 !important; background: transparent !important; border: 0 !important; z-index: 45; height: auto !important; }
+body.sc-dock #scTopbar .sc-tb { width: 58px !important; min-height: 40px !important; height: 40px; flex: 0 0 auto !important; padding: 0 2px !important; border-radius: 0 8px 8px 0 !important; flex-direction: column; justify-content: center; }
+body.sc-dock #scTopbar .sc-tb-ic { font-size: 15px !important; line-height: 1; }
+body.sc-dock #scTopbar .sc-tb-lb { font-size: 9px !important; }
+body.sc-dock .fab-container { left: 66px !important; }
+body.sc-dock #scPrompt, body.sc-dock #scRepBar { right: 6px !important; }
+body.sc-dock #scRight { right: auto !important; }
+body.sc-dock #scStrip { padding-bottom: 6px; }
+body.sc-dock .top-ribbon .ribbon-row1 { display: none !important; }
+body.sc-dock #scStrip { z-index: 80 !important; }
+body.sc-dock #scStrip.sc-vs { width: 150px !important; }
+/* v63 board only: text +10%, box/button frame sizes -5% (Mando 23:26) */
+body.sc-dock #scDock { height: 48px !important; }
+body.sc-dock .top-ribbon { top: 48px !important; }
+body.sc-dock .sc-dk { min-width: 59px; min-height: 46px !important; padding: 2px 7px !important; }
+body.sc-dock .sc-dk-ic { font-size: 19px !important; }
+body.sc-dock .sc-dk-lb { font-size: 11px !important; }
+body.sc-dock .sc-dk[data-i="0"], body.sc-dock .sc-dk[data-i="1"] { width: 59px !important; min-height: 49px !important; }
+body.sc-dock .sc-dk[data-i="1"] { top: calc(var(--sc-side-top) + 55px); }
+body.sc-dock #scStrip.sc-vs { right: 63px !important; width: 143px !important; }
+body.sc-dock #scStrip .sc-st { min-height: 46px !important; }
+body.sc-dock #scStrip .sc-st-lb { font-size: 11px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st { min-height: 42px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb { font-size: 13px !important; }
+body.sc-dock #scTopbar { width: 55px; top: calc(var(--sc-top, 130px) + 42px); }
+body.sc-dock #scTopbar .sc-tb { width: 55px !important; min-height: 38px !important; height: 38px; }
+body.sc-dock #scTopbar .sc-tb-ic { font-size: 16.5px !important; }
+body.sc-dock #scTopbar .sc-tb-lb { font-size: 10px !important; }
+body.sc-dock .fab-container { left: 63px !important; }
+body.sc-dock .fab-container .fab-btn { width: 55px !important; min-height: 38px !important; height: 38px !important; font-size: 10px !important; }
+body.sc-dock .fab-container .fab-btn .ic { font-size: 15px; }
+body.sc-dock .fab-container .fab-btn .lb { font-size: 9px; }
+body.sc-dock #scStrip:not(.sc-vs) { flex-wrap: wrap !important; max-height: 38vh !important; overflow-y: auto !important; overflow-x: hidden !important; align-content: flex-start; }
+body.sc-dock #scStrip:not(.sc-vs) .sc-st { flex: 1 1 96px; }
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock #scStrip.sc-vs { bottom: 100px !important; } }
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock #scStrip.sc-vs { bottom: 56px !important; width: 300px !important; flex-direction: row !important; flex-wrap: wrap !important; align-content: flex-start; } body.sc-dock #scStrip.sc-vs .sc-st { flex: 1 1 130px !important; } }
+/* v63: message rectangles (command prompt + toasts) at the TOP, starting 20% down (Mando 23:42). OptBar (action buttons) stays at the bottom. */
+body.sc-dock #scPrompt { top: calc(var(--sc-side-top) + var(--sc-dy, 0px)) !important; bottom: auto !important; left: 62px !important; right: 76px !important; }
+body.sc-dock #scToastHost { top: calc(var(--sc-side-top) + 54px) !important; bottom: auto !important; left: 62px !important; right: 76px !important; }
+
+/* v67: open menu strips leave the right Draw/Edit pair visible and tappable (Mando 00:45) */
+body.sc-dock #scStrip { right: 63px !important; }
+/* v67: Precision box +10% (Mando 00:50): 34px -> 37px, text 7.5px -> 8.25px, number 13px -> 14.3px */
+body #scRight #scrPrec { width: 37px !important; min-height: 37px !important; font-size: 8.25px !important; }
+body #scRight #scrPrec b { font-size: 14.3px !important; }
+/* v69: Mando's arrangement (01:04) as the default, tidied: top row = Home, Save, Files, Layers, Snap, Field spread evenly;
+   Measure, Points, GPS, Draw, Edit, COGO in ONE right column (same size, equal 6px gaps, bottom-anchored);
+   left column Precision, Pan, Undo, Redo, Fit, Redraw, GPS POINT, ID POINT, DIST (same width, equal 4px gaps). Portrait only. */
+@media (orientation: portrait) {
+  body.sc-dock #scDock .sc-dk { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }
+  body.sc-dock #scDock .sc-dk[data-i="2"], body.sc-dock #scDock .sc-dk[data-i="3"], body.sc-dock #scDock .sc-dk[data-i="5"], body.sc-dock #scDock .sc-dk[data-i="6"],
+  body.sc-dock #scDock .sc-dk[data-i="0"], body.sc-dock #scDock .sc-dk[data-i="1"], body.sc-dock #scDock .sc-dk[data-i="11"] {
+    position: fixed !important; right: 0 !important; left: auto !important; top: auto !important; width: 66px !important; height: 55px !important; min-height: 55px !important; flex: none !important; z-index: 71;
+    background: var(--sc-panel, #161b22); border: 1px solid var(--sc-border, #30363d); border-radius: 8px; }
+  body.sc-dock #scDock .sc-dk[data-i="11"] { bottom: calc(12px + 6 * 61px) !important; } /* Area & Volume (v73) */
+  body.sc-dock #scDock .sc-dk[data-i="2"] { bottom: calc(12px + 5 * 61px) !important; } /* Measure */
+  body.sc-dock #scDock .sc-dk[data-i="3"] { bottom: calc(12px + 4 * 61px) !important; } /* Points */
+  body.sc-dock #scDock .sc-dk[data-i="6"] { bottom: calc(12px + 3 * 61px) !important; } /* GPS */
+  body.sc-dock #scDock .sc-dk[data-i="0"] { bottom: calc(12px + 2 * 61px) !important; } /* Draw */
+  body.sc-dock #scDock .sc-dk[data-i="1"] { bottom: calc(12px + 1 * 61px) !important; } /* Edit */
+  body.sc-dock #scDock .sc-dk[data-i="5"] { bottom: 12px !important; }                    /* COGO */
+  body.sc-dock .fab-container { left: 0 !important; right: auto !important; bottom: auto !important; top: calc(var(--sc-top, 73px) + 42px + 210px) !important; gap: 4px !important; flex-direction: column !important; }
+  body.sc-dock .fab-container .fab-btn { margin: 0 !important; }
+  body #scRight { left: 1px !important; right: auto !important; }
+  body.sc-dock #scDock .sc-dk-home { order: 0; }
+  body.sc-dock #scDock .sc-dk[data-i="8"] { order: 1; } /* Save */
+  body.sc-dock #scDock .sc-dk[data-i="9"] { order: 2; } /* Files */
+  body.sc-dock #scDock .sc-dk[data-i="10"] { order: 3; } /* Layers */
+  body.sc-dock #scDock .sc-dk[data-i="4"] { order: 4; } /* Snap */
+  body.sc-dock #scDock .sc-dk[data-i="7"] { order: 5; } /* Field */
+}
+.sc-st-ic svg, .sc-cmd-ic svg, .sc-rail-ic svg { display:block; margin:0 auto; }
+.sc-st-ic svg { width:26px; height:26px; }
+.sc-cmd-ic svg { width:24px; height:24px; }
+.sc-rail-ic svg { width:20px; height:20px; }
+.sc-dk-ic svg, .sc-tb-ic svg { display:block; margin:0 auto; width:24px; height:24px; }
+.sc-tb-ic svg { width:22px; height:22px; }
+body.sc-dock .sc-dk-ic svg { width:21px; height:21px; }
+
+/* v75: dialogs sit above the right dock tabs (z 71) and the options bar (z 70) */
+#universalModal { z-index: 210 !important; } /* v287 (Main 04:42): a dialog sits above the yellow prompt bar (z 200), which covered the top of the Text dialog and its AR/EN row */
+.sc-fm-lbl { display: block; font-size: 11px; color: var(--sc-text-dim, #8b949e); margin: 6px 0 2px; }
+.sc-fm-help { font-size: 12px; line-height: 1.7; background: rgba(88,166,255,.08); border: 1px solid rgba(88,166,255,.35); border-radius: 8px; padding: 8px 10px; margin: 8px 0; direction: rtl; text-align: right; }
+
+/* v75 (Mando 07:18): top bar tabs (Home, Save, Files, Layers, Snap, Field) +10% text and icons; Precision box +10% (box only, text unchanged) */
+body.sc-dock #scDock .sc-dk-home .sc-dk-lb, body.sc-dock #scDock .sc-dk[data-i="8"] .sc-dk-lb, body.sc-dock #scDock .sc-dk[data-i="9"] .sc-dk-lb,
+body.sc-dock #scDock .sc-dk[data-i="10"] .sc-dk-lb, body.sc-dock #scDock .sc-dk[data-i="4"] .sc-dk-lb, body.sc-dock #scDock .sc-dk[data-i="7"] .sc-dk-lb { font-size: 12.1px !important; }
+body.sc-dock #scDock .sc-dk-home .sc-dk-ic, body.sc-dock #scDock .sc-dk[data-i="8"] .sc-dk-ic, body.sc-dock #scDock .sc-dk[data-i="9"] .sc-dk-ic,
+body.sc-dock #scDock .sc-dk[data-i="10"] .sc-dk-ic, body.sc-dock #scDock .sc-dk[data-i="4"] .sc-dk-ic, body.sc-dock #scDock .sc-dk[data-i="7"] .sc-dk-ic { font-size: 18.7px !important; width: 23.1px !important; height: 23.1px !important; }
+body.sc-dock #scDock .sc-dk-home .sc-dk-ic svg, body.sc-dock #scDock .sc-dk[data-i="8"] .sc-dk-ic svg, body.sc-dock #scDock .sc-dk[data-i="9"] .sc-dk-ic svg, body.sc-dock #scDock .sc-dk[data-i="10"] .sc-dk-ic svg, body.sc-dock #scDock .sc-dk[data-i="4"] .sc-dk-ic svg, body.sc-dock #scDock .sc-dk[data-i="7"] .sc-dk-ic svg { width: 23.1px !important; height: 23.1px !important; }
+body #scRight #scrPrec { width: 40.7px !important; min-height: 40.7px !important; transform: translateY(-4px); }
+
+/* v78: the options bar stops left of the right dock; its buttons wrap to a second row instead of being clipped */
+body.sc-dock #scOptBar { flex-wrap: wrap !important; align-items: center; }
+body.sc-dock #scOptBar .sc-opt-row { flex-wrap: wrap !important; flex: 1 1 auto; }
+body.sc-dock #scOptBar button, body.sc-dock #scOptBar .sc-opt-btn { flex: 0 0 auto; }
+
+/* v80: Save + Files merged into one "Data" tab (data-i 8). The old Files tab (data-i 9) stays in the list for index stability but is hidden. */
+body.sc-dock #scDock .sc-dk[data-i="9"], #scDock .sc-dk[data-i="9"] { display: none !important; }
+
+/* v80: tidy top area (portrait): line 1 = zone chip left, snap status right; line 2 = E | N | Z centered and auto-fitted */
+@media (orientation: portrait) {
+  html .sc-shell .ribbon-row3, .ribbon-row3 { display: grid !important; grid-template-columns: auto 1fr; grid-template-areas: "zone snap" "coord coord"; align-items: center; height: auto !important; min-height: 0 !important; padding: 1px 8px 2px !important; row-gap: 0; }
+  .ribbon-row3 #scZoneChip { grid-area: zone; margin: 0 !important; font-size: 12px !important; }
+  .ribbon-row3 #snapStatus { grid-area: snap; text-align: right; font-size: 11px !important; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .ribbon-row3 #coordDisplay { grid-area: coord; text-align: center; font-size: clamp(10px, 3.15vw, 13px) !important; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.2px; white-space: nowrap; }
+}
+
+/* v126 (Mando 18:37): every button word the same size as the big ones (12.1px). No small words next to big words. */
+body.sc-dock #scDock .sc-dk-lb, body.sc-dock #scDock .sc-dk .sc-dk-lb { font-size: 12.1px !important; }
+body.sc-dock #scTopbar .sc-tb-lb, .sc-tb-lb { font-size: 12.1px !important; line-height: 1.1; }
+body.sc-dock .fab-container .fab-btn .lb { font-size: 12.1px !important; line-height: 1.05; }
+body.sc-dock #scTopbar .sc-tb { min-height: 48px !important; height: 48px !important; gap: 0; }
+body.sc-dock #scTopbar .sc-tb-ic { font-size: 14px !important; }
+body.sc-dock #scTopbar .sc-tb-lb { white-space: nowrap; letter-spacing: -.2px; }
+
+.sc-pas { opacity: 1 !important; filter: none !important; }
+
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+#scZoneChip, #snapStatus { color: #ffffff !important; }
+.sc-pas .sc-dk-lb, .sc-pas .sc-tb-lb, .sc-pas .lb { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 1px #000; font-weight: bold; }
+body.sc-dock #tbFit .sc-tb-lb { white-space: normal !important; text-align: center; line-height: 1.05; }
+/* v168: menu tiles: every label box is two lines tall so icons and text line up whether the name wraps or not */
+#scStrip .sc-st { justify-content: flex-start !important; }
+#scStrip .sc-st-lb { min-height: 2.3em; display: flex; align-items: center; justify-content: center; text-align: center; }
+/* v168: quick row hidden: the menu panel moves up under the coordinates bar (no empty gap) */
+@media (orientation: portrait) { html.sc-qt-off body.sc-dock #scStrip { top: 84px !important; } }
+
+/* v173: rows with a check / cross indicator */
+.sc-st-state.y, .sc-st-state.n { margin-left: auto; font-size: 17px !important; line-height: 1; font-weight: 700; }
+.sc-st-state.y { color: #3fb950 !important; } .sc-st-state.n { color: #f85149 !important; }
+body.sc-dock #scStrip.sc-vs .sc-st { width: 100% !important; box-sizing: border-box; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb { flex: 1 1 auto; min-width: 0; }
+body.sc-dock #scStrip.sc-vs { width: 172px !important; gap: 4px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st { min-height: 38px !important; padding: 3px 8px !important; gap: 6px; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb { font-size: 12px !important; word-break: normal !important; overflow-wrap: normal !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+body.sc-dock #scStrip.sc-vs .sc-st-ic svg { width: 22px; height: 22px; }
+
+/* v180: menu popups = compact single-line rows, full names (no clipping), cascading side sub-menus */
+body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { position: fixed !important; bottom: auto !important; height: auto !important; max-height: calc(100vh - 150px) !important; width: auto !important; min-width: 168px; max-width: calc(100vw - 70px) !important; display: flex; flex-direction: column !important; flex-wrap: nowrap !important; justify-content: flex-start !important; align-content: flex-start !important; align-items: stretch !important; gap: 3px !important; padding: 4px !important; overflow-y: auto !important; overflow-x: hidden !important; background: #0d1117 !important; border: 1px solid var(--sc-border) !important; border-radius: 8px; z-index: 81; box-sizing: border-box; }
+body.sc-dock .sc-cas { width: max-content !important; }
+body.sc-dock #scStrip.sc-vs { width: max-content !important; }
+body.sc-dock #scStrip.sc-vs .sc-st, body.sc-dock .sc-cas .sc-st { flex: 0 0 auto !important; height: 34px !important; min-height: 34px !important; max-height: 34px !important; width: 100% !important; max-width: none !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; padding: 0 8px !important; gap: 8px !important; border-radius: 6px !important; box-sizing: border-box; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb, body.sc-dock .sc-cas .sc-st-lb { flex: 1 1 auto; min-width: 0; font-size: 12px !important; text-align: left !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-ic, body.sc-dock .sc-cas .sc-st-ic { flex: 0 0 22px; width: 22px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+body.sc-dock #scStrip.sc-vs .sc-st-ic svg, body.sc-dock .sc-cas .sc-st-ic svg { width: 20px; height: 20px; }
+body.sc-dock .sc-st-arr { flex: 0 0 auto; color: #58a6ff; font-size: 16px; font-weight: bold; }
+body.sc-dock .sc-st-fold { border-color: #3a4a66 !important; }
+/* v180b: shorter rows (height fits the text), tighter spacing, menu starts higher, clear gap icon-to-word, wide rows */
+body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { gap: 2px !important; padding: 3px !important; }
+body.sc-dock #scStrip.sc-vs { top: calc(var(--sc-side-top) + 6px) !important; }
+body.sc-dock #scStrip.sc-vs .sc-st, body.sc-dock .sc-cas .sc-st { height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 12px 0 8px !important; gap: 14px !important; border-radius: 5px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-lb, body.sc-dock .sc-cas .sc-st-lb { font-size: 12.5px !important; line-height: 1 !important; padding-right: 8px; }
+body.sc-dock #scStrip.sc-vs .sc-st-ic, body.sc-dock .sc-cas .sc-st-ic { flex: 0 0 20px; width: 20px; font-size: 15px; }
+body.sc-dock #scStrip.sc-vs .sc-st-ic svg, body.sc-dock .sc-cas .sc-st-ic svg { width: 17px; height: 17px; }
+body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { min-width: 190px; }
+
+/* ===== v182: home look-and-feel (light, not white; layout unchanged) ===== */
+#scHome:not(.hm-dark) { background: linear-gradient(180deg,#7f95ae 0%,#93a8bf 55%,#a3b6ca 100%); }
+#scHome:not(.hm-dark) .sc-hm-top { background: linear-gradient(180deg,#b9c9db,#a7bacf); border-bottom: 1px solid #5f788f; box-shadow: 0 2px 8px rgba(10,21,32,.22); }
+#scHome:not(.hm-dark) .sc-hm-title { letter-spacing: .4px; font-weight: 800; }
+#scHome:not(.hm-dark) .sc-hm-title span { color: #1f6a73; font-weight: 700; }
+#scHome:not(.hm-dark) .sc-hm-ic { background: #c5d3e2; border: 1px solid #6d86a0; border-radius: 12px; box-shadow: 0 1px 3px rgba(10,21,32,.25); }
+#scHome:not(.hm-dark) .sc-hm-tabs { background: #b3c4d6; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset; }
+#scHome:not(.hm-dark) .sc-hm-tab { font-weight: 700; }
+#scHome:not(.hm-dark) .sc-hm-tab.on { color: #0b3d91; border-bottom-width: 3px; }
+#scHome:not(.hm-dark) .sc-hm-search input { background: #c9d6e4; border-radius: 14px; border: 1px solid #6d86a0; box-shadow: 0 1px 3px rgba(10,21,32,.18) inset; }
+#scHome:not(.hm-dark) .sc-hm-card { background: #c3d1e0; border: 1px solid #7189a2; border-radius: 16px; box-shadow: 0 3px 9px rgba(10,21,32,.25); }
+#scHome:not(.hm-dark) .sc-hm-th { border-radius: 12px; border: 1px solid #1f3447; }
+#scHome:not(.hm-dark) .sc-hm-meta b { font-weight: 800; }
+#scHome:not(.hm-dark) .sc-hm-nav { background: linear-gradient(180deg,#b3c4d6,#a1b4c9); box-shadow: 0 -2px 8px rgba(10,21,32,.22); }
+#scHome:not(.hm-dark) .sc-hm-nav button.on { color: #0b3d91; background: rgba(11,61,145,.10); border-radius: 12px; }
+#scHome:not(.hm-dark) .sc-hm-plus button { background: linear-gradient(180deg,#2c7be5,#0b3d91); color: #fff; border: 0; border-radius: 14px; box-shadow: 0 3px 8px rgba(11,61,145,.45); }
+#scHome:not(.hm-dark) .sc-hm-cmd { background: #c3d1e0; border-radius: 14px; box-shadow: 0 2px 6px rgba(10,21,32,.2); }
+
+/* bilingual labels: small Arabic line under the English label (js/bilabel.js) */
+[data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif; font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }
+/* the Arabic line is drawn only when Arabic is the chosen language; every other language shows itself only */
+html:not([data-sc-lang="ar"]) [data-ar]::after { display: none !important; }
+html:not([data-sc-lang="ar"]) .sc-ar-only { display: none !important; }
+.sc-hm-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; } /* one alignment for every file-menu button, whatever the language */
+/* the three small side buttons and the two rail FABs: tighter so the extra Arabic line still fits inside the same box */
+#scBtnColor,#scBtnSize,#scBtnText { padding-top: 1px !important; padding-bottom: 1px !important; }
+#scBtnColor svg,#scBtnSize svg,#scBtnText svg { width: 13px !important; height: 13px !important; }
+#scBtnColor span,#scBtnSize span,#scBtnText span { line-height: 1 !important; }
+#scBtnColor [data-ar]::after,#scBtnSize [data-ar]::after,#scBtnText [data-ar]::after,.fab-btn [data-ar]::after { font-size: 7px; line-height: 1; }
+body.sc-dock .fab-container .fab-btn { gap: 0 !important; padding-top: 1px !important; padding-bottom: 1px !important; }
+body.sc-dock .fab-container .fab-btn .ic { font-size: 13px !important; line-height: 1 !important; }
+body.sc-dock .fab-container .fab-btn .ic svg { width: 14px !important; height: 14px !important; }
+body.sc-dock .fab-container .fab-btn .ic svg { width: 11px !important; height: 11px !important; }
+body.sc-dock .fab-container .fab-btn .ic { font-size: 11px !important; }
+body.sc-dock .fab-container .fab-btn .lb { font-size: 8px !important; line-height: 1 !important; letter-spacing: -.3px; white-space: nowrap; }
+.fab-btn [data-ar]::after { font-size: 6.5px; line-height: 1; }
+body.sc-dock .fab-container .fab-btn .lb { font-size: 8.4px !important; letter-spacing: -.35px; }
+body.sc-dock .fab-container .fab-btn .ic svg { width: 9px !important; height: 9px !important; }
+.fab-btn [data-ar]::after { font-size: 7px; }
+/* menu rows: English on the first line, Arabic on a second small line, centred */
+.sc-st-lb[data-ar] { display: flex !important; flex-direction: column; align-items: center; line-height: 1.15; white-space: normal; }
+.sc-st-lb[data-ar]::after { font-size: 9.5px; margin-top: 1px; }
+.sc-hm-dt { white-space: pre-line; }
+.sc-hm-dt[data-ar]::after,.sc-hm-btn[data-ar]::after,.sc-hm-opt[data-ar]::after,.sc-hm-dlg label[data-ar]::after { font-size: 12px; margin-top: 2px; opacity: .85; }
+.sc-hm-btn[data-ar],.sc-hm-opt[data-ar] { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+#scPrompt[data-ar]::after { font-size: 12px; font-weight: normal; margin-top: 2px; white-space: normal; text-align: right; overflow-wrap: anywhere; color: #f0c040; }
+.sc-opt-name i[data-ar]::after { font-size: 9px; line-height: 1.1; }
+#scOptBar .sc-opt-btn[data-ar] { padding-top: 3px; padding-bottom: 3px; line-height: 1.1; }
+#scOptBar .sc-opt-btn[data-ar]::after { font-size: 9px; line-height: 1.1; margin-top: 0; }
+#scOptBar .sc-opt-btn[data-o="da"]::after { font-size: 7.5px; white-space: nowrap; letter-spacing: -0.2px; }
+.sc-sp-body [data-ar]::after,.sc-sp-gt[data-ar]::after,.sc-hm-title[data-ar]::after { font-size: 11px; font-weight: normal; margin-top: 1px; opacity: .85; line-height: 1.2; }
+.sc-sp-dd[data-ar],.sc-sp-ht[data-ar],.sc-sp-th[data-ar] { line-height: 1.15; }
+.sc-sp-dd[data-ar]::after,.sc-sp-ht[data-ar]::after,.sc-sp-th[data-ar]::after { font-size: 9px; white-space: nowrap; }
+.sc-sp-body .sc-note[data-ar]::after { font-size: 11px; line-height: 1.4; }
+#modalBody .m-btn[data-ar]::after,#modalTitle[data-ar]::after,#modalBody b[data-ar]::after { font-size: 11px; font-weight: normal; line-height: 1.2; }
+#modalBody .m-btn[data-ar] { line-height: 1.2; }
+.sc-set-title[data-ar]::after,.sc-fm-lbl[data-ar]::after,.sc-fbtn[data-ar]::after,.sc-chip[data-ar]::after,.cv2-note[data-ar]::after,#modalBody span[data-ar]::after { font-size: 11px; font-weight: normal; line-height: 1.25; opacity: .9; }
+#modalBody label[data-ar]::after,#modalBody th[data-ar]::after,#modalBody small[data-ar]::after,.sc-chip[data-ar]::after { font-size: 10.5px; font-weight: normal; line-height: 1.25; }
+#modalBody th[data-ar] { vertical-align: top; }
+#modalBody label[data-ar]::after,#modalBody .sc-note[data-ar]::after { white-space: normal; text-align: right; word-break: break-word; }
+#scPsScr[data-ar]::after,#scPsAbs[data-ar]::after { font-size: 11px; font-weight: normal; margin-top: 2px; }
+#modalBody td[data-ar]::after,#modalBody b[data-ar]::after { font-size: 9px; line-height: 1.1; }
+
+/* Home: subtle logo behind the list (does not take taps, sits below every control) */
+#scHome::before { content: ""; position: absolute; left: 50%; top: 56%; width: min(58vw, 260px); height: min(58vw, 260px); transform: translate(-50%, -50%); background: url("../icons/logo.svg") center / contain no-repeat; opacity: .22; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
+#scHome.hm-dark::before { opacity: .06; mix-blend-mode: screen; }
+
+
+/* Home: header logo 100% bigger (34px to 68px), ordered by Mando 2026-12-01 7:39 and 7:44; smaller in short landscape so the header never overflows */
+#scHome .sc-hm-title img[src$="logo.svg"] { width: 68px !important; height: 68px !important; border-radius: 16px !important; }
+@media (orientation: landscape) and (max-height: 520px) { #scHome .sc-hm-title img[src$="logo.svg"] { width: 44px !important; height: 44px !important; border-radius: 11px !important; } }
+/* narrow phones (320-360 px wide): 68px logo plus the title overflowed at large font scale; keep it big but smaller there */
+@media (max-width: 360px) { #scHome .sc-hm-title img[src$="logo.svg"] { width: 44px !important; height: 44px !important; border-radius: 11px !important; } }
+
+/* v254: landscape - keep the prompt/toast clear of the right-side Color/Text buttons (scPropBtns) */
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock #scPrompt, body.sc-dock #scToastHost { right: 118px !important; } }
+
+/* v255: landscape - toast sits right under the prompt, clear of the left tool column, compact so it ends above the options bar */
+@media (orientation: landscape) and (max-height: 520px) { body.sc-dock #scToastHost { top: calc(var(--sc-side-top) + 43px) !important; left: 116px !important; } body.sc-dock #scToastHost .sc-toast { padding-top: 4px !important; padding-bottom: 4px !important; gap: 0 !important; } }
+
+/* v262 (formatting audit): the four Home header buttons are one shape (46x44, same radius) and the title block keeps its
+   own width, so the app name and the version line never clip or touch a button at 320 px. */
+.sc-hm-top { gap: 4px; }
+.sc-hm-top .sc-hm-title { flex: 1 0 auto; min-width: 0; }
+#hmUpd, #hmFile, #hmView, #hmSet { width: 46px !important; min-width: 46px !important; height: 44px !important; padding: 0 !important; border-radius: 10px !important; flex: 0 0 46px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+#hmUpd, #hmFile { font-size: 11px !important; }
+#hmView, #hmSet { font-size: 18px; }
+@media (max-width: 340px) {
+  .sc-hm-top { gap: 3px; padding: 10px 8px; }
+  #scHome .sc-hm-title img[src$="logo.svg"] { width: 32px !important; height: 32px !important; border-radius: 8px !important; }
+  #scHome .sc-hm-title, #scHome:not(.hm-dark) .sc-hm-title { font-size: 14px; }
+  #scHome .sc-hm-title span { font-size: 11px; margin-inline-start: 3px; }
+  #hmUpd, #hmFile, #hmView, #hmSet { width: 42px !important; min-width: 42px !important; flex: 0 0 42px; }
+}
+
+/* ===== v262 (Main 17:46): Arabic RTL in the settings page and the home screen; legible board text at 320 px ===== */
+html[data-sc-lang="ar"] .sc-sp-top { direction: rtl; }
+html[data-sc-lang="ar"] .sc-sp-top .sc-hm-title { text-align: right; font-size: 17px; min-height: 44px; line-height: 1.15; padding-top: 4px; }
+html[data-sc-lang="ar"] .sc-sp-top .sc-hm-title[data-ar]::after { text-align: right; }
+html[data-sc-lang="ar"] #spBack { transform: scaleX(-1); }
+html[data-sc-lang="ar"] .sc-sp-body { direction: rtl; text-align: right; }
+html[data-sc-lang="ar"] .sc-sp-row { flex-direction: row-reverse; }
+html[data-sc-lang="ar"] .sc-sp-row > span { direction: rtl; text-align: right; flex: 1 1 auto; min-width: 0; }
+html[data-sc-lang="ar"] .sc-sp-row > span b { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+html[data-sc-lang="ar"] .sc-sp-gt { text-align: right; }
+html[data-sc-lang="ar"] .sc-sp-gt[data-ar]::after { text-align: right; }
+html[data-sc-lang="ar"] #scHome .sc-hm-top { direction: rtl; }
+html[data-sc-lang="ar"] #scHome .sc-hm-tabs { direction: rtl; }
+html[data-sc-lang="ar"] #scHome .sc-hm-tab[data-ar]::after { font-size: 11px; }
+html[data-sc-lang="ar"] #scHome .sc-hm-empty { direction: rtl; }
+
+/* v263 visual items 23-29 */
+body.sc-dock #scFabGps .lb{font-size:9px!important;letter-spacing:-.4px!important;line-height:1.1!important}
+body.sc-dock #scFabGps{gap:2px!important}
+html[data-sc-dir=rtl] #scPrompt{unicode-bidi:plaintext}
+html[data-sc-dir=rtl] #scPrompt::first-line{unicode-bidi:plaintext}
+html[data-sc-lang=ar] #scBtnColor svg,html[data-sc-lang=ar] #scBtnSize svg,html[data-sc-lang=ar] #scBtnText svg{display:none!important}
+html[data-sc-lang=ar] #scBtnColor,html[data-sc-lang=ar] #scBtnSize,html[data-sc-lang=ar] #scBtnText{justify-content:center!important;overflow:hidden}
+html[data-sc-lang=ar] #scBtnColor [data-ar]::after,html[data-sc-lang=ar] #scBtnSize [data-ar]::after,html[data-sc-lang=ar] #scBtnText [data-ar]::after{font-size:9px!important;line-height:1.05!important}
+html[data-sc-lang=ar] .fab-btn [data-ar]::after,html[data-sc-lang=ar] #scRight [data-ar]::after{font-size:9px!important;line-height:1.05!important}
+html[data-sc-lang=ar] .sc-ar-only{font-size:9px!important}
+html[data-sc-dir=rtl] .sc-sp-body [data-ar]{align-items:flex-end!important}
+html[data-sc-dir=rtl] .sc-sp-body [data-ar]::after{text-align:right!important;align-self:stretch!important}
+html[data-sc-dir=rtl] .sc-sp-body .sc-hm-btn[data-ar]::after,html[data-sc-dir=rtl] .sc-sp-body .sc-chip[data-ar]::after,html[data-sc-dir=rtl] .sc-sp-body .sc-fbtn[data-ar]::after{text-align:center!important}
+html[data-sc-dir=rtl] .sc-sp-body .sc-hm-btn[data-ar],html[data-sc-dir=rtl] .sc-sp-body .sc-chip[data-ar],html[data-sc-dir=rtl] .sc-sp-body .sc-fbtn[data-ar]{align-items:center!important}
+html[data-sc-dir=rtl] .sc-sp-body button[data-ar]{align-items:center!important}
+html[data-sc-dir=rtl] .sc-sp-body button[data-ar]::after{text-align:center!important;align-self:auto!important}
+
+/* ===== v266 (Main 07:48): the Settings page survives any text size and any narrow width, and the Arabic line
+   under each label always wraps instead of running off the row ===== */
+#scSetPage,#scSetPage .sc-sp-top,#scSetPage .sc-sp-body,#scSetPage .sc-sp-grp,#scSetPage .sc-sp-row,#scSetPage .sc-sp-seg{max-width:100%;box-sizing:border-box}
+#scSetPage .sc-sp-body{overflow-x:hidden}
+#scSetPage .sc-sp-row{flex-wrap:wrap}
+#scSetPage .sc-sp-row>span{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+#scSetPage .sc-sw{flex:0 0 auto}
+#scSetPage .sc-note{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#scSetPage .sc-sp-body [data-ar]::after,#scSetPage .sc-sp-gt[data-ar]::after,#scSetPage .sc-hm-title[data-ar]::after{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:inherit}
+#scSetPage .sc-sp-body .sc-note[data-ar]::after{display:block;margin-top:6px;text-align:inherit}
+#scSetPage .sc-sp-th[data-ar]::after,#scSetPage .sc-sp-ht[data-ar]::after,#scSetPage .sc-sp-dd[data-ar]::after,#scSetPage .sc-sp-sg[data-ar]::after{white-space:normal;overflow-wrap:anywhere}
+#scSetPage .sc-sp-th,#scSetPage .sc-sp-ht,#scSetPage .sc-sp-dd,#scSetPage .sc-sp-sg,#scSetPage .sc-sp-dseg{min-width:0}
+#scSetPage .sc-hm-btn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#scSetPage .sc-sp-dd{width:auto!important;min-width:44px;padding:0 4px;overflow:visible}
+#scSetPage .sc-sp-dd[data-ar]::after{white-space:normal}
+/* v266 (Main 07:50): in the Arabic UI a label with a value (Brightness 100%, Contrast 100%) keeps the label first and
+   the value after it; the row is RTL but the English label reads left to right. */
+html[data-sc-lang="ar"] #scSetPage .sc-sp-row>span{unicode-bidi:plaintext;text-align:right}
+html[data-sc-lang="ar"] #scSetPage .sc-sp-row>span b{unicode-bidi:isolate}
+
+/* v266: 44 px minimum touch target anywhere a finger lands */
+body.sc-dock .fab-container .fab-btn{min-height:44px !important;height:auto !important;}
+#scBtnColor,#scBtnSize,#scBtnText{min-height:44px !important;}
+#scOrthoPill{min-height:44px !important;}
+#scZoneChip{min-height:44px !important;min-width:44px !important;}
+.sc-tb{min-width:44px !important;min-height:44px !important;}
+.sc-hm-ic{min-width:44px !important;min-height:44px !important;}
+#hmLang{min-height:44px !important;}
+#scCmdBar button{min-height:44px !important;}
+
+/* v266: 44 px minimum touch target - id-level overrides win over per-id widths */
+#tbUndo,#tbRedo,#tbFit,#tbRedraw,#scFabGps,#tbSelect,#tbPan,.sc-tb{min-width:44px !important;min-height:44px !important;}
+#hmUpd,#hmFile,#hmView,#hmSet,.sc-hm-ic{min-width:44px !important;min-height:44px !important;}
+.fab-btn{min-height:44px !important;}
+html body .fab-container .fab-btn{min-height:44px !important;}
+html body .fab-container .fab-btn{height:auto !important;}
+html body.sc-dock .fab-container .fab-btn{min-height:44px !important;height:auto !important;}
+
+/* v266 (Main 08:10): the Arabic line under a label must never be cut.
+   The label span was inline, so the Arabic ::after block painted outside its own box and the
+   bars cut it. In Arabic every such label becomes a block with one tight line box that CONTAINS
+   the Arabic line (7 px, line-height 1.15) instead of overflowing it, so the line always fits
+   inside the button. English is untouched. */
+html[data-sc-lang="ar"] body.sc-dock #scTopbar .sc-tb-lb,
+html[data-sc-lang="ar"] body.sc-dock #scDock .sc-dk-lb,
+html[data-sc-lang="ar"] body.sc-dock #scDock .sc-dk .sc-dk-lb,
+html[data-sc-lang="ar"] .sc-tb-lb,
+html[data-sc-lang="ar"] .sc-dk-lb,
+html[data-sc-lang="ar"] .fab-btn .lb,
+html[data-sc-lang="ar"] .sc-st-lb,
+html[data-sc-lang="ar"] .sc-dk-ar{
+  display:block !important; line-height:1.02 !important; overflow:visible !important;
+  height:auto !important; min-height:0 !important; flex:0 0 auto !important;
+}
+html[data-sc-lang="ar"] .sc-tb-lb::after,
+html[data-sc-lang="ar"] .sc-dk-lb::after,
+html[data-sc-lang="ar"] .fab-btn .lb::after,
+html[data-sc-lang="ar"] .sc-st-lb::after{
+  font-size:7px !important; line-height:1.15 !important; margin-top:1px !important;
+}
+html[data-sc-lang="ar"] #scBtnColor span:last-child,
+html[data-sc-lang="ar"] #scBtnSize span:last-child,
+html[data-sc-lang="ar"] #scBtnText span:last-child{
+  display:block !important; line-height:1.02 !important; height:auto !important; min-height:0 !important;
+}
+html[data-sc-lang="ar"] #scBtnColor span:last-child::after,
+html[data-sc-lang="ar"] #scBtnSize span:last-child::after,
+html[data-sc-lang="ar"] #scBtnText span:last-child::after{ font-size:7px !important; line-height:1.15 !important; margin-top:1px !important; }
+/* the Enter button carries the Arabic line on the button itself, so it needs the same tight line box */
+html[data-sc-lang="ar"] #scCmdBar button{
+  display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important;
+  line-height:1.02 !important; height:auto !important; min-height:44px !important; padding-top:2px !important; padding-bottom:2px !important;
+}
+html[data-sc-lang="ar"] #scCmdBar button::after{ font-size:7px !important; line-height:1.15 !important; margin-top:1px !important; }
+html[data-sc-lang="ar"] #scCmdBar{ min-height:62px !important; height:auto !important; }
+html[data-sc-lang="ar"] #scCmdBar{ min-height:66px !important; }
+/* v266 (Main 08:16): the drawing tab cut the bullet in front of the name (122 px box for 134 px of text).
+   The tab and its name now take the room the name needs, up to the width of the bar. */
+#scDwgTabs .t{ max-width:min(78vw,240px) !important; }
+#scDwgTabs .t .n{ max-width:none !important; min-width:0 !important; flex:0 1 auto !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+html[data-sc-lang="ar"] #scDwgTabs .t .n{ direction:rtl; }
+/* v295 (Main 06:37): the close mark of a drawing tab was 11x20 px. Its touch area is widened with a transparent layer (nothing moves: the mark and the name keep their place); the layer stops at the bar edge on the left and under the name on the right (the name is painted above it). Height is the bar's 30 px. */
+#scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:24px !important; height:24px !important; margin:0 !important; padding:0 !important; line-height:22px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 24px !important; } /* v3274 fix (dev 01:23): the close mark was 34x34 with a -7px margin inside a ~54px tab, so it covered the middle of the tab and a tap there closed the drawing instead of switching it. The mark is now 24x24 at the tab's own edge; every other part of the tab switches. */
+#scDwgTabs{ height:35px !important; } /* v296: 33 px strip (1 px border + 32 px inside), fully above the command bar, so the close mark has a 32x32 touch area */
+
+/* v266 (Main 08:21): the Arabic File menu was taller than its box (670 in 590 at 320) and the Close button fell
+   below the box. The box is now a flex column: the list is the only part that can scroll, Close is always inside. */
+.sc-hm-dbox.sc-fitbox{display:flex;flex-direction:column;max-height:94vh;overflow:hidden}
+.sc-hm-dbox.sc-fitbox .sc-hm-opts{flex:1 1 auto;min-height:0;overflow-y:auto;gap:4px}
+.sc-hm-dbox.sc-fitbox .sc-hm-db{flex:0 0 auto;margin-top:8px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt{min-height:0;padding:5px 10px;line-height:1.2;align-items:flex-start;text-align:left}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt b{font-size:13px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt span{font-size:10.5px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt span[data-ar]::after{white-space:normal;font-size:10px;line-height:1.12;margin-top:0;text-align:right}
+.sc-hm-dbox.sc-fitbox .sc-hm-opts{gap:3px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt{padding:4px 10px}
+#scOptBar .sc-opt-name i[data-ar]::after{text-align:right;direction:rtl}
+#scOptBar .sc-opt-name b[data-ar]::after{text-align:right;direction:rtl}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt{padding:3px 10px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opts{gap:2px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt{padding:2px 10px}
+.sc-hm-dbox.sc-fitbox .sc-hm-opt b{line-height:1.15}
+
+/* ===== v268 (Main, 08:43): narrow widths 240 / 320 - nothing off screen, nothing cut ===== */
+/* Home header: the title gives way, the two icons (▦ ⚙) always stay inside the screen. */
+@media (max-width: 360px) {
+  .sc-hm-top { overflow: hidden; }
+  .sc-hm-top .sc-hm-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-hm-top .sc-hm-ic { flex: 0 0 auto; }
+}
+/* Coordinate readout: on a 240 px screen the row stacks, so E/N/Z is never cut (needs 158 px, had 122). */
+@media (max-width: 320px) {
+  /* .ribbon-row3 is a GRID (not flex): one column puts the readout on its own full-width row */
+  .ribbon-row3 { display: grid !important; grid-template-columns: 1fr !important; row-gap: 2px; }
+  #coordDisplay, .live-coords { white-space: nowrap; width: 100%; min-width: 0; font-size: 11px; }
+  #snapStatus { width: 100%; }
+}
+
+/* ===== v270 (Main 08:59): large phone font (130% / 150%) - labels wrap inside their button instead of leaving it ===== */
+.sc-dk-lb, .sc-st-lb, .sc-tb-lb, .fab-btn .lb, .sc-dk .lb { white-space: normal !important; overflow-wrap: anywhere; word-break: break-word; line-height: 1.1; text-align: center; max-width: 100% !important; min-width: 0 !important; width: auto; }
+.sc-dk, .sc-st, .sc-tb, .fab-btn { height: auto !important; }
+
+
+/* ===== v271 (Main 09:04): every modal stays inside the screen and its buttons stay reachable ===== */
+.modal { max-width: min(calc(100vw - 16px), 420px) !important; max-height: calc(100vh - 16px) !important; overflow-y: auto !important; overflow-x: hidden !important; }
+#modalBody { max-width: 100%; overflow-x: hidden; }
+#modalBody .m-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ===== v273 (Main 09:21: "any button or touch element is at least 44x44, or its touch area is 44x44 even if the
+   shape is smaller, and no label is cut") =====
+   The right tool column (Select, Pan, Draw, Edit, Measure, GPS Options) is 50 px wide and 41 px high on a short
+   screen, because 8 buttons of 44 do not fit in that column. The visible button stays 41 px and its TOUCH AREA is
+   44 px tall: it grows 2 px up and 1 px down, which fills the 3 px gap exactly, so two neighbours never overlap.
+   On a tall screen the same button is 44 px and the same 2+1 px still tiles the gap exactly. */
+/* v284+1 (review): the 3 px touch growth is positioned against the BUTTON. Without position:relative on the button
+   it anchored to the tool column, so #tbPan's ::after stretched over the whole column (55x312) and swallowed every
+   tap on Undo/Redo/Select at 1280x720. */
+#tbSelect,#tbPan,#scDock .sc-dk[data-i="0"],#scDock .sc-dk[data-i="1"],
+#scDock .sc-dk[data-i="2"],#scDock .sc-dk[data-i="6"]{ position:relative !important; }
+#tbSelect::after,#tbPan::after,
+#scDock .sc-dk[data-i="0"]::after,#scDock .sc-dk[data-i="1"]::after,
+#scDock .sc-dk[data-i="2"]::after,#scDock .sc-dk[data-i="6"]::after{
+  content:"" !important; position:absolute !important; left:0 !important; right:0 !important;
+  top:-2px !important; bottom:-2px !important; background:transparent !important; z-index:1 !important;
+}
+/* The quick-row toggle is a 22 x 30 icon button (no text). Its touch area is 44 x 44: it grows to the right and up
+   and down over the SNAP text, which is not a button, and never to the left over the coordinate readout, which is
+   tappable (copy coordinates). */
+#scQtTog::after{
+  content:"" !important; position:absolute !important; top:-7px !important; bottom:-7px !important;
+  left:-3px !important; right:-19px !important; background:transparent !important;
+}
+
+/* v273 (Main 09:21: no cut label). In the dock and the quick row a label that does not fit now SHRINKS its text
+   (fittext.js) instead of breaking a word in two ("Und o", "Redra w"). Only these bars: menus and modals keep the
+   wrapping rule they were given. */
+@media (max-width: 400px){
+  body.sc-dock #scTopbar .sc-tb .sc-tb-lb,
+  body.sc-dock .fab-container .fab-btn .lb{ white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; letter-spacing:-.2px; }
+  /* v273 (Main 09:36): in the dock a label that does not fit goes to a SECOND LINE (Points 36 in 30, COGO 36 in 30,
+     Layers 38 in 30, GPS Options 72 in 48 at 268/300) and only then shrinks. Never breaks a word in two. */
+  body.sc-dock #scDock .sc-dk .sc-dk-lb{ white-space:normal !important; overflow-wrap:normal !important; word-break:normal !important; hyphens:none !important; line-height:1.05 !important; }
+  /* the 7 px side padding capped the label box under its own text (Layers 38 in 33, Field 28 in 23): 2 px gives the
+     text the room it needs inside the same button, so nothing is cut and the box no longer reports an overflow */
+  body.sc-dock #scDock .sc-dk{ padding-left:2px !important; padding-right:2px !important; }
+  /* specificity must beat "body.sc-dock #scTopbar .sc-tb-lb { font-size:12.1px !important }" (1,2,1): this is (2,2,1) */
+  body.sc-dock #scTopbar #tbFit .sc-tb-lb, body.sc-dock #scTopbar #tbUndo .sc-tb-lb,
+  body.sc-dock #scTopbar #tbRedo .sc-tb-lb, body.sc-dock #scTopbar #tbRedraw .sc-tb-lb{ font-size:11px !important; }
+}
+
+/* v273 (Main 09:39): the Export modal's action row is a STICKY FOOTER. At 390x844 the SAVE button sat at y 877..917,
+   73 px under the screen, and a tap on it did nothing (the coordinates are outside the viewport). The row now stays
+   pinned to the bottom of the modal while the sections above it scroll, so the confirm button is always on screen. */
+@media (max-width: 560px), (max-height: 520px){ /* v274 (Main 13:37): also in landscape on a short screen */
+  /* the modal becomes a column: the title stays, the sections scroll, the action row never leaves the screen.
+     Scoped to .sc-export so no other window changes. */
+  #universalModal.sc-export{ display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+  #universalModal.sc-export > #modalTitle{ flex: 0 0 auto; }
+  #universalModal.sc-export > #modalBody{ flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important;
+    overflow-x: hidden !important; -webkit-overflow-scrolling: touch; }
+  #modalBody .sc-actrow{ position: sticky !important; bottom: 0 !important; z-index: 8;
+    background: #161b22; border-top: 1px solid #30363d;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)) !important; margin-top: 10px !important; }
+}
+
+/* v273 (Main 09:50): at 130/150% text the Color/Size/Text column and the ORTHO pill grew past the screen edge
+   (Color 282..388 at 360, ORTHO 280..368). Their boxes are capped to their slot and the label shrinks inside it. */
+@media (max-width: 400px){
+  #scPropBtns{ width:50px !important; max-width:50px !important; }
+  #scPropBtns > button{ width:50px !important; max-width:50px !important; min-width:0 !important; overflow:hidden !important; }
+  #scPropBtns > button > span{ min-width:0 !important; max-width:100% !important; }
+  #scOrthoPill{ max-width:calc(100vw - 10px) !important; overflow:hidden !important; }
+}
+
+/* v273 (Main 10:04): the Files screen's own bar, above the grid (Files opens the device picker - the screen says so). */
+.sc-files-bar{ margin: 6px 0 10px; padding: 10px 12px; border: 1px solid #30363d; border-radius: 12px; background: #161b22; }
+.sc-files-h{ font-size: 13px; font-weight: bold; color: #58a6ff; }
+.sc-files-row{ font-size: 12px; color: #c9d1d9; margin-top: 4px; }
+
+/* v273 (Main 10:14): every row in a dock sheet (Edit/Measure/...) was 28 px high - 12 of 12 and 6 of 6 under 44.
+   The rows are 44 high now and the sheet scrolls inside itself instead of shrinking them. */
+body.sc-dock #scStrip.sc-vs .sc-st,
+body.sc-dock #scStrip.sc-vs button{ min-height:44px !important; height:auto !important; }
+body.sc-dock #scStrip.sc-vs{ overflow-y:auto !important; -webkit-overflow-scrolling:touch; }
+
+/* v273 (Main, 10:35): every strip row is at least 44px tall and the strip scrolls inside itself.
+   The 28/34px rules above applied to both #scStrip.sc-vs and .sc-cas; this closes them for the 11 strips. */
+body.sc-dock .sc-cas .sc-st, body.sc-dock #scStrip.sc-vs .sc-st { height: auto !important; min-height: 44px !important; max-height: none !important; padding: 6px 12px 6px 8px !important; box-sizing: border-box !important; align-items: center !important; }
+body.sc-dock .sc-cas .sc-st-lb, body.sc-dock #scStrip.sc-vs .sc-st-lb { white-space: normal !important; line-height: 1.15 !important; }
+body.sc-dock .sc-cas, body.sc-dock #scStrip.sc-vs { max-height: calc(100vh - 150px) !important; overflow-y: auto !important; overflow-x: hidden !important; }
+
+/* v273 (Main, 10:44): the import report card stays inside the screen. The card is a flex column capped at the viewport,
+   the report and its Arabic block scroll inside it, and the overlay scrolls as a last resort. */
+#scDwgProg { overflow: auto !important; }
+#scDwgProg > div { max-height: calc(100vh - 16px) !important; display: flex !important; flex-direction: column !important; box-sizing: border-box !important; }
+#scDwgRep { flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; }
+#scDwgRepAr { flex: 0 0 auto !important; max-height: 30vh !important; overflow-y: auto !important; overscroll-behavior: contain; }
+
+/* v273 (Main, 10:45): the splash flows in one column instead of stacking an absolutely positioned block on top of the
+   title. Nothing overlaps, the version line keeps a margin under it, and a small screen scrolls instead of clipping. */
+#scSplash { overflow-y: auto !important; justify-content: flex-start !important; padding: 8px 0 16px !important; }
+#scSplash > #scSplMid { position: relative !important; left: auto !important; top: auto !important; transform: none !important; margin: 6px auto 0 !important; animation: none !important; }
+#scSplash > #scSplBlurb { margin: 0 auto 2px !important; }
+#scSplash > #scSplVer { margin-top: auto !important; padding: 10px 0 6px !important; }
+#scSplash > #scVerse { margin: 10px auto 0 !important; }
+@media (max-height: 520px) {
+  /* the short-screen rule put the verse card absolutely over the column; it flows now */
+  #scSplash > #scVerse { position: relative !important; right: auto !important; top: auto !important; transform: none !important; width: auto !important; max-width: 92% !important; margin: 8px auto 0 !important; }
+  #scSplash > #scSplMid { left: auto !important; }
+}
+
+/* v273 (Main, 10:59): every button in the module sheets has a 44 x 44 touch area. The visible size is not changed: a transparent
+   ::before centred on the button is part of the button for taps, and is never smaller than the button itself. */
+#universalModal button:not([style*="position"]) { position: relative; }
+#universalModal button::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); background: transparent; }
+/* v273 (Main, 10:59): chips in the module sheets sit far enough apart that the 44 x 44 touch areas do not overlap
+   (the sheet scrolls, so the extra height costs nothing). Visible chip size is unchanged. */
+#universalModal .sc-chips { gap: 24px 14px; }
+#universalModal .sc-set-section > div[style*="height:8px"] { height: 24px !important; }
+
+/* v274: narrow phones: one label size per bar (set by SC_fitBars in dock.js), no mid-word breaks, no side padding that eats the label width. Selectors are doubled on purpose: they must beat the older per-width font-size rules above. */
+@media (max-width: 420px) {
+  html:root body #scDock#scDock .sc-dk:not(.sc-qt) .sc-dk-lb, html:root body #scDock#scDock .sc-dk:not(.sc-qt) .sc-dk-lb::after { font-size: var(--sc-fit-dock, 10px) !important; }
+  html:root body #scDock#scDock .sc-dk.sc-qt .sc-dk-lb, html:root body #scDock#scDock .sc-dk.sc-qt .sc-dk-lb::after, html:root body #scTopbar#scTopbar .sc-tb-lb, html:root body #scTopbar#scTopbar .sc-tb-lb::after { font-size: var(--sc-fit-quick, 10px) !important; }
+  html:root body #scDock#scDock .sc-dk-lb, html:root body #scTopbar#scTopbar .sc-tb-lb, html:root body #scDock#scDock .sc-dk-lb::after, html:root body #scTopbar#scTopbar .sc-tb-lb::after { white-space: normal !important; word-break: keep-all !important; overflow-wrap: normal !important; line-height: 1.1 !important; text-align: center; }
+  #scDock .sc-dk, #scTopbar button { padding-left: 1px !important; padding-right: 1px !important; }
+}
+
+/* v274: touch area and clipping (visible size unchanged) */
+#scQtTog::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+html:root body #tbSelect#tbSelect, html:root body #tbPan#tbPan { padding-top: 1px !important; padding-bottom: 1px !important; min-height: 44px !important; }
+
+/* v274 (Main 12:31-12:36): ONE rule - every button the user can tap is at least 44 x 44 in every modal, strip, options bar and dialog. No per-dialog exceptions. */
+#universalModal button, #universalModal .m-btn, #universalModal .sc-chip, #universalModal .sc-fbtn, #universalModal .sys-btn,
+.sc-hm-dlg button, .sc-hm-btn, .sc-hm-opt, #scLblDlg button, .sc-chip, .m-btn, .sc-fbtn,
+#scOptBar .sc-opt-btn, #scOptBar button, #scStrip .sc-st, #scDock button, .sc-sp-body button, .sc-cmd-close, .sc-help2, #scHelpBtn
+{ min-height: 44px !important; min-width: 44px !important; box-sizing: border-box; }
+#universalModal input[type=color], .sc-hm-dlg input[type=color], #scLblDlg input[type=color] { min-height: 44px !important; min-width: 44px !important; }
+#universalModal input[type=checkbox], .sc-hm-dlg input[type=checkbox], #scLblDlg input[type=checkbox] { width: 24px !important; height: 24px !important; min-height: 24px !important; }
+#universalModal label:has(> input[type=checkbox]), .sc-hm-dlg label:has(> input[type=checkbox]), #scLblDlg label:has(> input[type=checkbox]) { min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.sc-chip { display: inline-flex; align-items: center; justify-content: center; }
+/* v274: the ? help button stays in the corner (the generic modal-button rule had made it position:relative, so it fell out of the corner); the title leaves room for it */
+#universalModal #scHelpBtn { position: absolute !important; top: 6px; right: 8px; width: 44px; height: 44px; }
+#universalModal.sc-hasHelp #modalTitle { padding-right: 56px !important; min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
+/* v274: dock tabs and the top tool row keep 44 wide; when the screen is narrower than their sum the row scrolls sideways instead of squeezing them */
+#scDock .sc-dk { min-width: 44px !important; flex: 0 0 auto !important; }
+#scDock { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#scDock::-webkit-scrollbar { display: none; }
+#tbSelect, #tbPan, #tbUndo, #tbRedo, #tbFit, #tbRedraw { min-width: 44px !important; min-height: 44px !important; flex: 0 0 auto !important; }
+#universalModal input[type=checkbox], .sc-hm-dlg input[type=checkbox], #scLblDlg input[type=checkbox] { flex: 0 0 24px !important; min-width: 24px !important; }
+
+/* v274 (Main 12:51): every text/number input and select in a modal is at least 44 tall (same rule as buttons) */
+#universalModal input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),#universalModal select,#universalModal textarea{min-height:44px;box-sizing:border-box}
+
+/* v274 (Main 13:59): the home search field is a finger target: at least 44 high (was 42). Nothing else on the home screen changes. */
+#hmQ { min-height: 44px !important; box-sizing: border-box; }
+
+/* v274 (Main 14:14): Settings drawer notes: the Arabic line wraps inside the note (the global rule is one nowrap line, so a 388 px sentence in a 193 px box overflowed its parent by 3 px). Font is not reduced. */
+#scDrawer .sc-note[data-ar]::after { white-space: normal; overflow-wrap: anywhere; text-align: right; font-size: 10px; line-height: 1.4; margin-top: 3px; opacity: .9; }
+#scDrawer .sc-drw-sec-h > span[data-ar]::after, #scDrawer .sc-drw-lbl[data-ar]::after, #scDrawer .sc-drw-head > span[data-ar]::after { font-size: 10px; line-height: 14px; margin-top: 1px; }
+
+/* v274 (Main 14:21): Traverse, Leveling and Coordinate Converter: every button at least 44 high */
+#universalModal.cv2 button, #universalModal.cv2 .m-btn, #universalModal.cv2 .cv2-tab, #universalModal.cv2 select { min-height: 44px !important; box-sizing: border-box; }
+
+/* v274 (Main 14:32): Point Size / modal descriptions: the Arabic line wraps inside its box (no nowrap, height follows content); font stays 8px, modal not widened */
+#modalBody div[data-ar]::after, #modalBody p[data-ar]::after, #modalBody small[data-ar]::after, #modalBody label[data-ar]::after { white-space: normal; overflow-wrap: anywhere; text-align: start; line-height: 1.35; }
+#modalBody div[data-ar], #modalBody p[data-ar], #modalBody label[data-ar] { height: auto; max-width: 100%; }
+#modalBody div[data-ar]::after, #modalBody p[data-ar]::after, #modalBody label[data-ar]::after { line-height: 12px; }
+#modalBody div[data-ar], #modalBody p[data-ar], #modalBody label[data-ar] { line-height: 15px; }
+#modalBody div[data-ar], #modalBody p[data-ar], #modalBody label[data-ar] { padding-bottom: 1px; }
+
+/* v274 (Main 14:43): selection quick menu lives in a fixed zone at the bottom (above the drawing tabs + command bar), never over the drawing; own scroll; buttons >=44; its taps never reach the board */
+#scQuickMenu { top: auto !important; bottom: 86px !important; left: 4px !important; right: 4px !important; max-height: 176px !important; overflow-y: auto !important; overflow-x: hidden !important; pointer-events: auto !important; background: #161b22 !important; border: 1px solid #30363d !important; border-radius: 10px !important; padding: 4px !important; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+#scQuickMenu button { min-height: 44px !important; min-width: 44px !important; }
+/* v274: zone dialog card gets the same width/margins as the other dialog cards; select and buttons >=44 */
+.sc-hm-dlg > .sc-hm-box { width: min(88vw, 380px); max-height: 80vh; overflow-y: auto; box-sizing: border-box; background: #161b22; border: 1px solid var(--sc-border); border-radius: 14px; padding: 14px; }
+.sc-hm-dlg #zpSel { min-height: 44px !important; }
+.sc-hm-dlg #zpOk, .sc-hm-dlg #zpNo { min-height: 44px; }
+/* v274: popup list rows 44 tall (was 28), list scrolls, Close row pinned at the bottom */
+body.sc-dock #scStrip.sc-vs .sc-st, body.sc-dock .sc-cas .sc-st { height: 44px !important; min-height: 44px !important; max-height: 44px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-x { position: sticky; bottom: -4px; z-index: 2; background: #161b22; }
+/* v289 (Main 05:16): the pinned Close row sat on top of the LAST menu row - on 240/268 that is the Draw > Text
+   folder, which could not be tapped at all (its whole box was under the Close row). The list now ends with a 52 px
+   spacer, so the last row can scroll clear of the Close row and be tapped.
+   v290: the spacer is a flex item, not padding - padding pushed the sticky Close row up into the middle of the list
+   (measured on 268: Close at 469-513 while rows ran 446-536); the footer now stays pinned at the bottom. */
+body.sc-dock #scStrip.sc-vs::after { content: ''; flex: 0 0 52px; }
+
+/* v274 (Main 18:12): a modal opened over the visible Home screen must be above it (Home is z-index 90000) */
+html body #universalModal.sc-over-home.sc-over-home { z-index: 90600 !important; }
+
+/* v274 (Main 18:19): below 320px the four 44px header buttons left the home title a 22-64px column (text 89px wide). The title takes its own row, the buttons keep 44x44. */
+@media (max-width: 319px) { #scHome .sc-hm-top { flex-wrap: wrap !important; } #scHome .sc-hm-top > .sc-hm-title { flex: 1 1 100% !important; } }
+
+/* v283: narrow phones - the hint box gets a smaller font so it wraps 2-3 short lines instead of 7 (Mando 01:56) */
+@media (max-width: 340px) {
+  body.sc-dock #scPrompt { font-size: 12px !important; line-height: 1.25 !important; padding: 6px 8px !important; }
+  body.sc-dock #scPrompt[data-ar]::after { font-size: 11px !important; margin-top: 1px !important; }
+}
+@media (max-width: 300px) {
+  /* v283: the strip right of the box is empty canvas at 240 (measured: 40 sample points all cadCanvas),
+     so the hint box takes the full width instead of a 102px column that wrapped 7 lines */
+  body.sc-dock #scPrompt { left: 6px !important; right: 6px !important; font-size: 11.5px !important; line-height: 1.22 !important; padding: 5px 8px !important; }
+  body.sc-dock #scPrompt[data-ar]::after { font-size: 10.5px !important; }
+}
+
+/* v283: on narrow phones the hint text in the command bar gets its own full-width row (2 lines max, no clipping)
+   instead of a 93px column that wrapped 3 lines against the screen edge (Mando 01:58) */
+@media (max-width: 340px) {
+  #scCmdBar { flex-wrap: wrap !important; height: auto !important; min-height: 66px !important; padding: 4px 6px !important; row-gap: 4px !important; align-content: center !important; }
+  #scCmdBar .pr { flex: 1 1 100% !important; max-height: none !important; overflow: visible !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap !important; }
+  #scCmdBar input { flex: 1 1 auto !important; min-width: 0 !important; max-width: calc(100% - 60px) !important; }
+}
+/* v283 (Mando 02:01): at 240 the app scales this bar, so an 11px line is not possible there. The duplicate hint is
+   hidden at <=300px instead of being shown tiny or clipped; the same text stays readable in the yellow prompt box. */
+@media (max-width: 300px) {
+  #scCmdBar .pr { display: none !important; }
+}
+
+/* v297: the quick-row toggle has no text; its invisible 44x44 touch layer (left -3..right +41 px, 7 px above and below) counted as overflow (scrollWidth 39 vs clientWidth 20). The layer is now one fixed-position box (not part of the button's scrollable overflow) with the same extent. */
+#scQtTog::before{ display:none !important; }
+#scQtTog::after{ content:"" !important; position:fixed !important; left:auto !important; right:auto !important; top:auto !important; bottom:auto !important; width:44px !important; height:44px !important; margin:0 !important; translate:8px 0 !important; background:transparent !important; }
+/* v310 (Main 13:45): the dock label draws the Arabic line itself (data-ar), so the separate .sc-dk-ar span is never shown beside it (the active tab drew the word twice) */
+#scDock .sc-dk-lb[data-ar] ~ .sc-dk-ar { display: none !important; }
+
+/* v312 (Main 14:10): at 260 px and narrower a rail button shows ONE line in the active language only.
+   The Arabic line is a ::after of the label, so the one-line mode hides the English text (font-size 0) and
+   draws that ::after alone at 10 px. A fab's ::after is not the dock's --sc-fit-dock, so it is set here. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-n1]::after, html:root[data-sc-lang="ar"] body .fab-container .fab-btn .sc-dk-lb[data-n1]::after { font-size: 10px !important; line-height: 1.05 !important; white-space: nowrap !important; }
+
+/* v300.4 (Main 15:10): in Arabic mode the fab labels ID POINT / DIST showed the English text with a
+   7 px Arabic line under it. They now show the Arabic line alone at 10 px, on its own line. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar]:not([data-ar4="solo"]) { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar]::after { font-size: 10px !important; line-height: 1.12 !important; white-space: normal !important; letter-spacing: 0 !important; }
+/* v300.4: status chips (SNAP / ORTHO) show one clean Arabic line, English hidden. */
+html:root[data-sc-lang="ar"] body #snapStatus[data-ar]:not([data-ar4="solo"]) { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body #snapStatus[data-ar]::after { font-size: 9.5px !important; line-height: 1.15 !important; white-space: nowrap !important; }
+html:root[data-sc-lang="ar"] [data-ar4="solo"]::after { content: none !important; }
+/* v300.5 (Main 15:20): the English text is removed from the fab label in Arabic mode, so nothing can bring it
+   back at any font size; the label carries the Arabic text itself and its ::after is switched off. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar4="solo"] { font-size: 10px !important; line-height: 1.12 !important; white-space: normal !important; letter-spacing: 0 !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar4="solo"]::after { content: none !important; }
+
+/* v300.8 (Main 16:02): fab tiles back to 50x44 in Arabic mode, the Arabic label wraps instead of widening the tile. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn { width: 50px !important; min-height: 44px !important; height: 44px !important; padding: 2px !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb { max-width: 46px !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+/* v300.8: ORTHO one Arabic line at 9.5 px (the English label and the second Arabic line are both gone). */
+html:root[data-sc-lang="ar"] body #scBtnOrtho span[data-ar4="solo"] { font-size: 9.5px !important; line-height: 1.1 !important; white-space: nowrap !important; }
+html:root[data-sc-lang="ar"] body #scBtnOrtho span[data-ar4="solo"]::after { content: none !important; }
+/* v300.8: the GPS BLOCKED sentence wraps to two lines at 320 instead of shrinking to 7.7 px. */
+@media (max-width: 340px) {
+  html:root[data-sc-lang="ar"] body #cmdPrompt, html:root[data-sc-lang="ar"] body #scPrompt { white-space: normal !important; overflow-wrap: anywhere !important; line-height: 1.25 !important; height: auto !important; max-height: none !important; }
+}
+
+/* v3011 (Main 16:16): the command-bar hint in Arabic at 320 was one line at 8.25 px. It now wraps to two lines
+   at 10 px. Nothing here applies above 340 px, so 360 keeps its 11 px single line. */
+@media (max-width: 340px) {
+  html:root[data-sc-lang="ar"] body #scCmdBar .pr { font-size: 10px !important; line-height: 1.22 !important; white-space: normal !important; overflow: visible !important; max-height: none !important; flex: 1 1 100% !important; }
+}
+/* v3011: the ORTHO pill shows one Arabic word inside the button - the second Arabic line is gone. */
+html:root[data-sc-lang="ar"] body #scOrthoPill small.sc-ar-only { display: none !important; }
+html:root[data-sc-lang="ar"] body #scOrthoPill span { white-space: nowrap !important; font-size: 10px !important; line-height: 1.1 !important; }
+html:root[data-sc-lang="ar"] body #scOrthoPill { min-width: 64px !important; }
+/* v3012 (Main 16:26): the command-bar line is translated now; in Arabic mode it shows the Arabic line only. */
+html:root[data-sc-lang="ar"] body #scCmdBar .pr[data-ar] { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body #scCmdBar .pr[data-ar]::after { font-size: 10px !important; line-height: 1.22 !important; white-space: normal !important; }
+
+/* v3016 (Main 16:51): the ORTHO box is 30% smaller (45x31), the word stays inside and is never clipped;
+   the SNAP word and the zone chip sit centred on the coordinate row. */
+/* v3028: the v3016 45x31 rule is removed - the ORTHO pill keeps its v300 geometry (64x44). */
+html[data-sc-lang="ar"] #snapStatus{ display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; }
+html[data-sc-lang="ar"] #scZoneChip{ display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; margin-top:-6px !important; }
+
+/* v3017 (Main 16:54): at 320 the coordinate row must show E, N and Z in full, the SNAP word must not be cut,
+   and the ORTHO box must never sit over text. */
+html[data-sc-lang="ar"] #snapStatus{ color:#3fb950 !important; }
+html[data-sc-lang="ar"][data-snap-off="1"] #snapStatus{ color:#ff4d4d !important; }
+@media (max-width:340px){
+  html[data-sc-lang="ar"] #coordDisplay{ font-size:10px !important; line-height:1.15 !important; }
+  html[data-sc-lang="ar"] #snapStatus{ font-size:9px !important; width:58px !important; min-width:58px !important; max-width:58px !important; }
+}
+
+/* v3084 (Main 06:21): in English the two floating buttons (ID POINT, DIST) fell back into the left flow at [0,392,55,484]
+   while Arabic places them in the right column. This puts them at exactly the Arabic geometry: right column, 50x44,
+   the pair ending 45 px above the dock with a 3 px gap. Position only - size, colour and labels are untouched. */
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn:not(#scFabGps) {
+  position: fixed !important; left: auto !important; right: 0 !important;
+  width: 50px !important; height: 44px !important; min-width: 0 !important; min-height: 44px !important;
+  margin: 0 !important; z-index: 75 !important; display: flex !important;
+}
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn.dist { bottom: 178px !important; top: auto !important; }
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn:not(.dist):not(#scFabGps) { bottom: 131px !important; top: auto !important; }
+
+/* v3086 (Main 07:59): in the Arabic landscape the DIST button stayed in the flex row and landed in the middle of the
+   screen at (179,214). It now sits in the same right column as ID POINT and the English DIST (x=726 at 780 wide),
+   same 50x44 box and same bottom. Landscape only: the portrait geometry (270,558 at 320 wide) is untouched. */
+@media (orientation: landscape) {
+  html[data-sc-lang="ar"] body.sc-dock .fab-container .fab-btn.dist {
+    position: fixed !important; left: auto !important; right: 4px !important; bottom: 178px !important; top: auto !important;
+    width: 50px !important; height: 44px !important; min-width: 0 !important; min-height: 44px !important;
+    margin: 0 !important; z-index: 75 !important; display: flex !important;
+  }
+}
+
+/* v3084 (Main 06:26): the Arabic line under a label ([data-ar]::after) was drawn in EVERY language, so English screens
+   carried Arabic words («متعامد», «متعدد», dock labels). The Arabic line belongs to the Arabic UI only. */
+html:not([data-sc-lang="ar"]) [data-ar]::after { content: none !important; display: none !important; }
+
+/* v3145 (Main 10:46): with a dock strip open, every row must be reachable without scrolling and the sticky Close
+   row must not cover one. Compact rows in the vertical list so 13 rows + Close fit above the board tab strip. */
+#scStrip.sc-vs .sc-st { min-height: 36px !important; height: 36px !important; padding: 2px 10px !important; }
+#scStrip.sc-vs .sc-st-lb { font-size: 11.5px; line-height: 1.12; }
+#scStrip.sc-vs .sc-st-x { min-height: 34px !important; height: 34px !important; }
+
+/* v3148 (Main 10:46): the earlier compact rule lost to body.sc-dock #scStrip .sc-st{min-height:46px!important}.
+   Same specificity here, so 13 rows + Close fit above the board tab strip and no row hides behind Close. */
+body.sc-dock #scStrip.sc-vs .sc-st { min-height:36px !important; height:36px !important; padding:1px 10px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-x { min-height:34px !important; height:34px !important; }
+body #scStrip.sc-vs .sc-st .sc-st-lb { font-size:11.5px !important; line-height:1.1 !important; }
+
+/* v3165 (Main 12:00): inside the containers the app makes rtl, a text block whose own text is English still started its
+   wrapped line with the full stop, because the block inherited the container's direction. unicode-bidi: plaintext lets
+   each block take its direction from its own first strong character, and text-align stays right from the container rule. */
+/* v3167 (Main 12:07): the app's own dialog container list, not just the four the first rule named. */
+html[data-sc-dir=rtl] #modalBody, html[data-sc-dir=rtl] #modalBody *,
+html[data-sc-dir=rtl] .sc-hm-dlg, html[data-sc-dir=rtl] .sc-hm-dlg *,
+html[data-sc-dir=rtl] #scPrompt, html[data-sc-dir=rtl] #scPrompt *,
+html[data-sc-dir=rtl] #scToast, html[data-sc-dir=rtl] #scToast *,
+html[data-sc-dir=rtl] #scToastHost, html[data-sc-dir=rtl] #scToastHost *,
+html[data-sc-dir=rtl] #scLblDlg, html[data-sc-dir=rtl] #scLblDlg *,
+html[data-sc-dir=rtl] #scSaveAsDlg, html[data-sc-dir=rtl] #scSaveAsDlg *,
+html[data-sc-dir=rtl] #scNewDwg, html[data-sc-dir=rtl] #scNewDwg *,
+html[data-sc-dir=rtl] #scOpenDwg, html[data-sc-dir=rtl] #scOpenDwg *,
+html[data-sc-dir=rtl] #scDwList, html[data-sc-dir=rtl] #scDwList *,
+html[data-sc-dir=rtl] #scImpOpts, html[data-sc-dir=rtl] #scImpOpts *,
+html[data-sc-dir=rtl] .sc-modal, html[data-sc-dir=rtl] .sc-modal *,
+html[data-sc-dir=rtl] #universalModal, html[data-sc-dir=rtl] #universalModal *,
+html[data-sc-dir=rtl] #scRecDlg, html[data-sc-dir=rtl] #scRecDlg *,
+html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi: plaintext; }
+
+/* v3194 LAYOUT PROPOSAL (Mando 14:51, not published): Color / Aa Size / Text move out of the drawing area into the
+   left column, at half size, each with its own colour. Nothing in the drawing itself is touched. */
+#scPropBtns{left:4px!important;right:auto!important;width:25px!important;gap:3px!important;z-index:35!important}
+#scPropBtns>button{width:25px!important;max-width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:7px!important;border:1px solid #2a3644!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#scPropBtns>button svg{width:13px!important;height:13px!important}
+#scPropBtns>button .sc-pb-lb{font-size:6px!important;line-height:1.1!important}
+#scBtnColor{background:#3a2418!important}
+#scBtnSize{background:#152b3a!important}
+#scBtnText{background:#1b3324!important}
+
+/* v3265 (Main 19:09): every icon button is one square 44x44 at 360 px width - no exceptions.
+   Only the size is set here; positions, order, labels and handlers stay exactly as they are. */
+#scDock .sc-dk, #scTopbar .sc-tb, body.sc-dock #scDock .sc-dk, body.sc-dock #scTopbar .sc-tb {
+  width: 44px !important; min-width: 44px !important; max-width: 44px !important;
+  height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+  flex: 0 0 44px !important; padding: 0 !important; box-sizing: border-box !important;
+}
+#scDock .sc-dk .sc-dk-ic, #scTopbar .sc-tb .sc-tb-ic, body.sc-dock #scTopbar .sc-tb .sc-tb-ic { font-size: 16px !important; line-height: 1 !important; }
+
+/* v3274 fix (dev 01:31): in the Coordinate Converter the modal box itself scrolled, so #modalTitle and #scModalX left the
+   screen as soon as a result made the content taller than the viewport (measured: title top -212, close top -254 at
+   scrollTop 283). Scoped to the converter by the class its own open() adds, so no other sheet changes: the header row stays
+   and only #modalBody scrolls. */
+.modal.cv2.cv2fix{ overflow:hidden !important; display:flex !important; flex-direction:column; }
+.modal.cv2.cv2fix #modalBody{ overflow-y:auto !important; overflow-x:hidden !important; flex:1 1 auto; min-height:0; }
+
+/* v3279 (dev 02:14): the Snap master key in the dock was covered by the category tabs row - at 412 the SNAP tab sat over
+   its corner and elementFromPoint there returned DIV.cat-tab, so a tap never reached the key and auto-snap could not be
+   turned on at all. The dock keys now stack above the tabs row. No key is moved or resized. */
+#scDock .sc-dk, #scDock .sc-dk * { position: relative; z-index: 7; }
