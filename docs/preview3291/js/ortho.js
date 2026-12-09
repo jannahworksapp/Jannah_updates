@@ -34,8 +34,8 @@
        on a 1500 ms tick, so the button flipped between two palettes 8 times in 301 frames (1.44 s cycle).
        The surface is now written once, in the cssText above, with row3's values, and the toggle writes no
        colour at all. Size, position and the colours themselves are unchanged. */
-    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = on ? 'ORTHO ON' : 'ORTHO';
-    { const _a = window.SC_arLabel ? SC_arLabel(on ? 'ORTHO ON' : 'ORTHO') : ''; const _sp = b.querySelector('span'); if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } }
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = 'ORTHO'; /* v3291: constant label, see b1.js */
+    { const _a = window.SC_arLabel ? SC_arLabel('ORTHO') : ''; const _sp = b.querySelector('span'); if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } }
     try { const st = document.getElementById('snapStatus'); if (st) { const r = st.getBoundingClientRect(); if (r.width && r.width <= 100 && r.top >= 40) { var LW = Math.round(r.width), LL = Math.round(r.left); if (LL + LW > innerWidth - 4) LL = Math.max(4, innerWidth - 4 - LW); b.style.left = LL + 'px'; b.style.top = Math.round(r.bottom + 2) + 'px'; b.style.width = LW + 'px'; } else { b.style.left = (innerWidth - 68) + 'px'; b.style.top = '82px'; b.style.width = '64px'; } } } catch (_) { }
   }
   // v297: at 240 px the second top row (Zoom All..GPS) lay over the pill so ORTHO was unreachable. Only when the pill clashes with a visible button: look for the nearest free spot below/left of it.
