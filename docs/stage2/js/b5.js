@@ -4811,6 +4811,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
         if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        /* v3320 (measured 00:16): two writers store two different shapes in SC_Recovery - the board watcher's record
+           (items/pts/minE/... cur) and the draft (entities/idTags/sys/nm). The draft key SC_DraftV1 always held the full
+           record. When the recovery key has no entities, the draft key is read instead of returning silently. */
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
         /* v3312: the same rule as the restore path in js/b4.js - a named record only for its own project, a record with
            no name only when it is newer than the open project's last save. Nothing deleted, no name invented. */
