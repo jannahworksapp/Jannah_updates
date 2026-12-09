@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3277",
-  "releaseNotes": "v3277: an empty board keeps its hidden layers after a reload; the UTM zone confirmation is Arabic only; the save-failure toast and the other save and update messages use standard Arabic; Don't save in the unsaved-work dialog closes it and opens the new board; a successful save clears the crash draft so no false recovery prompt appears; default snap is off again as in v3272; update.json and config/updates.json carry the same build number",
+  "latestVersion": "v3278",
+  "releaseNotes": "v3278: the new-version bar no longer covers the first toolbar row and no longer takes taps meant for a toolbar button; the station & offset result dialog uses Arabic for both buttons (نسخ / إغلاق) with no Latin word",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 201,
+  "versionCode": 202,
   "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }

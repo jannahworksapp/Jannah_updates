@@ -3895,8 +3895,8 @@ function showCalcOutput(title, htmlLines) {
     const body =
         `<div class="res-box" id="calcOutBox">${htmlLines}</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn blue" onclick="copyCalcBox()">Copy</button>` +
-        `<button class="m-btn red" onclick="closeModal()">Close</button>` +
+        `<button class="m-btn blue" onclick="copyCalcBox()">نسخ</button>` +
+        `<button class="m-btn red" onclick="closeModal()">إغلاق</button>` +
         `</div>`;
     showModal(title, body);
 }

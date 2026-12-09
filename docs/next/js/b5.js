@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3277';
+window.SC_VERSION = 'v3278';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2073,7 +2073,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (idle()) { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); return; }
         if (shown) return; shown = true;
         const b = document.createElement('div');
-        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;pointer-events:none;background:#1f6feb;color:#fff;padding:12px;font-size:14px;font-weight:bold;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        /* v3278 (dev 02:04): the bar was a full-width strip at top:0, so it covered the whole first toolbar row (measured on v3277:
+           7 buttons - Area, COGO, Field, Points, Snap, Layers, Data - sat under it and a tap on Data hit the bar). It is now a
+           compact pill below the toolbar row, and the container never takes a tap: only its UPDATE button does. No toolbar
+           button is moved or resized. */
+        b.style.cssText = 'position:fixed;top:52px;right:6px;left:auto;max-width:calc(100% - 12px);z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:8px 10px;font-size:13px;font-weight:bold;display:flex;gap:8px;align-items:center;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);';
         b.innerHTML = '<span>إصدار جديد، اضغط للتحديث / New version, tap to update</span><button style="min-height:44px;padding:0 16px;pointer-events:auto;border:0;border-radius:8px;background:#21262d;color:#e6edf3;border:1px solid #30363d;font-weight:bold;">UPDATE</button>';
         b.querySelector('button').onclick = () => { if (!saveFirst()) return; SC_reloadOnce(_netUrl()); };
         document.body.appendChild(b);
