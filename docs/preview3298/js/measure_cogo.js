@@ -585,7 +585,7 @@ toolHandlers.set('offArea', async pt => {
         showCalcOutput('Offset by Target Area', 'The base line has zero length (start = end), so there is no width.<span class="sc-ar-only"><br>خط القاعدة طوله صفر (البداية = النهاية) فلا يوجد عرض.</span><br>Pick the base line again.<span class="sc-ar-only"><br>اختر خط القاعدة من جديد.</span>');
         return;
     }
-    const areaReq = parseFloat(await SC_askNum(`Required Area in m² (Base Length = ${(len * soUF()).toFixed(PRECISION)}m):`, '500', { gt: 0 }));
+    const areaReq = parseFloat(await SC_askNum(`Required Area in m² (Base Length = ${(len * soUF()).toFixed(PRECISION)}m):`, '500', { gt: 0, clearDef: true }));
     const sideStr = await SC_ask('Offset Side (R for Right, L for Left):', 'R');
     if (!isNaN(areaReq) && areaReq > 0 && sideStr) {
         const sign = (sideStr.trim().toUpperCase() === 'L') ? -1 : 1;

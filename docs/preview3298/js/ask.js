@@ -32,11 +32,18 @@
             const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
             bar.append(bc, bo); box.append(t, inp, err, bar); d.appendChild(box); document.body.appendChild(d);
             inp.focus(); inp.select();
+            // v3299 (Main 13:03): a field that carries its default must not glue the typed number to it. The default
+            // stays visible until the field is touched for the first time; that first touch empties it. An untouched
+            // field still answers with the default, and a field left empty answers with the default instead of refusing.
+            const _defStr = (def == null) ? '' : String(def);
+            let _pristine = !!opts.clearDef && _defStr !== '';
+            const _clearDef = () => { if (_pristine) { _pristine = false; inp.value = ''; } };
+            if (_pristine) { inp.addEventListener('pointerdown', _clearDef); inp.addEventListener('touchstart', _clearDef); inp.addEventListener('focus', _clearDef); }
             const done = v => { d.remove(); const k = OPEN.indexOf(done); if (k >= 0) OPEN.splice(k, 1); res(v); }; OPEN.push(done);
             const ok = () => {
                 let v = inp.value;
                 if (opts.num) {
-                    v = norm(v); const x = Number(v);
+                    v = norm(v); if (v === '' && opts.clearDef && _defStr !== '') v = norm(_defStr); const x = Number(v);
                     if (v === '' || !isFinite(x)) { err.textContent = 'Enter a number / أدخل رقمًا صحيحًا'; return; }
                     if (opts.int && !Number.isInteger(x)) { err.textContent = 'Whole number required / عدد صحيح مطلوب'; return; }
                     if (opts.gt != null && !(x > opts.gt)) { err.textContent = 'Must be greater than ' + opts.gt + ' / يجب أن يكون أكبر من ' + opts.gt; return; }

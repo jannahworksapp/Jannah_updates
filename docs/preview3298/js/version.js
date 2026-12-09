@@ -90,4 +90,4 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 
 // build stamp: any tester can read the exact build from the page
 
-window.SC_FP = 'v3298-dbe1a8ba';
+window.SC_FP = 'v3298-43deeab0';
