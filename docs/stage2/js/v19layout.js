@@ -61,9 +61,12 @@
     if (!el) return;
     /* the owner's saved slot wins. If the app's own layout module already parked the button, its value stands and this
        file writes nothing; if nothing placed it, the saved slot is applied here instead of the default below. */
+    /* a drag in progress owns the button: the app writes the position and reads it back on release, so nothing here
+       may move it in between (measured: this loop pulled the button back to its slot mid-drag, and the release then
+       saved the old slot as if the owner had put it there) */
+    if (el.dataset && el.dataset.scDrag === '1') return;
     var sv = savedSlot(savedMap(), el);
     if (sv) {
-      if (el.dataset && el.dataset.scParked === '1') return;
       l = Math.max(0, Math.min(innerWidth - w, sv[0] * innerWidth));
       t = Math.max(0, Math.min(innerHeight - h, sv[1] * innerHeight));
     }
