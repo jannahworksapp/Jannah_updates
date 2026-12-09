@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3310';
+window.SC_VERSION = 'v3311';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4804,11 +4804,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
-        /* v3310: never offer another project's draft. Show it only when its nm matches the project open now, or when no
-           project is open. */
+        /* v3311: the same rule as the restore path in js/b4.js - a named record only for its own project, and a record
+           with no name only when it is newer than the open project's last save. Nothing is deleted, no name invented. */
         try {
             const _cur = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '';
-            if (d.nm && _cur && String(d.nm) !== String(_cur)) return;
+            const _nm = d.nm ? String(d.nm) : '';
+            if (_nm) { if (_cur && _nm !== String(_cur)) return; }
+            else if (_cur) {
+                let _savedAt = 0;
+                try { const _SS = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); const _sr = _SS && _SS.list && _SS.list[_cur]; if (_sr) _savedAt = +(_sr.ts) || 0; } catch (_) { }
+                if (!(+d.ts > _savedAt)) return;
+            }
         } catch (_) { }
         if (document.getElementById('scRecYes')) return;
         if (document.getElementById('scRecDlg')) return; /* v3261 (Main 16:21, item 6): the untranslated copy already asked */

@@ -4785,10 +4785,19 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             var lt = L ? recTsOf(L) : 0;
             if (lt && !(at > lt)) return;
             /* v3308: «تجاهل» is honoured across sessions, not only inside the tab that ignored it. */
-            /* v3309: never put another project's draft in front of the prompt. */
+            /* v3311: one rule, the same in offer() and here.
+               A record that names a project is used only for that project (or when nothing is open).
+               A record with no name is used only when it is newer than the open project's last save - i.e. it is work
+               done after that save - and is refused when it is older, so two projects are never mixed. Nothing is
+               deleted and no name is invented. */
             var _cur = ''; try { _cur = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || ''; } catch (_) { }
             var _rnm = ''; try { _rnm = String((JSON.parse(R) || {}).nm || ''); } catch (_) { }
-            if (_rnm && _cur && _rnm !== String(_cur)) return;
+            if (_rnm) { if (_cur && _rnm !== String(_cur)) return; }
+            else if (_cur) {
+                var _savedAt = 0;
+                try { var _SS = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); var _sr = _SS && _SS.list && _SS.list[_cur]; if (_sr) _savedAt = +(_sr.ts) || 0; } catch (_) { }
+                if (!(at > _savedAt)) return;
+            }
             var ig = 0; try { ig = +(localStorage.getItem('scRecIgnoredAt') || 0); } catch (_) { }
             if (ig && !(at > ig)) return;
             return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
