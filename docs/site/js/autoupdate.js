@@ -111,9 +111,20 @@
             land();
         }).catch(() => fail(UPD_FAIL));
     }
+    /* v3299 (Main 18:48): no update notice on a first visit and none when the stored build equals the channel
+       build. The first visit records the version and stays silent; later visits compare against it. */
+    function shouldAnnounce() {
+        try {
+            var prev = localStorage.getItem('sc_seen_ver') || '';
+            var cur = window.SC_VERSION || '';
+            if (!prev) { localStorage.setItem('sc_seen_ver', cur); return false; }
+            return prev !== cur;
+        } catch (e) { return false; }
+    }
     function apply(reg) {
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
+        if (!shouldAnnounce()) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';

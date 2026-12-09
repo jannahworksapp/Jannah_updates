@@ -1,5 +1,5 @@
 {
- "version": "v3298",
+ "version": "v3299",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3298: the update check reads the version and the release feed from the absolute channel URL with cache busting in every case, so no service worker or packaged asset can answer with an old copy. No visual change."
+ "releaseNotes": "v3299: no update notice on a first visit and none when the stored build equals the channel build. No visual change."
 }

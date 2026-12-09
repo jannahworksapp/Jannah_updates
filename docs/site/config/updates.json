@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3298",
- "releaseNotes": "v3298: the update check reads the version and the release feed from the absolute channel URL with cache busting in every case, so no service worker or packaged asset can answer with an old copy. No visual change.",
+ "latestVersion": "v3299",
+ "releaseNotes": "v3299: no update notice on a first visit and none when the stored build equals the channel build. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 221,
+ "versionCode": 222,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
