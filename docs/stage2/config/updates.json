@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3316",
+ "latestVersion": "v3317",
  "releaseNotes": "v3313: two helpers (_arQf, _egArQ) that v3312 used in the area result box without defining them are restored at the same position they hold in the preview tree, so Area of Selected and Area - Multiple Parcels return numbers again instead of Command failed. No visual change. Previous note - v3307: the durable recovery record can no longer be replaced by an older one. Measured before the fix: the record grew to 479 (the board with the new item) then went back to 464 (the older board without it). Now a record whose ts is not newer is never written, and on the next open the newest draft is the one the recovery prompt loads. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 239,
+ "versionCode": 240,
  "base": "https://jannahworksapp.github.io/Jannah_updates/stage2/"
 }

@@ -3556,7 +3556,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
   const SEL = '#scTopbar .sc-tb, body.sc-dock .sc-dk, #scrPrec, .fab-container .fab-btn';
   const LK = 'sc_layout', LOCK = 'sc_layout_lock2'; // v77: layout is LOCKED by default; only an explicit '0' unlocks
   const orient = () => (innerWidth > innerHeight ? 'l' : 'p');
-  try { if (localStorage.getItem('sc_layout_ver') !== '69') { localStorage.removeItem(LK); localStorage.setItem('sc_layout_ver', '69'); } } catch (e) {} // v69: Mando's arrangement is the new default
+  /* v3317 (measured: the user's own arrangement in sc_layout was wiped at the first launch on any new build because the
+     version guard deleted the key). Nothing is deleted now: the saved arrangement is read, kept as it is (a key whose
+     button no longer exists is simply never looked up, and a new button falls back to its default slot), and the version
+     is stamped. No position of an existing button is touched. */
+  try { if (localStorage.getItem('sc_layout_ver') !== '69') {
+      var _L0 = null; try { _L0 = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (_) { _L0 = null; }
+      if (_L0 && typeof _L0 === 'object') { localStorage.setItem(LK, JSON.stringify(_L0)); }
+      localStorage.setItem('sc_layout_ver', '69');
+  } } catch (e) {} // v69: Mando's arrangement is the new default
   const load = () => { try { return JSON.parse(localStorage.getItem(LK) || '{}'); } catch (e) { return {}; } };
   const save = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) {} };
   const locked = () => localStorage.getItem(LOCK) !== '0';
