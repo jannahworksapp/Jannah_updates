@@ -115,8 +115,13 @@
        build. The first visit records the version and stays silent; later visits compare against it. */
     function shouldAnnounce() {
         try {
-            var prev = localStorage.getItem('sc_seen_ver') || '';
             var cur = window.SC_VERSION || '';
+            var av = window.SC_updAvail || '';
+            /* v3303 (Main 21:06, item 5): a first visit that lands on an older page than the channel heard nothing, because
+               this rule recorded the version and stayed silent before looking at the channel at all. A newer channel
+               build now always announces; the first-visit rule only governs the case where the page is already current. */
+            if (av && updVer(av) > updVer(cur)) return true;
+            var prev = localStorage.getItem('sc_seen_ver') || '';
             if (!prev) { localStorage.setItem('sc_seen_ver', cur); return false; }
             return prev !== cur;
         } catch (e) { return false; }

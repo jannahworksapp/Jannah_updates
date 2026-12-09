@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3302",
- "releaseNotes": "v3302: a save now reaches IndexedDB and its transaction is awaited before the line under the board says saved, so a hard kill right after SAVE no longer loses the project; the next open puts a durable copy back when the localStorage copy is missing. No visual change.",
+ "latestVersion": "v3303",
+ "releaseNotes": "v3303: every write of the project record is now mirrored to IndexedDB (autosave included, not only SAVE), and the update notice appears when the channel build is newer than the page even on a first visit. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 225,
+ "versionCode": 226,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
