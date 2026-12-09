@@ -81,6 +81,7 @@
     PR.unshift(["^CIRCLE R=([0-9.]+)m CREATED$", (m, r) => "تم إنشاء دائرة نصف قطرها " + r + " م"]);
     PR.unshift(["^LINE CREATED\\. Choose LINE again for the next line$", "تم إنشاء خط. اختر خط مرة أخرى للسطر التالي"]);
     /* v3296 (sixth item, Main 08:14): the Line command reads Arabic in both steps and after the draw. Text only. */
+    PR.unshift(["^LINE (\\[[0-9]/[0-9]\\]: )", "خط $1"]);
     PR.unshift(["^LINE \\[2/2\\]: Pick END point or Snap$", "خط [2/2]: اختر نقطة النهاية أو الالتقاط"]);
     PR.unshift(["^LINE CREATED\\. Choose LINE again for the next line$", "تم رسم الخط. اختر «خط» لرسم خط آخر"]);
     PR.unshift(["^(.+?) CREATED$", (m, o) => { const a = objAr(o); if (!a) return m; const rr = /R=([0-9.]+)m/.exec(o); return "تم إنشاء " + a + (rr ? " نصف قطرها " + rr[1] + " م" : ""); }]);
