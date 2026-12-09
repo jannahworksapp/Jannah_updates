@@ -3360,7 +3360,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const r0 = shoelace(pts), r = { a: r0.a * UF() * UF(), p: r0.p * UF() }; const warn = ((read.bad && read.bad.length) ? 'Not understood and skipped: ' + read.bad.slice(0, 3).map(esc).join(' | ') + '<br>' : '') + (r.a < 1e-9 ? '<b>Area is 0: the corners are in a straight line or repeated. Check the numbers.</b><br>' : ''); const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
             d.remove();
             if (draw) { saveHistory(); entities.push({ type: 'pline', pts: pts, closed: true, layer: 'AREA' }); try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {} render(); }
-            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
+            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + ((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'المساحة: <bdi dir="ltr" style="white-space:nowrap">' + fm(r.a) + '</bdi> م²<br>المحيط: <bdi dir="ltr" style="white-space:nowrap">' + fm(r.p) + '</bdi> م<br>وحدات مصرية: ' + (function(u){return '<bdi dir="ltr" style="white-space:nowrap">'+u.fed+'</bdi> فدان، <bdi dir="ltr" style="white-space:nowrap">'+u.kir+'</bdi> قيراط، <bdi dir="ltr" style="white-space:nowrap">'+u.sahm+'</bdi> سهم';})(window.SC_egUnits(r.a)) + (H ? '<br>الارتفاع / العمق <bdi dir="ltr" style="white-space:nowrap">' + H + '</bdi> م<br><b>الحجم: <bdi dir="ltr" style="white-space:nowrap">' + fm(r.a * H) + '</bdi> م³</b>' : '') : 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : '')));
         };
         d.querySelector('#acGo').onclick = () => go(false); d.querySelector('#acDraw').onclick = () => go(true); d.querySelector('#acX').onclick = () => { d.remove(); if (typeof setPanMode === 'function') setPanMode(); };
     };
@@ -4406,7 +4406,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         ctx.globalAlpha = 0.28; ctx.fillStyle = '#00e5ff'; ctx.fill();
         ctx.globalAlpha = 1; ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.stroke(); // screen-constant width (canvas px)
         if (g.pts) g.pts.forEach((p, i) => { const s = worldToScreen(p.e, p.n); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0097a7'; ctx.lineWidth = 1.5; ctx.fillRect(s.x - 4, s.y - 4, 8, 8); ctx.strokeRect(s.x - 4, s.y - 4, 8, 8); });
-        const L = [['Area: ' + fmt(show.a) + ' m²', 'ltr'], ['المساحة: ' + fmt(show.a) + ' م²', 'rtl'], ['Perimeter: ' + fmt(show.p) + ' m', 'ltr'], ['المحيط: ' + fmt(show.p) + ' م', 'rtl']];
+        const L = (window.SC_inLang && window.SC_inLang() === 'ar') ? [['المساحة: ' + fmt(show.a) + ' م²', 'rtl'], ['المحيط: ' + fmt(show.p) + ' م', 'rtl']] : [['Area: ' + fmt(show.a) + ' m²', 'ltr'], ['Perimeter: ' + fmt(show.p) + ' m', 'ltr']];
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = Math.max.apply(null, L.map(x => ctx.measureText(x[0]).width)) + 14, h = L.length * 17 + 6;
         ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(cx - w / 2, cy - h / 2, w, h);

@@ -32,7 +32,7 @@
         let sysOpts = window.SC_zoneOptsHtml(typeof activeCoordSys !== 'undefined' ? activeCoordSys : 'UTM35N');
         const html = '<div class="cv2-top"><span>Zone</span><select id="fmCcSys">' + sysOpts + '</select><label><input type="checkbox" id="fmCcAuto" checked>AUTO</label></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">DATA</div>' +
-            '<textarea id="cv2Txt" rows="2" placeholder="ID, Easting, Northing  or  ID, Lat, Lon (one per line)"></textarea>' +
+            '<textarea id="cv2Txt" rows="2" placeholder="' + (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? 'المعرّف، الشرق، الشمال  أو  المعرّف، خط العرض، خط الطول (نقطة في كل سطر)' : 'ID, Easting, Northing  or  ID, Lat, Lon (one per line)') + '"></textarea>' +
             '<div class="cv2-bar"><button class="m-btn blue" id="cv2Pick">Choose file</button><button class="m-btn" style="background:#30363d;" id="cv2Tpl">Template</button></div>' +
             '<div id="cv2Prev" class="cv2-note"></div></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">FORMAT</div>' +
