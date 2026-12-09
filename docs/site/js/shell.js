@@ -22,8 +22,8 @@
         document.body.classList.add('sc-shell');
         document.querySelectorAll('.sys-group .sys-btn').forEach(b => { const o = b.getAttribute('onclick') || ''; if (/openDynamicModal|SC_openFile/.test(o)) b.classList.add('sc-hide'); });
         const bar = el('<div id="scAppBar">' +
-            '<button id="scbFile"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
-            '<button id="scbHelp"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
+            '<button id="scbFile" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
+            '<button id="scbHelp" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
         const grp = rib.querySelector('.sys-group');
         const tt = { scbFile: 'ملف / File', scbSet: 'إعدادات / Settings', scbHelp: 'ملاحظات / Notes' };
         ['scbFile','scbHelp','scbSet'].forEach(id => { const b0 = bar.querySelector('#' + id); if (b0) bar.appendChild(b0); });

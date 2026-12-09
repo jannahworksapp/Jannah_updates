@@ -64,7 +64,7 @@
         return c;
     }
     function fmtDate(t) { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function info(d) { const n = d.big ? d.items : (d.entities || []).length, np = d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length; return np + ' pts · ' + n + (n === 1 ? ' item' : ' items') + ''; }
+    function info(d) { const n = d.big ? d.items : (d.entities || []).length, np = d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length; return (document.documentElement.getAttribute('data-sc-lang')==='ar') ? (np + ' نقطة · ' + n + (n === 1 ? ' عنصر' : ' عناصر')) : (np + ' pts · ' + n + (n === 1 ? ' item' : ' items')); }
     function infoAr(d) { const n = d.big ? d.items : (d.entities || []).length, np = d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length; return np + ' نقطة · ' + n + (n === 1 ? ' عنصر' : ' عناصر'); }
 
     // ---- actions ----
@@ -123,7 +123,7 @@
             else if (a === 'ren') askName('Rename', b.name, v => {
                 if (v === b.name) return; const s2 = window.SC_dwg.store(); if (s2.list[v]) return 'Name exists';
                 window.SC_dwg.rename(b.name, v).then(r => { if (!r.ok && window.SC_toast) SC_toast('\u2716 ' + r.err, 7000); render(); }); });
-            else if (a === 'del') confirmDlg('Delete "' + b.name + '"?', () => { window.SC_dwg.remove(b.name).then(() => render()); });
+            else if (a === 'del') confirmDlg((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('حذف «' + b.name + '»؟') : ('Delete "' + b.name + '"?'), () => { window.SC_dwg.remove(b.name).then(() => render()); });
         });
     }
     // v150: ONE place for file actions, each with the exact place it reads from / writes to
@@ -228,7 +228,7 @@
         const folders = (!inFolder && (tab === 'all' || tab === 'recent') && !q) ? m.folders : [];
         let h = ((window.SC_FLAGS && window.SC_FLAGS.trialLabel) ? '<div id="scTrialTag" data-no-i18n="1" style="text-align:center;font:700 11px system-ui,sans-serif;color:#7a5200;background:#ffe8a3;padding:3px 8px;white-space:nowrap">Trial version / نسخة تجريبية</div>' : '') + '<div class="sc-hm-top">' +
             (inFolder ? '<button class="sc-hm-ic" id="hmBack">◀</button><div class="sc-hm-title">📁 ' + esc(inFolder) + '</div>' : '<div class="sc-hm-title" style="display:flex;align-items:center;gap:8px;min-width:0"><img src="icons/logo.svg" alt="" width="34" height="34" style="flex:none;border-radius:9px"><div style="min-width:0;line-height:1.15"><div style="font-size:15px;white-space:nowrap;font-weight:800">JannahCAD</div><div style="font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:.5px"><span data-ar="مساحة" data-no-i18n="1">Survey</span> <span style="font-size:14px;font-weight:800;color:#d9480f;margin:0 0 0 4px">' + esc(String(window.SC_VERSION || '')) + '</span></div>' + '</div></div>') +
-            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
+            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
         h += '<div class="sc-hm-tabs">' + [['recent', 'Recent'], ['fav', 'Favorites'], ['all', 'All']].map(t => '<button class="sc-hm-tab' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
         h += '<div class="sc-hm-search" style="display:flex;gap:8px;align-items:center"><input id="hmQ" placeholder="Search" value="' + esc(q) + '" style="flex:1;min-width:0"><button id="hmLang" title="Input language: English or Arabic" style="flex:none;width:52px;min-height:42px;border-radius:10px;border:1px solid #5f788f;background:transparent;color:inherit;font-size:14px;font-weight:700">' + (String((window.SC_lang && window.SC_lang()) || 'en').toUpperCase()) + '</button></div>' + ((window.SC_lang ? SC_lang() : 'en') === 'ar' ? '<div data-no-i18n="1" style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35;direction:rtl">⏻ نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط علي طاقة الجهاز وبطئ العمل</div>' : '<div style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35">⏻ We recommend turning GPS off when not in use, to save battery and avoid slowing the app.</div>') + '<div class="sc-hm-body ' + view + '">';
         // v273 (Main 10:04): Files opens the device picker, so the screen says so and lists the files opened this
@@ -304,6 +304,18 @@
         const b = document.createElement('button'); b.className = 'sc-dk sc-dk-home';
         b.innerHTML = '<span class="sc-dk-ic">🏠</span><span class="sc-dk-lb">Home</span><span class="sc-dk-ar">الرئيسية</span>';
         b.onclick = show; d.insertBefore(b, d.firstChild);
+        /* v3283 (Main 03:45): in Arabic the label pass translates .sc-dk-lb to «الرئيسية» while .sc-dk-ar already
+           carries the same word, so the key read «الرئيسيةالرئيسية». The second copy is hidden; no size changes. */
+        try {
+            var _hid = function () {
+                if ((document.documentElement.getAttribute('data-sc-lang') || '') !== 'ar') return;
+                var lb = b.querySelector('.sc-dk-lb'), ar = b.querySelector('.sc-dk-ar');
+                if (!lb || !ar) return;
+                var txt = (lb.textContent || '').trim();
+                if (/[\u0600-\u06FF]/.test(txt)) { ar.style.display = 'none'; } else { ar.style.display = ''; }
+            };
+            setTimeout(_hid, 120); setTimeout(_hid, 900); setTimeout(_hid, 2500);
+        } catch (_) { }
     }
     const saveView = () => { try { sessionStorage.setItem('sc_view', root && root.style.display === 'flex' ? 'home' : 'board'); } catch (e) { } };
     window.addEventListener('pagehide', saveView); document.addEventListener('visibilitychange', saveView);

@@ -1227,7 +1227,40 @@ function zoomExtents() {
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = height - 12;
+    const L = 66, R = width - 78;
+    let T = (window.SC_notesTop || 104) + 8;
+    /* v3286 (Main 03:58): the band ended 12 px above the window edge, so a drawing whose height/width ratio was over
+       about 2 was fitted into the strip behind the bottom bars and its lowest points landed under them (measured on
+       412x820: one point of fifteen at y=774 while the bars start at 667). B is now the top of whatever bar actually
+       sits at the bottom of the screen, measured from the DOM, not assumed. */
+    let _bb = 12;
+    try {
+        const _H = window.innerHeight || document.documentElement.clientHeight || height;
+        /* only the two bars that own the bottom of the screen, by id - a generic search could catch a toast or a popup */
+        ['scDwgTabs', 'scCmdBar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height < 4) return;
+            const cut = _H - r.top;
+            if (cut > _bb) _bb = cut;
+        });
+    } catch (_) { }
+    /* v3287 (dev 04:26, Main 04:24 item 3): the top of the free band is the bottom of the top bar, measured by id, not a
+       guessed 104 + 8. On 412x915 the tall case put the highest point at y=100 while the top bar reaches 170, so the drawing
+       started under the bar. The band never starts above the bar. */
+    /* v3287 (dev 04:33, Main 04:31): the top of the free band is the lowest bottom of the top-pinned rows, measured by id:
+       the top bar, the coordinate readout and the quick-tools row (undo/redo/fit/redraw/ortho). On 412x915 that row ends at
+       126, so the band starts at 132. The earlier fixed 170 was a guess and left 44 px of canvas unused. */
+    try {
+        ['scTopbar', 'coordDisplay', 'tbUndo', 'tbRedo', 'tbFit', 'tbRedraw', 'scOrthoPill'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height > 4 && r.bottom + 6 > T) T = r.bottom + 6;
+        });
+    } catch (_) { }
+    const B = height - _bb - 6;
     const aw = Math.max(80, R - L), ah = Math.max(80, B - T);
     // v284 (Main): Zoom All fills the SCREEN, not the narrow strip between the side bars. Fitting to aw/ah
     // left a wide drawing at 38% (240) / 59% (390) of the canvas width, which reads as a tiny drawing.

@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3279",
-  "releaseNotes": "v3279: the dock keys now stack above the tabs row, so a tap on the Snap tab reaches it and opens the snap strip (the snap master key inside it turns auto-snap on); the snap default is off again as in v3272; the ⋮ list on a board card is Arabic",
+  "latestVersion": "v3295",
+  "releaseNotes": "v3295: the download status line and the export toast are Arabic on both save routes, the Traverse validation messages are Arabic, and the Parcel Table message names shapes in Arabic. Text only: no button moved or resized. Includes the Arabic Measure tab, the four Arabic rows (المناسيب، محول الإحداثيات، توقيع (سمت ومسافة)، توقيع (فروق الشرق والشمال)) and the single-line Measure label.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 203,
-  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
+  "versionCode": 219,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

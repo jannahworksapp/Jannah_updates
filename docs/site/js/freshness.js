@@ -78,7 +78,7 @@
                         setTimeout(() => { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (_) { try { location.reload(); } catch (_) {} } }, 250);
                     };
                     navigator.serviceWorker.addEventListener('controllerchange', land);
-                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لسه على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
+                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لا يزال على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
                     // v285 (Main 03:23): the new worker can already be ACTIVE before the tap (nothing is waiting then,
                     // and the old cache is already gone). That state is not a failure: the new build is here, so the tap
                     // reloads onto it and the version check confirms it. Only a tap with NO new build anywhere fails.
@@ -121,7 +121,7 @@
                         }
                         const live = (await nvLive()) || m[1];
                         if (live && live !== (window.SC_VERSION || '') && await nvCacheOK(live)) return nvGo(live);
-                        return nvFail('فشل تحميل النسخة الجديدة — لسه على ' + (window.SC_VERSION || '') + '، والكاش القديم زي ما هو.');
+                        return nvFail('فشل تحميل النسخة الجديدة — لا يزال على ' + (window.SC_VERSION || '') + '، والكاش القديم كما هو.');
                     } catch (_) { nvFail('فشل التحديث، ولم يتغير شيء.'); }
                 };
                 // a real touch can be swallowed before it becomes a click: listen to all three
