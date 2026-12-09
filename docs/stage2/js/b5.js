@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3312';
+window.SC_VERSION = 'v3313';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -3230,6 +3230,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         entities.forEach((e, i) => { if (filterIdx && !filterIdx.has(i)) return; const s = shape(e); if (s) out.push({ e: e, i: i, s: s }); });
         return out;
     }
+    const _arQf = () => document.documentElement.getAttribute('data-sc-lang') === 'ar';
+    const _egArQ = t => { const u = window.SC_egUnits(t); return '<bdi dir="ltr" style="white-space:nowrap">' + u.fed + '</bdi> فدان، <bdi dir="ltr" style="white-space:nowrap">' + u.kir + '</bdi> قيراط، <bdi dir="ltr" style="white-space:nowrap">' + u.sahm + '</bdi> سهم'; };
     function summary(list, title) {
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
