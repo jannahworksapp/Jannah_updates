@@ -34,6 +34,25 @@
         if (document.getElementById('scRecYes')) return;
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
         const when = d.ts ? new Date(d.ts).toLocaleString() : '';
+        /* v3320 (measured 00:05 on v3319): while the recovery prompt is open the permissions gate sat above it -
+           gate z-index 100500 against the dialog's 90600, and elementFromPoint at the centre of #scRecYes returned a
+           paragraph of the gate, so the tap never reached the button. The gate is not delayed, skipped or changed: only
+           this dialog's layer rises while it is open, and the layer goes back to exactly what it was the moment it closes. */
+        try {
+            const _umz = document.getElementById('universalModal');
+            if (_umz) {
+                const _prevZ = _umz.style.getPropertyValue('z-index'), _prevP = _umz.style.getPropertyPriority('z-index');
+                _umz.style.setProperty('z-index', '100600', 'important');
+                const back = () => { try { if (_prevZ) _umz.style.setProperty('z-index', _prevZ, _prevP || 'important'); else _umz.style.removeProperty('z-index'); } catch (e) { } };
+                const _mo = new MutationObserver(() => {
+                    let shown = false;
+                    try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { }
+                    if (!shown) { back(); try { _mo.disconnect(); } catch (e) { } }
+                });
+                try { _mo.observe(_umz, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) { }
+                setTimeout(() => { try { _mo.disconnect(); } catch (e) { } let shown = false; try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { } if (!shown) back(); }, 180000);
+            }
+        } catch (e) { }
         showModal('Recover unsaved board',
             '<div class="sc-note"><b>' + String(d.cur || 'Untitled').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) + '</b><br>' + pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items') + '' + (when ? '<br>' + when : '') + '</div>' +
             '<div class="sc-note">The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.</div>' +

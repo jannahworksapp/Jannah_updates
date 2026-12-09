@@ -4854,6 +4854,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3261 (Main 16:21, item 6b): this prompt covered the right dock buttons (its rect reaches x=342, the dock
            column starts at x=310) and swallowed their taps. Only the prompt's own controls capture the touch now;
            everything outside them reaches the tool underneath. Nothing is moved, resized or removed. */
+        /* v3320 (measured 00:05 on v3319): while the recovery prompt is open the permissions gate sat above it -
+           gate z-index 100500 against the dialog's 90600, and elementFromPoint at the centre of #scRecYes returned a
+           paragraph of the gate, so the tap never reached the button. The gate is not delayed, skipped or changed: only
+           this dialog's layer rises while it is open, and the layer goes back to exactly what it was the moment it closes. */
+        try {
+            const _umz = document.getElementById('universalModal');
+            if (_umz) {
+                const _prevZ = _umz.style.getPropertyValue('z-index'), _prevP = _umz.style.getPropertyPriority('z-index');
+                _umz.style.setProperty('z-index', '100600', 'important');
+                const back = () => { try { if (_prevZ) _umz.style.setProperty('z-index', _prevZ, _prevP || 'important'); else _umz.style.removeProperty('z-index'); } catch (e) { } };
+                const _mo = new MutationObserver(() => {
+                    let shown = false;
+                    try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { }
+                    if (!shown) { back(); try { _mo.disconnect(); } catch (e) { } }
+                });
+                try { _mo.observe(_umz, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) { }
+                setTimeout(() => { try { _mo.disconnect(); } catch (e) { } let shown = false; try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { } if (!shown) back(); }, 180000);
+            }
+        } catch (e) { }
         const _um = document.getElementById('universalModal');
         if (_um) {
             _um.style.pointerEvents = 'none';
