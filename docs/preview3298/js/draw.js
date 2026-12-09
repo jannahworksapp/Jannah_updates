@@ -360,7 +360,7 @@ toolHandlers.set('offset', async pt => {
         const d = Math.abs(Math.hypot(pt.e - en.center.e, pt.n - en.center.n) - en.radius); if (d < minD) { minD = d; bestEnt = en; }
     });
     if (!bestEnt) { cmdPrompt.innerText = 'OFFSET: Tap closer to an object'; return; }
-    const raw = await SC_askNum('Offset Distance in meters (side = your next tap):', '2.000');
+    const raw = await SC_askNum('Offset Distance in meters (side = your next tap):', '2.000', { clearDef: true });
     if (activeTool !== 'offset') return;
     if (raw === null || raw === undefined || String(raw).trim() === '') return;
     const val = Math.abs(parseFloat(raw));

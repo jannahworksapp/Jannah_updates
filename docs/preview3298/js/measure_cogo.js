@@ -473,8 +473,8 @@ toolHandlers.set('soAngDist', async pt => {
         cmdPrompt.innerText = 'SO-ANG [2/2]: Pick Backsight Point';
     } else if (stepPoints.length === 2) {
         const stn = stepPoints.at(0), bs = stepPoints.at(1);
-        const angDeg = parseFloat(await SC_askNum('Turn Angle Right from BS (Decimal Deg):', '90'));
-        const dist = parseFloat(await SC_askNum('Horizontal Distance (m):', '10')) / soUF();
+        const angDeg = parseFloat(await SC_askNum('Turn Angle Right from BS (Decimal Deg):', '90', { clearDef: true }));
+        const dist = parseFloat(await SC_askNum('Horizontal Distance (m):', '10', { clearDef: true })) / soUF();
         if (!isNaN(angDeg) && !isNaN(dist)) {
             const bsAz = Math.atan2(bs.e - stn.e, bs.n - stn.n);
             const targetAz = bsAz + (angDeg * Math.PI / 180);
@@ -498,8 +498,8 @@ toolHandlers.set('soOff2Pt', async pt => {
         if (SC_tol.above(len, SC_tol.M.LEN)) {
             const ux = dx / len, uy = dy / len;
             const rx = uy, ry = -ux;
-            const along = parseFloat(await SC_askNum(`Dist from P1 toward P2 (P1-P2 = ${(len * scF2()).toFixed(PRECISION)}m):`, (len * scF2()).toFixed(PRECISION))) / scF2();
-            const off = parseFloat(await SC_askNum('Perp Offset (+Right / -Left) in meters:', '2.000')) / scF2();
+            const along = parseFloat(await SC_askNum(`Dist from P1 toward P2 (P1-P2 = ${(len * scF2()).toFixed(PRECISION)}m):`, (len * scF2()).toFixed(PRECISION), { clearDef: true })) / scF2();
+            const off = parseFloat(await SC_askNum('Perp Offset (+Right / -Left) in meters:', '2.000', { clearDef: true })) / scF2();
             if (!isNaN(along) && !isNaN(off)) {
                 const id = plotCogoPoint(p1.e + ux * along + rx * off, p1.n + uy * along + ry * off, zAt(p1, p2, len ? along / len : 0), 'SO_OFF');
                 cmdPrompt.innerText = `STAKED ${id} (Along=${(along * scF2()).toFixed(PRECISION)}m, Off=${(off * scF2()).toFixed(PRECISION)}m)`;
@@ -519,8 +519,8 @@ toolHandlers.set('soLineSta', async pt => {
     if (!best) { cmdPrompt.innerText = 'SO-LINE: Tap closer to a Line'; return; }
     const dx = best.p2.e - best.p1.e, dy = best.p2.n - best.p1.n, len = Math.hypot(dx, dy);
     if (SC_tol.below(len, SC_tol.M.LEN)) return;
-    const sta = parseFloat(await SC_askNum(`Station along line (0 to ${(len * scF2()).toFixed(PRECISION)}m):`, '5.000')) / scF2();
-    const off = parseFloat(await SC_askNum('Offset (+Right / -Left) in meters:', '0.000')) / scF2();
+    const sta = parseFloat(await SC_askNum(`Station along line (0 to ${(len * scF2()).toFixed(PRECISION)}m):`, '5.000', { clearDef: true })) / scF2();
+    const off = parseFloat(await SC_askNum('Offset (+Right / -Left) in meters:', '0.000', { clearDef: true })) / scF2();
     if (!isNaN(sta) && !isNaN(off)) {
         const ux = dx / len, uy = dy / len;
         const id = plotCogoPoint(best.p1.e + ux * sta + uy * off, best.p1.n + uy * sta - ux * off, zAt(best.p1, best.p2, sta / len), 'STA_OFF');
@@ -538,8 +538,8 @@ toolHandlers.set('offInterval', async pt => {
         if (d < minD) { minD = d; best = s; }
     });
     if (!best) { cmdPrompt.innerText = 'INTERVAL: Tap closer to a Line'; return; }
-    const step = parseFloat(await SC_askNum('Station Interval in meters (e.g. 5):', '5.000', { gt: 0 })) / scF2();
-    const off = parseFloat(await SC_askNum('Offset (+Right / -Left) in meters:', '0.000')) / scF2();
+    const step = parseFloat(await SC_askNum('Station Interval in meters (e.g. 5):', '5.000', { clearDef: true, gt: 0 })) / scF2();
+    const off = parseFloat(await SC_askNum('Offset (+Right / -Left) in meters:', '0.000', { clearDef: true })) / scF2();
     if (!isNaN(step) && step > 0 && !isNaN(off)) {
         const dx = best.p2.e - best.p1.e, dy = best.p2.n - best.p1.n, len = Math.hypot(dx, dy);
         const ux = dx / len, uy = dy / len;
@@ -655,7 +655,7 @@ toolHandlers.set('divide', async pt => {
         if (d < minD) { minD = d; best = s; }
     });
     if (!best) { cmdPrompt.innerText = 'DIVIDE: Tap closer to a Line'; return; }
-    const parts = parseInt(await SC_askNum('Number of equal segments:', '4', { int: true, min: 2 }), 10);
+    const parts = parseInt(await SC_askNum('Number of equal segments:', '4', { clearDef: true, int: true, min: 2 }), 10);
     if (!isNaN(parts) && parts < 2) { cmdPrompt.innerText = 'DIVIDE: number of parts must be 2 or more'; return; } // v311 (Main 13:59): refusal message, the line stays as it is
     if (!isNaN(parts) && parts >= 2) {
         saveHistory();
@@ -742,8 +742,8 @@ toolHandlers.set('zInterp', async pt => {
     else if (stepPoints.length === 3) {
         const p1 = stepPoints.at(0), p2 = stepPoints.at(1), t = stepPoints.at(2);
         const dBase=Math.hypot(p2.e-p1.e,p2.n-p1.n);if(!(dBase>0)){showCalcOutput('Z-Interpolation','Cannot interpolate: the two known points coincide. No point added. / لا يمكن الاستيفاء: النقطتان المعلومتان متطابقتان. لم تضف نقطة.');stepPoints=[];return;}
-        const z1 = parseFloat(await SC_askNum('Elevation Z1 at 1st Point:', (p1.z || 0).toFixed(PRECISION)));
-        const z2 = parseFloat(await SC_askNum('Elevation Z2 at 2nd Point:', (p2.z || 0).toFixed(PRECISION)));
+        const z1 = parseFloat(await SC_askNum('Elevation Z1 at 1st Point:', (p1.z || 0).toFixed(PRECISION), { clearDef: true }));
+        const z2 = parseFloat(await SC_askNum('Elevation Z2 at 2nd Point:', (p2.z || 0).toFixed(PRECISION), { clearDef: true }));
         if (!isNaN(z1) && !isNaN(z2)) {
             const dTotal = Math.hypot(p2.e - p1.e, p2.n - p1.n);
             const dPart = dTotal > 0 ? ((t.e - p1.e) * (p2.e - p1.e) + (t.n - p1.n) * (p2.n - p1.n)) / dTotal : 0; // distance along p1-p2 (target projected on the line)
