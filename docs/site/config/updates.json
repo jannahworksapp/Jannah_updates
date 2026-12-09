@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3300",
- "releaseNotes": "v3300: the update bar appears only when the channel build is newer than the running page, so a fresh install with a waiting worker no longer shows it. No visual change.",
+ "latestVersion": "v3301",
+ "releaseNotes": "v3301: the Back button closes the Save As dialog and cancels it, and the exit dialog is never raised while it is open. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 223,
+ "versionCode": 224,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

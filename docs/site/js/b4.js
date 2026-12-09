@@ -1916,6 +1916,10 @@ window.SC_acadText = function (t) {
         // 1) topmost small things close first: suggestion list, exit dialog, version dialog, in-app dialogs
         const sg = document.getElementById('scCmdSug'); if (sg && sg.style.display !== 'none') { sg.style.display = 'none'; return; }
         const dlg = document.getElementById('scExitDlg'); if (dlg) { dlg.remove(); return; }
+        /* v3301 (Main 20:05, defect 216): Back closes the Save As dialog and cancels it, and the exit dialog
+           is never raised while it is open. Same button the user's Cancel taps: no visual change. */
+        const sad = document.getElementById('scSaveAsDlg');
+        if (sad) { const cb = document.getElementById('scSaNo2'); if (cb) cb.click(); if (document.getElementById('scSaveAsDlg')) sad.remove(); return; }
         const vis = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
         if (vis('scVerDlg')) { document.getElementById('scVerDlg').remove(); return; }
         const hd = document.querySelector('.sc-hm-dlg'); if (hd) { const cb = hd.querySelector('.sc-hm-btn'); if (cb) cb.click(); else hd.remove(); return; }
