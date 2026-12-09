@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3315';
+window.SC_VERSION = 'v3316';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4776,7 +4776,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter',
                 layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
                 layCase: (window.SC_layerCase || {}),
-                ts: Date.now(), cur: boardName()
+                ts: Date.now(), cur: boardName(),
+                /* v3316 (measured on v3315): this record carried no nm, so both readers took the "nameless record" branch -
+                   accept only when it is newer than the open project's last save. The boot re-save at 1060 ms rewrites the
+                   saved copy with ts = now, which makes the crash record older and offer() returns without a prompt. The
+                   record now names its project, exactly like the watcher's record, so its own project offers it. */
+                nm: boardName()
             };
             d.sid = SID;
             if (!window.SC_recIgnored) { localStorage.setItem(KEY, JSON.stringify(d)); window.SC_recMine = 1; } // v3264: no draft after «تجاهل»
