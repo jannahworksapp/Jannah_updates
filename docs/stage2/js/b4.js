@@ -4875,9 +4875,23 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 ltypes: window.SC_ltypes || {}
             };
             if (rec.ts <= recTs) return;      /* v3307: never replace a newer durable record with an older board */
-            recTs = rec.ts;
+            /* v3315 (measured on v3314): the guard above compares a new write with the last stored record, so any later
+               tick wins and the loaded board (the saved project, 1 item) overwrote an unsaved record that held 2 items -
+               the recovery prompt appeared at 1869 ms and its reason was gone by 2205 ms. A record is now never replaced
+               by a board that is only the saved copy of the open project while the record holds more items. A real edit
+               (the board differs from the saved copy) and a growing board still write as before. */
             var raw = JSON.stringify(rec);
-            put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });
+            get('SC_Recovery').then(function (old) {
+                try {
+                    var o = JSON.parse(old || 'null');
+                    if (o && o.entities && o.entities.length > rec.entities.length) {
+                        var sn = 0; try { var S = JSON.parse(localStorage.getItem('SC_Drawings') || '{}'); var sr = S && S.current && S.list && S.list[S.current]; if (sr) sn = (sr.entities || []).length; } catch (_) { }
+                        if (rec.entities.length === sn) return;
+                    }
+                } catch (_) { }
+                recTs = rec.ts;
+                return put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); });
+            }).catch(function () { });
         } catch (_) { }
     }
     setInterval(boardTick, WATCH_MS);
