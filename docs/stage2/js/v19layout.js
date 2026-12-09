@@ -27,8 +27,42 @@
       document.getElementById('scBtnText'), byText('مسافة'), document.querySelector('.fab-btn:not(.dist):not(.sc-qt)'), dk(2),
       document.getElementById('tbSelect'), document.getElementById('tbPan'), dk(0), dk(1)];
   }
+  /* v3318 (owner order «انا ال هرتب»): this file supplies DEFAULTS only. A button whose key already has a slot in
+     sc_layout is left untouched here, so the arrangement the owner made himself survives every launch and reload.
+     Nothing is written over a saved position, and sc_layout is never removed or rewritten by this file. */
+  var _L = null, _Lat = 0;
+  function savedMap() {
+    var now = Date.now();
+    if (_L && now - _Lat < 400) return _L;
+    _Lat = now;
+    try { var o = JSON.parse(localStorage.getItem('sc_layout') || '{}'); _L = (o && o[innerWidth > innerHeight ? 'l' : 'p']) || {}; } catch (e) { _L = {}; }
+    return _L;
+  }
+  /* same key the app itself saves under (b3.js / layout.js keyOf): id, or dk<data-i>, or class:label */
+  function keyOf(el) {
+    if (!el) return '';
+    if (el.id) return el.id;
+    if (el.classList && el.classList.contains('sc-dk')) return el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.');
+    return el.className.toString().replace(/\s+/g, '.') + ':' + (el.innerText || '').trim().slice(0, 12);
+  }
+  /* the slot the owner saved for this button, under the exact key or any label variant of it */
+  function savedSlot(L, el) {
+    if (!el || !L) return null;
+    var k = keyOf(el); if (k && L[k]) return L[k];
+    var c = el.className ? el.className.toString().replace(/\s+/g, '.') : '';
+    if (c) { var pre = c + ':'; for (var kk in L) { if (kk === c || kk.indexOf(pre) === 0) return L[kk]; } }
+    return null;
+  }
   function put(el, l, t, w, h) {
     if (!el) return;
+    /* the owner's saved slot wins. If the app's own layout module already parked the button, its value stands and this
+       file writes nothing; if nothing placed it, the saved slot is applied here instead of the default below. */
+    var sv = savedSlot(savedMap(), el);
+    if (sv) {
+      if (el.dataset && el.dataset.scParked === '1') return;
+      l = Math.max(0, Math.min(innerWidth - w, sv[0] * innerWidth));
+      t = Math.max(0, Math.min(innerHeight - h, sv[1] * innerHeight));
+    }
     var s = el.style;
     if (s.getPropertyValue('left') !== l + 'px' || s.getPropertyValue('top') !== t + 'px' ||
       s.getPropertyValue('width') !== w + 'px' || s.getPropertyValue('height') !== h + 'px') {
