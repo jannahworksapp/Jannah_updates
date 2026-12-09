@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3286",
+  "releaseNotes": "v3286 preview: dock tab order and positions as in v3279 (Home at x=0); names matched with Arabic labels so the seven-tab row spreads in Arabic",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 210,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3286/"
+}
