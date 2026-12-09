@@ -1,5 +1,5 @@
 {
- "version": "v3278",
+ "version": "v3279",
  "base": "https://jannahworksapp.github.io/Jannah_updates/next/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "versionCode": 202
+ "versionCode": 203
 }

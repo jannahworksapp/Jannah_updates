@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3278",
-  "releaseNotes": "v3278: the new-version bar no longer covers the first toolbar row and no longer takes taps meant for a toolbar button; the station & offset result dialog uses Arabic for both buttons (نسخ / إغلاق) with no Latin word",
+  "latestVersion": "v3279",
+  "releaseNotes": "v3279: the dock keys now stack above the tabs row, so a tap on the Snap tab reaches it and opens the snap strip (the snap master key inside it turns auto-snap on); the snap default is off again as in v3272; the ⋮ list on a board card is Arabic",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 202,
+  "versionCode": 203,
   "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }
