@@ -1,5 +1,5 @@
 {
- "version": "v3301",
+ "version": "v3302",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3301: the Back button closes the Save As dialog and cancels it, and the exit dialog is never raised while it is open. No visual change."
+ "releaseNotes": "v3302: a save now reaches IndexedDB and its transaction is awaited before the line under the board says saved, so a hard kill right after SAVE no longer loses the project; the next open puts a durable copy back when the localStorage copy is missing. No visual change."
 }

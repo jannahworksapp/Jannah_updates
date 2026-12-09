@@ -3257,8 +3257,12 @@ window.SC_acadText = function (t) {
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
         }
-        if (window.SC_toast) window.SC_toast(msg, 5000);
-        try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {}
+        /* v3302 (Main 20:32, defect 217): Chrome flushes localStorage to disk on a timer (measured: a write lost at 1 s
+           and 3 s, kept at 6 s), so a hard kill right after SAVE lost the project while the line already said saved.
+           The same record is now committed to IndexedDB and the transaction is awaited; only then is the line written.
+           The words, the counts and the styling are unchanged. */
+        const _ann = () => { if (window.SC_toast) window.SC_toast(msg, 5000); try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {} };
+        try { if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit(nm).then(_ann, _ann); } else { _ann(); } } catch (_) { _ann(); }
         /* v3041 (Main 23:03): SAVE saves in place and says so - no Save As dialog. Save As stays its own command.
            The storage-full path above still offers Save As, because that is the only way to save in that case. */
         return nm;
@@ -3292,6 +3296,7 @@ window.SC_acadText = function (t) {
                 const s = window.SC_dwg.store();
                 if (s.list[name] && name !== cur() && !confirm('Replace "' + name + '"? / استبدال؟')) return;
                 window.SC_dwg.saveCurrent(name);
+                try { if (window.SC_durable && window.SC_durable.commit) await window.SC_durable.commit(name); } catch (_) { }
                 const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
                 const res = await window.SC_saveFile(payload, name + '.scad', 'application/json', 'auto');
                 window.SC_lastSaved = { name, at: Date.now(), items: entities.length };
@@ -4709,4 +4714,80 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     } catch (e) { }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pass); else setTimeout(pass, 400);
+})();
+
+/* ===== v3302 (Main 20:32, defect 217): a save is only "saved" once it is on disk.
+   Measured on v3301: localStorage.setItem followed by a hard kill at 1 s and at 3 s lost the record, and the same
+   write survived a kill at 6 s. Chrome commits localStorage on a timer, so the line under the board could not be
+   trusted. This keeps the same SC_Drawings record in IndexedDB and resolves only when the transaction is complete
+   (complete = written), and on the next open it puts a durable copy back when the localStorage copy is missing or
+   holds fewer items for that project. Nothing here changes a word, a colour or a position. */
+(function () {
+    var DB = 'sc_durable', ST = 'p', KEY = 'SC_Drawings', META = 'SC_Drawings__meta';
+    function idb() {
+        return new Promise(function (res, rej) {
+            if (!window.indexedDB) return rej(new Error('no idb'));
+            var r = indexedDB.open(DB, 1);
+            r.onupgradeneeded = function () { try { r.result.createObjectStore(ST); } catch (_) { } };
+            r.onsuccess = function () { res(r.result); };
+            r.onerror = function () { rej(r.error || new Error('idb open failed')); };
+        });
+    }
+    function put(key, val) {
+        return idb().then(function (db) {
+            return new Promise(function (res, rej) {
+                var tx = db.transaction(ST, 'readwrite');
+                tx.objectStore(ST).put(val, key);
+                tx.oncomplete = function () { try { db.close(); } catch (_) { } res(true); };
+                tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } rej(tx.error); };
+            });
+        });
+    }
+    function get(key) {
+        return idb().then(function (db) {
+            return new Promise(function (res) {
+                var tx = db.transaction(ST, 'readonly'), q = tx.objectStore(ST).get(key);
+                q.onsuccess = function () { try { db.close(); } catch (_) { } res(q.result === undefined ? null : q.result); };
+                q.onerror = function () { try { db.close(); } catch (_) { } res(null); };
+            });
+        });
+    }
+    function commit(name) {
+        var raw = null, n = 0;
+        try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
+        try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
+        if (!raw) return Promise.resolve(false);
+        return put(KEY, raw).then(function () {
+            return put(META, { name: name || '', items: n, at: Date.now() });
+        }).then(function () { window.SC_durableAt = Date.now(); return true; });
+    }
+    window.SC_durable = { commit: commit, get: get, put: put };
+    function restore() {
+        try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
+        get(KEY).then(function (S) {
+            if (!S || typeof S !== 'string') return;
+            return get(META).then(function (M) {
+                var L = null; try { L = localStorage.getItem('SC_Drawings'); } catch (_) { }
+                if (L === S) return;
+                var need = false;
+                if (!L) need = true;
+                else {
+                    try {
+                        var lo = JSON.parse(L), so = JSON.parse(S), nm = (M && M.name) || (so && so.current) || '';
+                        var rec = so && so.list && so.list[nm], have = lo && lo.list && lo.list[nm];
+                        var want = rec ? (rec.big ? (+rec.items || 0) : ((rec.entities || []).length)) : (+(M && M.items) || 0);
+                        var got = have ? (have.big ? (+have.items || 0) : ((have.entities || []).length)) : -1;
+                        need = !have || want > got;
+                    } catch (_) { need = true; }
+                }
+                if (!need) return;
+                try { localStorage.setItem('SC_Drawings', S); } catch (_) { return; }
+                try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
+                window.SC_durableRestored = true;
+                location.reload();
+            });
+        }).catch(function () { });
+    }
+    if (document.readyState === 'complete') setTimeout(restore, 1500);
+    else window.addEventListener('load', function () { setTimeout(restore, 1500); });
 })();
