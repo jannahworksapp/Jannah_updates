@@ -3235,7 +3235,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
         list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += (_arQf() ? 'القطعة ' + (k + 1) + ': <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.a) + '</bdi> م² | <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.p) + '</bdi> م' + (H ? ' | <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.a * H) + '</bdi> م³' : '') : 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '')) + '<br>'; });
-        showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+        showCalcOutput(title + ' (' + list.length + ')', rows + (_arQf() ? '<hr><b>الإجمالي: <bdi dir="ltr" style="white-space:nowrap">' + fm(tot) + '</bdi> م²</b> | المحيط <bdi dir="ltr" style="white-space:nowrap">' + fm(totP) + '</bdi> م<br>وحدات مصرية: ' + _egArQ(tot) + (H ? '<br>الارتفاع / العمق <bdi dir="ltr" style="white-space:nowrap">' + H + '</bdi> م<br><b>إجمالي الحجم: <bdi dir="ltr" style="white-space:nowrap">' + fm(tot * H) + '</bdi> م³</b>' : '') : '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : '')));
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
