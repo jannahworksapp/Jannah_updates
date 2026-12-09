@@ -1,8 +1,8 @@
 {
-  "latestVersion": "v3296",
+  "latestVersion": "v3297",
   "releaseNotes": "v3295: the download status line and the export toast are Arabic on both save routes, the Traverse validation messages are Arabic, and the Parcel Table message names shapes in Arabic. Text only: no button moved or resized. Includes the Arabic Measure tab, the four Arabic rows (المناسيب، محول الإحداثيات، توقيع (سمت ومسافة)، توقيع (فروق الشرق والشمال)) and the single-line Measure label.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 219,
+  "versionCode": 220,
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
