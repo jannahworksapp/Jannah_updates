@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<script>/* v3156 (Main 11:14): the language attribute has to exist from the first paint. The i18n module only set it after
+   lang/ar.js arrived, so anything reading the attribute alone (the GPS messages among them) took the English branch for
+   the whole fetch on a cold phone. This runs before every other script and sets lang, dir and data-sc-lang from storage. */
+(function(){try{var c=localStorage.getItem('sc_lang')||'en';var h=document.documentElement;
+h.setAttribute('data-sc-lang',c);h.setAttribute('lang',c);h.setAttribute('data-sc-dir',c==='ar'?'rtl':'ltr');
+/* v3163 (Main 11:56): no dir on <html> at boot. Direction belongs to the containers the CSS rule names, the same as
+   an in-session switch produced; setting dir here made every English block rtl for a returning Arabic user. */}catch(e){}})();
+</script>
+<script>try{if(top!==window&&top.__scQ&&top.__scQ.length){window.__scQ=(window.__scQ||[]).concat(top.__scQ.splice(0));}}catch(e){}</script>
+<style id="scBootBg">html{min-height:100%;background:#0c1f2b radial-gradient(120% 90% at 50% 18%,#143a3a 0%,#0c1f2b 45%,#070b12 100%) fixed no-repeat!important}body{background:transparent!important}</style>
+<script>window.SC_reloadOnce=function(replaceUrl,force){try{var t=+sessionStorage.getItem('sc_rl')||0;if(!force&&Date.now()-t<15000)return false;sessionStorage.setItem('sc_rl',String(Date.now()))}catch(e){}if(replaceUrl)location.replace(replaceUrl);else location.replace(location.pathname+'?u='+Date.now());return true};</script>
+<script>/* v173 boot guard: if the app failed to finish starting 3 times in a row, drop the app CACHE and service worker only (never saved drawings) and reload from the network */
+(function(){try{var n=+(localStorage.getItem('sc_boot')||0);localStorage.setItem('sc_boot',String(n+1));
+if(n>=3&&!sessionStorage.getItem('sc_heal')){sessionStorage.setItem('sc_heal','1');localStorage.setItem('sc_boot','0');
+Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('sc-v')===0}).map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});}
+setTimeout(function(){try{localStorage.setItem('sc_boot','0')}catch(e){}},7000);}catch(e){}})();
+</script>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta charset="UTF-8">
+    <script>
+// v273 (Main, 10:32): one network probe shared by freshness, autoupdate and the UPDATE button, and one read of
+// config/settings.json shared by control and license. Each file used to fetch its own copy at boot.
+window.SC_verText=function(){var n=Date.now();if(window.__scVerP&&n-(window.__scVerT||0)<2000)return window.__scVerP;window.__scVerT=n;window.__scVerP=fetch('js/version.js?_='+n,{cache:'no-store'}).then(function(r){return r.text();}).catch(function(){return '';});return window.__scVerP;};
+window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__scCfgP=fetch('config/settings.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return window.__scCfgP;};
+</script>
+<script src="js/b1.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JannahCAD | Survey</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0c1f2b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="JannahCAD">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <style>
+        /* ==========================================
+           SECTION 1: VISUAL THEME & LAYOUT
+           ========================================== */
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0e14; font-family: Arial, sans-serif; color: #e6edf3; }
+
+        .top-ribbon { position: fixed; top: 0; left: 0; right: 0; background: #161b22; border-bottom: 1px solid #30363d; z-index: 20; }
+        .ribbon-row1 { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-bottom: 1px solid #21262d; gap: 4px; overflow-x: auto; }
+        .app-title { font-size: 13px; font-weight: bold; color: #58a6ff; white-space: nowrap; }
+        .sys-group { display: flex; gap: 4px; align-items: center; }
+        .sys-btn { background: #21262d; border: 1px solid #30363d; color: #e6edf3; padding: 4px 7px; border-radius: 5px; font-size: 10px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+        .sys-btn.blue { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+        .sys-btn.green { background: #238636; border-color: #3fb950; color: #fff; }
+
+        .ribbon-row2 { display: flex; justify-content: space-between; padding: 5px 8px; gap: 4px; background: #12161d; border-bottom: 1px solid #21262d; }
+        .cat-tab { flex: 1; background: #21262d; border: 1px solid #30363d; color: #e6edf3; padding: 7px 2px; border-radius: 6px; font-size: 11px; font-weight: bold; text-align: center; cursor: pointer; }
+
+        .ribbon-row3 { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; background: #0d1117; font-family: monospace; font-size: 11px; }
+        .live-coords { color: #3fb950; font-weight: bold; cursor: pointer; }
+        .snap-status { color: #ffd54f; font-size: 10px; font-weight: bold; }
+
+        .sub-dropdown { display: none; position: fixed; top: calc(126px + var(--sc-classic-off, 0px)); left: 8px; right: 8px; background: #161b22; border: 1px solid #58a6ff; border-radius: 8px; padding: 8px; z-index: 25; box-shadow: 0 8px 24px rgba(0,0,0,0.9); }
+
+    /* v3274 (Main 23:17): a panel owns the screen while it is open. The tool row ends at 126 px, so the panel starts
+       there instead of at 106; the floating columns and the version badge step aside so nothing overlaps the panel
+       and no label is clipped. Every button in a panel is 44 px high and wraps instead of cutting its text. */
+    body.sc-panel-open .sub-dropdown { top: calc(126px + var(--sc-classic-off, 0px)) !important; z-index: 80 !important; max-height: calc(100vh - 140px); overflow-y: auto; }
+
+
+    body.sc-panel-open .sub-dropdown .drop-btn,
+    body.sc-panel-open .sub-dropdown button { min-height: 44px !important; height: auto !important; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; word-break: break-word; }
+    body.sc-panel-open #scPropBtns,
+    body.sc-panel-open .fab-container,
+    body.sc-panel-open #scFabGps,
+    body.sc-panel-open .fab-btn.dist,
+    body.sc-panel-open #scQtTog,
+    body.sc-panel-open #scVerBadge,
+    body.sc-panel-open .sc-hide-in-panel { display: none !important; }
+        .drop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .drop-btn { background: #21262d; border: 1px solid #30363d; color: #e6edf3; padding: 10px 6px; border-radius: 6px; font-size: 12px; font-weight: bold; text-align: center; cursor: pointer; }
+        .drop-btn.on { background: #238636; border-color: #3fb950; color: #fff; }
+
+        canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+        .fab-container { position: fixed; bottom: 48px; right: 12px; display: flex; flex-direction: column; gap: 10px; z-index: 18; }
+        #btnLocate { position: fixed; bottom: 158px; right: 12px; z-index: 19; width: 48px; height: 48px; border-radius: 50%; background: #161b22; border: 1px solid #58a6ff; color: #58a6ff; font-size: 22px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.5); }
+        #btnLocate:active { background: #1f6feb; color: #fff; transform: scale(.94); }
+        #btnLocate.tracking { background: #1f6feb; color: #fff; }
+        .fab-btn { background: #238636; border: 1px solid #3fb950; color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 12px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.6); cursor: pointer; text-align: center; }
+        .fab-btn.dist { background: #1f6feb; border-color: #58a6ff; }
+
+        .cmd-strip { position: fixed; bottom: 0; left: 0; right: 0; min-height: 38px; background: #161b22; border-top: 1px solid #30363d; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; z-index: 20; font-size: 11px; color: #ffd54f; }
+        #cmdPrompt { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+        .cmd-btns { display: flex; gap: 6px; }
+        .btn-finish { display: none; background: #238636; border: none; color: #fff; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .btn-cancel { display: none; background: #da3633; border: none; color: #fff; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
+
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #161b22; border: 1px solid #58a6ff; padding: 14px; border-radius: 10px; width: 90%; max-width: 360px; max-height: 82vh; overflow-y: auto; z-index: 70; box-shadow: 0 12px 32px rgba(0,0,0,0.9); }
+        .modal h3 { margin: 0 0 10px; font-size: 14px; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 6px; }
+        .modal input, .modal select, .modal textarea { width: 100%; padding: 8px; margin-bottom: 8px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 6px; font-size: 13px; }
+        .m-row { display: flex; gap: 6px; margin-top: 6px; }
+        .m-btn { flex: 1; padding: 9px; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; color: #fff; cursor: pointer; }
+        .m-btn.ok { background: #238636; }
+        .m-btn.blue { background: #1f6feb; }
+        .m-btn.red { background: #da3633; }
+        .res-box { background: #0d1117; border: 1px solid #30363d; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 12px; line-height: 1.6; color: #3fb950; }
+        table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11px; font-family: monospace; }
+        table.data-tbl th, table.data-tbl td { border: 1px solid #30363d; padding: 5px; text-align: left; }
+        table.data-tbl th { background: #21262d; color: #58a6ff; }
+    </style>
+    <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<script>/* v186 boot guard: a visible recovery screen instead of a blank page. Shows what failed (script that did not load, or the error text). Saved drawings are never touched. */
+(function(){var errs=[],t0=Date.now();window.__sc_errs=errs;
+window.addEventListener('error',function(e){try{var t=e.target;if(t&&t!==window&&(t.src||t.href)){errs.push('LOAD '+(t.src||t.href).split('/').slice(-2).join('/'))}else{errs.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0))}}catch(x){}},true);
+window.addEventListener('unhandledrejection',function(e){try{errs.push('PROMISE '+String(e.reason&&e.reason.message||e.reason).slice(0,120))}catch(x){}});
+function ok(){return !!document.getElementById('cadCanvas')&&typeof entities!=='undefined'&&window.__sc_started!==false}
+function show(){if(document.getElementById('scRecov'))return;var d=document.createElement('div');d.id='scRecov';d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#0a0e14;color:#f3f6f9;font:15px/1.5 system-ui,sans-serif;padding:22px;overflow:auto;box-sizing:border-box';
+var m=(errs.slice(0,6).join('\n')||'no error captured (slow or blocked network?)').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+d.innerHTML='<div style="font-weight:700;font-size:20px;color:#e6c36a">JannahCAD</div><div style="margin:10px 0">The app did not start. Your saved drawings are safe.<br><span dir="rtl">التطبيق لم يبدأ. رسوماتك المحفوظة آمنة.</span></div><div style="font-size:12px;color:#8b949e;white-space:pre-wrap;word-break:break-all;margin-bottom:14px">'+(window.SC_VERSION||'no version')+' | '+Math.round((Date.now()-t0)/1000)+'s\n'+m+'</div><button id="scRcA" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#238636;color:#fff">Try again / إعادة المحاولة</button><button id="scRcB" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#1f6feb;color:#fff">Reload fresh app files (keeps drawings) / تحديث ملفات التطبيق</button>';
+document.body.appendChild(d);
+document.getElementById('scRcA').onclick=function(){location.reload()};
+document.getElementById('scRcB').onclick=function(){this.textContent='...';var f=function(){location.replace(location.pathname+'?fresh='+Date.now())};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf('sc-v')===0}).map(function(x){return caches.delete(x)}))}):0]).then(f,f)}catch(e){f()}setTimeout(f,3000)}}
+function chk(){if(ok()){var r=document.getElementById('scRecov');if(r)r.remove();return}var done=(document.readyState==='complete');if((done&&Date.now()-t0>20000)||Date.now()-t0>90000)show();setTimeout(chk,3000)}
+setTimeout(chk,12000)})();</script>
+
+<script>(function(){try{var n=performance.getEntriesByType('navigation')[0];var rl=(n&&n.type==='reload')||/[?&]u=\d+/.test(location.search);var v=sessionStorage.getItem('sc_view');if(rl&&v){window.SC_resume=v;var c=v==='home'?'#8499b1':'#0a0e14';var s=document.createElement('style');s.id='scResumeCss';s.textContent='html{background:'+c+'!important}#scSplash{background:'+c+'!important}#scSplash:before,#scSplash:after{display:none!important}#scSplash>*{visibility:hidden!important;animation:none!important}';document.head.appendChild(s)}}catch(e){}})();</script>
+<style id="scSplashCss">
+#scSplash{background:radial-gradient(120% 90% at 50% 18%,#143a3a 0%,#0c1f2b 45%,#070b12 100%)!important;overflow:hidden}
+#scSplash:before{content:"";position:absolute;inset:0;opacity:.07;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e6c36a' stroke-width='1'%3E%3Cpath d='M40 4l9 21 21-9-9 21 21 9-21 9 9 21-21-9-9 21-9-21-21 9 9-21-21-9 21-9-9-21 21 9z'/%3E%3C/g%3E%3C/svg%3E");background-size:80px 80px}
+@font-face{font-family:'SC Ruqaa';src:url(fonts/AmiriQuran-Regular.woff2) format('woff2'),url(fonts/AmiriQuran-Regular.ttf) format('truetype');font-display:block}
+#scSplash>*{position:relative;animation:scSpIn .9s ease both}
+@keyframes scSpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#scSplash>#scSplMid{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94%;animation:scSpInM .9s .2s ease both}
+@keyframes scSpInM{from{opacity:0;transform:translate(-50%,calc(-50% + 8px))}to{opacity:1;transform:translate(-50%,-50%)}}
+#scSplash>#scVerse{animation-delay:.45s}
+#scSplash>#scSplHint{animation-delay:.6s}
+#scSplash>#scSplTop{padding:14px 22px 16px!important;border-top:1px solid rgba(230,195,106,.45);border-bottom:1px solid rgba(230,195,106,.45);text-shadow:0 2px 14px rgba(230,195,106,.25)}
+#scSplash #scSplBlurb{border:0!important;padding:0 22px!important;text-shadow:none}
+#scSplash #scSplLogo{display:block;border-radius:26px;box-shadow:0 10px 34px rgba(0,0,0,.5),0 0 0 1px rgba(230,195,106,.25)}
+#scSplash #scSplApp{margin-top:12px;font:700 34px 'Courier New',ui-monospace,monospace;color:#e6c36a;letter-spacing:1.5px;background:linear-gradient(90deg,#e6c36a,#7ee0a0,#58c8ff,#c79bff,#ff9ec4,#e6c36a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:scSpFlow 5s linear infinite!important}
+@keyframes scSpFlow{from{background-position:0 0}to{background-position:300% 0}}
+#scSplash #scSplTag{margin-top:3px;font:12px 'Courier New',ui-monospace,monospace;color:#bfe3dc;letter-spacing:.5px}
+#scSplash #scSplDev{margin-top:10px;font:italic 600 12px Georgia,'Times New Roman','Noto Serif',serif;color:#7ee0a0;letter-spacing:.5px;min-height:16px;display:flex;justify-content:center;align-items:center}
+#scSplash #scVerse{background:rgba(255,255,255,.04);border:1px solid rgba(230,195,106,.28);border-radius:16px;padding:12px 12px!important;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+@media (max-height:520px){
+#scSplash>#scSplTop{padding:6px 14px 8px!important}
+#scSplash #scSplTop #scSplRel>div:first-child{font-size:20px!important;line-height:1.4!important}
+#scSplash #scSplTop #scSplRel>div:last-child{font-size:12px!important}
+#scSplash #scSplLogo{width:44px!important;height:44px!important;border-radius:12px}
+#scSplash #scSplApp{font-size:20px!important;margin-top:3px}
+#scSplash #scSplTag{font-size:9px!important;margin-top:1px}
+#scSplash #scSplDev{font-size:10px!important;margin-top:3px;min-height:12px}
+#scSplash #scSplHint{margin-bottom:8px!important}
+#scSplash>#scSplMid{left:25%}
+#scSplash>#scVerse{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:46%!important;max-width:none!important;margin:0!important;animation:none;padding:8px 10px!important}
+}
+#scSplash:after{content:"";position:absolute;left:18%;right:18%;bottom:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e6c36a,transparent);opacity:.7;animation:scSpBar 2.2s ease-in-out infinite}
+@keyframes scSpBar{0%,100%{transform:scaleX(.35);opacity:.35}50%{transform:scaleX(1);opacity:.85}}
+
+    /* v3274 (Main 23:31) bidi: with dir=rtl on <html>/<body>, a Latin sentence that starts with a Latin letter but ends
+       with a period used to render the period at the START of the line. plaintext makes each line follow its own first
+       strong character, so English lines read left-to-right and Arabic lines right-to-left inside the same block. */
+    html[dir="rtl"] :where(p, li, small, .sc-note, .sc-toast, .sc-perm-txt, .sc-hm-desc, #modalBody p, #modalBody .sc-note, #scPrompt, #cmdPrompt) { unicode-bidi: plaintext; }
+    /* v3274 (Main 23:34): the Arabic line of a top bar label is its ::after; it is the same 10 px / 11 px as the label. */
+    html[data-sc-lang="ar"] #scTopbar .sc-tb-lb[data-ar]::after { content: none !important; display: none !important; }
+    /* v3274 (Main 23:34): a numeric readout stays LTR inside the RTL page - E, then N, then Z, and the grid/zoom read
+       in their own order. Only the readout, never the page. */
+    html[dir="rtl"] #coordDisplay, html[dir="rtl"] #scCoord, html[dir="rtl"] .sc-readout { direction: ltr !important; unicode-bidi: isolate !important; }
+    /* v3274 (Main 23:38): the dock label carries its Arabic as its own text too - one source, no ::after, no span line. */
+    html[data-sc-lang="ar"] #scDock .sc-dk-lb::after { content: none !important; display: none !important; }
+    html[data-sc-lang="ar"] #scDock .sc-dk-lb .sc-dk-ar { display: none !important; }
+    /* v3274 (Main 23:39): while a command waits for a point, no dock or floating button steals the tap. */
+    body[data-sc-pick="1"] #scDock .sc-dk,
+    body[data-sc-pick="1"] .fab-container .fab-btn,
+    body[data-sc-pick="1"] #scPropBtns button,
+    body[data-sc-pick="1"] #scFabGps { pointer-events: none !important; }
+    /* v3274 (Main 00:05): the board strip and the command strip sit over the canvas, and their empty areas were eating
+       taps meant for the drawing (a tap below y 660 in LINE mode did nothing, silently). The strips no longer receive
+       taps themselves; their own buttons and the command input still do. */
+    #scDwgTabs { pointer-events: none !important; }
+    /* v3274 fix (dev 01:10): the strip's own children are div.t (the tab), span.x (its close mark) and div.p ("+"), so the
+       old button/.cat-tab/[role=button]/input list matched nothing and the whole strip stayed dead. The matching now
+       names the real children; the strip's empty area still passes taps to the canvas. */
+    #scDwgTabs .t, #scDwgTabs .t *, #scDwgTabs .p, #scDwgTabs button, #scDwgTabs .cat-tab, #scDwgTabs [role=button], #scDwgTabs input { pointer-events: auto !important; }
+    #scCmdBar { pointer-events: none !important; }
+    #scCmdBar button, #scCmdBar input, #scCmdBar select, #scCmdBar #scQtTog { pointer-events: auto !important; }
+    /* v3274 fix (dev 01:16, item 7): in the default shell at 360 px the English placeholder "Type a command" needs
+       115.06 px, and the field had 95.98 px usable (box 117.98 - 20 px padding - 2 px border): ~19 px of it was cut.
+       Only the field's own inner padding and text size change, 10 px -> 2 px and 15 px -> 14 px, which leaves
+       110.45 px usable against 107.39 px needed. No button and no box is resized. Classic mode is untouched. */
+    body.sc-rail #scCmdBar input, body.sc-folders #scCmdBar input { padding-left: 2px !important; padding-right: 2px !important; font-size: 14px !important; }
+</style>
+<div id="scSplash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;background:#0a0e14;display:flex;flex-direction:column;align-items:center;transition:opacity .35s;" onclick="SC_hideSplash()">
+<div id="scSplTop" style="padding:0 20px;margin:16px 0 0;text-align:center;max-width:90%;">
+<div id="scSplRel"><div style="font-family:'SC Ruqaa','SC Naskh','Noto Naskh Arabic',serif;font-size:31px;line-height:1.8;white-space:nowrap;color:#e6c36a;direction:rtl;">بسم الله الرحمن الرحيم</div>
+<div style="margin-top:4px;font:italic 600 17px Georgia,'Times New Roman','Noto Serif',serif;color:#bfe3dc;letter-spacing:.4px;">In The Name of Allah</div></div></div>
+<div id="scSplBlurb" style="display:none;padding:0 22px;max-width:100%;box-sizing:border-box;text-align:center"><div style="font:bold 28px system-ui,sans-serif;color:#e6c36a;letter-spacing:.3px;">JannahCAD</div>
+<div style="margin-top:4px;font:bold 15px system-ui,sans-serif;color:#f3f6f9;">Survey, CAD &amp; Engineering Tools</div>
+<div style="margin-top:2px;font:16px/1.6 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#f3f6f9;direction:rtl;">أدوات المساحة والرسم الهندسي CAD</div>
+<div style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, COGO, stakeout, GPS, areas and volumes, import and export.</div>
+<div style="margin-top:4px;font:14px/1.7 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#bfe3dc;direction:rtl;">رسم وقياس وحسابات COGO وتوقيع وGPS ومساحات وأحجام واستيراد وتصدير الملفات.</div></div>
+<script>(function(){var r=window.SC_FLAGS&&window.SC_FLAGS.religiousText;document.getElementById('scSplRel').parentNode.style.display=r?'':'none';document.getElementById('scSplBlurb').style.display=r?'none':'block'})();</script>
+<div id="scSplMid">
+<img id="scSplLogo" src="icons/logo.svg" alt="JannahCAD" width="216" height="216" style="width:min(216px,27vh);height:min(216px,27vh)">
+<div id="scSplApp">JannahCAD</div>
+<div id="scSplTag">Everything You Need</div>
+<div id="scSplDev">Eng. Mohamed Saeed Hammad</div>
+</div>
+<div id="scSplHint" style="margin-top:auto;margin-bottom:16px;font:12px system-ui,sans-serif;color:#6e7681;">اضغط للمتابعة / tap to continue</div></div>
+<script>(function(){/* the developer name is DRAWN with the bundled public-domain Hershey stroke font (no font file, works offline); the DOM text is the fallback until it is drawn */
+var t=function(){if(!window.SC_HER)return setTimeout(t,150);var txt='Eng. Mohamed Saeed Hammad';if(!SC_HER.ok(txt))return;
+var ls=window.innerHeight<520;
+var maxW=Math.max(ls?110:180,Math.min(ls?window.innerWidth*0.36:window.innerWidth-48,330));
+var px=11,w=SC_HER.width(txt,px);if(w+14>maxW)px=Math.max(ls?6:9,px*maxW/(w+14));
+var k=px/21;w=SC_HER.width(txt,px);
+var hh=Math.ceil(30*k)+8,sl=Math.ceil(hh*0.18)+4,dpr=window.devicePixelRatio||1;
+var cv=document.createElement('canvas');cv.width=(w+sl+8)*dpr;cv.height=hh*dpr;cv.style.width=(w+sl+8)+'px';cv.style.height=hh+'px';
+var ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.translate(sl+4,4+22*k);ctx.transform(1,0,-0.18,1,0,0);
+SC_HER.draw(ctx,txt,0,0,px,1.7,'#7ee0a0');
+var dv=document.getElementById('scSplDev');if(dv){dv.textContent='';dv.appendChild(cv)}};t()})();</script>
+<script>(function(){/* self-heal: if the app has not started, reload. A stalled boot is usually a slow phone, not a bad cache, so a first stall only reloads and NEVER touches the offline copy; the service worker and caches are cleared (saved projects stay) only after repeated stalls, at most twice in 10 min */
+var _h=function(){try{if(document.getElementById('cadCanvas')&&typeof entities!=='undefined')return;if((Date.now()-(window.__sc_t0||0)<45000||(document.readyState!=='complete'&&Date.now()-(window.__sc_t0||0)<150000))&&!window.__sc_err){setTimeout(_h,5000);return}
+var k='sc_heal',now=Date.now(),a=JSON.parse(localStorage.getItem(k)||'[]').filter(function(t){return now-t<600000});if(a.length>=3)return;var first=a.length===0;a.push(now);localStorage.setItem(k,JSON.stringify(a));
+var f=function(){location.replace(location.pathname+'?heal='+now)};
+if(first){f();return}
+Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf('sc-v')===0}).map(function(x){return caches.delete(x)}))}):0]).then(f,f);setTimeout(f,2500)}catch(e){}};window.__sc_t0=Date.now();setTimeout(_h,9000)})();</script>
+
+
+
+<script>(function(){var s=document.getElementById('scSplash');window.SC_hideSplash=function(){if(!s)return;var x=s;s=null;['scBootBg','scResumeCss'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove()});x.style.opacity='0';x.style.pointerEvents='none';setTimeout(function(){x.remove()},400)};var t0=Date.now();var hs=window.SC_hideSplash;if(window.SC_resume){window.SC_hideSplash=hs;var rv=setInterval(function(){if(window.SC_homeShown||window.SC_resume==='board'&&window.SC_dwg&&Date.now()-t0>900){clearInterval(rv);setTimeout(hs,250)}},120);setTimeout(hs,40000);}else{var rdy=function(){return window.SC_homeShown||Date.now()-t0>40000};window.SC_hideSplash=function(){if(Date.now()-t0<5000)return;if(!rdy())return;hs()};/* v187: the splash stays until the final home screen is up (never shows the raw page behind it); 40 s cap, then the recovery screen takes over */var pv=setInterval(function(){if(!s){clearInterval(pv);return}if(Date.now()-t0>=5000&&rdy()){clearInterval(pv);hs()}},250);}})();</script>
+
+
+<!-- ==========================================
+     SECTION 2: TOP RIBBON & DYNAMIC CONTAINERS
+     ========================================== -->
+<div class="top-ribbon">
+    <div class="ribbon-row1">
+        <div class="app-title">JannahCAD</div>
+        <div class="sys-group">
+            <button class="sys-btn green" onclick="SC_openFile()">OPEN</button>
+            <button class="sys-btn green" onclick="openDynamicModal('import')">IMPORT</button>
+            <button class="sys-btn" onclick="openDynamicModal('export')">EXPORT</button>
+            <button class="sys-btn" onclick="openDynamicModal('data')">DATA</button>
+            <button class="sys-btn" onclick="openDynamicModal('settings')">SETTINGS</button>
+            <button class="sys-btn" onclick="openDynamicModal('help')">HELP</button>
+            <button class="sys-btn" onclick="openDynamicModal('layers')">LAYERS</button>
+            <button class="sys-btn blue" onclick="zoomExtents()">ALL</button>
+            <button class="sys-btn" id="btnPrec" onclick="cyclePrecision()" title="Tap to change display precision">0.000m</button>
+        </div>
+    </div>
+    <div class="ribbon-row2">
+        <div class="cat-tab" onclick="toggleDropdown('dropDraw')">DRAW ▾</div>
+        <div class="cat-tab" onclick="toggleDropdown('dropSnap')">SNAP ▾</div>
+        <div class="cat-tab" onclick="toggleDropdown('dropMeasure')">MEASURE ▾</div>
+        <div class="cat-tab" onclick="toggleDropdown('dropCogo')">COGO ▾</div>
+        <div class="cat-tab" onclick="toggleDropdown('dropEdit')">EDIT ▾</div>
+    </div>
+    <div class="ribbon-row3">
+        <div class="live-coords" id="coordDisplay" onclick="copyCoords()">E: 0.000 | N: 0.000 | Z: --</div>
+        <div class="snap-status" id="snapStatus">AUTO-SNAP: OFF</div>
+    </div>
+</div>
+
+<!-- Dynamic Dropdown Containers (Populated automatically by JS modules) -->
+<div class="sub-dropdown" id="dropDraw"><div class="drop-grid" id="gridDraw"></div></div>
+<div class="sub-dropdown" id="dropSnap"><div class="drop-grid" id="gridSnap"></div></div>
+<div class="sub-dropdown" id="dropMeasure"><div class="drop-grid" id="gridMeasure"></div></div>
+<div class="sub-dropdown" id="dropCogo"><div class="drop-grid" id="gridCogo"></div></div>
+<div class="sub-dropdown" id="dropEdit"><div class="drop-grid" id="gridEdit"></div></div>
+
+<canvas id="cadCanvas"></canvas>
+
+<!-- Floating Quick Buttons -->
+<button id="btnLocate" onclick="locateMe()" title="Go to my GPS location">&#8982;</button>
+<div class="fab-container">
+    <button class="fab-btn" onclick="activateTool('idPoint')"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="15" r="4.5"/><path d="M6 12l6 6M12 12l-6 6"/><path d="M12.5 11.5L17 7h4"/></svg></span><span class="lb">ID POINT</span></button>
+    <button class="fab-btn dist" onclick="activateTool('dist2d')"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 12l3.5-2.5M3 12l3.5 2.5M21 12l-3.5-2.5M21 12l-3.5 2.5M3 6v12M21 6v12"/></svg></span><span class="lb">DIST</span></button>
+</div>
+
+<!-- Command Prompt Strip -->
+<div class="cmd-strip">
+    <span id="cmdPrompt">MODE: PAN & ZOOM</span>
+    <div class="cmd-btns">
+        <button class="btn-finish" id="btnFinish" onclick="finishActiveCommand()">FINISH</button>
+        <button class="btn-cancel" id="btnCancel" onclick="setPanMode()">CANCEL</button>
+    </div>
+</div>
+
+<!-- Universal Dynamic Modal -->
+<div class="modal" id="universalModal">
+    <h3 id="modalTitle">Window</h3>
+    <div id="modalBody"></div>
+</div>
+
+<!-- ==========================================
+     SECTION 3: INDEPENDENT MODULE SCRIPTS
+     ========================================== -->
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+}
+</script>
+
+
+
+
+
+
+
+
+
+
+<script src="js/b2.js" defer></script>
+
+
+
+
+
+
+
+
+
+
+<script src="js/b3.js" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="js/b4.js" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="js/b5.js" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="js/v19layout.js"></script>
+</body>
+</html>
