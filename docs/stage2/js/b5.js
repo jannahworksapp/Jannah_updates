@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3313';
+window.SC_VERSION = 'v3314';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2408,7 +2408,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
            start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
            items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
-        if (okStore) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+        /* v3314: the boot/Home re-save must not destroy the crash records before offer() (load+1200 ms) and restore()
+           (load+1500 ms) read them. Measured on v3313: SC_DraftV1 and SC_Recovery were removed at 1060 ms by this line,
+           called from show() b5.js:3781, so a 2-item record never reached the prompt. The flag is set only by that path;
+           every explicit save still clears both records as before. */
+        if (okStore && !window.SC_keepDrafts) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
@@ -3778,7 +3782,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function show() {
         if (!ok()) return; build();
-        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
+        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) { window.SC_keepDrafts = 1; try { window.SC_dwg.saveCurrent(st.current); } finally { window.SC_keepDrafts = 0; } } } catch (e) {}
         if (window.SC_dockClose) window.SC_dockClose();
         menuOpen = false; render(); root.style.display = 'flex'; document.body.classList.add('sc-home-on'); try { if (window.SC_applyHomeLook) window.SC_applyHomeLook(); } catch (e) {}
     }
