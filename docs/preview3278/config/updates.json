@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3278",
+  "releaseNotes": "v3278: the new-version bar no longer covers the first toolbar row and no longer takes taps meant for a toolbar button; the station & offset result dialog uses Arabic for both buttons (نسخ / إغلاق) with no Latin word",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 202,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
+}
