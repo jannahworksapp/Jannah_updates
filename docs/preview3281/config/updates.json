@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3281",
+  "releaseNotes": "v3281 preview: TRIM cuts the line under the finger at the crossing; coordinate readout isolates Latin digits inside Arabic (no control chars); export window geometry back to v3279; MSA pass over UI text; duplicates/orphan check unchanged",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 205,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3281/"
+}
