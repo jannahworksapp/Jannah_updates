@@ -4001,15 +4001,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function num(v) { return String(v == null ? '' : v).trim().replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
     async function check() {
-        // v3099: inside the APK build the update prompt never appears; the worker upgrades the files by itself.
-        if (window.SCAndroid) { window.SC_updCheck = 'ok'; return 'ok'; }
         // v286 (Main 04:06): the check now REPORTS its outcome. Before, a failed or offline check returned silently and the
         // Home Update button then said "You have the latest version" - a claim nothing had verified.
         if (busy) return 'busy';
         if (!navigator.onLine) { window.SC_updCheck = 'offline'; return 'offline'; }
         busy = true;
         try {
-            const t = await (window.SC_verText ? window.SC_verText() : (await fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' })).text());
+            /* v3300 (Main 17:25): inside the APK the check must be real too. The version is read from the absolute
+               channel URL, never from a relative path and never from SC_verText (a local copy), so an APK that runs
+               from packaged assets still sees the published version. */
+            const _vu = window.SCAndroid ? 'https://jannahworksapp.github.io/Jannah_updates/site/js/version.js' : 'js/version.js';
+            const t = await ((window.SC_verText && !window.SCAndroid) ? window.SC_verText() : (await fetch(_vu + '?_=' + Date.now(), { cache: 'no-store' })).text());
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (!m) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
             if (!(num(m[1]) > num(window.SC_VERSION))) {
