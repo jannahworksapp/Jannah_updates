@@ -3913,9 +3913,11 @@ window.SC_acadText = function (t) {
           o.setProperty('width', '44px', 'important'); o.setProperty('height', '44px', 'important');
           o.setProperty('min-width', '44px', 'important'); o.setProperty('max-width', '44px', 'important');
           o.setProperty('min-height', '44px', 'important'); o.setProperty('max-height', '44px', 'important');
-          try { var _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-                var _want = _ar ? 'متعامد' : 'ORTHO';
-                if ((o.length, el.textContent || '').trim() !== _want) el.textContent = _want; } catch (_) { }
+          /* v3291 (defect fix): this wrote el.textContent = 'متعامد' / 'ORTHO' straight onto the button, which deleted the
+             <span> the label lives in (and the <small> line under it) on every pass. The pill's label owner is the pill
+             itself (b1.js pill(), which also carries the ON word and the bilingual attribute), so the label appeared and
+             vanished on alternate passes: in English the span was missing at open and after the first two touches. The
+             text is not written here any more; position and size above are unchanged. */
           o.setProperty('z-index', '75', 'important'); o.setProperty('transform', 'none', 'important');
           return;
         }
@@ -4590,7 +4592,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         _ss0.style.setProperty('color', _on0 ? '#3fb950' : '#ff4d4d', 'important');
         _ss0.style.setProperty('border-color', _on0 ? '#3fb950' : '#ff4d4d', 'important'); } catch (e) {}
       _ss0.style.setProperty('display','flex','important'); _ss0.style.setProperty('align-items','center','important'); _ss0.style.setProperty('justify-content','center','important'); _ss0.style.setProperty('text-align','center','important'); } } catch(e){}
-    try { var _op0 = document.getElementById('scOrthoPill'); if (_op0) { var _o0 = (_op0.textContent || '').trim(); if (/متعامد/.test(_o0) && _o0 !== 'متعامد') _op0.textContent = 'متعامد';
+    try { var _op0 = document.getElementById('scOrthoPill'); if (_op0) { /* v3291: the text normaliser that used to sit here (var _o0 ... _op0.textContent = 'متعامد') wrote the button's textContent and deleted the label span; the label owner is b1.js pill(). Only geometry is written here. */
       _op0.style.setProperty('display','flex','important'); _op0.style.setProperty('align-items','center','important'); _op0.style.setProperty('justify-content','center','important'); _op0.style.setProperty('text-align','center','important'); } } catch(e){}
     try { var _zc0 = document.getElementById('scZoneChip'); if (_zc0) { _zc0.style.setProperty('display','flex','important'); _zc0.style.setProperty('align-items','center','important'); _zc0.style.setProperty('justify-content','center','important'); _zc0.style.setProperty('text-align','center','important'); } } catch(e){}
     /* v3012: the SNAP status line now carries its Arabic text itself, so the Arabic ::after must not draw it twice. */
