@@ -1765,6 +1765,10 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099: never inside the APK build
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
+        /* v3300 (Main 18:51): the bar follows the channel number, not the worker's waiting state. A fresh install can
+           leave a waiting worker while the page is already the newest build, which showed "A new version is ready" on
+           a page that had nothing to update. */
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
@@ -1790,6 +1794,7 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) { hadCtl = true; return; } /* v3300 */
         pending = true;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';

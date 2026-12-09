@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3299",
- "releaseNotes": "v3299: no update notice on a first visit and none when the stored build equals the channel build. No visual change.",
+ "latestVersion": "v3300",
+ "releaseNotes": "v3300: the update bar appears only when the channel build is newer than the running page, so a fresh install with a waiting worker no longer shows it. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 222,
+ "versionCode": 223,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
