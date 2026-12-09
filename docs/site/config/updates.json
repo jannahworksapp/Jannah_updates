@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3297",
- "releaseNotes": "v3297: the update check now runs inside the APK too (the v3099 short-circuit is gone and the version is read from the absolute channel URL), and the version number is the same in every file the update path reads. No visual change.",
+ "latestVersion": "v3298",
+ "releaseNotes": "v3298: the update check reads the version and the release feed from the absolute channel URL with cache busting in every case, so no service worker or packaged asset can answer with an old copy. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 220,
+ "versionCode": 221,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

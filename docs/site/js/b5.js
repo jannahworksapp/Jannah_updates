@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3297';
+window.SC_VERSION = 'v3298';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4010,7 +4010,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             /* v3300 (Main 17:25): inside the APK the check must be real too. The version is read from the absolute
                channel URL, never from a relative path and never from SC_verText (a local copy), so an APK that runs
                from packaged assets still sees the published version. */
-            const _vu = window.SCAndroid ? 'https://jannahworksapp.github.io/Jannah_updates/site/js/version.js' : 'js/version.js';
+            const _vu = 'https://jannahworksapp.github.io/Jannah_updates/site/js/version.js'; /* v3298 (Main 18:43): absolute in every case, so no service worker or local asset can answer the version read */
             const t = await ((window.SC_verText && !window.SCAndroid) ? window.SC_verText() : (await fetch(_vu + '?_=' + Date.now(), { cache: 'no-store' })).text());
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (!m) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
@@ -4021,7 +4021,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 // untouched: nothing is applied or downloaded from here either way.
                 let feedOk = true;
                 try {
-                    let r = await fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' });
+                    let r = await fetch('https://jannahworksapp.github.io/Jannah_updates/site/config/updates.json?_=' + Date.now(), { cache: 'no-store' });
                     if (!r || !r.ok) { const r2 = await fetch('updates.json?_=' + Date.now(), { cache: 'no-store' }); feedOk = !!(r2 && r2.ok); }
                 } catch (_) { feedOk = false; }
                 if (!feedOk) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
