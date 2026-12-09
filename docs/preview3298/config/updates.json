@@ -1,6 +1,6 @@
 {
   "latestVersion": "v3298",
-  "releaseNotes": "v3298 preview: every result-box body is Arabic in the Arabic UI, one value per line, numbers and survey symbols kept, title and buttons unchanged (3-point angle, perpendicular distance, station & offset, line-line intersection, Z interpolation, perpendicular drop, 2-point resection, chainage, distance & azimuth, the area family). The second step of DIST 3D, STA/OFF, CHAINAGE and AREA OF SELECTED reads the same Arabic command name as the first step. The INTERSECT completion line, the Project Data title, the Label Fields texts and the two Stakeout names are Arabic. plus v3295: Measure tab label, Leveling, Coord Converter, download status and export toast, Traverse messages, Parcel Table shape names. Text only: no button moved or resized.",
+  "releaseNotes": "v3298: عنوان نتيجة المسار يقرأ «باودتش» في الواجهة العربية. حقل إدخال المحوّل عربي بالكامل. «مساحة بالإحداثيات» و«مساحة المحدد» وصندوق قطع الأراضي وسطر شريط تعدد القطع تكتب الوحدات م² و م، والصناديق الثلاثة تحمل بادئة «وحدات مصرية:». تسمية المساحة على اللوحة تظهر بالعربية فقط في الواجهة العربية. جدول المناسيب يدخل داخل النافذة كاملًا بلا قص ولا تمرير جانبي. معادلة استيفاء المنسوب تظهر نصًّا سليمًا بلا وسوم. نص فقط: لا زر تحرّك ولا تغيّر حجمه.",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
   "versionCode": 222,

@@ -4073,7 +4073,8 @@ function scArCalcLine(seg) {
     let s = '';
     for (let i = 0; i < parts.length; i++) s += (i % 2 ? parts[i] : scArCalcSentences(parts[i]));
     const m = s.match(/^(.*:)\s*(\S[\s\S]*)$/);                            // last colon: label before it, value after
-    if (m && !/[\u0600-\u06FF]/.test(m[2])) s = scArCalcParens(m[1]) + ' <bdi dir="ltr" style="white-space:nowrap">' + m[2] + '</bdi>';
+    const _gt = s.lastIndexOf('>'), _cl = m ? m[1].lastIndexOf(':') : -1;      // v3298 (R1): a colon inside a tag attribute is not a label separator
+    if (m && _cl > _gt && !/[\u0600-\u06FF]/.test(m[2])) s = scArCalcParens(m[1]) + ' <bdi dir="ltr" style="white-space:nowrap">' + m[2] + '</bdi>';
     else s = scArCalcParens(s);
     s = s.trim();
     if (s && !/[\u0600-\u06FF]/.test(s) && !/<bdi/.test(s)) s = '<bdi dir="ltr">' + s + '</bdi>';   // a formula or a symbol-only line stays one LTR run
@@ -4649,7 +4650,7 @@ toolHandlers.set('zInterp', async pt => {
             const dPart = dTotal > 0 ? ((t.e - p1.e) * (p2.e - p1.e) + (t.n - p1.n) * (p2.n - p1.n)) / dTotal : 0; // distance along p1-p2 (target projected on the line)
             const zOut = dTotal > 0 ? z1 + (dPart / dTotal) * (z2 - z1) : z1;
             const id = plotCogoPoint(t.e, t.n, zOut, 'Z_INT');
-            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br><bdi dir="ltr" style="white-space:nowrap">Z = ${z1} + (${+(dPart / dTotal).toFixed(6)}) × (${z2} − ${z1})</bdi><br>Target is projected onto the baseline.<span class="sc-ar-only"> / الهدف مسقط على الخط الأساس.</span> ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
+            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br><bdi dir="ltr">Z = ${z1} + (${+(dPart / dTotal).toFixed(6)}) × (${z2} − ${z1})</bdi><br>Target is projected onto the baseline.<span class="sc-ar-only"> / الهدف مسقط على الخط الأساس.</span> ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
         }
         stepPoints = new Array();
     }
