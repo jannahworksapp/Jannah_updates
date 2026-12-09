@@ -3209,7 +3209,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         });
         try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {}
         render();
-        showCalcOutput('Area - Multiple Parcels (' + parcels.length + ')',
+        /* v3298 (Main 11:21): the window title was English while its body was Arabic, and the dynamic "(2)" kept the
+           title out of the static dictionary. The Arabic title is written here, the count stays a number. */
+        const _mpAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+        showCalcOutput((_mpAr ? 'مساحة قطع أراضي متعددة (' : 'Area - Multiple Parcels (') + parcels.length + ')',
             rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
         parcels = [];
         if (typeof setPanMode === 'function') setPanMode();
