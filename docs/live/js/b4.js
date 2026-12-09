@@ -4775,6 +4775,10 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             var lt = L ? recTsOf(L) : 0;
             if (lt && !(at > lt)) return;
             /* v3308: «تجاهل» is honoured across sessions, not only inside the tab that ignored it. */
+            /* v3309: never put another project's draft in front of the prompt. */
+            var _cur = ''; try { _cur = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || ''; } catch (_) { }
+            var _rnm = ''; try { _rnm = String((JSON.parse(R) || {}).nm || ''); } catch (_) { }
+            if (_rnm && _cur && _rnm !== String(_cur)) return;
             var ig = 0; try { ig = +(localStorage.getItem('scRecIgnoredAt') || 0); } catch (_) { }
             if (ig && !(at > ig)) return;
             return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
@@ -4851,7 +4855,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             lastSig = sig;
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
             var rec = {
-                v: 1, ts: Date.now(),
+                v: 1, ts: Date.now(), src: 'tick', unsaved: true,
                 nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
                 entities: entities,
                 idTags: (typeof idTags !== 'undefined' ? idTags : []),
@@ -4867,6 +4871,10 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         } catch (_) { }
     }
     setInterval(boardTick, WATCH_MS);
-    if (document.readyState === 'complete') setTimeout(restore, 1500);
-    else window.addEventListener('load', function () { setTimeout(restore, 1500); });
+    /* v3309: the first tick after a project loads saw a new signature and wrote the freshly loaded board over a newer
+       unsaved draft. The signature is seeded once after boot, so opening a project writes nothing; a real edit still
+       changes it and is written as before. */
+    function seedSig() { try { lastSig = boardSig(); } catch (_) { } }
+    if (document.readyState === 'complete') setTimeout(function () { seedSig(); restore(); }, 1500);
+    else window.addEventListener('load', function () { setTimeout(function () { seedSig(); restore(); }, 1500); });
 })();

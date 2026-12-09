@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3308';
+window.SC_VERSION = 'v3309';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2720,7 +2720,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
              SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
              sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
         try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !d.nm || d.nm === name) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
-        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && (!d.nm || d.nm === name)) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        /* v3309: a record without a name, or the board watcher's own record (src:'tick'), is a draft - it is never deleted here. */
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && d.nm === name && !d.src) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
@@ -4792,6 +4793,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        /* v3309: never offer another project's draft. Show it only when its nm matches the project open now, or when no
+           project is open. */
+        try {
+            const _cur = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '';
+            if (d.nm && _cur && String(d.nm) !== String(_cur)) return;
+        } catch (_) { }
         if (document.getElementById('scRecYes')) return;
         if (document.getElementById('scRecDlg')) return; /* v3261 (Main 16:21, item 6): the untranslated copy already asked */
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
