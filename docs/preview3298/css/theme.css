@@ -1346,7 +1346,7 @@ html[dir="rtl"] #cmdPrompt, html[dir="rtl"] .sc-note, html[dir="rtl"] #scToast, 
 #modalBody .tw { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 #modalBody .tw > table { max-width: none; }
 
-/* v3298 (owner order, 13:11): the board search row is 20% shorter (66px -> 52.8px). Nothing else changes:
-   the Enter slot, the command input and the hint line keep their own sizes and are centred in the shorter row. */
+/* v3299 (owner order, 14:23): the board search row is 33px tall at 360 (was 52.8px). The bar height only:
+   the Enter slot, the command input and the hint line keep their own sizes and stay centred in the shorter row. */
 html[data-sc-lang="ar"] #scCmdBar,
-#scCmdBar { min-height: 52.8px !important; height: 52.8px !important; }
+#scCmdBar { min-height: 33px !important; height: 33px !important; }
