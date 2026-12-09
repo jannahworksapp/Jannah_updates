@@ -1,5 +1,5 @@
 {
- "version": "v3305",
+ "version": "v3306",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3305: the unsaved-board recovery record and the project record are copied to IndexedDB as they change, every 500 ms, and both are put back on the next open, so a hard kill no longer loses them. No visual change."
+ "releaseNotes": "v3306: a change on the board now reaches IndexedDB as a recovery record every 500 ms, so an unsaved item survives a hard kill and the existing recovery prompt brings it back. No visual change."
 }

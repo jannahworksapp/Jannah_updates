@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3305",
- "releaseNotes": "v3305: the unsaved-board recovery record and the project record are copied to IndexedDB as they change, every 500 ms, and both are put back on the next open, so a hard kill no longer loses them. No visual change.",
+ "latestVersion": "v3306",
+ "releaseNotes": "v3306: a change on the board now reaches IndexedDB as a recovery record every 500 ms, so an unsaved item survives a hard kill and the existing recovery prompt brings it back. No visual change.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 228,
+ "versionCode": 229,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

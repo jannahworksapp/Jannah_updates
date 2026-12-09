@@ -4769,9 +4769,15 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             if (!R) return;
             var L = null; try { L = localStorage.getItem('SC_Recovery'); } catch (_) { }
             if (L === R) return;
+            /* v3306: only when localStorage has nothing and the durable record is newer than the last save, so a saved
+               board is never replaced by an older draft. */
+            if (L) return;
+            var at = 0; try { at = (JSON.parse(R).ts) || 0; } catch (_) { }
+            if (!(at > 0)) return;
+            return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
             try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
             try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
-            location.reload();
+            location.reload(); });
         }).catch(function () { });
         get(KEY).then(function (S) {
             if (!S || typeof S !== 'string') return;
@@ -4813,6 +4819,39 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     var WATCH_MS = 500;
     setInterval(function () { wDraw = mirror('SC_Drawings', wDraw); wRec = mirror('SC_Recovery', wRec); }, WATCH_MS);
     window.SC_durableWatchMs = WATCH_MS;
+    /* v3306 (Main 21:38): watching the two keys was not enough. An edit does not change SC_Drawings at all, and the
+       recovery writer skips while SC_dirty is false, so a named project's new item reached no storage. This watches the
+       BOARD itself - entity count, undo depth and the dirty flag - and writes the recovery record straight to
+       IndexedDB when any of them changes. Same record shape the app's own recovery prompt reads. */
+    function boardSig() {
+        try {
+            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            var u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
+            return n + '|' + u + '|' + (window.SC_dirty ? 1 : 0);
+        } catch (_) { return ''; }
+    }
+    var lastSig = '';
+    function boardTick() {
+        try {
+            var sig = boardSig();
+            if (!sig || sig === lastSig) return;
+            lastSig = sig;
+            if (typeof entities === 'undefined' || !entities || !entities.length) return;
+            var rec = {
+                v: 1, ts: Date.now(),
+                nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
+                entities: entities,
+                idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : ''),
+                unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter',
+                layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
+                ltypes: window.SC_ltypes || {}
+            };
+            var raw = JSON.stringify(rec);
+            put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+    }
+    setInterval(boardTick, WATCH_MS);
     if (document.readyState === 'complete') setTimeout(restore, 1500);
     else window.addEventListener('load', function () { setTimeout(restore, 1500); });
 })();
