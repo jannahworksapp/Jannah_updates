@@ -1817,6 +1817,14 @@ window.addEventListener('load', () => {
                The badge keeps its real case: b4.js raises it when a save did not land in the list. */
             window.SC_notInList = false;
         }
+        /* v3277 (dev 01:55): an empty saved board restored nothing at boot - the block below was skipped whenever
+           entities.length was 0, so the saved layer visibility never came back. Measured on v3276: hide POINTS, save a
+           0-item board, reload -> record and device slot both held POINTS:false while the live layer read true. */
+        if (obj && Array.isArray(obj.entities) && obj.entities.length === 0) {
+            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers);
+            try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {}
+            window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+        }
         if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
             entities = obj.entities;
             idTags = obj.idTags || new Array();

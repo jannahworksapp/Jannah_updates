@@ -104,7 +104,7 @@
             if (!parsed || !parsed.rows.length) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f85149">Enter or load some points first.</div>'; return; }
             if (ambiguous() && !orderConfirmed) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f0b429">Choose Lat, Lon or Lon, Lat first. Both columns fit either order. / اختر ترتيب خط العرض والطول أولاً. كلا الترتيبين محتمل.</div>'; return; }
             const sw = $('cv2Sw').checked, aut = $('fmCcAuto').checked, sys0 = $('fmCcSys').value, res = [], errs = [];
-            if (dir==='inv' && !(await SC_confirm('UTM coordinates do not identify their zone. Confirm the source zone is '+sys0+'. A wrong zone shifts longitude by about 6 degrees. / إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو '+sys0+'. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.'))) return;
+            if (dir==='inv' && !(await SC_confirm('إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو '+sys0+'. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.'))) return;
             if (!$('cv2Go') || src.txt!==beforeTxt || dir!==beforeDir || $('cv2Sw').checked!==sw || $('fmCcSys').value!==sys0 || $('fmCcAuto').checked!==aut) return;
             parsed.rows.forEach((p, i) => {
                 const a = sw ? p.b : p.a, b = sw ? p.a : p.b;

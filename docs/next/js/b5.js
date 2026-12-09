@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3276';
+window.SC_VERSION = 'v3277';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2401,6 +2401,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
+        /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
+           start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
+           items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
+        if (okStore) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
@@ -2775,10 +2779,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try {
                     window.SC_newBoardAskOK = true;
                     window.SC_askBoardUnsaved(function (how) {
-                        window.SC_newBoardAskOK = false;
-                        if (how === 'cancel') return;
-                        if (how === 'save') { try { window.SC_qsaveNoAsk = true; saveCurrent(); } finally { window.SC_qsaveNoAsk = false; } }
-                        window.SC_dwg.newBoard(nm);
+                        /* v3277 (dev 01:59): 'Don't save' did nothing - the flag was cleared BEFORE the board was created, so the
+                           guard saw the still-dirty board and asked again (measured on v3276: the dialog stayed open and no
+                           board appeared). The flag now stays set until the new board is in place. */
+                        if (how === 'cancel') { window.SC_newBoardAskOK = false; return; }
+                        try {
+                            if (how === 'save') { try { window.SC_qsaveNoAsk = true; saveCurrent(); } finally { window.SC_qsaveNoAsk = false; } }
+                            window.SC_dwg.newBoard(nm);
+                        } finally { window.SC_newBoardAskOK = false; }
                     });
                     return;
                 } catch (_) { window.SC_newBoardAskOK = false; }

@@ -3,7 +3,7 @@
   "defaultCoordSystem": "UTM35N",
   "defaultPrecision": 3,
   "defaultSnap": {
-    "enabled": true,
+    "enabled": false,
     "node": true,
     "end": true,
     "mid": true,
