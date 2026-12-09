@@ -3204,7 +3204,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         saveHistory();
         parcels.forEach((ent, i) => {
             const s = shape(ent); tot += s.a; totP += s.p;
-            rows += 'Parcel ' + (i + 1) + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m' + (H ? ' | ' + fm(s.a * H) + ' m³' : '') + '<br>';
+            rows += (_arQf() ? 'القطعة ' + (i + 1) + ': <bdi dir="ltr" style="white-space:nowrap">' + fm(s.a) + '</bdi> م² | <bdi dir="ltr" style="white-space:nowrap">' + fm(s.p) + '</bdi> م' + (H ? ' | <bdi dir="ltr" style="white-space:nowrap">' + fm(s.a * H) + '</bdi> م³' : '') : 'Parcel ' + (i + 1) + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m' + (H ? ' | ' + fm(s.a * H) + ' m³' : '')) + '<br>';
             entities.push({ type: 'text', e: s.c.e, n: s.c.n, z: 0, text: 'P' + (i + 1) + ': ' + fm(s.a) + ' m2 / ' + fm(s.p) + ' m', layer: 'AREA' });
         });
         try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {}
@@ -3213,7 +3213,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            title out of the static dictionary. The Arabic title is written here, the count stays a number. */
         const _mpAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
         showCalcOutput((_mpAr ? 'مساحة قطع أراضي متعددة (' : 'Area - Multiple Parcels (') + parcels.length + ')',
-            rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+            rows + (_arQf() ? '<hr><b>الإجمالي: <bdi dir="ltr" style="white-space:nowrap">' + fm(tot) + '</bdi> م²</b> | المحيط <bdi dir="ltr" style="white-space:nowrap">' + fm(totP) + '</bdi> م<br>وحدات مصرية: ' + _egArQ(tot) + (H ? '<br>الارتفاع / العمق <bdi dir="ltr" style="white-space:nowrap">' + H + '</bdi> م<br><b>إجمالي الحجم: <bdi dir="ltr" style="white-space:nowrap">' + fm(tot * H) + '</bdi> م³</b>' : '') : '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : '')));
         parcels = [];
         if (typeof setPanMode === 'function') setPanMode();
     });
@@ -3229,10 +3229,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         entities.forEach((e, i) => { if (filterIdx && !filterIdx.has(i)) return; const s = shape(e); if (s) out.push({ e: e, i: i, s: s }); });
         return out;
     }
+    const _arQf = () => document.documentElement.getAttribute('data-sc-lang') === 'ar';
+    const _egArQ = t => { const u = window.SC_egUnits(t); return '<bdi dir="ltr" style="white-space:nowrap">' + u.fed + '</bdi> فدان، <bdi dir="ltr" style="white-space:nowrap">' + u.kir + '</bdi> قيراط، <bdi dir="ltr" style="white-space:nowrap">' + u.sahm + '</bdi> سهم'; };
     function summary(list, title) {
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
-        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '') + '<br>'; });
+        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += (_arQf() ? 'القطعة ' + (k + 1) + ': <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.a) + '</bdi> م² | <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.p) + '</bdi> م' + (H ? ' | <bdi dir="ltr" style="white-space:nowrap">' + fm(x.s.a * H) + '</bdi> م³' : '') : 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '')) + '<br>'; });
         showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
     }
     window.SC_areaStart = function (m) {
