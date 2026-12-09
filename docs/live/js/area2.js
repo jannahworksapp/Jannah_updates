@@ -218,7 +218,7 @@ const A2AR = (en, ar) => (document.documentElement.getAttribute('data-sc-lang')=
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
-        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
+        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
         activateTool(m, pr);
     };
     window.SC_areaSelected = function () {
@@ -341,7 +341,7 @@ const A2AR = (en, ar) => (document.documentElement.getAttribute('data-sc-lang')=
     };
     window.SC_parcelTable = function () {
         const l = shapesList(null);
-        if (!l.length) { cmdPrompt.innerText = 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
+        if (!l.length) { cmdPrompt.innerText = (window.SC_lang && SC_lang() === 'ar') ? 'لا توجد أشكال مغلقة على اللوحة (مضلع، مستطيل، دائرة)' : 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let tot = 0, totP = 0, tr = '', csv = 'No,Type,Layer,Area_m2,Perimeter_m' + (H ? ',Volume_m3' : '') + '\n';
         l.forEach((x, k) => {
@@ -386,7 +386,7 @@ const A2AR = (en, ar) => (document.documentElement.getAttribute('data-sc-lang')=
             const v = parseFloat(String(d.querySelector('#arH').value).replace(',', '.'));
             const m = b.dataset.m; d.remove(); if (m === 'x') return;
             window.SC_areaH = (isFinite(v) && v !== 0) ? v : null; parcels = []; // signed: a negative depth is a cut and gives a negative volume
-            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH' }[m];
+            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)' }[m];
             if (window.SC_launch) window.SC_launch('Area', () => activateTool(m, pr), 'once'); else activateTool(m, pr);
         });
     };

@@ -2117,7 +2117,11 @@ function activateTool(toolName, promptText) {
     stepPoints = new Array();
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'inline-block';
-    cmdPrompt.innerText = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+    { const _t = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+      /* v3293: in Arabic the line is written in Arabic at creation, so no frame of the English prompt is ever shown. */
+      let _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar'); } catch (e) { }
+      const _tr = (_ar && window.SC_arPrompt) ? (window.SC_arPrompt(_t) || '') : '';
+      cmdPrompt.innerText = _tr || _t; }
     render();
 }
 
@@ -2480,6 +2484,19 @@ function openUnifiedPointChoice() {
         `<button class="m-btn red" onclick="closeModal();">Cancel</button>` +
         `</div>`;
     showModal('Draw Point - Select Method', html);
+    /* v3294: this panel does not cover the screen, so a tap on the board left it standing with no command armed
+       (measured 324x269 at (18,276) after a board tap at (280,260)). A tap outside the panel now closes it; taps
+       inside it still go to its own buttons, which close it themselves. Nothing here changes a size or a position. */
+    setTimeout(() => {
+        const _out = (ev) => {
+            const m = document.getElementById('universalModal');
+            if (!(m && m.style.display === 'block')) { document.removeEventListener('pointerdown', _out, true); return; }
+            if (ev.target && m.contains(ev.target)) return;
+            document.removeEventListener('pointerdown', _out, true);
+            try { if (/Select Method|اختر الطريقة/.test(m.innerText || '')) closeModal(); } catch (e) { }
+        };
+        document.addEventListener('pointerdown', _out, true);
+    }, 400);
 }
 
 function openManualPointModal() {

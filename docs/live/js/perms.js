@@ -209,7 +209,8 @@
     // export finished (any anchor download)
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-        if (this.download) show('Export ready', this.download + ' downloaded', 'ok');
+        if (this.download) { const _arT = !!(window.SC_lang && SC_lang() === 'ar');
+            show(_arT ? 'التصدير جاهز' : 'Export ready', _arT ? (this.download + ' تم تنزيله') : (this.download + ' downloaded'), 'ok'); }
         return origClick.call(this);
     };
 

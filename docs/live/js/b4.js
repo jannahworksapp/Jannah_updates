@@ -232,7 +232,7 @@
         [/^NOTHING IMPORTED from (.+?)( \(refused\))?$/, (m, f, r) => 'لم يتم استيراد شيء من ' + f + (r ? ' (مرفوض)' : '')],
         [/^(\d+) items imported from (.+) \(not saved yet - tap Save\)$/, (m, n, f) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' من ' + _isoNm(f) + ' (لم يُحفظ بعد - اضغط حفظ)'],
         [/^OPENED (.+): (\d+) items(.*)$/, (m, nm, n, t) => 'تم الفتح ' + nm + ': ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + tailAr(t)],
-        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'POINT: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
+        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'نقطة: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
         [/^GSI: observations \(Hz\/V\/Distance\) or unsupported word layout - nothing imported$/, 'GSI: الملف مشاهدات (زوايا/مسافات) أو كلمات غير مدعومة - لم يُستورد شيء'],
         [/^COLUMN CHECK: cannot fix the column order - nothing imported \(add a header row: ID, E, N, Z, Code\)$/, 'فحص الأعمدة: تعذّر تحديد ترتيب الأعمدة - لم يُستورد شيء (أضف سطر عناوين: ID, E, N, Z, Code)'],
     ];
@@ -288,9 +288,9 @@
         ['JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself', 'JOIN: اضغط الخطوط أو الخطوط المتعددة المراد دمجها (اثنان أو أكثر)، ثم اضغط FINISH - يكمل تلقائيًا'],
         ['Precision: 4 decimals (display only)', 'Precision: 4 خانات عشرية (للعرض فقط)'],
         ['GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow. [code 1]', 'GPS BLOCKED: لا يوجد إذن موقع لهذه الصفحة في المتصفح. افتح إعدادات الموقع في المتصفح > Location > Allow. [code 1]'],
-        ['AREA: Tap each parcel (closed shape), then FINISH', 'AREA: اضغط كل قطعة (شكل مغلق)، ثم اضغط FINISH'],
+        ['AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)', 'AREA: اضغط كل قطعة (شكل مغلق)، ثم اضغط إنهاء (يظهر بعد أول قطعة)'],
         ['AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again', 'المنطقة المحددة: حدد الأشكال المغلقة (بلمسة، أو اسحب إطارًا)، ثم اضغط المنطقة المحددة مرة أخرى'],
-        ['SUBTRACT [1/2]: tap the OUTER parcel', 'SUBTRACT [1/2]: اضغط القطعة الخارجية'],
+        ['SUBTRACT [1/2]: tap the OUTER parcel', 'طرح [1/2]: اضغط القطعة الخارجية'],
         ['Pick base on screen', 'اختر الأساس من الشاشة'],
         ['Readings before recording (1-100)', 'عدد القراءات قبل التسجيل (1-100)'],
     ].forEach(p => {
@@ -1241,7 +1241,8 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     // export finished (any anchor download)
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-        if (this.download) show('Export ready', this.download + ' downloaded', 'ok');
+        if (this.download) { const _arT = !!(window.SC_lang && SC_lang() === 'ar');
+            show(_arT ? 'التصدير جاهز' : 'Export ready', _arT ? (this.download + ' تم تنزيله') : (this.download + ' downloaded'), 'ok'); }
         return origClick.call(this);
     };
 
