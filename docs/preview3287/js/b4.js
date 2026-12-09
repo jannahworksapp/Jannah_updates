@@ -4622,7 +4622,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         try {
             const ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
             const set = (btn, en, arT) => {
-                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return;
+                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return; /* v3287 (dev 04:41, Main 04:36): a label the dock fit pass shortened stays shortened - this pass put the full Arabic text back and the fit pass cut it again (4 writes, two values, on the ID button). */ if (lb.dataset.fitShort) return;
                 const t = ar ? arT : en;
                 if (lb.textContent !== t) lb.textContent = t;
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');

@@ -997,6 +997,10 @@
         } catch (_) { }
         if (S || stripAr) { walk(document.body); start(); }
         try { if (window.SC_homeRefresh) window.SC_homeRefresh(); } catch (_) { } // the Home screen is drawn again in the new language
+        /* v3287 (dev 04:46, Main 04:44): the canvas grid line carries the language of the last paint. On a cold Arabic load the
+           first paint happens before the pack arrives, so «GRID: 5m / ZOOM: x10» stayed English until the user pressed Redraw.
+           One redraw here - the same call the Redraw button makes - and the first frame is in the UI language. */
+        try { if (typeof render === 'function') render(); } catch (_) { }
     }
     function load(code, cb) {
         if (code === 'en' || packs[code]) return cb();

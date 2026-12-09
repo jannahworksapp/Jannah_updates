@@ -1,8 +1,8 @@
 {
   "latestVersion": "v3287",
-  "releaseNotes": "v3287 preview: no label flicker on the dock keys (one fixed-font measurement, compared with the real room); no duplicate Arabic line in the command options row; the zoom-all band starts at the measured top row (132) instead of 170; import message in one language; Stakeout dialogs use the list name",
+  "releaseNotes": "v3287 preview: no label flicker on the dock keys (one fixed-font measurement against the real room, three writers agree); the on-screen Enter finishes the armed command instead of dropping it (JOIN 2->1, POLYLINE 3 points) and leaves idle and no-point commands exactly as before; no duplicate Arabic line in the command options row; the zoom-all band starts at the measured top row (132) instead of 170; import message in one language; Stakeout dialogs use the list name; the canvas grid line is drawn in the UI language on the first frame",
   "force": false,
   "downloadUrl": "/get/JannahCAD.apk",
   "versionCode": 211,
-  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3287/"
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
 }

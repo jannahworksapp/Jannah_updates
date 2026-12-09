@@ -3418,14 +3418,35 @@ initDrawAndEditMenus();
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
                 /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
-                try { if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
+                /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
+                   is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select
+                   tool fell through here and the hint was printed with the two lines still unmerged. */
+                try { if (window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
                 /* and otherwise press the FINISH button the user can see (chainage, join and every other armed command with a visible finish) */
                 try { const _f = document.getElementById('btnFinish'); if (_f) { const _q = _f.getBoundingClientRect(); if (getComputedStyle(_f).display !== 'none' && _q.width > 4) { _f.click(); return; } } } catch (_) { }
                 const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
                 try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
                       window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
                 return; } inp.value = ''; runTyped(v); };
-        bar.querySelector('button').onclick = go;
+        /* v3287 (dev 04:44, Main 04:43): the on-screen Enter ran go() only, while the keyboard's Enter also reaches enterKey()
+           (js/b3.js:808-816 -> js/b3.js:795-807), which is what calls finishActiveCommand() for JOIN and AREA. The button now
+           walks the same path first, under the listener's own guards (no modal, not the home screen, not the idle select/pan
+           tools), and falls back to go() exactly as before when nothing is armed. No size, text or place changes. */
+        bar.querySelector('button').onclick = () => {
+            try {
+                const _m = document.getElementById('universalModal');
+                const _modalOpen = !!(_m && _m.style.display === 'block');
+                const _home = document.body.classList.contains('sc-home-on');
+                if (_modalOpen || _home) { go(); return; }
+                /* JOIN lives in the select tool, where enterKey() declines; its finish hook is SC_pendingFinish(). It is tried
+                   first and refuses by itself when nothing is armed. Then the listener's own guards for enterKey(). */
+                if (window.SC_pendingFinish && window.SC_pendingFinish()) return;
+                /* only a command that already holds drawn points (POLYLINE, CHAINAGE, AREA pick points) goes to enterKey();
+                   MOVE and the other no-point commands keep the old empty-Enter behaviour exactly, which is go() below. */
+                if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && activeTool !== 'select' && activeTool !== 'pan' && window.SC_enterKey && window.SC_enterKey()) return;
+            } catch (e) { try { console.warn('scEnterBtn', e); } catch (_) { } }
+            go();
+        };
         inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); go(); } });
         inp.addEventListener('keyup', e => { if (e.key === 'Enter' || e.keyCode === 13) { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } } });
         inp.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); go(); } });
