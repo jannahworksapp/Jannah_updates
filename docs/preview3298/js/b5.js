@@ -5925,3 +5925,5 @@ S(                sp, 'text-align', 'center');
    control characters must never sit inside a text node (they travel into copies and exports). Direction isolation is done
    with CSS on the element that needs it, not with characters in the text. */
 
+
+window.SC_FP = 'v3298-9be61192';
