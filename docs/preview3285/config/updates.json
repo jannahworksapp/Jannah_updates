@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3285",
+  "releaseNotes": "v3285 preview: dock tab row spreads seven tabs in Arabic (names matched with their Arabic labels, Home by class) and follows RTL order as in v3279",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 209,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3285/"
+}
