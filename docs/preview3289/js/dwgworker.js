@@ -1,0 +1,74 @@
+// SurveyCAD Pro - DWG reader worker (v93). Runs libredwg (WebAssembly) OFF the main thread so the screen never freezes,
+// reports stages, and can be cancelled / timed out (the page terminates this worker).
+let lib = null, ck = null;
+self.onmessage = async ev => {
+    const d = ev.data || {};
+    try {
+        // v191: rebar (RBCR_*) drawing pass. Runs alone, AFTER the main drawing is already on the board, so a phone that runs out of memory here loses nothing.
+        if (d.rbcrOnly) {
+            self.postMessage({ stage: 'convert', msg: 'Reading the rebar drawing stored in the file' });
+            if (!lib) { const m2 = await import(d.base + 'dist/libredwg-web.js'); lib = { L: await m2.LibreDwg.create(d.base + 'wasm'), T: m2.Dwg_File_Type }; }
+            const dxf = lib.L.dwg_write_dxf(d.ab);
+            if (!dxf || !dxf.length) throw new Error('the second reader could not convert this file');
+            const ad = await import(new URL('cadkit_adapt.js', self.location.href).href);
+            const rb = await import(new URL('rbcr.js', self.location.href).href);
+            const r = rb.rbcrFromDxfBytes(dxf, ad.aciHex);
+            self.postMessage({ stage: 'done', db: { tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: r.entities, meta: { rbcr: { proxyEntities: r.proxyEntities, prims: r.prims, drawn: r.entities.length, bad: r.stats && r.stats.bad, skip: r.stats && r.stats.skip } } } });
+            return;
+        }
+        // v155: primary reader = cadkit (MIT OR Apache-2.0). libredwg stays only as a fallback until removed.
+        if (!d.noCadkit && ck !== false) {
+            try {
+                if (!ck) {
+                    self.postMessage({ stage: 'load', msg: 'Loading the DWG reader (about 4 MB, first time only)' });
+                    const root = d.base.replace(/libredwg\/$/, 'cadkit/');
+                    const m = await import(root + 'cadkit_wasm.js'); await m.default({ module_or_path: root + 'cadkit_wasm_bg.wasm' });
+                    const ad = await import(new URL('cadkit_adapt.js', self.location.href).href);
+                    ck = { read: m.read, toDb: ad.toDb };
+                }
+                self.postMessage({ stage: 'parse', msg: 'Reading the drawing (' + Math.round(d.ab.byteLength / 1024) + ' KB)' });
+                const doc = ck.read(new Uint8Array(d.ab.slice(0)));
+                self.postMessage({ stage: 'convert', msg: 'Converting drawing data' });
+                const j = JSON.parse(doc.toJsonString(false)); try { doc.free(); } catch (_) {}
+                let extra = null;
+                try {
+                    const mo = ((j.models || []).find(x => x.kind === 'model') || (j.models || [])[0] || { entities: [] }).entities || [];
+                    if (mo.some(e => e.kind && e.kind.type === 'unknown' && (e.kind.type_name === 'dwg.ACAD_TABLE' || e.kind.type_name === 'dwg.MULTILEADER'))) {
+                        // cadkit has the table's lines and text (block *T) but not where the table sits: read the position with the backup reader.
+                        self.postMessage({ stage: 'convert', msg: 'Placing tables (second reader)' });
+                        if (!lib) { const base = d.base; const m2 = await import(base + 'dist/libredwg-web.js'); lib = { L: await m2.LibreDwg.create(base + 'wasm'), T: m2.Dwg_File_Type }; }
+                        const dw0 = lib.L.dwg_read_data(d.ab.slice(0), lib.T.DWG);
+                        if (dw0) { const db0 = lib.L.convert(dw0); try { lib.L.dwg_free(dw0); } catch (_) {} extra = { tablePos: {}, tableBlock: {}, mleaders: {} };
+                            (db0.entities || []).forEach(e => { if (e.type === 'MULTILEADER' && e.textContent && e.textAnchor) { const ls = []; (e.leaderSections || []).forEach(sc => (sc.leaderLines || []).forEach(L => { const pts = (L.vertices || []).slice(); if (sc.lastLeaderLinePoint) pts.push(sc.lastLeaderLinePoint); if (pts.length > 1) ls.push(pts); })); extra.mleaders[parseInt(e.handle, 16)] = { text: e.textContent, p: e.textAnchor, h: e.textHeight || 0, rot: e.textRotation || 0, lines: ls }; } if (e.type === 'ACAD_TABLE' && e.startPoint) { const id = parseInt(e.handle, 16); extra.tablePos[id] = e.startPoint; if (e.blockRecordHandle) extra.tableBlock[id] = parseInt(e.blockRecordHandle, 16); } }); }
+                    }
+                } catch (_) { extra = null; }
+                try { // true per-attribute visibility comes from the second reader (cadkit does not expose it)
+                    const mo2 = ((j.models || []).find(x => x.kind === 'model') || (j.models || [])[0] || { entities: [] }).entities || [];
+                    if (mo2.some(e => e.kind && e.kind.type === 'insert' && e.attributes && e.attributes.length)) {
+                        self.postMessage({ stage: 'convert', msg: 'Reading attribute visibility (second reader)' });
+                        if (!lib) { const base = d.base; const m2 = await import(base + 'dist/libredwg-web.js'); lib = { L: await m2.LibreDwg.create(base + 'wasm'), T: m2.Dwg_File_Type }; }
+                        const dw1 = lib.L.dwg_read_data(d.ab.slice(0), lib.T.DWG);
+                        if (dw1) { const db1 = lib.L.convert(dw1); try { lib.L.dwg_free(dw1); } catch (_) {}
+                            const av = {}; (db1.entities || []).forEach(e => { if (e.type === 'INSERT' && e.attribs && e.attribs.length) av[parseInt(e.handle, 16)] = e.attribs.map(x => x.isVisible !== false && !!String((x.text && x.text.text) || x.value || '').trim()); });
+                            extra = extra || {}; extra.attvis = av; }
+                    }
+                } catch (_) { }
+                const db = ck.toDb(j, extra);
+                if (db.entities.length || db.tables.BLOCK_RECORD.entries.length) { self.postMessage({ stage: 'done', db: db }); return; }
+            } catch (e) { if (!ck) ck = false; self.postMessage({ stage: 'load', msg: 'Using the backup DWG reader' }); }
+        }
+        if (!lib) {
+            self.postMessage({ stage: 'load', msg: 'Loading the DWG reader (about 8 MB, first time only)' });
+            const base = d.base;
+            const m = await import(base + 'dist/libredwg-web.js');
+            const L = await m.LibreDwg.create(base + 'wasm');
+            lib = { L: L, T: m.Dwg_File_Type };
+        }
+        self.postMessage({ stage: 'parse', msg: 'Reading the drawing (' + Math.round(d.ab.byteLength / 1024) + ' KB)' });
+        const dw = lib.L.dwg_read_data(d.ab, lib.T.DWG);
+        if (!dw) throw new Error('the reader could not parse this DWG');
+        self.postMessage({ stage: 'convert', msg: 'Converting drawing data' });
+        const db = lib.L.convert(dw); try { lib.L.dwg_free(dw); } catch (_) {}
+        self.postMessage({ stage: 'done', db: db });
+    } catch (e) { self.postMessage({ stage: 'error', msg: String((e && e.message) || e) }); }
+};
