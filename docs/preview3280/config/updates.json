@@ -1,0 +1,8 @@
+{
+ "latestVersion": "v3280",
+ "releaseNotes": "v3280 preview: TRIM cuts the line under the finger at the crossing (raw tap now uses the lifted finger point), export format labels carry the extension once, bilingual card menu, Arabic delete dialog, Latin labels read left to right",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 204,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/preview3280/"
+}
