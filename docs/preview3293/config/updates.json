@@ -1,0 +1,8 @@
+{
+  "latestVersion": "v3293",
+  "releaseNotes": "v3293 preview: text only, nothing moved or resized. Traverse/Leveling step line is fully Arabic in every step (step 2 used to read «Input > المراجعة > Check > Result»). The Leveling label is «المناسيب» instead of «ميزانية», and «Coord Converter» has an Arabic line «محول الإحداثيات». The POINT prompt is written in Arabic at once, so the English «POINT:» frame no longer flashes. The MULTIPLE PARCELS prompt now names إنهاء and says it appears after the first parcel, in both languages.",
+  "force": false,
+  "downloadUrl": "/get/JannahCAD.apk",
+  "versionCode": 217,
+  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3293/"
+}
