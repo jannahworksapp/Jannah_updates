@@ -910,7 +910,9 @@ let activeLayer = 'POINTS';
 
 /* v3274 (Main 00:22): the master started OFF and no control in the shell could turn it on, so every snap key was inert
    for anyone who never opened the snap menu. The master starts ON now. A key tap still changes only that key (v3184). */
-let snapConfig = { enabled: true, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
+/* v3278 (Main 02:09): the master was hardcoded ON here, so config/settings.json defaultSnap.enabled=false never took
+   effect (measured on v3277: a fresh profile read snapConfig.enabled = true twice). It starts OFF again, as in v3272. */
+let snapConfig = { enabled: false, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
 /* v3184 (Main 14:03): the snap switches were one-way. Tapping any type forced the master on, and nothing turned it back off,
    so a sweep left two settings on that were off before. The rule is now symmetric in the only way that holds both ways:
    a type tap changes that type and nothing else, and the master (Auto-Snap) is its own switch. Turning a type off can no

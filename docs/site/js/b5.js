@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3278';
+window.SC_VERSION = 'v3279';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -3550,7 +3550,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function cardMenu(b) {
         const d = dlg(esc(b.name), '<div class="sc-hm-opts">' +
-            ['open|Open', 'fav|' + (b.fav ? 'Remove favorite' : 'Favorite'), 'ren|Rename', 'dup|Copy', 'mv|Move to folder', 'loc|Location', 'shr|Share', 'del|Delete'].map(x => { const p = x.split('|'); const _a = (window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_a ? ' data-ar="' + esc(_a) + '" data-no-i18n="1"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
+            ['open|فتح', 'fav|' + (b.fav ? 'إزالة من المفضلة' : 'مفضلة'), 'ren|تغيير الاسم', 'dup|نسخ', 'mv|نقل إلى مجلد', 'loc|الموقع', 'shr|مشاركة', 'del|حذف'].map(x => { const p = x.split('|'); const _a = (window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_a ? ' data-ar="' + esc(_a) + '" data-no-i18n="1"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
         d.querySelectorAll('.sc-hm-opt').forEach(o => o.onclick = () => {
             const a = o.dataset.a; d.remove(); const m = meta(), s = window.SC_dwg.store();
             if (a === 'open') enter(b.name);

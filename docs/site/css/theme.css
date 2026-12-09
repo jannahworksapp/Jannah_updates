@@ -1325,3 +1325,8 @@ html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi:
    and only #modalBody scrolls. */
 .modal.cv2.cv2fix{ overflow:hidden !important; display:flex !important; flex-direction:column; }
 .modal.cv2.cv2fix #modalBody{ overflow-y:auto !important; overflow-x:hidden !important; flex:1 1 auto; min-height:0; }
+
+/* v3279 (dev 02:14): the Snap master key in the dock was covered by the category tabs row - at 412 the SNAP tab sat over
+   its corner and elementFromPoint there returned DIV.cat-tab, so a tap never reached the key and auto-snap could not be
+   turned on at all. The dock keys now stack above the tabs row. No key is moved or resized. */
+#scDock .sc-dk, #scDock .sc-dk * { position: relative; z-index: 7; }
