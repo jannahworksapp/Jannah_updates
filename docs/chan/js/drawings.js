@@ -306,7 +306,7 @@
                 const _raw2 = localStorage.getItem('SC_Drawings');
                 let _want2 = '';
                 try { _want2 = Object.keys((JSON.parse(_raw2 || '{}').list) || {}).sort().join('|'); } catch (_) { _want2 = ''; }
-                await window.SC_durable.put('SC_Drawings', _raw2 || '');
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw2 || '');
                 const _back2 = await window.SC_durable.get('SC_Drawings');
                 let _got2 = null;
                 try { _got2 = Object.keys((JSON.parse(_back2 || '{}').list) || {}).sort().join('|'); } catch (_) { _got2 = null; }
@@ -314,6 +314,7 @@
                 window.SC_durableAt = Date.now();
             }
         } catch (_e2) { window.SC_commitWhy = 'rename:' + ((_e2 && _e2.message) || _e2); if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        try { if (window.SC_delMark) window.SC_delMark(old); } catch (_) { } /* v3345: the old name is gone, so a boot must not recreate it from an older copy */
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };
@@ -343,6 +344,7 @@
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
+        try { if (window.SC_delMark) window.SC_delMark(name); } catch (_) { } /* v3345: the marker goes first, so an older copy of the list cannot bring the name back */
         if (!saveStore(s, true)) return { ok: false, err: 'Could not save the list' };
         /* v3344 (Main 07:03): the delete used to live in memory and in localStorage only, so a kill a second or two later
            lost it and the next boot replayed an older state. The list is now written to the durable store and read back
@@ -353,7 +355,7 @@
                 const _raw = localStorage.getItem('SC_Drawings');
                 let _want = '';
                 try { _want = Object.keys((JSON.parse(_raw || '{}').list) || {}).sort().join('|'); } catch (_) { _want = ''; }
-                await window.SC_durable.put('SC_Drawings', _raw || '');
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw || '');
                 const _back = await window.SC_durable.get('SC_Drawings');
                 let _got = null;
                 try { _got = Object.keys((JSON.parse(_back || '{}').list) || {}).sort().join('|'); } catch (_) { _got = null; }

@@ -1,5 +1,5 @@
 {
- "version": "v3344",
+ "version": "v3345",
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3344: delete and rename write the drawings list to the durable store and read it back before they report success, so a kill right after either one cannot bring an older copy back."
+ "releaseNotes": "v3345: delete and rename record a durable marker before the list write, the list is written with strict durability, and the boot refuses to restore a name that was deleted or renamed away."
 }

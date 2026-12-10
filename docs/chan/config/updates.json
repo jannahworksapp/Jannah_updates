@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3344",
- "releaseNotes": "v3344: delete and rename commit the list and read it back before success; a failed write keeps the dialog open and says it did not save.",
+ "latestVersion": "v3345",
+ "releaseNotes": "v3345: delete/rename marker + strict durable write + boot refuses to restore a removed name.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 272,
+ "versionCode": 273,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

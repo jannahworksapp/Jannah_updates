@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3344';
+window.SC_VERSION = 'v3345';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2801,7 +2801,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 const _raw2 = localStorage.getItem('SC_Drawings');
                 let _want2 = '';
                 try { _want2 = Object.keys((JSON.parse(_raw2 || '{}').list) || {}).sort().join('|'); } catch (_) { _want2 = ''; }
-                await window.SC_durable.put('SC_Drawings', _raw2 || '');
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw2 || '');
                 const _back2 = await window.SC_durable.get('SC_Drawings');
                 let _got2 = null;
                 try { _got2 = Object.keys((JSON.parse(_back2 || '{}').list) || {}).sort().join('|'); } catch (_) { _got2 = null; }
@@ -2809,6 +2809,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 window.SC_durableAt = Date.now();
             }
         } catch (_e2) { window.SC_commitWhy = 'rename:' + ((_e2 && _e2.message) || _e2); if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        try { if (window.SC_delMark) window.SC_delMark(old); } catch (_) { } /* v3345: the old name is gone, so a boot must not recreate it from an older copy */
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };
@@ -2842,6 +2843,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
+        try { if (window.SC_delMark) window.SC_delMark(name); } catch (_) { } /* v3345: the marker goes first, so an older copy of the list cannot bring the name back */
         if (!saveStore(s, true)) return { ok: false, err: 'Could not save the list' };
         /* v3344 (Main 07:03): the delete used to live in memory and in localStorage only, so a kill a second or two later
            lost it and the next boot replayed an older state. The list is now written to the durable store and read back
@@ -2852,7 +2854,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 const _raw = localStorage.getItem('SC_Drawings');
                 let _want = '';
                 try { _want = Object.keys((JSON.parse(_raw || '{}').list) || {}).sort().join('|'); } catch (_) { _want = ''; }
-                await window.SC_durable.put('SC_Drawings', _raw || '');
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw || '');
                 const _back = await window.SC_durable.get('SC_Drawings');
                 let _got = null;
                 try { _got = Object.keys((JSON.parse(_back || '{}').list) || {}).sort().join('|'); } catch (_) { _got = null; }
@@ -5135,6 +5137,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
         }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return true;
+        /* v3345: a recovery record for a name the user deleted is discarded, not offered. */
+        if (d.nm) { try { var _dm2 = (window.SC_delMarkGet ? SC_delMarkGet() : {}); if (_dm2[d.nm]) { try { localStorage.removeItem('SC_Recovery'); if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', '').catch(function () { }); } catch (_) { } return true; } } catch (_) { } }
         if (!bootedBefore(d.ts)) return true;
         return false;
     }
@@ -5154,6 +5158,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             window.SC_durable.get('SC_Recovery').then(function (R) {
                 try {
                     var D = R ? JSON.parse(R) : null;
+                    if (D && D.nm && window.SC_delMarkGet && SC_delMarkGet()[D.nm]) { try { localStorage.removeItem('SC_Recovery'); } catch (_) { } fin(); return; }
                     if (D && Array.isArray(D.entities) && D.entities.length) {
                         var L = null; try { L = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
                         var hasL = !!(L && Array.isArray(L.entities) && L.entities.length);

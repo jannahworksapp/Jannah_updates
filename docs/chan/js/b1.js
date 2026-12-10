@@ -74,6 +74,9 @@
             try {
                 if (!window.SC_bootCopyAllowed()) return false;
                 var nm = null, want = 0, raw = null;
+                /* v3345 (Main 07:12): names the user deleted or renamed away are never restored from an older copy. */
+                var _dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                try { if (window.SC_durable && SC_durable.get) SC_durable.get('SC_Deleted').then(function (d2) { try { var o2 = JSON.parse(d2 || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false; Object.keys(o2).forEach(function (k) { if (!(+l[k] >= +o2[k])) { l[k] = o2[k]; ch = true; } }); if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l)); } catch (_) { } }).catch(function () { }); } catch (_) { }
                 if (window.SC_durable && SC_durable.get) {
                     Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
                         new Promise(function (res) { setTimeout(function () { res(null); }, 2200); })]).then(function (r) {
@@ -82,6 +85,7 @@
                             var o = JSON.parse(r); var n = (o && o.current) ? o.current : null;
                             var e2 = (o && n && o.list && o.list[n]) ? (o.list[n].entities || []) : [];
                             if (!n || !e2.length) return;
+                            if (_dm[n]) return;
                             var ls = null; try { ls = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
                             var have = (ls && ls.list && ls.list[n] && ls.list[n].entities) ? ls.list[n].entities.length : -1;
                             if (e2.length <= have) return;
@@ -94,7 +98,7 @@
                     }).catch(function () { });
                 }
                 var ac = window.SC_bootAccepted;
-                if (ac && ac.rec && ac.n && ac.name) {
+                if (ac && ac.rec && ac.n && ac.name && !_dm[ac.name]) {
                     var cur0 = null; try { cur0 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
                     if (!cur0 || typeof cur0 !== 'object' || !cur0.list || typeof cur0.list !== 'object') cur0 = { current: ac.name, list: {} };
                     var have0 = (cur0.list[ac.name] && cur0.list[ac.name].entities) ? cur0.list[ac.name].entities.length : -1;

@@ -4814,10 +4814,12 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             r.onerror = function () { rej(r.error || new Error('idb open failed')); };
         });
     }
-    function put(key, val) {
+    function put(key, val, strict) {
         return idb().then(function (db) {
             return new Promise(function (res, rej) {
-                var tx = db.transaction(ST, 'readwrite');
+                /* v3345 (Main 07:12): a plain transaction completes before Chrome flushes to disk, so a hard kill of the
+                   browser process lost a write the page had already read back. strict asks for the flush before complete. */
+                var tx = strict ? db.transaction(ST, 'readwrite', { durability: 'strict' }) : db.transaction(ST, 'readwrite');
                 tx.objectStore(ST).put(val, key);
                 tx.oncomplete = function () { try { db.close(); } catch (_) { } res(true); };
                 tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } rej(tx.error); };
@@ -4888,7 +4890,22 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             });
         }).catch(function (e) { window.SC_commitWhy = 'open:' + ((e && e.message) || e); return false; });
     }
-    window.SC_durable = { commit: commit, get: get, put: put };
+    window.SC_durable = { commit: commit, get: get, put: put, putStrict: function (k, v) { return put(k, v, true); } };
+    /* v3345 (Main 07:12): a deleted or renamed-away name is recorded in a small marker in both stores, written before the
+       list itself, so a boot that finds only an older copy of the list can still know the name was removed. */
+    window.SC_delMark = function (nm) {
+        try {
+            if (!nm) return false;
+            var m = {};
+            try { m = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { m = {}; }
+            m[nm] = Date.now();
+            var js = JSON.stringify(m);
+            try { localStorage.setItem('SC_Deleted', js); } catch (_) { }
+            try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Deleted', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Deleted', js).catch(function () { }); } catch (_) { }
+            return true;
+        } catch (_) { return false; }
+    };
+    window.SC_delMarkGet = function () { try { return JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { return {}; } };
     /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
        and wipe it without the user touching anything. They now wait while the prompt is displayed and decide after it
        closes: answered -> the prompt has already done the job, so no reload; still unanswered and the record still there
