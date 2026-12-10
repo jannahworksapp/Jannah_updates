@@ -2,6 +2,59 @@
    in the UI language, with ASCII digits in Arabic. */
 /* v3155 (Main 11:25): ONE Arabic count rule for every save and delete line. Arabic agrees with the number, not with
    a plural suffix: 1 and 2 carry no numeral, 3-10 take the plural, 11 and up go back to the singular accusative. */
+/* v3334 (Main 03:18): nothing may write SC_Drawings or SurveyCAD_Backup before the user opens a board or before the
+   recovery question is answered. Measured on v3332: the home screen re-saved the board it loaded at start-up and the
+   stored record fell 775 -> 539 -> 433 bytes while the recovery prompt was still on screen. The gate below drops every
+   such write until one of the settle events happens (recovery answered, drawing opened or created, real edit, Save). */
+(function () {
+    try {
+        if (window.SC_bootGate) return;
+        window.SC_bootGate = 1;
+        window.SC_bootLocked = true;
+        window.SC_bootSaveAllowed = false;
+        window.SC_blockedWrites = 0;
+        var K = { SC_Drawings: 1, SurveyCAD_Backup: 1 };
+        var si = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            try {
+                if (window.SC_bootLocked && K[k]) {
+                    window.SC_blockedWrites++;
+                    window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
+                    return;
+                }
+            } catch (_) { }
+            return si.apply(this, arguments);
+        };
+        window.SC_bootUnlock = function (why) {
+            try {
+                if (window.SC_bootLocked) { window.SC_bootLocked = false; window.SC_unlockWhy = why || ''; }
+                window.SC_bootSaveAllowed = true;
+            } catch (_) { }
+        };
+        var iv = setInterval(function () {
+            try {
+                var d = window.SC_durable;
+                if (d && typeof d.put === 'function' && !d.__gate) {
+                    var p = d.put.bind(d);
+                    d.put = function (k, v) {
+                        try {
+                            if (window.SC_bootLocked && K[k]) { window.SC_blockedWrites++; return Promise.resolve(); }
+                        } catch (_) { }
+                        return p(k, v);
+                    };
+                    d.__gate = 1; clearInterval(iv);
+                }
+            } catch (_) { }
+        }, 10);
+        var acted = false;
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, function () { acted = true; window.SC_userActed = 1; }, true);
+        });
+        setInterval(function () {
+            try { if (acted && window.SC_dirty === true) window.SC_bootUnlock('edit'); } catch (_) { }
+        }, 250);
+    } catch (_) { }
+})();
 window.SC_arCount = function (n, kind) {
     n = Number(n) || 0;
     const item = (kind !== 'point');

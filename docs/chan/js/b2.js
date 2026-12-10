@@ -1829,23 +1829,63 @@ window.addEventListener('load', () => {
         /* v3277 (dev 01:55): an empty saved board restored nothing at boot - the block below was skipped whenever
            entities.length was 0, so the saved layer visibility never came back. Measured on v3276: hide POINTS, save a
            0-item board, reload -> record and device slot both held POINTS:false while the live layer read true. */
-        if (obj && Array.isArray(obj.entities) && obj.entities.length === 0) {
-            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers);
-            try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {}
-            window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
-        }
-        if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
-            entities = obj.entities;
-            idTags = obj.idTags || new Array();
+        function _bootApply(o) {
+            if (!o || !Array.isArray(o.entities)) return;
+            if (o.entities.length === 0) {
+                if (window.SC_restoreLayers) SC_restoreLayers(o.layers);
+                try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {}
+                window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
+                return;
+            }
+            entities = o.entities;
+            idTags = o.idTags || new Array();
             if (window.SC_resetHistory) SC_resetHistory();
-            if (obj.sys && COORD_SYSTEMS.has(obj.sys)) activeCoordSys = obj.sys;
-            if (typeof obj.unit === 'string') window.SC_dwgUnit = obj.unit;
-            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {} window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+            if (o.sys && COORD_SYSTEMS.has(o.sys)) activeCoordSys = o.sys;
+            if (typeof o.unit === 'string') window.SC_dwgUnit = o.unit;
+            if (window.SC_restoreLayers) SC_restoreLayers(o.layers); try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {} window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
             zoomExtents();
-            try { if (obj.view && window.SC_viewSet) window.SC_viewSet(obj.view); } catch (_) { }
+            try { if (o.view && window.SC_viewSet) window.SC_viewSet(o.view); } catch (_) { }
             cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
             try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
         }
+        _bootApply(obj);
+        /* v3334 (Main 03:22): a hard kill (SIGKILL of the browser) can lose the localStorage write before Chrome flushes it
+           while IndexedDB keeps it, so the saved record survived only on the device copy and the board came back empty with
+           no recovery offer (measured on v3332 and again on v3334: LS 0, IDB 611 bytes with 1 item, board 0 items). The boot
+           now reads the durable copies and adopts the LARGEST valid record when the live board is smaller and the user has
+           not edited in this session. */
+        try {
+            if (window.SC_durable && window.SC_durable.get) {
+                Promise.all(['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'].map(function (k) {
+                    try { return Promise.resolve(window.SC_durable.get(k)).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
+                })).then(function (vals) {
+                    try {
+                        if (window.SC_dirty === true) return;
+                        /* the device copy keeps the drawing name and the list the kill erased from localStorage */
+                        try {
+                            var _oL = vals[0] ? JSON.parse(vals[0]) : null;
+                            if (_oL && _oL.list && _oL.current && _oL.list[_oL.current]) window.SC_storeSeed = { current: _oL.current, list: _oL.list };
+                        } catch (_) { }
+                        var best = null, bestN = -1, bestSrc = null, bestName = null;
+                        (vals || []).forEach(function (raw, i) {
+                            if (!raw) return;
+                            var o = null; try { o = JSON.parse(raw); } catch (e) { return; }
+                            var e2 = (o && o.list && o.current && o.list[o.current]) ? o.list[o.current] : (o && Array.isArray(o.entities) ? o : null);
+                            if (!e2 || !Array.isArray(e2.entities) || !e2.entities.length) return;
+                            if (e2.entities.length > bestN) { bestN = e2.entities.length; best = e2; bestName = (o && o.list && o.current) ? o.current : null; bestSrc = ['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'][i]; }
+                        });
+                        var liveN = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+                        if (best && bestN > liveN) {
+                            window.SC_bootAdopted = bestSrc + ':' + bestN;
+                            _bootApply(best);
+                            try { if (bestName && window.SC_dwg && window.SC_dwg.store) { var st2 = window.SC_dwg.store(); if (st2 && !st2.list[bestName]) st2.list[bestName] = best; if (st2) st2.current = bestName; } } catch (e) { }
+                            try { if (window.SC_render) window.SC_render(); else render(); } catch (e) { }
+                            try { window.SC_dirty = false; } catch (e) { }
+                        }
+                    } catch (e) { }
+                });
+            }
+        } catch (e) { }
     } catch (err) { /* corrupted backup: start empty */ }
     window.SC_restored = true;
 });

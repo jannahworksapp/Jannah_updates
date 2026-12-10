@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3332';
+window.SC_VERSION = 'v3334';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2220,10 +2220,39 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const LS = 'SC_Drawings';
 
     function store() {
-        try { const o = JSON.parse(localStorage.getItem(LS)); return (o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list)) ? o : { current: null, list: {} }; }
-        catch (_) { return { current: null, list: {} }; }
+        try {
+            let o = JSON.parse(localStorage.getItem(LS));
+            if (!(o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list))) o = { current: null, list: {} };
+            /* v3334 (Main 03:22): a hard kill can lose the localStorage copy while the device copy survives. The boot seeds
+               the store from the device record, so the drawing keeps its name and the next save lands in the same record. */
+            try {
+                const sd = window.SC_storeSeed;
+                if (sd && sd.list && typeof sd.list === 'object') {
+                    Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                        if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                    if (!o.current || !o.list[o.current]) o.current = sd.current || o.current;
+                }
+            } catch (_) { }
+            return o;
+        } catch (_) { return { current: null, list: {} }; }
     }
     function saveStore(s) {
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem(LS) || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
         try { localStorage.setItem(LS, JSON.stringify(s)); return true; }
         catch (e) {
             // v3084 (Main 06:51): one language, no raw exception in the toast - the browser string goes to the console only.
@@ -2401,6 +2430,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            start-up, so a smaller board loaded from an older slot replaced a newer saved record (measured on v3331: 2 -> 1
            at boot while the recovery record still held 2). A real delete sets SC_dirty, so a delete still shrinks. */
         const _edited = (window.SC_dirty === true);
+        if (_edited && window.SC_bootUnlock) { try { window.SC_bootUnlock('save-edited'); } catch (_) { } }
         if (!_edited) {
             try {
                 const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
@@ -2408,6 +2438,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
                     window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
                     return nm;
+                }
+                /* v3334 (Main 03:18): same rule in bytes. A save that was not preceded by a real edit never stores a record
+                   smaller than the one already stored, because the live payload drops fields the saved record carries. */
+                if (_r && !_r.big && Array.isArray(_r.entities)) {
+                    const _oldLen = JSON.stringify(_r).length, _newLen = JSON.stringify(snapshot()).length;
+                    if (_newLen < _oldLen) { window.SC_bootShrinkBlocked = (_oldLen + '->' + _newLen); return nm; }
                 }
             } catch (_) { }
         }
@@ -2497,6 +2533,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
     }
     function openDrawingCore(name) {
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('open'); } catch (_) { } }
         const s = store();
         const d = s.list[name];
         if (!d) return false;
@@ -2814,6 +2851,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_dwg = {
         payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('new'); } catch (_) { } }
             /* v3275 fix (dev 01:45): creating a board cleared the open board's unsaved work with no word - measured on v3275:
                A saved with one line plus a second unsaved line, a new board B created and edited, and A's second line was
                gone from the record and from the draft together. A board with unsaved work now gets the same
@@ -3806,7 +3844,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function show() {
         if (!ok()) return; build();
-        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
+        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (window.SC_bootSaveAllowed === true && st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
         if (window.SC_dockClose) window.SC_dockClose();
         menuOpen = false; render(); root.style.display = 'flex'; document.body.classList.add('sc-home-on'); try { if (window.SC_applyHomeLook) window.SC_applyHomeLook(); } catch (e) {}
     }
@@ -4913,6 +4951,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             _um.querySelectorAll('button,.m-btn,input,select,textarea,#scModalX').forEach(b => { b.style.pointerEvents = 'auto'; });
         }
         document.getElementById('scRecYes').onclick = () => {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-yes'); } catch (_) { } }
             window.SC_recAnswered = 1;
             if (_um) _um.style.pointerEvents = '';
             try {
@@ -4945,7 +4984,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
+        document.getElementById('scRecNo').onclick = () => { if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-no'); } catch (_) { } } window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
             /* v3266 (بند 11): the ignore time is recorded, and only the draft that existed at that moment is removed -
                a draft written later (a new crash) is not touched. The legacy single slot goes with it, so migrate()
                cannot bring the same work back as a drawing. */
@@ -5911,9 +5950,33 @@ S(                sp, 'text-align', 'center');
       held, even after a hard kill. Small boards keep the full payload.
    Nothing here touches an entity, a command, a position or a drawing: it only records what the board already holds. */
 (function () {
+    try { window.SC_bootT0 = Date.now(); } catch (_) { }   /* v3333: session age, used by the writer below */
     var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
-    function store() { try { return JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {}; } catch (e) { return {}; } }
-    function saveStore(s) { try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
+    function store() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+        try { const sd = window.SC_storeSeed;
+            if (sd && sd.list && typeof sd.list === 'object') { if (!o.list) o.list = {};
+                Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                    if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                if (!o.current || !o.list[o.current]) o.current = sd.current || o.current; } } catch (_) { }
+        return o; } catch (e) { return {}; } }
+    function saveStore(s) {
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
+        try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
     function live() { try { return (typeof entities !== 'undefined' && entities && entities.length) ? entities : null; } catch (e) { return null; } }
     function bounds(ents) {
         var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, pts = 0, i, j, q, e;
@@ -5956,6 +6019,15 @@ S(                sp, 'text-align', 'center');
         try {
             if (cur && s.list && s.list[cur]) {
                 var rec = s.list[cur];
+                /* v3333 (Main 03:13, blocking defect): this writer runs at boot (tick(true)) and every 200 ms, and it wrote the
+                   LIVE board's count into the saved record. At boot the board can still be one item while the stored record
+                   holds two, so the saved record shrank to 1 item (and rec.ents=0) at ~305 ms, in localStorage and
+                   IndexedDB, while the recovery window was on screen (measured on v3332, 5/5). Two rules now hold here:
+                   nothing is written before the boot/recovery question is settled, and a stored count is never lowered
+                   unless this session carries a real edit (SC_dirty true). A real delete sets SC_dirty, so it still writes. */
+                var _settled = (window.SC_dirty === true) || window.SC_recAnswered || (Date.now() - (window.SC_bootT0 || 0) > 6000);
+                if (!_settled) return;
+                if (typeof rec.items === 'number' && rec.items > n && window.SC_dirty !== true) return;
                 if (rec.items !== n || rec.big !== isBig) {
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
                     rec.minE = b.minE; rec.maxE = b.maxE; rec.minN = b.minN; rec.maxN = b.maxN; rec.pts = b.pts;

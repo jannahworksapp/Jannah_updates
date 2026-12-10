@@ -3195,6 +3195,7 @@ window.SC_acadText = function (t) {
     const hhmmss = () => new Date().toTimeString().slice(0, 8);
     window.SC_lastSaved = null;
     window.SC_qsave = function () {
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('qsave'); } catch (_) { } }
         /* v3332 (Main 02:48, defects 6/8): after a recovery restore the board is on screen but the store has no current
            name, so SAVE went to SAVE AS and wrote nothing to SC_Drawings (measured on v3331: 539 bytes before and after
            the Enter tap, 4 times). The restore leaves its name here, and a save right after a restore writes the board
