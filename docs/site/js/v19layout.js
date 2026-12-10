@@ -88,8 +88,12 @@
   function css() {
     var sel = 'html body #scDwgTabs,html[data-sc-lang] body #scDwgTabs';
     var sel2 = 'html body #scCmdBar,html[data-sc-lang] body #scCmdBar,html[data-sc-lang="ar"] body #scCmdBar';
-    var txt = sel + '{top:604px!important;bottom:auto!important;height:32px!important;transform:none!important}' +
-      sel2 + '{top:637px!important;bottom:auto!important;height:33px!important;min-height:33px!important;transform:none!important}';
+    /* v3356 (Main 11:46): the two bottom strips are bottom-anchored, not pinned to top 604/637. On the old fixed 820
+       canvas that left 150 px of empty board under the command bar, and it stayed there when the canvas height changed
+       with the screen. Now the command bar sits on the bottom edge and the tabs strip on top of it, so the drawing area
+       is the only thing that grows or shrinks. No icon moves, changes size or changes order; the ad band is untouched. */
+    var txt = sel + '{top:auto!important;bottom:33px!important;height:32px!important;transform:none!important}' +
+      sel2 + '{top:auto!important;bottom:0!important;height:33px!important;min-height:33px!important;transform:none!important}';
     var st = document.getElementById('scV19Css');
     if (!st) { st = document.createElement('style'); st.id = 'scV19Css'; }
     if (st.textContent !== txt) st.textContent = txt;
