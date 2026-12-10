@@ -1,5 +1,5 @@
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3353';
+window.SC_VERSION = 'v3354';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -28,9 +28,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3266 (Main 21:40): this button says it clears the cache and reloads; until now it only reloaded, and the
            cache-first worker handed back the same build. Do what the label says: drop every cache key, drop the
            worker, then load once with a fresh URL. Nothing of the project is touched - it was saved two lines up. */
+        /* v3354 (owner defect: after repeated reloads the app came back on an older bundled build): deleting every cache and
+           unregistering the worker left the next load uncontrolled, so the shell's own old build answered. The newest
+           complete cache is now kept and the worker stays registered; the worker upgrades itself from the channel. */
         try {
-            if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
-            if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); }
+            if (window.caches) {
+                const ks = await caches.keys();
+                const vn = k => /^sc-v(\d+)$/.test(k) ? parseInt(k.slice(4), 10) : -1;
+                let best = -1; for (const k of ks) { const n = vn(k); if (n > best) best = n; }
+                await Promise.all(ks.map(k => (vn(k) >= 0 && vn(k) < best) ? caches.delete(k) : null));
+            }
         } catch (_) {}
         SC_reloadOnce(location.pathname + '?u=' + Date.now());
     };

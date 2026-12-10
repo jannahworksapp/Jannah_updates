@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3353",
- "releaseNotes": "v3353: v3319 board layout now delivered to the device (manifest fix).",
+ "latestVersion": "v3354",
+ "releaseNotes": "v3354: layout guard (zero jump on open) + no downgrade to an older build.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 280,
+ "versionCode": 281,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

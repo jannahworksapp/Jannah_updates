@@ -1,5 +1,5 @@
 {
- "version": "v3353",
+ "version": "v3354",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -151,5 +151,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3353: js/v19layout.js added to the update manifest so the board layout reaches the device."
+ "releaseNotes": "v3354: no button shake on open (layout guard), and no return to an older build."
 }

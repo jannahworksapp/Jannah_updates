@@ -59,6 +59,9 @@
   }
   function put(el, l, t, w, h) {
     if (!el) return;
+    /* v3354 (owner defect: 11 buttons shook on open): every element this file owns is marked, so the app's own layout
+       passes can see it is already placed, and so the guard below knows which style writes are ours to correct. */
+    try { if (el.getAttribute('data-sc-v19') !== '1') el.setAttribute('data-sc-v19', '1'); } catch (e) { }
     /* the owner's saved slot wins. If the app's own layout module already parked the button, its value stands and this
        file writes nothing; if nothing placed it, the saved slot is applied here instead of the default below. */
     /* a drag in progress owns the button: the app writes the position and reads it back on release, so nothing here
@@ -106,4 +109,39 @@
   (function loop() { run(); requestAnimationFrame(loop); })();
   window.addEventListener('resize', function () { setTimeout(run, 60); });
   setTimeout(run, 1200); setTimeout(run, 2600);
+  /* v3354 (owner defect: a button must not shake, and there must be no jump from the first frame): the app's own layout
+     module rewrites these buttons on its own timers (measured: 11 buttons flipped to 44x44 every ~300 ms while this file
+     put them back 50 ms later, so the board flickered the whole time the board was open). A mutation observer now puts the
+     slot back inside the same task, before the browser paints, so the wrong size never reaches a frame. Nothing is written
+     when the value already matches, so this cannot loop. */
+  var _guard = false;
+  function ownedTarget(t) {
+    return !!(t && t.nodeType === 1 && t.getAttribute && t.getAttribute('data-sc-v19') === '1');
+  }
+  function addedOurs(nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i]; if (!n || n.nodeType !== 1) continue;
+      if ((n.id && /^(tb|scBtn|scFab|scOrtho)/.test(n.id)) || (n.classList && (n.classList.contains('sc-dk') || n.classList.contains('fab-btn'))) ||
+        (n.querySelector && n.querySelector('#tbFit,#scBtnColor,#scFabGps,#scOrthoPill,.sc-dk,.fab-btn'))) return true;
+    }
+    return false;
+  }
+  function watch() {
+    try {
+      var mo = new MutationObserver(function (muts) {
+        if (_guard) return;
+        var need = false;
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (m.type === 'attributes') { if (ownedTarget(m.target)) { need = true; break; } }
+          else if (m.type === 'childList') { if (addedOurs(m.addedNodes)) { need = true; break; } }
+        }
+        if (!need) return;
+        _guard = true;
+        try { run(); } finally { _guard = false; }
+      });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'], subtree: true, childList: true });
+    } catch (e) { }
+  }
+  watch();
 })();
