@@ -4908,6 +4908,20 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     window.SC_delMarkGet = function () { try { return JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { return {}; } };
     /* v3349 (Main 07:20): a save or a rename that writes a record under a name clears that name's marker, so a name
        deleted once can be used again and its recovery keeps working. */
+    /* v3350 (Main 07:37): the tombstone filter belongs on the read, not on a boot timer. Every path that reads the list
+       to build cards, tabs or an offer passes through this, so a deleted name is never readable for even one frame. */
+    window.SC_dropMarked = function (o) {
+        try {
+            var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+            if (!dm || !Object.keys(dm).length || !o || !o.list) return o;
+            Object.keys(o.list).forEach(function (k) {
+                var r = o.list[k] || {}, t = +(r.updatedAt || r.at || r.ts || 0);
+                if (dm[k] && (!t || t <= +dm[k])) { try { delete o.list[k]; } catch (_) { } }
+            });
+            if (o.current && !o.list[o.current]) { var ks = Object.keys(o.list); o.current = ks.length ? ks[0] : null; }
+        } catch (_) { }
+        return o;
+    };
     window.SC_delUnmark = function (nm) {
         try {
             if (!nm) return false;

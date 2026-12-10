@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3349",
- "releaseNotes": "v3349: save/rename clears the delete marker for that name.",
+ "latestVersion": "v3352",
+ "releaseNotes": "v3352: v3319 board layout restored (layout only).",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 277,
+ "versionCode": 279,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }

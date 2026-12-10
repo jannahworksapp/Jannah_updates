@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3349';
+window.SC_VERSION = 'v3352';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2219,7 +2219,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
     const LS = 'SC_Drawings';
 
-    function store() {
+    /* v3350: every internal reader of the list - the manager, the background writers and the recovery module - goes through
+       the tombstone filter too, so nothing can carry a deleted name back into storage. */
+    function store() { const r = storeRaw(); return (window.SC_dropMarked ? window.SC_dropMarked(r) : r); }
+    function storeRaw() {
         try {
             let o = JSON.parse(localStorage.getItem(LS));
             if (!(o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list))) o = { current: null, list: {} };
@@ -2603,6 +2606,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 
     function openManager() {
         migrate();
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { openManager(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
         const s = store();
         const esc = t => String(t).replace(/</g, '&lt;');
         const buildRows = () => {
@@ -2912,7 +2916,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         box.style.position = 'relative'; box.append(x, t, bar); d.appendChild(box); document.body.appendChild(d);
     };
     window.SC_dwg = {
-        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
+        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: function () { return (window.SC_dropMarked ? window.SC_dropMarked(store()) : store()); }, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
             if (window.SC_bootUnlock) { try { window.SC_bootUnlock('new'); } catch (_) { } }
             /* v3275 fix (dev 01:45): creating a board cleared the open board's unsaved work with no word - measured on v3275:
@@ -3837,6 +3841,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         });
     }
     function render() {
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { render(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
         if (!root) return;
         const m = meta(), items = list();
         // v273 (Main 09:49): a new folder was written to SC_BoardMeta but never drawn on the home screen, because folder
@@ -4943,6 +4948,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return false;
     }
     function offer() {
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { offer(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
         /* v3332 (Main 02:53, defects 6/8): the splash layer only hides itself once the home screen is up, and the recovery
            prompt takes over before that - so #scSplash stayed on top of the command bar and swallowed every tap there
            (measured: elementFromPoint(328,744) = scSplash, SC_qsave calls = 0 after the Enter tap). The splash keeps its
@@ -6040,7 +6046,8 @@ S(                sp, 'text-align', 'center');
 (function () {
     try { window.SC_bootT0 = Date.now(); } catch (_) { }   /* v3333: session age, used by the writer below */
     var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
-    function store() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+    function store() { const r = storeRaw(); return (window.SC_dropMarked ? window.SC_dropMarked(r) : r); }
+    function storeRaw() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
         /* v3340 (Main 05:13): the same rule as the manager's store(): after a real edit in this session the boot seed may
            not feed any list, because the 200 ms recovery tick (b5.js:6059) saves this list straight back. */
         try { const sd = (window.SC_bootCopyAllowed && !window.SC_bootCopyAllowed()) ? null : window.SC_storeSeed;

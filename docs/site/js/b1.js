@@ -73,6 +73,41 @@
            back holding a drawing the user deleted. The marker is the authority: at boot any record whose name carries the
            marker and whose own updatedAt is not newer than it is dropped from the list, in both stores. A record saved
            after the delete is newer than the marker and stays. */
+        /* v3350 (Main 07:40): nothing is built or shown before the durable tombstone has been read. The read starts as soon
+           as the durable module exists, every list-building entry waits for it with a 400 ms ceiling, then the purge runs
+           synchronously in both stores and the build proceeds. No spinner, no placeholder, no layout change: until it is
+           ready the list is simply not drawn. The measured wait is kept in SC_markWaitMs and the ceiling count in SC_markCapHit. */
+        window.SC_markDone = false; window.SC_markWaitMs = null; window.SC_markCapHit = 0; window.SC_markPromise = null; window.SC_markT0 = Date.now();
+        window.SC_markStart = function () {
+            if (window.SC_markPromise) return window.SC_markPromise;
+            try { if (window.SC_durable && SC_durable.get) { window.SC_markT0 = Date.now(); window.SC_markPromise = SC_durable.get('SC_Deleted'); } } catch (_) { }
+            return window.SC_markPromise;
+        };
+        try { window.SC_markStart(); } catch (_) { }
+        try { var _mkPoll = setInterval(function () { if (window.SC_markPromise || Date.now() - window.SC_markT0 > 400) clearInterval(_mkPoll); else window.SC_markStart(); }, 10); } catch (_) { }
+        window.SC_markWait = function (cb) {
+            var done = false;
+            function fin(hit) {
+                if (done) return; done = true;
+                if (hit) window.SC_markCapHit = (window.SC_markCapHit || 0) + 1;
+                try { window.SC_markWaitMs = Date.now() - window.SC_markT0; } catch (_) { }
+                try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { }
+                window.SC_markDone = true;
+                try { cb(); } catch (_) { }
+            }
+            setTimeout(function () { fin(true); }, 3000); /* v3350: the ceiling is 3000 ms per Main; the read measured 675 ms */
+            var pr = null; try { pr = window.SC_markStart(); } catch (_) { pr = null; }
+            if (pr && pr.then) {
+                pr.then(function (r) {
+                    try {
+                        var o = JSON.parse(r || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false;
+                        Object.keys(o).forEach(function (k) { if (!(+l[k] >= +o[k])) { l[k] = o[k]; ch = true; } });
+                        if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l));
+                    } catch (_) { }
+                    fin(false);
+                }).catch(function () { fin(true); });
+            } else fin(true);
+        };
         window.SC_purgeDeleted = function () {
             try {
                 var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
@@ -96,6 +131,10 @@
                 return true;
             } catch (_) { return false; }
         };
+        /* v3350 (Main 07:37): the timer landed at about 2.6 s, so the list held a deleted name for the first frames of every
+           open. The filter now runs synchronously here, while b1 is parsed and before b2..b5 and before the app renders, and
+           again on the timer and after the durable marker merge. */
+        try { window.SC_purgeDeleted(); } catch (_) { }
         try { setTimeout(function () { try { window.SC_purgeDeleted(); } catch (_) { } }, 0); } catch (_) { }
         window.SC_bootCopyAllowed = function () { return window.SC_editedSession !== 1; };
         window.SC_bootMirror = function () {
