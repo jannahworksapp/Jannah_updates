@@ -4757,9 +4757,14 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
         try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
         if (!raw) return Promise.resolve(false);
-        return put(KEY, raw).then(function () {
-            return put(META, { name: name || '', items: n, at: Date.now() });
-        }).then(function () { window.SC_durableAt = Date.now(); return true; });
+        /* v3331 (Main 02:32 item 5): a commit never writes an older snapshot over a newer one already stored. */
+        var _newest = 0; try { var _o = JSON.parse(raw); Object.keys(_o.list || {}).forEach(function (k) { var u = +((_o.list[k] || {}).updatedAt || 0); if (u > _newest) _newest = u; }); } catch (_) { }
+        return get(META).then(function (M) {
+            if (M && _newest > 0 && (+M.at || 0) > _newest) return false;
+            return put(KEY, raw).then(function () {
+                return put(META, { name: name || '', items: n, at: Date.now() });
+            }).then(function () { window.SC_durableAt = Date.now(); return true; });
+        });
     }
     window.SC_durable = { commit: commit, get: get, put: put };
     /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
@@ -4836,7 +4841,11 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                         var rec = so && so.list && so.list[nm], have = lo && lo.list && lo.list[nm];
                         var want = rec ? (rec.big ? (+rec.items || 0) : ((rec.entities || []).length)) : (+(M && M.items) || 0);
                         var got = have ? (have.big ? (+have.items || 0) : ((have.entities || []).length)) : -1;
-                        need = !have || want > got;
+                        /* v3331 (Main 02:32 item 5): the newest copy wins by its own stamp, always. */
+                        var tS = rec ? (+(rec.updatedAt || rec.at || 0)) : 0;
+                        var tL = have ? (+(have.updatedAt || have.at || 0)) : 0;
+                        if (tS > 0 && tL > 0) need = tS > tL;
+                        else need = !have || want > got;
                     } catch (_) { need = true; }
                 }
                 if (!need) return;
