@@ -1,0 +1,8 @@
+{
+ "latestVersion": "v3342",
+ "releaseNotes": "v3342: rename/delete no longer leave the old record behind; a dialog closed by X returns the bar to its resting line.",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 270,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/stage3/"
+}

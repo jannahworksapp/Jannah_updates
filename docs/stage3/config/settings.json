@@ -1,0 +1,28 @@
+{
+  "appName": "JannahCAD",
+  "defaultCoordSystem": "UTM35N",
+  "defaultPrecision": 3,
+  "defaultSnap": {
+    "enabled": false,
+    "node": true,
+    "end": true,
+    "mid": true,
+    "cen": true,
+    "int": true
+  },
+  "features": {
+    "gps": true,
+    "importExport": true,
+    "layers": true,
+    "cogo": true,
+    "stakeout": true
+  },
+  "theme": "default",
+  "language": "en",
+  "license": {
+    "mode": "static",
+    "apiBase": "",
+    "offlineGraceDays": 7,
+    "heartbeatHours": 12
+  }
+}
