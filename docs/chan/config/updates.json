@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3346",
- "releaseNotes": "v3346: Escape cancels the running command; dialogs untouched.",
+ "latestVersion": "v3347",
+ "releaseNotes": "v3347: restore-on-open honours the delete/rename marker.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 274,
+ "versionCode": 275,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

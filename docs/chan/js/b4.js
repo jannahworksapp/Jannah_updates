@@ -5017,6 +5017,15 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                     } catch (_) { need = true; }
                 }
                 if (!need) return;
+                /* v3347 (Main 07:13): the restore put the durable copy back whenever localStorage was missing it, which is
+                   exactly the state a delete leaves - so a kill a second after a delete brought the deleted drawing back.
+                   A name carrying the delete/rename marker is never put back. */
+                try {
+                    var _dmk = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                    var _nmk = (M && M.name) || '';
+                    if (!_nmk) { try { _nmk = (JSON.parse(S || '{}').current) || ''; } catch (_) { _nmk = ''; } }
+                    if (_nmk && _dmk[_nmk]) { window.SC_durableSkipped = _nmk; return; }
+                } catch (_) { }
                 /* v3328 (/chan/): "more items in IndexedDB" was the only test, so an OLDER IndexedDB copy could overwrite a
                    newer local one. Now both are compared by updatedAt and by item count: the newer one wins; on a conflict
                    (one is newer, the other has more items) neither copy is written and the IndexedDB copy is offered through
