@@ -728,7 +728,11 @@
       OFF:()=>{if(isOn())toggleOfflineGPS();else say2('GPS already OFF');},
       GO:()=>{if(!isOn()){say2('GPS is OFF: choose ON first');return;}if(!hasFix()){say2('GPS ON: waiting for a fix, nothing to go to yet');return;}centerOnPoint(liveGpsPos.e,liveGpsPos.n,2);render();say2('GO: view centered on your GPS position');}
     };
-    b.onclick=ev=>{ev.stopPropagation();if(menu){closeMenu();return;}
+    /* v3355 (Main 11:03): a real tap on the floating GPS button must start the watch, not only open the menu.
+       Measured defect: tap left gpsWatchId null and the location permission unrequested. The tap now runs the
+       menu's own ON action (the same toggleOfflineGPS, same permission request) before the menu opens, so the
+       ON/OFF/GO commands are all still there. No size, position or label change. */
+    b.onclick=ev=>{ev.stopPropagation();try{if(!isOn())act.ON();}catch(_){}if(menu){closeMenu();return;}
       const r=b.getBoundingClientRect();menu=document.createElement('div');menu.id='scGpsMenu';
       menu.style.cssText='position:fixed;left:8px;top:'+(r.bottom+6)+'px;z-index:95;display:flex;flex-direction:column;gap:4px;padding:4px;background:#161b22;border:1px solid #3fb950;border-radius:8px;max-width:calc(100vw - 66px);box-sizing:border-box';
       [['ON','#4caf68','\u062A\u0634\u063A\u064A\u0644','<circle cx="12" cy="12" r="5"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/><circle cx="12" cy="12" r="2.3" fill="#fff" stroke="none"/>'],['OFF','#d9605f','\u0625\u064A\u0642\u0627\u0641','<circle cx="12" cy="12" r="5"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/>'],['GO','#5b9cf0','\u0627\u0630\u0647\u0628','<circle cx="10" cy="12" r="4.2"/><path d="M10 4.6v3M10 16.4v3M2.6 12h3"/><path d="M12.8 12h8M17.6 8.8 20.8 12l-3.2 3.2"/>']].forEach(([k,c,ar,ic])=>{const m=document.createElement('button');m.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 1px">'+ic+'</svg><span style="display:block;font:700 8.5px/1.1 system-ui">'+k+'</span><span class="sc-ar-only" style="display:block;font:600 7px/1.1 system-ui">'+ar+'</span>';m.setAttribute('aria-label',k);m.title=k;m.dataset.k=k;m.style.cssText='width:53px;min-height:40px;padding:3px 1px;border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fff;text-align:center;background:'+c;m.onclick=e2=>{e2.stopPropagation();closeMenu();act[k]();upd();};menu.appendChild(m);});
@@ -1931,7 +1935,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3354';
+window.SC_VERSION = 'v3355';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */

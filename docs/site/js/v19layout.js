@@ -145,3 +145,39 @@
   }
   watch();
 })();
+
+/* v3355 (Main 11:16): a right-column label must stay whole. When a label is wider than the space inside its own
+   button its font shrinks until the whole word fits; no button box, row, order, position or gap changes. Measured
+   defect: on 460 the word "Measure" was cut by its button. Only the right column is touched, and a label that
+   already fits is never written to (so no style-change loop with the layout observer). */
+(function () {
+  var SEL = '#scPropBtns button,.fab-container .fab-btn,#scDock .sc-dk', busy = false;
+  function lab(el) { return el.querySelector('.sc-pb-lb') || el.querySelector('.lb') || el.querySelector('.sc-dk-lb'); }
+  function fitOne(bt) {
+    var l = lab(bt); if (!l) return;
+    var base = parseFloat(getComputedStyle(l).fontSize) || 10;
+    var tw = l.getBoundingClientRect().width;
+    var have = bt.getBoundingClientRect().width - 4;
+    if (have > 0 && tw > have + 0.5) {
+      var fs = Math.max(5.5, base * have / tw);
+      if (base - fs > 0.1) l.style.setProperty('font-size', fs.toFixed(2) + 'px', 'important');
+    }
+  }
+  function run() {
+    if (busy) return; busy = true;
+    try {
+      var W = window.innerWidth, els = [].slice.call(document.querySelectorAll(SEL));
+      for (var i = 0; i < els.length; i++) {
+        var bt = els[i];
+        if (bt.id === 'scFabGps') continue;
+        var r = bt.getBoundingClientRect();
+        if (!r.width || r.left < W - 70) continue;
+        try { fitOne(bt); } catch (e) { }
+      }
+    } finally { busy = false; }
+  }
+  window.SC_fitColLabels = run;
+  [500, 1200, 2500, 5000, 9000].forEach(function (d) { setTimeout(run, d); });
+  window.addEventListener('resize', run);
+  run();
+})();
