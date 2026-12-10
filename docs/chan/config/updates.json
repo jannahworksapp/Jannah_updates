@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3341",
- "releaseNotes": "v3341: the boot line reads Arabic MSA (item count unchanged in place); the save line no longer claims there is no device copy when the record was just written.",
+ "latestVersion": "v3342",
+ "releaseNotes": "v3342: rename/delete no longer leave the old record behind; a dialog closed by X returns the bar to its resting line.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 268,
+ "versionCode": 270,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

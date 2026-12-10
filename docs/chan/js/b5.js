@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3341';
+window.SC_VERSION = 'v3342';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2242,7 +2242,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return o;
         } catch (_) { return { current: null, list: {} }; }
     }
-    function saveStore(s) {
+    function saveStore(s, authoritative) {
         /* v3340 (Main 05:15): a record whose count and its array disagree cannot be written. The count is taken from the
            array in the same call, for every drawing in the list, so no caller - a timer, a merge, a stale list - can
            store a record that says one number and holds another. Big records keep their count in items with an empty
@@ -2259,7 +2259,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
            is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
         try {
-            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+            if (window.SC_dirty !== true && !authoritative && s && s.list && typeof s.list === 'object') {
                 const _o = JSON.parse(localStorage.getItem(LS) || 'null');
                 if (_o && _o.list && typeof _o.list === 'object') {
                     Object.keys(_o.list).forEach(function (k) {
@@ -2789,7 +2789,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
         const s2 = store(); if (!s2.list[old]) { if (d.big) await bigDel(nn); return { ok: false, err: 'Drawing changed meanwhile' }; }
         s2.list[nn] = s2.list[old]; delete s2.list[old]; if (s2.current === old) s2.current = nn;
-        if (!saveStore(s2)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        if (!saveStore(s2, true)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };
@@ -2823,7 +2823,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
-        if (!saveStore(s)) return { ok: false, err: 'Could not save the list' };
+        if (!saveStore(s, true)) return { ok: false, err: 'Could not save the list' };
         clearTimeout(bigTimers[name]); delete bigTimers[name]; delete BigMem[name]; if (big) await bigDel(name);
         metaMove(name, null); openListMove(name, null);
         return { ok: true };

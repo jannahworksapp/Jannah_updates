@@ -1465,6 +1465,9 @@
     }
     function hideRepBar() { if (repBar) repBar.style.display = 'none'; }
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = null; } repState = null; hideRepBar(); }
+    /* v3342 (Main 06:33): a dialog closed by its own control is a cancel. The launch watcher that would write
+       "DONE: <command>" over the bar is stopped from here, so the resting line the close restores stays put. */
+    window.SC_stopLaunchWatch = function () { try { stopWatch(); } catch (_) { } };
     function showRepBar(title) {
         if (!repBar) {
             repBar = document.createElement('div');

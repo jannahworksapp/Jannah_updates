@@ -1874,7 +1874,26 @@ window.SC_acadText = function (t) {
         if (!m || document.getElementById('scModalX')) return;
         const b = document.createElement('button');
         b.id = 'scModalX'; b.innerText = '✕'; b.setAttribute('aria-label', 'Close');
-        b.onclick = () => closeModal();
+    /* v3342 (Main 06:26 and 06:33): a command that opens a dialog used to leave its name on the command bar
+       after the dialog was closed by its own control, and the next tap on the board ran the armed command
+       instead of select. Closing a dialog now ends the command the way Area by Coordinates' own Cancel does:
+       the bar returns to the resting line in the same place, nothing is drawn, and the next tap behaves as
+       from idle. The text, size, position and colour of the bar are untouched. */
+    window.SC_restAfterDialog = function () {
+        try {
+            const p = document.getElementById('cmdPrompt');
+            const t = p ? String(p.innerText || '').trim() : '';
+            const REST = 'PAN: drag to move the view. Tap an item to select it.';
+            const armed = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select');
+            const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|SAVED|PLOTTED|IMPORTED|EXPORTED|STAKED|PROJECTED|RENAMED|FAILED|CANNOT|Cancelled|cancelled|\u062a\u0645 |\u0641\u0634\u0644|\u0644\u0627 \u064a\u0645\u0643\u0646|\u0625\u0644\u063a\u0627\u0621)/;
+            if (window.SC_sayUntil && Date.now() < window.SC_sayUntil) return;
+            if (!armed && (!t || t === REST || RESULT.test(t))) return;
+            try { if (window.SC_keepPending) window.SC_keepPending(); } catch (_) { }
+            if (window.SC_enterSelectMode) window.SC_enterSelectMode();
+            else if (typeof setPanMode === 'function') setPanMode();
+        } catch (_) { }
+    };
+    b.onclick = () => { closeModal(); try { if (window.SC_stopLaunchWatch) window.SC_stopLaunchWatch(); } catch (_) { } if (window.SC_restAfterDialog) window.SC_restAfterDialog(); };
         m.insertBefore(b, m.firstChild);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addX); else addX();
@@ -2878,7 +2897,7 @@ window.SC_acadText = function (t) {
     window.SC_renameProject = async function () {
         const s = window.SC_dwg.store(), old = s.current;
         if (!old) { window.SC_toast('Save the project first (Data > Save Project).', 5000); return; }
-        const v = await SC_ask((window.SC_inLang && SC_inLang() === 'ar') ? 'اسم جديد:' : 'New project name:', old); if (v === null) return;
+        const v = await SC_ask((window.SC_inLang && SC_inLang() === 'ar') ? 'اسم جديد:' : 'New project name:', old); if (v === null) { try { if (window.SC_restAfterDialog) window.SC_restAfterDialog(); } catch (_) { } return; }
         const nn = String(v).trim(); if (!nn || nn === old) return;
         const s2 = window.SC_dwg.store(); if (s2.list[nn]) { window.SC_toast(window.SC_tv('Name exists: {name}', { name: nn }), 5000); return; }
         window.SC_dwg.saveCurrent(old); const r = await window.SC_dwg.rename(old, nn);
