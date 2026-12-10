@@ -4795,10 +4795,39 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             /* v3328 (Main 02:12 item 1): a board in memory that already holds what the record holds has nothing to gain
                from a reload - reloading would only throw away the live board (measured: the recovery tap put 2 items in
                memory and the automatic reload wiped them 233 ms later). */
+            /* v3337 (Main 03:56): the guard compared memory with ONE record. Measured on v3336 (cycle C32): the board came
+               back with 3 items, the saved record held 2, SC_Recovery held the 3rd, and this path reloaded the page at
+               6.8 s and left 2 items. The decision now compares memory against the largest of the three (memory, the
+               stored drawing, SC_Recovery), and when another record is bigger it is loaded into the board here. No
+               automatic reload happens on this path at all. */
             var nMem = 0; try { nMem = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (e) { nMem = 0; }
-            if (nRec > 0 && nMem >= nRec) { window.SC_durableReload = 'cancelled-memory:' + tag; return; }
-            window.SC_durableReload = 'reload:' + tag;
-            try { location.reload(); } catch (e) { }
+            var _recLS = 0, _recObj = null;
+            try { _recObj = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); _recLS = (_recObj && _recObj.entities) ? _recObj.entities.length : 0; } catch (e) { }
+            var _savedN = 0, _savedRec = null;
+            try { var _st0 = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+                  var _cd0 = _st0 && _st0.current && _st0.list[_st0.current];
+                  if (_cd0 && _cd0.entities) { _savedN = _cd0.entities.length; _savedRec = _cd0; } } catch (e) { }
+            var _big = null, _bigN = nMem, _bigSrc = 'memory';
+            if (_recLS > _bigN) { _big = _recObj; _bigN = _recLS; _bigSrc = 'recovery'; }
+            if (_savedN > _bigN) { _big = _savedRec; _bigN = _savedN; _bigSrc = 'drawings'; }
+            if ((nRec || 0) > _bigN) { _bigN = nRec; _bigSrc = 'record'; }
+            if (_big && Array.isArray(_big.entities) && _big.entities.length) {
+                try {
+                    entities = _big.entities;
+                    if (Array.isArray(_big.idTags)) idTags = _big.idTags;
+                    if (_big.sys && typeof activeCoordSys !== 'undefined' && window.COORD_SYSTEMS && COORD_SYSTEMS.has(_big.sys)) activeCoordSys = _big.sys;
+                    if (window.SC_restoreLayers) window.SC_restoreLayers(_big.layers);
+                    try { if (typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.clear) selectedIndices.clear(); } catch (e) { }
+                    if (window.SC_resetHistory) window.SC_resetHistory();
+                    try { render(); zoomExtents(); } catch (e) { }
+                    window.SC_dirty = true;
+                    window.SC_durableAdopted = _bigSrc + ':' + _bigN;
+                } catch (e) { }
+                window.SC_durableReload = 'adopted:' + tag + ':' + _bigSrc + ':' + _bigN;
+                try { if (window.SC_bootCommitBoard) window.SC_bootCommitBoard(); } catch (e) { }
+                return;
+            }
+            window.SC_durableReload = 'cancelled-memory:' + tag; return;
         };
         go();
     }

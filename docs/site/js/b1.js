@@ -15,12 +15,29 @@
         window.SC_blockedWrites = 0;
         var K = { SC_Drawings: 1, SurveyCAD_Backup: 1 };
         var si = Storage.prototype.setItem;
+        /* v3338 (Main 03:47): while the boot is locked, a write is still allowed when it does not lower the record it
+           replaces. That lets the app's own durable copy be mirrored back into localStorage (the case where the kill lost
+           the localStorage write) and keeps blocking every write that would shrink the saved board. */
         Storage.prototype.setItem = function (k, v) {
             try {
                 if (window.SC_bootLocked && K[k]) {
-                    window.SC_blockedWrites++;
-                    window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
-                    return;
+                    var allow = false;
+                    try {
+                        var nv = JSON.parse(String(v));
+                        var ov = null; try { ov = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { }
+                        var nn = (nv && nv.list && nv.current && nv.list[nv.current]) ? ((nv.list[nv.current].entities) || []).length
+                               : ((nv && nv.entities) ? nv.entities.length : 0);
+                        var oo = (ov && ov.list && ov.current && ov.list[ov.current]) ? ((ov.list[ov.current].entities) || []).length
+                               : ((ov && ov.entities) ? ov.entities.length : -1);
+                        var nmv = (nv && nv.current) ? String(nv.current) : null;
+                        if (nn > 0 && nn > oo && window.SC_bootName && nmv === window.SC_bootName) allow = true;
+                    } catch (_) { }
+                    if (!allow) {
+                        window.SC_blockedWrites++;
+                        window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
+                        return;
+                    }
+                    window.SC_mirrorWrote = (window.SC_mirrorWrote || 'allowed@boot:' + String(v).length);
                 }
             } catch (_) { }
             return si.apply(this, arguments);
@@ -28,21 +45,77 @@
         /* v3336 (Main 03:41): after a hard kill the localStorage copy can be gone while the device copy survived, and the
            board was shown from IndexedDB alone. Once the recovery state is settled the mirror is written back from the
            accepted record, so the saved drawing never lives in one store only. */
+        /* v3337 (Main 03:47): the mirror reads the device copy itself and writes it into localStorage, so it does not
+           depend on the async boot adoption. Measured on v3336: in the no-prompt path localStorage stayed null because the
+           adoption promise had not set the accepted record when the mirror ran. */
         window.SC_bootMirror = function () {
             try {
+                var nm = null, want = 0, raw = null;
+                if (window.SC_durable && SC_durable.get) {
+                    Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
+                        new Promise(function (res) { setTimeout(function () { res(null); }, 2200); })]).then(function (r) {
+                        try {
+                            if (!r) return;
+                            var o = JSON.parse(r); var n = (o && o.current) ? o.current : null;
+                            var e2 = (o && n && o.list && o.list[n]) ? (o.list[n].entities || []) : [];
+                            if (!n || !e2.length) return;
+                            var ls = null; try { ls = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                            var have = (ls && ls.list && ls.list[n] && ls.list[n].entities) ? ls.list[n].entities.length : -1;
+                            if (e2.length <= have) return;
+                            var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                            try {
+                                si.call(localStorage, 'SC_Drawings', r);
+                                window.SC_mirrorWrote = n + ':' + e2.length;
+                            } finally { window.SC_bootLocked = was; }
+                        } catch (_) { }
+                    }).catch(function () { });
+                }
+                var ac = window.SC_bootAccepted;
+                if (ac && ac.rec && ac.n && ac.name) {
+                    var cur0 = null; try { cur0 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                    if (!cur0 || typeof cur0 !== 'object' || !cur0.list || typeof cur0.list !== 'object') cur0 = { current: ac.name, list: {} };
+                    var have0 = (cur0.list[ac.name] && cur0.list[ac.name].entities) ? cur0.list[ac.name].entities.length : -1;
+                    if (ac.n > have0) {
+                        cur0.list[ac.name] = ac.rec; cur0.current = ac.name;
+                        var was2 = window.SC_bootLocked; window.SC_bootLocked = false;
+                        try { si.call(localStorage, 'SC_Drawings', JSON.stringify(cur0)); window.SC_mirrorWrote = ac.name + ':' + ac.n; }
+                        finally { window.SC_bootLocked = was2; }
+                    }
+                }
+                return true;
+            } catch (_) { return false; }
+        };
+        /* v3337 (Main 03:57): after a silent restore the board on screen must equal the durable record, without waiting
+           for the user to save. Measured on v3336: the screen held 2 items while SC_Drawings held 1 and the second item
+           lived only in SC_Recovery. This writes the live board into SC_Drawings in both stores when it holds more. */
+        window.SC_bootCommitBoard = function () {
+            try {
+                if (typeof entities === 'undefined' || !entities || !entities.length) return false;
                 if (!(window.SC_dwg && window.SC_dwg.store)) return false;
                 var st = window.SC_dwg.store(); var nm = st && st.current;
-                if (!nm || !st.list || !st.list[nm]) return false;
-                var want = (st.list[nm].entities || []).length; if (!want) return false;
-                var cur = null; try { cur = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
-                var have = (cur && cur.list && cur.list[nm] && cur.list[nm].entities) ? cur.list[nm].entities.length : -1;
-                if (want <= have) return false;
+                if (!nm) return false;
+                var rec = (st.list && st.list[nm]) ? st.list[nm] : null;
+                var have = (rec && rec.entities) ? rec.entities.length : -1;
+                if (entities.length <= have) return false;
+                var snap = {
+                    entities: entities.slice(),
+                    idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                    sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : null),
+                    unit: (window.SC_unitOf ? window.SC_unitOf() : 'meter'),
+                    layers: (typeof layers !== 'undefined' && layers ? Array.from(layers) : []),
+                    ltypes: window.SC_ltypes || {},
+                    layCase: window.SC_layerCase || {},
+                    view: (window.SC_viewGet ? window.SC_viewGet() : null),
+                    ts: Date.now(), updatedAt: Date.now()
+                };
+                if (!st.list) st.list = {};
+                st.list[nm] = snap; st.current = nm;
+                var js = JSON.stringify(st);
                 var was = window.SC_bootLocked; window.SC_bootLocked = false;
                 try {
-                    var js = JSON.stringify(st);
                     si.call(localStorage, 'SC_Drawings', js);
                     try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js); } catch (_) { }
-                    window.SC_mirrorWrote = nm + ':' + want;
+                    window.SC_committedBoard = nm + ':' + entities.length;
                 } finally { window.SC_bootLocked = was; }
                 return true;
             } catch (_) { return false; }
@@ -55,13 +128,24 @@
                 setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 1600);
             } catch (_) { }
         };
-        setTimeout(function () {
+        var _mirTries = 0;
+        var _mirTimer = setInterval(function () {
             try {
+                _mirTries++;
+                if (_mirTries > 24) { clearInterval(_mirTimer); return; }
                 var y = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
                 var open = !!(y && um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2);
-                if (!open) window.SC_bootMirror();
+                var have = -1;
+                try { var c2 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                    if (c2 && c2.list && c2.current && c2.list[c2.current] && c2.list[c2.current].entities) have = c2.list[c2.current].entities.length; } catch (_) { }
+                var want2 = (window.SC_bootAccepted && window.SC_bootAccepted.n) || 0;
+                if (want2 && have >= want2) { clearInterval(_mirTimer); return; }
+                if (!open && (window.SC_recAnswered || want2 || _mirTries > 3)) {
+                    try { window.SC_bootMirror(); } catch (_) { }
+                    try { if (window.SC_bootCommitBoard && window.SC_bootCommitBoard()) { clearInterval(_mirTimer); } } catch (_) { }
+                }
             } catch (_) { }
-        }, 3000);
+        }, 500);
         var iv = setInterval(function () {
             try {
                 var d = window.SC_durable;

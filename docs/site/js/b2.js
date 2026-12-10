@@ -1854,11 +1854,21 @@ window.addEventListener('load', () => {
            no recovery offer (measured on v3332 and again on v3334: LS 0, IDB 611 bytes with 1 item, board 0 items). The boot
            now reads the durable copies and adopts the LARGEST valid record when the live board is smaller and the user has
            not edited in this session. */
-        try {
-            if (window.SC_durable && window.SC_durable.get) {
-                Promise.all(['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'].map(function (k) {
-                    try { return Promise.resolve(window.SC_durable.get(k)).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
-                })).then(function (vals) {
+        /* v3339 (Main 03:47): after a hard kill the IndexedDB open can take longer than the first read, and the adoption
+           then never ran (measured on v3337: the drawing came back under the default name 'My Survey' because the device
+           copy with its real name was never read). Each read is now time-limited and the whole step is retried. */
+        function _getT(k) {
+            return Promise.race([
+                Promise.resolve().then(function () { return window.SC_durable.get(k); }).catch(function () { return null; }),
+                new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
+            ]).catch(function () { return null; });
+        }
+        var _adoptTries = 0;
+        (function _adopt() {
+            _adoptTries++;
+            try {
+                if (!(window.SC_durable && window.SC_durable.get)) { if (_adoptTries < 8) setTimeout(_adopt, 800); return; }
+                Promise.all(['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'].map(_getT)).then(function (vals) {
                     try {
                         if (window.SC_dirty === true) return;
                         /* the device copy keeps the drawing name and the list the kill erased from localStorage */
@@ -1874,6 +1884,8 @@ window.addEventListener('load', () => {
                             if (!e2 || !Array.isArray(e2.entities) || !e2.entities.length) return;
                             if (e2.entities.length > bestN) { bestN = e2.entities.length; best = e2; bestName = (o && o.list && o.current) ? o.current : null; bestSrc = ['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'][i]; }
                         });
+                        window.SC_bootAccepted = { name: bestName, rec: best, n: (best && best.entities) ? best.entities.length : 0, src: bestSrc };
+                        if (bestName) window.SC_bootName = bestName;
                         var liveN = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
                         if (best && bestN > liveN) {
                             window.SC_bootAdopted = bestSrc + ':' + bestN;
@@ -1883,9 +1895,11 @@ window.addEventListener('load', () => {
                             try { window.SC_dirty = false; } catch (e) { }
                         }
                     } catch (e) { }
-                });
-            }
-        } catch (e) { }
+                    if (!window.SC_bootAccepted && _adoptTries < 6) setTimeout(_adopt, 1200);
+                }).catch(function () { if (_adoptTries < 6) setTimeout(_adopt, 1200); });
+            } catch (e) { if (_adoptTries < 6) setTimeout(_adopt, 1200); }
+        })();
+        try { } catch (e) { }
     } catch (err) { /* corrupted backup: start empty */ }
     window.SC_restored = true;
 });

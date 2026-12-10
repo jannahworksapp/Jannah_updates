@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3336';
+window.SC_VERSION = 'v3337';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4903,7 +4903,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            the window said '1 item' while the board itself loaded 2 items, so the offer pointed at an older, smaller record
            than the one on screen. Equal or bigger on the board means nothing is missing, so no prompt. */
         try {
-            if (typeof entities !== 'undefined' && Array.isArray(entities) && entities.length >= d.entities.length && window.SC_dirty !== true) return;
+            if (typeof entities !== 'undefined' && Array.isArray(entities)) {
+                if (entities.length >= d.entities.length) return;
+                /* v3337 (Main 03:57/04:01): a recovery record that holds MORE than the board is loaded silently instead of
+                   asking, and the restored board is written into SC_Drawings at once, so the screen count and the durable
+                   record match and the extra item no longer lives only in SC_Recovery. */
+                entities = d.entities;
+                if (Array.isArray(d.idTags)) idTags = d.idTags;
+                if (d.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
+                if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
+                try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) { }
+                try { if (typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.clear) selectedIndices.clear(); } catch (_) { }
+                if (window.SC_resetHistory) window.SC_resetHistory();
+                try { render(); zoomExtents(); } catch (_) { }
+                window.SC_dirty = true; window.SC_recAnswered = 1; window.SC_recAdopted = 1;
+                try { if (window.SC_bootCommitBoard) window.SC_bootCommitBoard(); } catch (_) { }
+                return;
+            }
         } catch (_) { }
         if (!bootedBefore(d.ts)) return;
         if (anyDialogOpen()) return;
