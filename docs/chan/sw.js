@@ -9,7 +9,7 @@
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
 const BUNDLED = 'v3279';
-const CACHE_NAME = 'sc-v3336';
+const CACHE_NAME = 'sc-v3337';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
@@ -135,9 +135,24 @@ self.addEventListener('fetch', e => {
       const isMain = /\/main\.html$/.test(p);
       const hit = isMain ? (await c.match('main.html', { ignoreSearch: true })) : ((await c.match('./', { ignoreSearch: true })) || (await c.match('index.html', { ignoreSearch: true })));
       if (hit) return hit;
-      // inconsistent cache: step aside rather than proxy the page to the old origin
-      try { await self.registration.unregister(); } catch (_) { }
-      return new Response('<!doctype html><meta charset="utf-8"><script>location.reload()</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      /* v3337 (Main 04:01): a served version whose cache has no main.html yet used to unregister the worker and answer a
+         page that reloaded itself immediately. Measured on v3336: a second reload at 4.5-4.7 s after every update. Now the
+         request goes to the network first, then to any cache that holds the shell; nothing is unregistered and no page
+         reloads itself. */
+      try {
+        const net = await fetch(e.request, { cache: 'no-store' });
+        if (net && net.ok) return net;
+      } catch (_) { }
+      try {
+        const keys = await caches.keys();
+        for (const k of keys) {
+          const cc = await caches.open(k);
+          const m = (await cc.match('main.html', { ignoreSearch: true })) || (await cc.match('./', { ignoreSearch: true })) || (await cc.match('index.html', { ignoreSearch: true }));
+          if (m) return m;
+        }
+      } catch (_) { }
+      try { return await fetch(e.request); } catch (_) { }
+      return new Response('<!doctype html><meta charset="utf-8"><title>JannahCAD</title><p>JannahCAD is offline. Reopen the app when the connection returns.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     })());
     return;
   }
