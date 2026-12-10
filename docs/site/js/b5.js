@@ -1935,7 +1935,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3357';
+window.SC_VERSION = 'v3358';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -5213,7 +5213,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3222 (Main 19:08): the stack was pinned at y=616.5, so the gap under it grew and shrank with the screen (64 px too
          much at 820, and at 520 the bar fell below the visible area). It is anchored to the bottom edge instead: the command
          bar's bottom sits 51 px above the viewport bottom, and the drawing tabs stand on top of the bar. */
-      var GAP = 51;
+      var GAP = 0;
       var y = Math.max(0, (window.innerHeight || document.documentElement.clientHeight || 820) - GAP - ch - th - 1.5);
       var nx =
         '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
