@@ -150,21 +150,42 @@
   watch();
 })();
 
-/* v3355 (Main 11:16): a right-column label must stay whole. When a label is wider than the space inside its own
-   button its font shrinks until the whole word fits; no button box, row, order, position or gap changes. Measured
-   defect: on 460 the word "Measure" was cut by its button. Only the right column is touched, and a label that
-   already fits is never written to (so no style-change loop with the layout observer). */
+/* v3355/v3357 (Main 11:16, 11:54): a right-column label must stay whole. The label's own text width is compared with
+   the space inside its button; if the word does not fit, the label's font shrinks until it does. No button box, row,
+   order, position or gap changes, and a label that already fits is never written to. The pass repeats for the first
+   ~28 s because other passes set label sizes late (measured: Measure stayed at 8.75 px and clipped on 360). */
 (function () {
-  var SEL = '#scPropBtns button,.fab-container .fab-btn,#scDock .sc-dk', busy = false;
+  var SEL = '#scPropBtns button,.fab-container .fab-btn,#scDock .sc-dk,#tbSelect,#tbPan', busy = false;
   function lab(el) { return el.querySelector('.sc-pb-lb') || el.querySelector('.lb') || el.querySelector('.sc-dk-lb'); }
+  function textW(l) {
+    var w = 0, rg = document.createRange();
+    for (var k = 0; k < l.childNodes.length; k++) {
+      var nd = l.childNodes[k];
+      if (nd.nodeType === 3 && (nd.nodeValue || '').trim()) { rg.selectNodeContents(nd); w = Math.max(w, rg.getBoundingClientRect().width); }
+    }
+    return w;
+  }
+  /* another pass writes these label sizes late and wins the cascade, so the size we compute is re-applied the moment
+     anything overwrites it (measured: Measure went back to 8.75 px and clipped after the first pass set 7.5 px). */
+  function pin(l, fs) {
+    if (l.style.getPropertyValue('font-size') !== fs) l.style.setProperty('font-size', fs, 'important');
+    if (l.__scFitFs === fs) return;
+    l.__scFitFs = fs;
+    if (l.__scFitObs) return;
+    try {
+      l.__scFitObs = new MutationObserver(function () {
+        if (l.style.getPropertyValue('font-size') !== l.__scFitFs) l.style.setProperty('font-size', l.__scFitFs, 'important');
+      });
+      l.__scFitObs.observe(l, { attributes: true, attributeFilter: ['style'] });
+    } catch (e) { }
+  }
   function fitOne(bt) {
     var l = lab(bt); if (!l) return;
     var base = parseFloat(getComputedStyle(l).fontSize) || 10;
-    var tw = l.getBoundingClientRect().width;
-    var have = bt.getBoundingClientRect().width - 4;
+    var tw = textW(l), have = bt.getBoundingClientRect().width - 6;
     if (have > 0 && tw > have + 0.5) {
       var fs = Math.max(5.5, base * have / tw);
-      if (base - fs > 0.1) l.style.setProperty('font-size', fs.toFixed(2) + 'px', 'important');
+      if (base - fs > 0.1) pin(l, fs.toFixed(2) + 'px');
     }
   }
   function run() {
@@ -181,7 +202,7 @@
     } finally { busy = false; }
   }
   window.SC_fitColLabels = run;
-  [500, 1200, 2500, 5000, 9000].forEach(function (d) { setTimeout(run, d); });
+  var n = 0, t = setInterval(function () { run(); if (++n > 40) clearInterval(t); }, 700);
   window.addEventListener('resize', run);
   run();
 })();
