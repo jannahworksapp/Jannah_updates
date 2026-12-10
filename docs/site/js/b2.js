@@ -1848,7 +1848,11 @@ window.addEventListener('load', () => {
             if (window.SC_restoreLayers) SC_restoreLayers(o.layers); try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {} window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
             zoomExtents();
             try { if (o.view && window.SC_viewSet) window.SC_viewSet(o.view); } catch (_) { }
-            cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
+            /* v3341 (Main 05:51, item 1): the boot line is Arabic MSA in every language mode - no English status text on the
+               board. The count sits in the same place, inside the same parentheses, with ASCII digits and the existing Arabic
+               count rule; no size, position, colour or format changes. */
+            cmdPrompt.innerText = '\u062a\u0645\u062a \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u0645\u0634\u0631\u0648\u0639 (' +
+                (window.SC_arCount ? window.SC_arCount(entities.length, 'item') : (entities.length + ' \u0639\u0646\u0635\u0631')) + ')';
             try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
         }
         _bootApply(obj);

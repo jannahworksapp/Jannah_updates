@@ -3246,8 +3246,11 @@ window.SC_acadText = function (t) {
             ? (_n === 0 ? 'لا عناصر بعد' : _arC(_n, 'item') + (_p > 0 ? ' (' + _arC(_p, 'point') + ')' : ''))
             : (_n === 0 ? 'no items yet' : _n + (_n === 1 ? ' item' : ' items') + (_p > 0 ? ' (' + _p + (_p === 1 ? ' point' : ' points') + ')' : ''));
         const msg = _arS
-            ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '. لا توجد نسخة على الجهاز بعد؛ لحفظ نسخة على الجهاز اختر «حفظ باسم».')
-            : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss() + '\nNo copy on the device yet. For a device copy, use Save As.');
+            ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '.')
+            : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss());
+        /* v3341 (Main 05:51, item 2): the success line said "no copy on the device yet" in the same moment the record was
+           written to localStorage and to the durable store, so it claimed no saved version existed when one did. The
+           sentence is removed from the success line only; the failure lines keep their own wording and nothing else changes. */
         if (window.SC_saveOK === false) {
             window.SC_lastSaved = null;
             /* v3133 (Main 09:21): the drawings-list write failed but the recovery slot took the data and restores it on the next open.
