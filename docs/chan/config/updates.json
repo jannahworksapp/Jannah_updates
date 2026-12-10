@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3343",
- "releaseNotes": "v3343: Escape closes an open command list (list hidden, button highlight cleared, next board tap from idle).",
+ "latestVersion": "v3344",
+ "releaseNotes": "v3344: delete and rename commit the list and read it back before success; a failed write keeps the dialog open and says it did not save.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 271,
+ "versionCode": 272,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }
