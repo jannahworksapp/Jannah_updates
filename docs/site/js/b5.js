@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3337';
+window.SC_VERSION = 'v3338';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2439,14 +2439,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
                     return nm;
                 }
-                /* v3334 (Main 03:18): same rule in bytes. A save that was not preceded by a real edit never stores a record
-                   smaller than the one already stored, because the live payload drops fields the saved record carries. */
-                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length <= _r.entities.length) {
-                    /* v3335 (Main 03:38): the byte test applies only when the board does not carry MORE items than the stored
-                       record. Measured on v3334: a restored 2-item board was refused because the 1-item stored record
-                       serialised longer (576) than the live payload (564), and the save after a recovery was lost. */
-                    const _oldLen = JSON.stringify(_r).length, _newLen = JSON.stringify(snapshot()).length;
-                    if (_newLen < _oldLen) { window.SC_bootShrinkBlocked = (_oldLen + '->' + _newLen); return nm; }
+                /* v3338 (Main 04:18): the guard is the item count and nothing else. A save writes when the board holds at
+                   least as many items as the stored record and is refused only when it holds fewer. The byte-length test is
+                   removed: measured on v3337, a save after a silent restore was refused because the live payload serialised
+                   shorter (643 -> 564) with the same item count, so the save never landed. */
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
+                    window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
+                    return nm;
                 }
             } catch (_) { }
         }
