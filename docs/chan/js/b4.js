@@ -4793,7 +4793,9 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         go();
     }
     function restore() {
-        try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
+        /* v3330 (Main 02:18 item 2): the session flag no longer blocks the SC_Recovery branch. It was set once and never
+           cleared, so a kill inside the same tab left the durable record unread for the rest of the session and the
+           unsaved board vanished without a prompt. The flag now guards the SC_Drawings branch only. */
         /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
         get('SC_Recovery').then(function (R) {
             if (!R) return;
@@ -4805,13 +4807,24 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                (v3306 only filled an empty localStorage, so an older draft stayed in front of the recovery prompt.) */
             var lt = L ? recTsOf(L) : 0;
             if (lt && !(at > lt)) return;
-            return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
+            return get(META).then(function (M) {
+            /* v3330 (Main 02:18 item 3): the saved copy's stamp no longer hides a record that holds different or more
+               items - that record is work the saved board does not contain, whatever its stamp. */
+            var _diff = true;
+            try { var _st = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+                  var _cd = _st && _st.current && _st.list[_st.current];
+                  var _saved = (_cd && _cd.entities) ? _cd.entities : null;
+                  var _rec = (JSON.parse(R).entities) || [];
+                  _diff = !_saved || _saved.length !== _rec.length || JSON.stringify(_saved) !== JSON.stringify(_rec);
+            } catch (_) { _diff = true; }
+            if (M && at <= (+M.at || 0) && !_diff) return; 
             try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
             try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
             reloadWhenFree('recovery', (function () { try { var _o = JSON.parse(R); return (_o && _o.entities) ? _o.entities.length : 0; } catch (e) { return 0; } })()); });
         }).catch(function () { });
         get(KEY).then(function (S) {
             if (!S || typeof S !== 'string') return;
+            try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
             return get(META).then(function (M) {
                 var L = null; try { L = localStorage.getItem('SC_Drawings'); } catch (_) { }
                 if (L === S) return;

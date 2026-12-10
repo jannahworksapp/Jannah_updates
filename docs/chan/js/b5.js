@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3329';
+window.SC_VERSION = 'v3330';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4997,7 +4997,36 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { if (recArmStop()) return; offer(); } catch (_) { }
         setTimeout(offerLoop, 400);
     }
-    window.addEventListener('load', () => setTimeout(() => { try { offer(); } catch (_) { } offerLoop(); }, 1200));
+    /* v3330 (Main 02:18 item 1): the prompt read localStorage alone, so a record that lived only in the durable store
+       (sc_durable/SC_Recovery in IndexedDB) could never be offered - measured: 640 bytes in IndexedDB, no prompt, the
+       saved board's single item only. The durable record is now read too and handed to the same prompt when it is newer
+       than the local one, or holds different or more items than the saved board. */
+    function recPrime(cb) {
+        var done = false; var fin = function () { if (!done) { done = true; try { cb(); } catch (_) { } } };
+        setTimeout(fin, 900);
+        try {
+            if (!window.SC_durable || !window.SC_durable.get) return fin();
+            window.SC_durable.get('SC_Recovery').then(function (R) {
+                try {
+                    var D = R ? JSON.parse(R) : null;
+                    if (D && Array.isArray(D.entities) && D.entities.length) {
+                        var L = null; try { L = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
+                        var hasL = !!(L && Array.isArray(L.entities) && L.entities.length);
+                        var newer = !hasL || (+D.ts || 0) > (+L.ts || 0);
+                        if (newer) {
+                            var saved = null;
+                            try { var st = window.SC_dwg && SC_dwg.store && SC_dwg.store(); var cd = st && st.current && st.list[st.current]; saved = (cd && cd.entities) ? cd.entities : null; } catch (_) { }
+                            var same = false;
+                            try { same = !!saved && JSON.stringify(saved) === JSON.stringify(D.entities); } catch (_) { }
+                            if (!same) { localStorage.setItem('SC_Recovery', JSON.stringify(D)); window.SC_recPrimed = 1; }
+                        }
+                    }
+                } catch (_) { }
+                fin();
+            }).catch(fin);
+        } catch (_) { fin(); }
+    }
+    window.addEventListener('load', () => setTimeout(() => recPrime(() => { try { offer(); } catch (_) { } offerLoop(); }), 900));
 })();
 
 
