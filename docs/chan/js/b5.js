@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3334';
+window.SC_VERSION = 'v3335';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2441,7 +2441,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 }
                 /* v3334 (Main 03:18): same rule in bytes. A save that was not preceded by a real edit never stores a record
                    smaller than the one already stored, because the live payload drops fields the saved record carries. */
-                if (_r && !_r.big && Array.isArray(_r.entities)) {
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length <= _r.entities.length) {
+                    /* v3335 (Main 03:38): the byte test applies only when the board does not carry MORE items than the stored
+                       record. Measured on v3334: a restored 2-item board was refused because the 1-item stored record
+                       serialised longer (576) than the live payload (564), and the save after a recovery was lost. */
                     const _oldLen = JSON.stringify(_r).length, _newLen = JSON.stringify(snapshot()).length;
                     if (_newLen < _oldLen) { window.SC_bootShrinkBlocked = (_oldLen + '->' + _newLen); return nm; }
                 }

@@ -9,7 +9,7 @@
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
 const BUNDLED = 'v3279';
-const CACHE_NAME = 'sc-v3334';
+const CACHE_NAME = 'sc-v3335';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
