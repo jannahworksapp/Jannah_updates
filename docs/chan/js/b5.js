@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3338';
+window.SC_VERSION = 'v3339';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2437,16 +2437,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 const _r = _o && _o.list && _o.list[nm];
                 if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
                     window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
+                    /* v3339 (Main 04:48): the refusal names itself so the save path can tell a shrink refusal from a
+                       storage failure. The words and the guard itself are unchanged. */
+                    window.SC_saveRefused = 'shrink';
                     return nm;
                 }
                 /* v3338 (Main 04:18): the guard is the item count and nothing else. A save writes when the board holds at
                    least as many items as the stored record and is refused only when it holds fewer. The byte-length test is
                    removed: measured on v3337, a save after a silent restore was refused because the live payload serialised
                    shorter (643 -> 564) with the same item count, so the save never landed. */
-                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
-                    window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
-                    return nm;
-                }
             } catch (_) { }
         }
         s.list[nm] = snapshot();

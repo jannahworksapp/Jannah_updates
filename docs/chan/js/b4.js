@@ -3202,7 +3202,11 @@ window.SC_acadText = function (t) {
            under it instead of opening a dialog. Every other unnamed board still goes to SAVE AS. */
         const nm = cur() || (window.SC_recRestored && window.SC_restoredName ? window.SC_restoredName : null);
         if (!nm) { window.SC_saveAs(); return; }
-        window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
+        window.SC_saveOK = true; window.SC_saveRefused = null; window.SC_dwg.saveCurrent(nm);
+        /* v3339 (Main 04:48): a save refused by the shrink guard is not a storage failure. The flag saveCurrent sets lets
+           the failure branch below keep SC_dirty as it was: it used to set SC_dirty = true, so a SECOND Save tap on the
+           same untouched board walked past the guard and wrote the smaller record - the loss the guard exists to stop. */
+        const _shrinkRefused = (window.SC_saveRefused === 'shrink');
         /* v3133 (Main 09:24): no internal flag decides this any more - read back what was actually persisted and compare it with
            memory. The stored string is the only witness that cannot lie; the manager's in-session list is a cache. */
         let _persisted = null;
@@ -3218,7 +3222,7 @@ window.SC_acadText = function (t) {
            flag from the two writes. With BOTH writes blocked this line still claimed the drawing was saved on the device (measured). */
         const _notInList = (_persisted !== entities.length);
         window.SC_saveDeviceOnly = _notInList && !!window.SC_saveDeviceOnly;
-        if (_notInList) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
+        if (_notInList) { window.SC_saveOK = false; if (!_shrinkRefused) window.SC_dirty = true; window.SC_notInList = true; }
         else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
         try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
         const pts = entities.filter(e => e.type === 'point').length;
@@ -3257,7 +3261,14 @@ window.SC_acadText = function (t) {
                 if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) { } }
                 return nm;
             }
-            if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
+            /* v3339 (Main 04:50): the toast said «ذاكرة الجهاز ممتلئة» for a save the shrink guard refused, and storage was
+               not full (measured: the record was 775 bytes before and after the refusal). A refused save now names its real
+               cause; the badge, the Save As dialog and the status line keep their wording, size and position. */
+            const _why = _shrinkRefused
+                ? (_arS ? '✖ لم يُحفظ: النسخة المحفوظة من ' + nm + ' تحتوي عناصر أكثر من اللوحة. لم تُكتب أي بيانات. استخدم Save As لحفظ اللوحة في ملف.'
+                        : '✖ NOT SAVED: the saved copy of ' + nm + ' holds more items than the board. Nothing was written. Use Save As to keep the board as a file.')
+                : (window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }));
+            if (window.SC_toast) window.SC_toast(_why, 9000);
             try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) {}
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
