@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3327';
+window.SC_VERSION = 'v3329';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2419,8 +2419,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 return JSON.stringify(o.entities) === JSON.stringify(entities); } catch (_) { return true; } };
             let _sDr = null, _sRc = null;
             try { _sDr = localStorage.getItem('SC_DraftV1'); _sRc = localStorage.getItem('SC_Recovery'); } catch (_) { }
-            if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
-            if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+            /* v3328 (Main 02:12 item 3): a save never clears a slot while a recovery offer is still waiting for the
+               user's answer. The home screen re-saves the board it loaded at start-up (b5.js:3787 -> saveCurrent), and
+               that save was erasing the record before the prompt could read it. After the answer the equality rule is
+               the only thing that clears a slot, and it compares the slot with the live board. */
+            const _offerPending = (function () { try { if (window.SC_recAnswered) return false; return !!localStorage.getItem('SC_Recovery'); } catch (_) { return false; } })();
+            if (!_offerPending) {
+                if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
+                if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+            }
         }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
@@ -4894,7 +4901,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
                 try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) {}
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
-                window.SC_dirty = true; closeModal();
+                window.SC_dirty = true;
+                /* v3328 (Main 02:12 item 2): the tap reaches storage before anything can reload the page. It lived in
+                   memory only, so the durable restore's automatic reload erased it 233 ms later (measured on v3327:
+                   prompt 1737 ms, tap 1775 ms, unload 2008 ms, new document with the saved drawing and the prompt again).
+                   The record keeps its own name; no saved drawing is written or touched. */
+                try { window.SC_recRestored = 1;
+                      const _rr = JSON.parse(localStorage.getItem('SC_Recovery') || 'null');
+                      if (_rr && Array.isArray(_rr.entities)) { _rr.ts = Date.now(); const _raw = JSON.stringify(_rr);
+                          localStorage.setItem('SC_Recovery', _raw);
+                          if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', _raw).catch(() => {}); } } catch (_) {}
+                closeModal();
                 /* v3159 (Main 11:47): ONE recovery, ONE sentence. This path and the home-menu restore printed two different
                    lines for the same event. Both emit the same source string now, and the Arabic table turns it into one
                    sentence built with the count rule. */

@@ -4648,7 +4648,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
             };
             set(document.querySelector('.fab-container .fab-btn.dist'), 'DIST', 'مسافة');
-            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'تعريف نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
+            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
         } catch (_) { }
     }
     window.SC_fabLabels = applyFabLabels;
@@ -4762,6 +4762,36 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         }).then(function () { window.SC_durableAt = Date.now(); return true; });
     }
     window.SC_durable = { commit: commit, get: get, put: put };
+    /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
+       and wipe it without the user touching anything. They now wait while the prompt is displayed and decide after it
+       closes: answered -> the prompt has already done the job, so no reload; still unanswered and the record still there
+       -> the reload proceeds. */
+    function reloadWhenFree(tag, nRec) {
+        var tries = 0;
+        var shownPrompt = function () {
+            try {
+                var p = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                if (!p || !um) return false;
+                return getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2;
+            } catch (e) { return false; }
+        };
+        var go = function () {
+            if (shownPrompt()) {
+                if (tries < 240) { tries++; setTimeout(go, 500); return; }
+                window.SC_durableReload = 'held:' + tag;
+                return;
+            }
+            if (window.SC_recAnswered) { window.SC_durableReload = 'cancelled-answered:' + tag; return; }
+            /* v3328 (Main 02:12 item 1): a board in memory that already holds what the record holds has nothing to gain
+               from a reload - reloading would only throw away the live board (measured: the recovery tap put 2 items in
+               memory and the automatic reload wiped them 233 ms later). */
+            var nMem = 0; try { nMem = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (e) { nMem = 0; }
+            if (nRec > 0 && nMem >= nRec) { window.SC_durableReload = 'cancelled-memory:' + tag; return; }
+            window.SC_durableReload = 'reload:' + tag;
+            try { location.reload(); } catch (e) { }
+        };
+        go();
+    }
     function restore() {
         try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
         /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
@@ -4778,7 +4808,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
             try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
             try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
-            location.reload(); });
+            reloadWhenFree('recovery', (function () { try { var _o = JSON.parse(R); return (_o && _o.entities) ? _o.entities.length : 0; } catch (e) { return 0; } })()); });
         }).catch(function () { });
         get(KEY).then(function (S) {
             if (!S || typeof S !== 'string') return;
@@ -4797,10 +4827,35 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                     } catch (_) { need = true; }
                 }
                 if (!need) return;
+                /* v3328 (/chan/): "more items in IndexedDB" was the only test, so an OLDER IndexedDB copy could overwrite a
+                   newer local one. Now both are compared by updatedAt and by item count: the newer one wins; on a conflict
+                   (one is newer, the other has more items) neither copy is written and the IndexedDB copy is offered through
+                   the recovery prompt instead, so nothing is replaced behind the user's back. */
+                try {
+                    var lo2 = JSON.parse(L || '{}'), so2 = JSON.parse(S), nm2 = (M && M.name) || (so2 && so2.current) || '';
+                    var rWant = so2 && so2.list && so2.list[nm2], rGot = lo2 && lo2.list && lo2.list[nm2];
+                    var tWant = rWant ? (+(rWant.updatedAt || rWant.at || rWant.ts || 0)) : (+(M && M.at) || 0);
+                    var tGot = rGot ? (+(rGot.updatedAt || rGot.at || rGot.ts || 0)) : 0;
+                    var nWant = rWant ? (rWant.big ? (+rWant.items || 0) : ((rWant.entities || []).length)) : (+(M && M.items) || 0);
+                    var nGot = rGot ? (rGot.big ? (+rGot.items || 0) : ((rGot.entities || []).length)) : 0;
+                    if (tWant && tGot && tWant < tGot) {
+                        /* the stored copy is older: it never replaces the local one. If it still holds more items, offer it. */
+                        if (nWant > nGot) {
+                            try {
+                                var rec2 = { v: 1, ts: tWant, cur: nm2, entities: (rWant.entities || []), idTags: rWant.idTags || [],
+                                             sys: rWant.sys || '', unit: rWant.unit || 'meter', layers: rWant.layers || [], layCase: rWant.layCase || {} };
+                                if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', JSON.stringify(rec2));
+                                window.SC_durableConflict = { name: nm2, stored: nWant, local: nGot, kept: 'local' };
+                            } catch (_) { }
+                        }
+                        return;
+                    }
+                    if (tWant && tGot && tWant === tGot && nWant < nGot) return;
+                } catch (_) { }
                 try { localStorage.setItem('SC_Drawings', S); } catch (_) { return; }
                 try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
                 window.SC_durableRestored = true;
-                location.reload();
+                reloadWhenFree('drawings', (typeof want === 'number' ? want : 0));
             });
         }).catch(function () { });
     }
@@ -4850,6 +4905,9 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             if (!sig || sig === lastSig) return;
             lastSig = sig;
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
+            /* v3328 (/chan/, measured by reading): a save flips SC_dirty to 0, and that alone changed boardSig and produced a
+               fresh recovery record for work that is already saved. The recovery record is for unsaved work only. */
+            if (window.SC_dirty === false) return;
             var rec = {
                 v: 1, ts: Date.now(),
                 nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
