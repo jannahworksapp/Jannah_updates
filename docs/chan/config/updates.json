@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3342",
- "releaseNotes": "v3342: rename/delete no longer leave the old record behind; a dialog closed by X returns the bar to its resting line.",
+ "latestVersion": "v3343",
+ "releaseNotes": "v3343: Escape closes an open command list (list hidden, button highlight cleared, next board tap from idle).",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 270,
+ "versionCode": 271,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

@@ -2245,6 +2245,14 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function cascEls() { return Array.prototype.slice.call(document.querySelectorAll('.sc-cas')); }
     function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); try { if (dock) dock.querySelectorAll('.sc-dk[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } try { document.querySelectorAll('#scQtTog[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } }
+
+    /* v3343 (Main 06:50): Escape closes an open command list, exactly as the list's own bottom-bar button does -
+       the list is hidden, its button loses the highlight, and the next tap on the board reaches the board from
+       idle. Nothing about the list's text, size, position or colour changes. */
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' && e.key !== 'Esc') return;
+        try { if (strip && getComputedStyle(strip).display !== 'none') close(); } catch (_) { }
+    }, false);
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
     function arOf(title) {
