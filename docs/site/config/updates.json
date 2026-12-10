@@ -2,7 +2,10 @@
  "latestVersion": "v3358",
  "releaseNotes": "v3354: layout guard (zero jump on open) + no downgrade to an older build.",
  "force": false,
- "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 285,
+ "downloadUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/cad/JannahCAD-v3099-vc40.apk",
+ "versionCode": 40,
+ "apkVersionName": "1.25",
+ "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+ "apkBytes": 8385354,
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
 }
