@@ -491,6 +491,56 @@ function centerOnGps(manual) {
     cmdPrompt.innerText = `CENTERED ON YOU [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m${far}`;
 }
 
+function toggleOfflineGPS() {
+    if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
+        liveGpsPos = null;
+        locatePending = false;
+        followGps = false;
+        const btn = document.getElementById('btnLocate');
+        if (btn) btn.classList.remove('tracking');
+        cmdPrompt.innerText = 'OFFLINE GPS STOPPED';
+        render();
+        return;
+    }
+    if (!navigator.geolocation) {
+        alert('GPS sensor not supported on this device.');
+        return;
+    }
+    cmdPrompt.innerText = 'ACQUIRING OFFLINE SATELLITES...';
+    let firstFix = true;
+    try { window.__scGpsSite = 'b2.toggleOfflineGPS'; } catch (_) { }
+    try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
+    gpsWatchId = navigator.geolocation.watchPosition(pos => {
+        const g = latLonToGrid(pos.coords.latitude, pos.coords.longitude, activeCoordSys);
+        if (!isFinite(g.e) || !isFinite(g.n)) {
+            cmdPrompt.innerText = 'GPS CONVERSION FAILED: check the active zone';
+            return;
+        }
+        liveGpsPos = { e: g.e, n: g.n, z: pos.coords.altitude || 0, acc: pos.coords.accuracy };
+        updateLiveCoords(liveGpsPos.e, liveGpsPos.n, liveGpsPos.z);
+        cmdPrompt.innerText = `GPS [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m`;
+        if (firstFix) {
+            // first fix ever: bring the view to the user so the marker is never off-screen
+            firstFix = false;
+            centerOnGps(false);
+        } else if (locatePending) {
+            locatePending = false;
+            centerOnGps(true);
+        } else if (followGps) {
+            centerOnPoint(liveGpsPos.e, liveGpsPos.n, 0);
+        }
+        render();
+    }, err => {
+        // honest, specific, and the watch stays alive (timeout recovers on its own)
+        if (err && err.code === 1) cmdPrompt.innerText = 'GPS PERMISSION DENIED: allow Location for this app in phone settings';
+        else if (err && err.code === 2) cmdPrompt.innerText = 'GPS UNAVAILABLE: turn on Location on the phone';
+        else cmdPrompt.innerText = 'GPS: still trying... go to open sky';
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+
 function recordGpsPoint() {
     if (!liveGpsPos) { alert('Enable Offline GPS first.'); return; }
     saveHistory();
@@ -3454,6 +3504,12 @@ window.addEventListener('load', () => {
             document.querySelectorAll('#gridCogo .drop-btn').forEach(b => {
                 if (f.cogo === false || b.innerText.trim().startsWith('Stakeout')) b.style.display = 'none';
             });
+        }
+        if (f.gps === false && typeof toggleOfflineGPS === 'function') {
+            const orig = toggleOfflineGPS;
+            toggleOfflineGPS = function () {
+                alert('GPS is disabled by the owner in config/settings.json');
+            };
         }
     }
 

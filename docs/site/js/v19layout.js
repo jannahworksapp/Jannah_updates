@@ -3,9 +3,9 @@
    drawing-name row 604..636 (32); command bar 637..669 (33).
    Ad behaviour is NOT implemented (frozen by the owner). */
 (function () {
-  var SNAP_TOP = 82, SNAP_W = 38, SNAP_STEP = 42, SNAP_H = 28; /* v3359 (user 19:27): quick-tools row 38 -> 28 px, glued under the coordinates row. */
+  var SNAP_TOP = 82, SNAP_W = 38, SNAP_STEP = 42;
   var COL_X = 320, COL_W = 40;
-  var COL_TOPS = [0, 44, 88, 132, 174, 216, 260, 304, 346, 390]; /* v3359 (user 19:33): the column starts at y=0, the same level as the seven-icon row; same order, sizes and gaps. */
+  var COL_TOPS = [122, 166, 210, 254, 296, 338, 382, 426, 468, 512];
   var COL_H = [40, 40, 40, 38, 38, 40, 40, 38, 40, 40];
   function dk(i) { return document.querySelector('#scDock .sc-dk[data-i="' + i + '"]'); }
   function byText(t) {
@@ -92,108 +92,21 @@
        canvas that left 150 px of empty board under the command bar, and it stayed there when the canvas height changed
        with the screen. Now the command bar sits on the bottom edge and the tabs strip on top of it, so the drawing area
        is the only thing that grows or shrinks. No icon moves, changes size or changes order; the ad band is untouched. */
-    /* v3359 (user 19:04-19:10): command row 34 px (was 33 box / 44 content), tabs row 27 px (was 32), both glued,
-       the field and Enter fit inside the command row, GPS on/off button and Ortho pill hidden with their space kept
-       (Ortho lives as the first row of the Snap menu). Nothing else moves. */
-    var txt = sel + '{top:auto!important;bottom:35px!important;height:27px!important;transform:none!important}' +
-      sel2 + '{top:auto!important;bottom:0!important;height:35px!important;min-height:35px!important;transform:none!important}' +
-      'html body #scCmdBar input,html body #scCmdBar>span:not(.pr),html body #scCmdBar button{height:34px!important;min-height:34px!important;max-height:34px!important;align-self:center!important}' +
-      'html body #scFabGps,html body #scOrthoPill{visibility:hidden!important;pointer-events:none!important}' +
-      /* v3359 (user 19:27): the coordinates row loses 15 px of height (32 -> 17). Font, texts, top icon row and the bottom
-         strips are untouched; the row's top edge stays at 48 so nothing above it moves, and the strip below keeps its y. */
-      'html body.sc-shell .ribbon-row3{height:17px!important;min-height:17px!important;max-height:17px!important}' +
-      'html body #coordDisplay{height:17px!important;min-height:17px!important;line-height:17px!important}';
+    var txt = sel + '{top:auto!important;bottom:33px!important;height:32px!important;transform:none!important}' +
+      sel2 + '{top:auto!important;bottom:0!important;height:33px!important;min-height:33px!important;transform:none!important}';
     var st = document.getElementById('scV19Css');
     if (!st) { st = document.createElement('style'); st.id = 'scV19Css'; }
     if (st.textContent !== txt) st.textContent = txt;
     if (st.parentNode !== document.head || document.head.lastElementChild !== st) document.head.appendChild(st);
   }
-  /* v3359 (user 19:26): the word SNAP moves from the strip's right edge to sit right after the last coordinate value,
-     same row, same font size and colour. Only its left/top are computed here; the font-size and colour rules stay in
-     theme.css so the green/red state keeps working. The box is clamped so its right edge never reaches the column at 320. */
-  function snapWord() {
-    var cd = document.getElementById('coordDisplay'), sn = document.getElementById('snapStatus');
-    if (!cd || !sn) return;
-    var _rw = document.querySelector('.ribbon-row3');
-    var rowTop = _rw ? Math.round(_rw.getBoundingClientRect().top) : 50;
-    var right = cd.getBoundingClientRect().right, top = rowTop + 2;
-    try {
-      var rg = document.createRange(); rg.selectNodeContents(cd);
-      var rs = rg.getClientRects();
-      if (rs.length) right = rs[rs.length - 1].right;
-    } catch (_) { }
-    var W = 56, left = Math.round(right + 4);
-    if (left + W > 318) left = 318 - W;
-    if (left < 4) left = 4;
-    var want = { position: 'fixed', left: left + 'px', top: Math.round(top) + 'px', right: 'auto', bottom: 'auto',
-      width: W + 'px', 'min-width': W + 'px', 'max-width': W + 'px', height: '17px', display: 'flex',
-      'align-items': 'center', 'justify-content': 'center', margin: '0px', transform: 'none' };
-    want.top = rowTop + 'px';
-    for (var k in want) if (sn.style.getPropertyValue(k) !== want[k]) sn.style.setProperty(k, want[k], 'important');
-    /* the readout keeps its 17 px box so the text sits inside the shortened row instead of hanging over the row below */
-    var cw = { height: '17px', 'min-height': '17px', 'line-height': '17px', top: rowTop + 'px', transform: 'none' };
-    for (var k2 in cw) if (cd.style.getPropertyValue(k2) !== cw[k2]) cd.style.setProperty(k2, cw[k2], 'important');
-  }
   function run() {
-    try { topRow(); } catch (e) { }
-    try { barBtn(); } catch (e) { }
-    try { snapWord(); } catch (e) { }
     try {
       css();
-      /* v3359 (user 19:28): the top rows stay pushed to the top edge, with a 2 px gap between each pair (owner: "a small gap
-         so the commands keep their freedom", not a zero gap). The gap is applied as `translate` on the coordinates row, which
-         the app's own pass does not write, so nothing is overwritten; the two rows below follow the measured edge. */
-      var _r3 = document.querySelector('.ribbon-row3');
-      if (_r3) {
-        if (_r3.style.getPropertyValue('translate') !== 'none') _r3.style.setProperty('translate', 'none', 'important');
-        if (_r3.style.getPropertyValue('margin-top') !== '2px') _r3.style.setProperty('margin-top', '2px', 'important');
-        if (_r3.style.getPropertyValue('height') !== '17px') _r3.style.setProperty('height', '17px', 'important');
-      }
-      var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
-      var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, _qTop, SNAP_W, SNAP_H); });
+      snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, SNAP_TOP, SNAP_W, SNAP_W); });
       colEls().forEach(function (el, i) { put(el, COL_X, COL_TOPS[i], COL_W, COL_H[i]); });
       put(document.getElementById('scFabGps'), 0, 126, 44, 44);
     } catch (e) { }
   }
-  /* v3359 (user 19:09): the top icon row packs with a 1 px gap and leaves one icon slot free at the end.
-     The app's own pass owns these buttons' left values, so this file shifts them with `translate`, which that pass
-     does not write: the offset converges once and is only rewritten when the natural position or the screen changes. */
-  var TOPX = [0, 45, 90, 135, 180, 225, 270];
-  function topRow() {
-    var dk = document.getElementById('scDock'); if (!dk) return;
-    var kids = [], i, e, r, placed = 0;
-    for (i = 0; i < dk.children.length; i++) {
-      e = dk.children[i]; r = e.getBoundingClientRect(); if (!(r.width > 0)) continue;
-      kids.push({ e: e, r: r }); if (r.top > 2) placed++;
-    }
-    for (i = 0; i < kids.length; i++) {
-      var k0 = kids[i];
-      if (k0.r.top > 2 && k0.e.dataset.scTopDx) { delete k0.e.dataset.scTopDx; try { k0.e.style.removeProperty('translate'); } catch (_) { } }
-    }
-    if (placed < 3) return; /* the dock has not been laid out yet: every button still sits at the top edge */
-    var arr = [];
-    for (i = 0; i < kids.length; i++) {
-      var k = kids[i];
-      if (k.r.top < 2 && k.r.bottom <= 60) arr.push({ e: k.e, nat: k.r.left - (parseFloat(k.e.dataset.scTopDx || '0') || 0) });
-    }
-    arr.sort(function (a, b) { return a.nat - b.nat; });
-    for (i = 0; i < arr.length && i < TOPX.length; i++) {
-      var o = arr[i], cur = parseFloat(o.e.dataset.scTopDx || '0') || 0;
-      var d = TOPX[i] - (o.nat + cur);
-      if (Math.abs(d) > 0.4) {
-        var nv = cur + d;
-        o.e.dataset.scTopDx = nv;
-        try { o.e.style.setProperty('translate', nv + 'px 0', 'important'); } catch (_) { }
-      }
-    }
-  }
-  function barBtn() {
-    var bar = document.getElementById('scCmdBar'); if (!bar) return;
-    var b = bar.querySelector('button'); if (!b) return;
-    try { if (b.style.getPropertyValue('height') !== '34px') { b.style.setProperty('height', '34px', 'important'); b.style.setProperty('min-height', '34px', 'important'); b.style.setProperty('max-height', '34px', 'important'); } } catch (_) { }
-  }
-  window.SC_v19top = topRow;
   window.SC_v19run = run;
   run();
   setInterval(run, 50);
@@ -293,4 +206,3 @@
   window.addEventListener('resize', run);
   run();
 })();
-
