@@ -69,11 +69,42 @@
             } catch (_) { }
             return rec;
         };
+        /* v3348 (Main 07:16): the delete marker survives a hard kill but the list write can be lost, so the profile can come
+           back holding a drawing the user deleted. The marker is the authority: at boot any record whose name carries the
+           marker and whose own updatedAt is not newer than it is dropped from the list, in both stores. A record saved
+           after the delete is newer than the marker and stays. */
+        window.SC_purgeDeleted = function () {
+            try {
+                var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                if (!dm || !Object.keys(dm).length) return false;
+                var o = null; try { o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { o = null; }
+                if (!o || !o.list) return false;
+                var ch = false;
+                Object.keys(o.list).forEach(function (k) {
+                    var r = o.list[k] || {}, t = +(r.updatedAt || r.at || r.ts || 0);
+                    if (dm[k] && (!t || t <= +dm[k])) { try { delete o.list[k]; } catch (_) { } ch = true; }
+                });
+                if (!ch) return false;
+                if (o.current && !o.list[o.current]) { var ks = Object.keys(o.list); o.current = ks.length ? ks[0] : null; }
+                var js = JSON.stringify(o);
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Drawings', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js).catch(function () { }); } catch (_) { }
+                    window.SC_purgedDeleted = true;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        try { setTimeout(function () { try { window.SC_purgeDeleted(); } catch (_) { } }, 0); } catch (_) { }
         window.SC_bootCopyAllowed = function () { return window.SC_editedSession !== 1; };
         window.SC_bootMirror = function () {
             try {
                 if (!window.SC_bootCopyAllowed()) return false;
                 var nm = null, want = 0, raw = null;
+                /* v3345 (Main 07:12): names the user deleted or renamed away are never restored from an older copy. */
+                var _dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                try { if (window.SC_durable && SC_durable.get) SC_durable.get('SC_Deleted').then(function (d2) { try { var o2 = JSON.parse(d2 || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false; Object.keys(o2).forEach(function (k) { if (!(+l[k] >= +o2[k])) { l[k] = o2[k]; ch = true; } }); if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l)); try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { } } catch (_) { } }).catch(function () { }); } catch (_) { }
                 if (window.SC_durable && SC_durable.get) {
                     Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
                         new Promise(function (res) { setTimeout(function () { res(null); }, 2200); })]).then(function (r) {
@@ -82,6 +113,7 @@
                             var o = JSON.parse(r); var n = (o && o.current) ? o.current : null;
                             var e2 = (o && n && o.list && o.list[n]) ? (o.list[n].entities || []) : [];
                             if (!n || !e2.length) return;
+                            if (_dm[n]) return;
                             var ls = null; try { ls = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
                             var have = (ls && ls.list && ls.list[n] && ls.list[n].entities) ? ls.list[n].entities.length : -1;
                             if (e2.length <= have) return;
@@ -94,7 +126,7 @@
                     }).catch(function () { });
                 }
                 var ac = window.SC_bootAccepted;
-                if (ac && ac.rec && ac.n && ac.name) {
+                if (ac && ac.rec && ac.n && ac.name && !_dm[ac.name]) {
                     var cur0 = null; try { cur0 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
                     if (!cur0 || typeof cur0 !== 'object' || !cur0.list || typeof cur0.list !== 'object') cur0 = { current: ac.name, list: {} };
                     var have0 = (cur0.list[ac.name] && cur0.list[ac.name].entities) ? cur0.list[ac.name].entities.length : -1;
