@@ -2,6 +2,90 @@
    in the UI language, with ASCII digits in Arabic. */
 /* v3155 (Main 11:25): ONE Arabic count rule for every save and delete line. Arabic agrees with the number, not with
    a plural suffix: 1 and 2 carry no numeral, 3-10 take the plural, 11 and up go back to the singular accusative. */
+/* v3334 (Main 03:18): nothing may write SC_Drawings or SurveyCAD_Backup before the user opens a board or before the
+   recovery question is answered. Measured on v3332: the home screen re-saved the board it loaded at start-up and the
+   stored record fell 775 -> 539 -> 433 bytes while the recovery prompt was still on screen. The gate below drops every
+   such write until one of the settle events happens (recovery answered, drawing opened or created, real edit, Save). */
+(function () {
+    try {
+        if (window.SC_bootGate) return;
+        window.SC_bootGate = 1;
+        window.SC_bootLocked = true;
+        window.SC_bootSaveAllowed = false;
+        window.SC_blockedWrites = 0;
+        var K = { SC_Drawings: 1, SurveyCAD_Backup: 1 };
+        var si = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            try {
+                if (window.SC_bootLocked && K[k]) {
+                    window.SC_blockedWrites++;
+                    window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
+                    return;
+                }
+            } catch (_) { }
+            return si.apply(this, arguments);
+        };
+        /* v3336 (Main 03:41): after a hard kill the localStorage copy can be gone while the device copy survived, and the
+           board was shown from IndexedDB alone. Once the recovery state is settled the mirror is written back from the
+           accepted record, so the saved drawing never lives in one store only. */
+        window.SC_bootMirror = function () {
+            try {
+                if (!(window.SC_dwg && window.SC_dwg.store)) return false;
+                var st = window.SC_dwg.store(); var nm = st && st.current;
+                if (!nm || !st.list || !st.list[nm]) return false;
+                var want = (st.list[nm].entities || []).length; if (!want) return false;
+                var cur = null; try { cur = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                var have = (cur && cur.list && cur.list[nm] && cur.list[nm].entities) ? cur.list[nm].entities.length : -1;
+                if (want <= have) return false;
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    var js = JSON.stringify(st);
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js); } catch (_) { }
+                    window.SC_mirrorWrote = nm + ':' + want;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        window.SC_bootUnlock = function (why) {
+            try {
+                if (window.SC_bootLocked) { window.SC_bootLocked = false; window.SC_unlockWhy = why || ''; }
+                window.SC_bootSaveAllowed = true;
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 600);
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 1600);
+            } catch (_) { }
+        };
+        setTimeout(function () {
+            try {
+                var y = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                var open = !!(y && um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2);
+                if (!open) window.SC_bootMirror();
+            } catch (_) { }
+        }, 3000);
+        var iv = setInterval(function () {
+            try {
+                var d = window.SC_durable;
+                if (d && typeof d.put === 'function' && !d.__gate) {
+                    var p = d.put.bind(d);
+                    d.put = function (k, v) {
+                        try {
+                            if (window.SC_bootLocked && K[k]) { window.SC_blockedWrites++; return Promise.resolve(); }
+                        } catch (_) { }
+                        return p(k, v);
+                    };
+                    d.__gate = 1; clearInterval(iv);
+                }
+            } catch (_) { }
+        }, 10);
+        var acted = false;
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, function () { acted = true; window.SC_userActed = 1; }, true);
+        });
+        setInterval(function () {
+            try { if (acted && window.SC_dirty === true) window.SC_bootUnlock('edit'); } catch (_) { }
+        }, 250);
+    } catch (_) { }
+})();
 window.SC_arCount = function (n, kind) {
     n = Number(n) || 0;
     const item = (kind !== 'point');
@@ -3438,6 +3522,11 @@ initDrawAndEditMenus();
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                /* v3332 (Main 02:50, defects 6/8): the recovery line under the board says «not saved yet, press Save Enter».
+                   On an empty command line that Enter did nothing (it printed the hint), so a restored board was never
+                   written: measured on v3331, 4/4, SC_Drawings stayed 539 bytes before and after the tap. A restored,
+                   unsaved board now saves on that Enter, which is what the line asks for. Any other empty Enter is unchanged. */
+                try { if (window.SC_recRestored && window.SC_dirty !== false && window.SC_qsave) { window.SC_qsave(); return; } } catch (_) { }
                 /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
                 /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
                    is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select

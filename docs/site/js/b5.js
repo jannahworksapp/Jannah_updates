@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3307';
+window.SC_VERSION = 'v3336';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2220,10 +2220,39 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const LS = 'SC_Drawings';
 
     function store() {
-        try { const o = JSON.parse(localStorage.getItem(LS)); return (o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list)) ? o : { current: null, list: {} }; }
-        catch (_) { return { current: null, list: {} }; }
+        try {
+            let o = JSON.parse(localStorage.getItem(LS));
+            if (!(o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list))) o = { current: null, list: {} };
+            /* v3334 (Main 03:22): a hard kill can lose the localStorage copy while the device copy survives. The boot seeds
+               the store from the device record, so the drawing keeps its name and the next save lands in the same record. */
+            try {
+                const sd = window.SC_storeSeed;
+                if (sd && sd.list && typeof sd.list === 'object') {
+                    Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                        if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                    if (!o.current || !o.list[o.current]) o.current = sd.current || o.current;
+                }
+            } catch (_) { }
+            return o;
+        } catch (_) { return { current: null, list: {} }; }
     }
     function saveStore(s) {
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem(LS) || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
         try { localStorage.setItem(LS, JSON.stringify(s)); return true; }
         catch (e) {
             // v3084 (Main 06:51): one language, no raw exception in the toast - the browser string goes to the console only.
@@ -2396,6 +2425,31 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
+        /* v3332 (Main 02:46): a write never stores FEWER items than the record already stored for the same name unless the
+           board carries a real edit after the last save (SC_dirty true). The home screen re-saves the board it loaded at
+           start-up, so a smaller board loaded from an older slot replaced a newer saved record (measured on v3331: 2 -> 1
+           at boot while the recovery record still held 2). A real delete sets SC_dirty, so a delete still shrinks. */
+        const _edited = (window.SC_dirty === true);
+        if (_edited && window.SC_bootUnlock) { try { window.SC_bootUnlock('save-edited'); } catch (_) { } }
+        if (!_edited) {
+            try {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                const _r = _o && _o.list && _o.list[nm];
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
+                    window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
+                    return nm;
+                }
+                /* v3334 (Main 03:18): same rule in bytes. A save that was not preceded by a real edit never stores a record
+                   smaller than the one already stored, because the live payload drops fields the saved record carries. */
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length <= _r.entities.length) {
+                    /* v3335 (Main 03:38): the byte test applies only when the board does not carry MORE items than the stored
+                       record. Measured on v3334: a restored 2-item board was refused because the 1-item stored record
+                       serialised longer (576) than the live payload (564), and the save after a recovery was lost. */
+                    const _oldLen = JSON.stringify(_r).length, _newLen = JSON.stringify(snapshot()).length;
+                    if (_newLen < _oldLen) { window.SC_bootShrinkBlocked = (_oldLen + '->' + _newLen); return nm; }
+                }
+            } catch (_) { }
+        }
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
@@ -2408,14 +2462,34 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
            start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
            items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
-        if (okStore) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+        /* v3324 (/chan/, measured 01:16 with the removal counter): this line cleared BOTH slots on every successful
+           save, and the home screen re-saves the drawing that was loaded at start-up (b5.js:3774 -> saveCurrent). On the
+           crash path it removed SC_DraftV1 and SC_Recovery at 859 ms after the open and again at 186 ms after the durable
+           reload, both holding 2 entities, before offer() could read them. Now a slot is cleared only when it holds
+           nothing or holds exactly the board being saved; a slot with work this save does not contain is kept. */
+        if (okStore) {
+            const _slotRedundant = raw => { try { const o = JSON.parse(raw || 'null');
+                if (!o || !Array.isArray(o.entities) || !o.entities.length) return true;
+                return JSON.stringify(o.entities) === JSON.stringify(entities); } catch (_) { return true; } };
+            let _sDr = null, _sRc = null;
+            try { _sDr = localStorage.getItem('SC_DraftV1'); _sRc = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            /* v3328 (Main 02:12 item 3): a save never clears a slot while a recovery offer is still waiting for the
+               user's answer. The home screen re-saves the board it loaded at start-up (b5.js:3787 -> saveCurrent), and
+               that save was erasing the record before the prompt could read it. After the answer the equality rule is
+               the only thing that clears a slot, and it compares the slot with the live board. */
+            /* v3332 (Main 02:47, defect 7): a record identical to the board being saved is not work in progress - it is the
+               same board - so it goes even while an offer waits. Measured on v3331: an explicit save left SC_Recovery=708
+               behind and the next open offered it again. A record with different work is still kept by the equality test. */
+            if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
+            if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', ''); } catch (_) {} } catch (_) {} }
+        }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
-        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }) !== false); } catch (_) { okBk = false; }
+        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, edit: _edited }) !== false); } catch (_) { okBk = false; }
         /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
            drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
            failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
@@ -2462,6 +2536,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
     }
     function openDrawingCore(name) {
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('open'); } catch (_) { } }
         const s = store();
         const d = s.list[name];
         if (!d) return false;
@@ -2719,8 +2794,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
              SurveyCAD_Boards - the legacy {current} pointer
              SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
              sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
-        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !d.nm || d.nm === name) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
-        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && (!d.nm || d.nm === name)) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        /* v3323 (/chan/, measured 01:03): these two lines removed any record whose name was missing or equal to the
+           board being opened - and on this tree the record carries cur/sid, not nm - so a crash record with entities was
+           erased at the next open and the recovery prompt found nothing. A record that holds entities is now kept until
+           the recovery is accepted or discarded; only an empty record is cleaned up here. */
+        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
@@ -2775,6 +2854,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_dwg = {
         payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('new'); } catch (_) { } }
             /* v3275 fix (dev 01:45): creating a board cleared the open board's unsaved work with no word - measured on v3275:
                A saved with one line plus a second unsaved line, a new board B created and edited, and A's second line was
                gone from the record and from the draft together. A board with unsaved work now gets the same
@@ -3767,7 +3847,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function show() {
         if (!ok()) return; build();
-        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
+        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (window.SC_bootSaveAllowed === true && st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
         if (window.SC_dockClose) window.SC_dockClose();
         menuOpen = false; render(); root.style.display = 'flex'; document.body.classList.add('sc-home-on'); try { if (window.SC_applyHomeLook) window.SC_applyHomeLook(); } catch (e) {}
     }
@@ -4786,12 +4866,47 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { }
     }, 2500);
     window.SC_recoveryClear = del;
+    /* v3324 (/chan/ measurement build): instrumentation only - the recovery prompt fixes are unchanged. */
+    /* v3322 (/chan/): the recovery prompt fixes ported from v3321, line by line. Nothing else in this file changes.
+       1) A record written by this session is never offered: its ts must be older than this page's load time.
+       2) The prompt never opens over a result box or an open dialog. */
+    const SC_BOOT_TS = Date.now();
+    function bootedBefore(ts) {
+        let t = +ts || 0; if (t && t < 1e12) t = t * 1000;
+        return t > 0 && t < SC_BOOT_TS;
+    }
+    function anyDialogOpen() {
+        const u = document.getElementById('universalModal');
+        if (u) { try { const cs = getComputedStyle(u); if (cs.display !== 'none' && cs.visibility !== 'hidden' && u.getBoundingClientRect().height > 2) return true; } catch (e) { } }
+        const r = document.getElementById('scResultBox') || document.querySelector('.sc-result,.sc-resbox');
+        if (r) { try { const b = r.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(r).display !== 'none') return true; } catch (e) { } }
+        return false;
+    }
     function offer() {
+        /* v3332 (Main 02:53, defects 6/8): the splash layer only hides itself once the home screen is up, and the recovery
+           prompt takes over before that - so #scSplash stayed on top of the command bar and swallowed every tap there
+           (measured: elementFromPoint(328,744) = scSplash, SC_qsave calls = 0 after the Enter tap). The splash keeps its
+           look and its timing; it just stops taking taps while the recovery offer is on screen. */
+        try { var _sp = document.getElementById('scSplash'); if (_sp) { _sp.style.pointerEvents = 'none'; } } catch (_) { }
         /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
            many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
         if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        /* 4) the draft key always held the full record: when the recovery key has no entities, read it instead of
+           returning silently. */
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        /* v3336 (Main 03:42): the offer never asks to restore a record the open board already covers. Measured on v3334:
+           the window said '1 item' while the board itself loaded 2 items, so the offer pointed at an older, smaller record
+           than the one on screen. Equal or bigger on the board means nothing is missing, so no prompt. */
+        try {
+            if (typeof entities !== 'undefined' && Array.isArray(entities) && entities.length >= d.entities.length && window.SC_dirty !== true) return;
+        } catch (_) { }
+        if (!bootedBefore(d.ts)) return;
+        if (anyDialogOpen()) return;
         if (document.getElementById('scRecYes')) return;
         if (document.getElementById('scRecDlg')) return; /* v3261 (Main 16:21, item 6): the untranslated copy already asked */
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
@@ -4822,12 +4937,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3261 (Main 16:21, item 6b): this prompt covered the right dock buttons (its rect reaches x=342, the dock
            column starts at x=310) and swallowed their taps. Only the prompt's own controls capture the touch now;
            everything outside them reaches the tool underneath. Nothing is moved, resized or removed. */
+        /* 3) the permissions gate (z 100500) sat above this dialog (z 90600) and took the tap. Only this dialog's layer
+           rises while it is open; the layer goes back to exactly what it was the moment it closes. */
+        try {
+            const _umz = document.getElementById('universalModal');
+            if (_umz) {
+                const _pz = _umz.style.getPropertyValue('z-index'), _pp = _umz.style.getPropertyPriority('z-index');
+                _umz.style.setProperty('z-index', '100600', 'important');
+                const back = () => { try { if (_pz) _umz.style.setProperty('z-index', _pz, _pp || 'important'); else _umz.style.removeProperty('z-index'); } catch (e) { } };
+                const _mo = new MutationObserver(() => {
+                    let shown = false;
+                    try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { }
+                    if (!shown) { back(); try { _mo.disconnect(); } catch (e) { } }
+                });
+                try { _mo.observe(_umz, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) { }
+                setTimeout(() => { try { _mo.disconnect(); } catch (e) { } let shown = false; try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { } if (!shown) back(); }, 180000);
+            }
+        } catch (e) { }
         const _um = document.getElementById('universalModal');
         if (_um) {
             _um.style.pointerEvents = 'none';
             _um.querySelectorAll('button,.m-btn,input,select,textarea,#scModalX').forEach(b => { b.style.pointerEvents = 'auto'; });
         }
         document.getElementById('scRecYes').onclick = () => {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-yes'); } catch (_) { } }
             window.SC_recAnswered = 1;
             if (_um) _um.style.pointerEvents = '';
             try {
@@ -4836,7 +4969,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
                 try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) {}
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
-                window.SC_dirty = true; closeModal();
+                window.SC_dirty = true;
+                /* v3328 (Main 02:12 item 2): the tap reaches storage before anything can reload the page. It lived in
+                   memory only, so the durable restore's automatic reload erased it 233 ms later (measured on v3327:
+                   prompt 1737 ms, tap 1775 ms, unload 2008 ms, new document with the saved drawing and the prompt again).
+                   The record keeps its own name; no saved drawing is written or touched. */
+                try { window.SC_recRestored = 1;
+                      const _rr = JSON.parse(localStorage.getItem('SC_Recovery') || 'null');
+                      if (_rr && Array.isArray(_rr.entities)) { _rr.ts = Date.now(); const _raw = JSON.stringify(_rr);
+                          localStorage.setItem('SC_Recovery', _raw);
+                          if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', _raw).catch(() => {}); } } catch (_) {}
+                closeModal();
                 /* v3159 (Main 11:47): ONE recovery, ONE sentence. This path and the home-menu restore printed two different
                    lines for the same event. Both emit the same source string now, and the Arabic table turns it into one
                    sentence built with the count rule. */
@@ -4850,14 +4993,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
+        document.getElementById('scRecNo').onclick = () => { if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-no'); } catch (_) { } } window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
             /* v3266 (بند 11): the ignore time is recorded, and only the draft that existed at that moment is removed -
                a draft written later (a new crash) is not touched. The legacy single slot goes with it, so migrate()
                cannot bring the same work back as a drawing. */
             try { const _t = Date.now(); localStorage.setItem('scRecIgnoredAt', String(_t));
                   let _d = null; try { _d = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
                   if (!_d || !(Number(_d.ts) > _t)) localStorage.removeItem('SC_Recovery');
-                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
+                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal();
+            /* v3332 (Main 03:00, defect 10): Discard threw the recovery work away and left an empty board on screen for 20 s
+               while the saved drawing was still on disk (measured on v3331: 2 items stored, 0 drawn in 40 samples). The
+               saved drawing is drawn again at once, so Discard returns the user to their saved board. */
+            try { const _D = window.SC_dwg; const _c = (_D && _D.store) ? ((_D.store() || {}).current) : null;
+                  if (_c && (typeof entities === 'undefined' || !entities || !entities.length)) { _D.openDrawing(_c); try { zoomExtents(); render(); } catch (_) { } } } catch (_) { } }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4901,7 +5049,57 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             w.__overHome = true; window.showModal = w; try { showModal = w; } catch (_) { }
         }
     } catch (_) { }
-    window.addEventListener('load', () => setTimeout(offer, 1200));
+    /* v3327 (/chan/, measured 01:57): offer() was scheduled once at load + 1200 ms, so a dialog or a result box open in
+       that single instant cancelled the recovery for the whole session - measured with a decoy dialog: prompt=false, the
+       record still in storage (SC_Recovery 181, SC_DraftV1 181), and still false 5 s after the dialog closed. The check is
+       re-armed every 400 ms and stops only on: the user answered, no record, a record not older than this page's load, a
+       record with no entities, or the prompt actually shown. An open dialog now postpones the prompt, never cancels it. */
+    function recArmStop() {
+        if (window.SC_recAnswered) return true;
+        if (document.getElementById('scRecYes')) return true;
+        let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) return true;
+        if (!bootedBefore(d.ts)) return true;
+        return false;
+    }
+    function offerLoop() {
+        try { if (recArmStop()) return; offer(); } catch (_) { }
+        setTimeout(offerLoop, 400);
+    }
+    /* v3330 (Main 02:18 item 1): the prompt read localStorage alone, so a record that lived only in the durable store
+       (sc_durable/SC_Recovery in IndexedDB) could never be offered - measured: 640 bytes in IndexedDB, no prompt, the
+       saved board's single item only. The durable record is now read too and handed to the same prompt when it is newer
+       than the local one, or holds different or more items than the saved board. */
+    function recPrime(cb) {
+        var done = false; var fin = function () { if (!done) { done = true; try { cb(); } catch (_) { } } };
+        setTimeout(fin, 900);
+        try {
+            if (!window.SC_durable || !window.SC_durable.get) return fin();
+            window.SC_durable.get('SC_Recovery').then(function (R) {
+                try {
+                    var D = R ? JSON.parse(R) : null;
+                    if (D && Array.isArray(D.entities) && D.entities.length) {
+                        var L = null; try { L = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
+                        var hasL = !!(L && Array.isArray(L.entities) && L.entities.length);
+                        var newer = !hasL || (+D.ts || 0) > (+L.ts || 0);
+                        if (newer) {
+                            var saved = null;
+                            try { var st = window.SC_dwg && SC_dwg.store && SC_dwg.store(); var cd = st && st.current && st.list[st.current]; saved = (cd && cd.entities) ? cd.entities : null; } catch (_) { }
+                            var same = false;
+                            try { same = !!saved && JSON.stringify(saved) === JSON.stringify(D.entities); } catch (_) { }
+                            if (!same) { localStorage.setItem('SC_Recovery', JSON.stringify(D)); window.SC_recPrimed = 1; }
+                        }
+                    }
+                } catch (_) { }
+                fin();
+            }).catch(fin);
+        } catch (_) { fin(); }
+    }
+    window.addEventListener('load', () => setTimeout(() => recPrime(() => { try { offer(); } catch (_) { } offerLoop(); }), 900));
 })();
 
 
@@ -5761,9 +5959,33 @@ S(                sp, 'text-align', 'center');
       held, even after a hard kill. Small boards keep the full payload.
    Nothing here touches an entity, a command, a position or a drawing: it only records what the board already holds. */
 (function () {
+    try { window.SC_bootT0 = Date.now(); } catch (_) { }   /* v3333: session age, used by the writer below */
     var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
-    function store() { try { return JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {}; } catch (e) { return {}; } }
-    function saveStore(s) { try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
+    function store() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+        try { const sd = window.SC_storeSeed;
+            if (sd && sd.list && typeof sd.list === 'object') { if (!o.list) o.list = {};
+                Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                    if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                if (!o.current || !o.list[o.current]) o.current = sd.current || o.current; } } catch (_) { }
+        return o; } catch (e) { return {}; } }
+    function saveStore(s) {
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
+        try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
     function live() { try { return (typeof entities !== 'undefined' && entities && entities.length) ? entities : null; } catch (e) { return null; } }
     function bounds(ents) {
         var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, pts = 0, i, j, q, e;
@@ -5806,6 +6028,15 @@ S(                sp, 'text-align', 'center');
         try {
             if (cur && s.list && s.list[cur]) {
                 var rec = s.list[cur];
+                /* v3333 (Main 03:13, blocking defect): this writer runs at boot (tick(true)) and every 200 ms, and it wrote the
+                   LIVE board's count into the saved record. At boot the board can still be one item while the stored record
+                   holds two, so the saved record shrank to 1 item (and rec.ents=0) at ~305 ms, in localStorage and
+                   IndexedDB, while the recovery window was on screen (measured on v3332, 5/5). Two rules now hold here:
+                   nothing is written before the boot/recovery question is settled, and a stored count is never lowered
+                   unless this session carries a real edit (SC_dirty true). A real delete sets SC_dirty, so it still writes. */
+                var _settled = (window.SC_dirty === true) || window.SC_recAnswered || (Date.now() - (window.SC_bootT0 || 0) > 6000);
+                if (!_settled) return;
+                if (typeof rec.items === 'number' && rec.items > n && window.SC_dirty !== true) return;
                 if (rec.items !== n || rec.big !== isBig) {
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
                     rec.minE = b.minE; rec.maxE = b.maxE; rec.minN = b.minN; rec.maxN = b.maxN; rec.pts = b.pts;

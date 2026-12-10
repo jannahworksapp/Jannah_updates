@@ -3195,7 +3195,12 @@ window.SC_acadText = function (t) {
     const hhmmss = () => new Date().toTimeString().slice(0, 8);
     window.SC_lastSaved = null;
     window.SC_qsave = function () {
-        const nm = cur();
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('qsave'); } catch (_) { } }
+        /* v3332 (Main 02:48, defects 6/8): after a recovery restore the board is on screen but the store has no current
+           name, so SAVE went to SAVE AS and wrote nothing to SC_Drawings (measured on v3331: 539 bytes before and after
+           the Enter tap, 4 times). The restore leaves its name here, and a save right after a restore writes the board
+           under it instead of opening a dialog. Every other unnamed board still goes to SAVE AS. */
+        const nm = cur() || (window.SC_recRestored && window.SC_restoredName ? window.SC_restoredName : null);
         if (!nm) { window.SC_saveAs(); return; }
         window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
         /* v3133 (Main 09:24): no internal flag decides this any more - read back what was actually persisted and compare it with
@@ -4648,7 +4653,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
             };
             set(document.querySelector('.fab-container .fab-btn.dist'), 'DIST', 'مسافة');
-            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'تعريف نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
+            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
         } catch (_) { }
     }
     window.SC_fabLabels = applyFabLabels;
@@ -4757,13 +4762,50 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
         try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
         if (!raw) return Promise.resolve(false);
-        return put(KEY, raw).then(function () {
-            return put(META, { name: name || '', items: n, at: Date.now() });
-        }).then(function () { window.SC_durableAt = Date.now(); return true; });
+        /* v3331 (Main 02:32 item 5): a commit never writes an older snapshot over a newer one already stored. */
+        var _newest = 0; try { var _o = JSON.parse(raw); Object.keys(_o.list || {}).forEach(function (k) { var u = +((_o.list[k] || {}).updatedAt || 0); if (u > _newest) _newest = u; }); } catch (_) { }
+        return get(META).then(function (M) {
+            if (M && _newest > 0 && (+M.at || 0) > _newest) return false;
+            return put(KEY, raw).then(function () {
+                return put(META, { name: name || '', items: n, at: Date.now() });
+            }).then(function () { window.SC_durableAt = Date.now(); return true; });
+        });
     }
     window.SC_durable = { commit: commit, get: get, put: put };
+    /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
+       and wipe it without the user touching anything. They now wait while the prompt is displayed and decide after it
+       closes: answered -> the prompt has already done the job, so no reload; still unanswered and the record still there
+       -> the reload proceeds. */
+    function reloadWhenFree(tag, nRec) {
+        var tries = 0;
+        var shownPrompt = function () {
+            try {
+                var p = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                if (!p || !um) return false;
+                return getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2;
+            } catch (e) { return false; }
+        };
+        var go = function () {
+            if (shownPrompt()) {
+                if (tries < 240) { tries++; setTimeout(go, 500); return; }
+                window.SC_durableReload = 'held:' + tag;
+                return;
+            }
+            if (window.SC_recAnswered) { window.SC_durableReload = 'cancelled-answered:' + tag; return; }
+            /* v3328 (Main 02:12 item 1): a board in memory that already holds what the record holds has nothing to gain
+               from a reload - reloading would only throw away the live board (measured: the recovery tap put 2 items in
+               memory and the automatic reload wiped them 233 ms later). */
+            var nMem = 0; try { nMem = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (e) { nMem = 0; }
+            if (nRec > 0 && nMem >= nRec) { window.SC_durableReload = 'cancelled-memory:' + tag; return; }
+            window.SC_durableReload = 'reload:' + tag;
+            try { location.reload(); } catch (e) { }
+        };
+        go();
+    }
     function restore() {
-        try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
+        /* v3330 (Main 02:18 item 2): the session flag no longer blocks the SC_Recovery branch. It was set once and never
+           cleared, so a kill inside the same tab left the durable record unread for the rest of the session and the
+           unsaved board vanished without a prompt. The flag now guards the SC_Drawings branch only. */
         /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
         get('SC_Recovery').then(function (R) {
             if (!R) return;
@@ -4775,13 +4817,24 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                (v3306 only filled an empty localStorage, so an older draft stayed in front of the recovery prompt.) */
             var lt = L ? recTsOf(L) : 0;
             if (lt && !(at > lt)) return;
-            return get(META).then(function (M) { if (M && at <= (+M.at || 0)) return; 
+            return get(META).then(function (M) {
+            /* v3330 (Main 02:18 item 3): the saved copy's stamp no longer hides a record that holds different or more
+               items - that record is work the saved board does not contain, whatever its stamp. */
+            var _diff = true;
+            try { var _st = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+                  var _cd = _st && _st.current && _st.list[_st.current];
+                  var _saved = (_cd && _cd.entities) ? _cd.entities : null;
+                  var _rec = (JSON.parse(R).entities) || [];
+                  _diff = !_saved || _saved.length !== _rec.length || JSON.stringify(_saved) !== JSON.stringify(_rec);
+            } catch (_) { _diff = true; }
+            if (M && at <= (+M.at || 0) && !_diff) return; 
             try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
             try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
-            location.reload(); });
+            reloadWhenFree('recovery', (function () { try { var _o = JSON.parse(R); return (_o && _o.entities) ? _o.entities.length : 0; } catch (e) { return 0; } })()); });
         }).catch(function () { });
         get(KEY).then(function (S) {
             if (!S || typeof S !== 'string') return;
+            try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
             return get(META).then(function (M) {
                 var L = null; try { L = localStorage.getItem('SC_Drawings'); } catch (_) { }
                 if (L === S) return;
@@ -4793,14 +4846,43 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                         var rec = so && so.list && so.list[nm], have = lo && lo.list && lo.list[nm];
                         var want = rec ? (rec.big ? (+rec.items || 0) : ((rec.entities || []).length)) : (+(M && M.items) || 0);
                         var got = have ? (have.big ? (+have.items || 0) : ((have.entities || []).length)) : -1;
-                        need = !have || want > got;
+                        /* v3331 (Main 02:32 item 5): the newest copy wins by its own stamp, always. */
+                        var tS = rec ? (+(rec.updatedAt || rec.at || 0)) : 0;
+                        var tL = have ? (+(have.updatedAt || have.at || 0)) : 0;
+                        if (tS > 0 && tL > 0) need = tS > tL;
+                        else need = !have || want > got;
                     } catch (_) { need = true; }
                 }
                 if (!need) return;
+                /* v3328 (/chan/): "more items in IndexedDB" was the only test, so an OLDER IndexedDB copy could overwrite a
+                   newer local one. Now both are compared by updatedAt and by item count: the newer one wins; on a conflict
+                   (one is newer, the other has more items) neither copy is written and the IndexedDB copy is offered through
+                   the recovery prompt instead, so nothing is replaced behind the user's back. */
+                try {
+                    var lo2 = JSON.parse(L || '{}'), so2 = JSON.parse(S), nm2 = (M && M.name) || (so2 && so2.current) || '';
+                    var rWant = so2 && so2.list && so2.list[nm2], rGot = lo2 && lo2.list && lo2.list[nm2];
+                    var tWant = rWant ? (+(rWant.updatedAt || rWant.at || rWant.ts || 0)) : (+(M && M.at) || 0);
+                    var tGot = rGot ? (+(rGot.updatedAt || rGot.at || rGot.ts || 0)) : 0;
+                    var nWant = rWant ? (rWant.big ? (+rWant.items || 0) : ((rWant.entities || []).length)) : (+(M && M.items) || 0);
+                    var nGot = rGot ? (rGot.big ? (+rGot.items || 0) : ((rGot.entities || []).length)) : 0;
+                    if (tWant && tGot && tWant < tGot) {
+                        /* the stored copy is older: it never replaces the local one. If it still holds more items, offer it. */
+                        if (nWant > nGot) {
+                            try {
+                                var rec2 = { v: 1, ts: tWant, cur: nm2, entities: (rWant.entities || []), idTags: rWant.idTags || [],
+                                             sys: rWant.sys || '', unit: rWant.unit || 'meter', layers: rWant.layers || [], layCase: rWant.layCase || {} };
+                                if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', JSON.stringify(rec2));
+                                window.SC_durableConflict = { name: nm2, stored: nWant, local: nGot, kept: 'local' };
+                            } catch (_) { }
+                        }
+                        return;
+                    }
+                    if (tWant && tGot && tWant === tGot && nWant < nGot) return;
+                } catch (_) { }
                 try { localStorage.setItem('SC_Drawings', S); } catch (_) { return; }
                 try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
                 window.SC_durableRestored = true;
-                location.reload();
+                reloadWhenFree('drawings', (typeof want === 'number' ? want : 0));
             });
         }).catch(function () { });
     }
@@ -4850,6 +4932,9 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             if (!sig || sig === lastSig) return;
             lastSig = sig;
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
+            /* v3328 (/chan/, measured by reading): a save flips SC_dirty to 0, and that alone changed boardSig and produced a
+               fresh recovery record for work that is already saved. The recovery record is for unsaved work only. */
+            if (window.SC_dirty === false) return;
             var rec = {
                 v: 1, ts: Date.now(),
                 nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
@@ -4861,6 +4946,8 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 ltypes: window.SC_ltypes || {}
             };
             if (rec.ts <= recTs) return;      /* v3307: never replace a newer durable record with an older board */
+            /* v3322 (/chan/): a record with no entities never replaces one that has entities. */
+            if (!rec.entities || !rec.entities.length) return;
             recTs = rec.ts;
             var raw = JSON.stringify(rec);
             put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });

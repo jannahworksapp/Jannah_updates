@@ -1,8 +1,1 @@
-{
- "latestVersion": "v3307",
- "releaseNotes": "v3307: the durable recovery record can no longer be replaced by an older one. Measured before the fix: the record grew to 479 (the board with the new item) then went back to 464 (the older board without it). Now a record whose ts is not newer is never written, and on the next open the newest draft is the one the recovery prompt loads. No visual change.",
- "force": false,
- "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 230,
- "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
-}
+{"latestVersion": "v3336", "releaseNotes": "v3336: after the recovery state is settled the localStorage copy of the saved drawing is written back from the accepted record, so the record is never held by the device store alone.", "force": false, "downloadUrl": "/get/JannahCAD.apk", "versionCode": 259, "base": "https://jannahworksapp.github.io/Jannah_updates/site/"}
