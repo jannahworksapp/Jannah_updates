@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3345",
- "releaseNotes": "v3345: delete/rename marker + strict durable write + boot refuses to restore a removed name.",
+ "latestVersion": "v3346",
+ "releaseNotes": "v3346: Escape cancels the running command; dialogs untouched.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 273,
+ "versionCode": 274,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

@@ -2251,7 +2251,17 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        idle. Nothing about the list's text, size, position or colour changes. */
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' && e.key !== 'Esc') return;
-        try { if (strip && getComputedStyle(strip).display !== 'none') close(); } catch (_) { }
+        try { if (strip && getComputedStyle(strip).display !== 'none') { close(); return; } } catch (_) { }
+        /* v3346 (Main 07:10): Escape also cancels the command that is running, by pressing the bar's own cancel
+           control - the same path the bar's cancel already takes, so the wording and the idle line are its own.
+           An open dialog is left alone: Escape does not close dialogs. */
+        try {
+            var um = document.getElementById('universalModal');
+            if (um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2) return;
+            if (document.querySelector('.sc-hm-dlg')) return;
+            var c = document.querySelector('.sc-opt-cancel');
+            if (c) { var q = c.getBoundingClientRect(); if (q.width > 4 && q.height > 4) { c.click(); return; } }
+        } catch (_) { }
     }, false);
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
