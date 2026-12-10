@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3347",
- "releaseNotes": "v3347: restore-on-open honours the delete/rename marker.",
+ "latestVersion": "v3348",
+ "releaseNotes": "v3348: boot drops a record the delete marker removed.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 275,
+ "versionCode": 276,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

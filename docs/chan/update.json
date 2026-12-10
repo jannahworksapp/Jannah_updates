@@ -1,5 +1,5 @@
 {
- "version": "v3347",
+ "version": "v3348",
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3347: the durable restore on open no longer puts back a drawing whose name carries the delete or rename marker."
+ "releaseNotes": "v3348: at boot, a drawing whose name carries the delete or rename marker and is not newer than it is dropped from the list in both stores."
 }
