@@ -1,5 +1,5 @@
 {
- "version": "v3340",
+ "version": "v3341",
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/",
  "files": [
   "CNAME",
@@ -150,5 +150,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3340: a save is announced only after the record is in the device store and reads back with the board's count; when the stored record contradicts itself, the count a save wrote wins at boot and in the drawings list; a pasted field with a comma decimal is read as a decimal instead of being truncated."
+ "releaseNotes": "v3341: the boot line is Arabic MSA in every language mode, with the item count in the same place; the save line no longer says there is no copy on the device in the moment the record is written."
 }
