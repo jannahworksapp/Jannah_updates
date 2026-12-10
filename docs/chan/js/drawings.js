@@ -91,6 +91,7 @@
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nm); } catch (_) { } /* v3349: this name is being written again, so its delete marker goes */
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
@@ -315,6 +316,7 @@
             }
         } catch (_e2) { window.SC_commitWhy = 'rename:' + ((_e2 && _e2.message) || _e2); if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
         try { if (window.SC_delMark) window.SC_delMark(old); } catch (_) { } /* v3345: the old name is gone, so a boot must not recreate it from an older copy */
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nn); } catch (_) { } /* v3349: the new name is written, so it carries no marker */
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };

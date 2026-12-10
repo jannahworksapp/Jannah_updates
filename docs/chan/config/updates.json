@@ -1,8 +1,8 @@
 {
- "latestVersion": "v3348",
- "releaseNotes": "v3348: boot drops a record the delete marker removed.",
+ "latestVersion": "v3349",
+ "releaseNotes": "v3349: save/rename clears the delete marker for that name.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
- "versionCode": 276,
+ "versionCode": 277,
  "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
 }

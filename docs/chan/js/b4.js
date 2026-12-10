@@ -4906,6 +4906,20 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         } catch (_) { return false; }
     };
     window.SC_delMarkGet = function () { try { return JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { return {}; } };
+    /* v3349 (Main 07:20): a save or a rename that writes a record under a name clears that name's marker, so a name
+       deleted once can be used again and its recovery keeps working. */
+    window.SC_delUnmark = function (nm) {
+        try {
+            if (!nm) return false;
+            var m = window.SC_delMarkGet ? SC_delMarkGet() : {};
+            if (!m || !(nm in m)) return false;
+            delete m[nm];
+            var js = JSON.stringify(m);
+            try { localStorage.setItem('SC_Deleted', js); } catch (_) { }
+            try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Deleted', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Deleted', js).catch(function () { }); } catch (_) { }
+            return true;
+        } catch (_) { return false; }
+    };
     /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
        and wipe it without the user touching anything. They now wait while the prompt is displayed and decide after it
        closes: answered -> the prompt has already done the job, so no reload; still unanswered and the record still there
