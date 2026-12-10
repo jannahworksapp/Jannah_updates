@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3326';
+window.SC_VERSION = 'v3327';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4959,7 +4959,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             w.__overHome = true; window.showModal = w; try { showModal = w; } catch (_) { }
         }
     } catch (_) { }
-    window.addEventListener('load', () => setTimeout(offer, 1200));
+    /* v3327 (/chan/, measured 01:57): offer() was scheduled once at load + 1200 ms, so a dialog or a result box open in
+       that single instant cancelled the recovery for the whole session - measured with a decoy dialog: prompt=false, the
+       record still in storage (SC_Recovery 181, SC_DraftV1 181), and still false 5 s after the dialog closed. The check is
+       re-armed every 400 ms and stops only on: the user answered, no record, a record not older than this page's load, a
+       record with no entities, or the prompt actually shown. An open dialog now postpones the prompt, never cancels it. */
+    function recArmStop() {
+        if (window.SC_recAnswered) return true;
+        if (document.getElementById('scRecYes')) return true;
+        let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) return true;
+        if (!bootedBefore(d.ts)) return true;
+        return false;
+    }
+    function offerLoop() {
+        try { if (recArmStop()) return; offer(); } catch (_) { }
+        setTimeout(offerLoop, 400);
+    }
+    window.addEventListener('load', () => setTimeout(() => { try { offer(); } catch (_) { } offerLoop(); }, 1200));
 })();
 
 
