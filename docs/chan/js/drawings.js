@@ -251,7 +251,7 @@
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        window.saveProjectLocal = function () { window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(store().current || 'My Survey', origSave); else { saveCurrent(store().current || 'My Survey'); origSave(); } } finally { window.SC_bigNow = false; } };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {

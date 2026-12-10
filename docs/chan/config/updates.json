@@ -1,1 +1,8 @@
-{"latestVersion": "v3339", "releaseNotes": "v3339: an Undo or a Redo now counts as a real edit, so a Save after it writes the smaller board instead of being refused by the shrink guard; the boot-time shrink guard is unchanged.", "force": false, "downloadUrl": "/get/JannahCAD.apk", "versionCode": 266, "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"}
+{
+ "latestVersion": "v3340",
+ "releaseNotes": "v3340: the success line and the cleared unsaved flag now follow the device write and a read-back of the record, so a write that does not land says so; the boot takes the count a save wrote over a longer array; a pasted field with a comma decimal imports as a decimal.",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 267,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/chan/"
+}

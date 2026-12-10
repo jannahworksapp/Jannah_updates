@@ -1831,6 +1831,9 @@ window.addEventListener('load', () => {
            0-item board, reload -> record and device slot both held POINTS:false while the live layer read true. */
         function _bootApply(o) {
             if (!o || !Array.isArray(o.entities)) return;
+            /* v3340 (Main 05:15): the record this applies is read straight out of SC_Drawings, so the count a save wrote is
+               enforced here too, at the point the board is accepted - not only where the list is read. */
+            if (window.SC_recFix && typeof o.items === 'number') o = window.SC_recFix(o);
             if (o.entities.length === 0) {
                 if (window.SC_restoreLayers) SC_restoreLayers(o.layers);
                 try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {}
@@ -1882,6 +1885,8 @@ window.addEventListener('load', () => {
                             var o = null; try { o = JSON.parse(raw); } catch (e) { return; }
                             var e2 = (o && o.list && o.current && o.list[o.current]) ? o.list[o.current] : (o && Array.isArray(o.entities) ? o : null);
                             if (!e2 || !Array.isArray(e2.entities) || !e2.entities.length) return;
+                            if (window.SC_recFix) e2 = window.SC_recFix(e2);
+                            if (!e2.entities.length) return;
                             if (e2.entities.length > bestN) { bestN = e2.entities.length; best = e2; bestName = (o && o.list && o.current) ? o.current : null; bestSrc = ['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'][i]; }
                         });
                         window.SC_bootAccepted = { name: bestName, rec: best, n: (best && best.entities) ? best.entities.length : 0, src: bestSrc };
@@ -1990,6 +1995,20 @@ window.addEventListener('load', () => {
            the northing and the point landed kilometres away - and a non-numeric row was dropped without a word.
            Now every rejected row is counted and reported to the user, and a numeric field that does not parse
            rejects the row instead of being read as the next column. */
+        /* v3340 (Main 05:45): a field that carries a comma decimal is a number, not a truncated one. With any separator
+           other than the comma itself, "12,75" reached parseFloat as 12 and the row was reported as imported, so the paste
+           path and the file path disagreed on identical data. Every numeric field now goes through one reader: a comma is
+           the decimal separator (and dots are grouping) when the separator is not the comma. A field that still does not
+           parse rejects the row and is counted, so no wrong coordinate is ever imported silently. */
+        const numField = v => {
+            let t = String(v == null ? '' : v).trim();
+            if (!t) return NaN;
+            if (delimKey !== 'comma' && t.indexOf(',') >= 0) {
+                if (t.indexOf('.') >= 0) t = t.replace(/\./g, '');
+                t = t.replace(/,/g, '.');
+            }
+            return parseFloat(t);
+        };
         let skipped = 0, shortRows = 0;
         const out = [];
         const minCols = order.length - (order.indexOf('code') >= 0 ? 1 : 0);
@@ -2002,16 +2021,16 @@ window.addEventListener('load', () => {
             order.forEach((c, i) => { rec[c] = cols[i]; });
             let e, n, z = 0, id = rec.id || '', code = rec.code || '';
             if (order.indexOf('lat') >= 0) {
-                const lat = parseFloat(rec.lat), lon = parseFloat(rec.lon);
+                const lat = numField(rec.lat), lon = numField(rec.lon);
                 if (isNaN(lat) || isNaN(lon)) return;
                 const g = latLonToGrid(lat, lon, opts.sys || activeCoordSys);
                 e = g.e; n = g.n;
             } else {
-                e = parseFloat(rec.e); n = parseFloat(rec.n);
+                e = numField(rec.e); n = numField(rec.n);
                 if (!isFinite(e) || !isFinite(n)) { skipped++; return; }
-                if (rec.z !== undefined && rec.z !== '' && !isFinite(parseFloat(rec.z))) { skipped++; return; }
+                if (rec.z !== undefined && rec.z !== '' && !isFinite(numField(rec.z))) { skipped++; return; }
             }
-            if (rec.z !== undefined && rec.z !== '') z = parseFloat(rec.z) || 0;
+            if (rec.z !== undefined && rec.z !== '') z = numField(rec.z) || 0;
             out.push({ type: 'point', id: id || ('PT' + (out.length + 1)), e: e, n: n, z: z, code: code, layer: 'POINTS' });
             added++;
         });

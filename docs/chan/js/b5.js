@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3339';
+window.SC_VERSION = 'v3340';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2223,10 +2223,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try {
             let o = JSON.parse(localStorage.getItem(LS));
             if (!(o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list))) o = { current: null, list: {} };
+            /* v3340 (Main 05:15): the count a save wrote is the truth for every record read out of SC_Drawings, applied
+               here - the one place every reader of the list passes through - so no load path can take a longer array over
+               the count a save wrote. SC_recFix cuts a self-contradicting record to its count and leaves big records alone. */
+            try { if (window.SC_recFix && o && o.list) Object.keys(o.list).forEach(function (k) { o.list[k] = window.SC_recFix(o.list[k]); }); } catch (_) { }
             /* v3334 (Main 03:22): a hard kill can lose the localStorage copy while the device copy survives. The boot seeds
                the store from the device record, so the drawing keeps its name and the next save lands in the same record. */
             try {
-                const sd = window.SC_storeSeed;
+                /* v3340 (Main 05:13): the boot seed is a copy from before the session. Once a real edit has happened it may
+                   not feed store(), or openDrawingCore (b5.js:2550) writes the older list straight back over the save. */
+                const sd = (window.SC_bootCopyAllowed && !window.SC_bootCopyAllowed()) ? null : window.SC_storeSeed;
                 if (sd && sd.list && typeof sd.list === 'object') {
                     Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
                         if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
@@ -2237,6 +2243,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { return { current: null, list: {} }; }
     }
     function saveStore(s) {
+        /* v3340 (Main 05:15): a record whose count and its array disagree cannot be written. The count is taken from the
+           array in the same call, for every drawing in the list, so no caller - a timer, a merge, a stale list - can
+           store a record that says one number and holds another. Big records keep their count in items with an empty
+           array, so they are left as they are. */
+        try {
+            if (s && s.list && typeof s.list === 'object') {
+                Object.keys(s.list).forEach(function (k) {
+                    var r = s.list[k];
+                    if (!r || r.big || !Array.isArray(r.entities)) return;
+                    if (typeof r.items === 'number' && r.items !== r.entities.length) { r.items = r.entities.length; window.SC_cntFixed = (window.SC_cntFixed || 0) + 1; }
+                });
+            }
+        } catch (_) { }
         /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
            is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
         try {
@@ -2456,7 +2475,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         let okStore; window.SC_saveQuiet = true;
         try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
-        if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
+        /* v3340 (Main 05:27): on the Save route the dirty flag is cleared by the caller only after the durable write is
+           confirmed; every other route (open, home re-save, boot) clears it here as before. */
+        if (okStore) { if (!window.SC_saveDeferDirty) window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
         /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
            start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
            items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
@@ -2540,6 +2561,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!d) return false;
         if (s.current !== name && window.SC_dirty && !window.SC_gateOK) { window.SC_askSave(() => { window.SC_gateOK = true; try { openDrawing(name); } finally { window.SC_gateOK = false; } }); return true; }
         const apply = dd => {
+            if (window.SC_recFix && dd && dd.entities && typeof dd.items === 'number') dd = window.SC_recFix(dd);
             window.SC_dwgUnit = unitFor(dd, d);
             entities = dd.entities || [];
             idTags = dd.idTags || new Array();
@@ -2708,7 +2730,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        window.saveProjectLocal = function () { window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(store().current || 'My Survey', origSave); else { saveCurrent(store().current || 'My Survey'); origSave(); } } finally { window.SC_bigNow = false; } };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {
@@ -5976,13 +5998,28 @@ S(                sp, 'text-align', 'center');
     try { window.SC_bootT0 = Date.now(); } catch (_) { }   /* v3333: session age, used by the writer below */
     var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
     function store() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
-        try { const sd = window.SC_storeSeed;
+        /* v3340 (Main 05:13): the same rule as the manager's store(): after a real edit in this session the boot seed may
+           not feed any list, because the 200 ms recovery tick (b5.js:6059) saves this list straight back. */
+        try { const sd = (window.SC_bootCopyAllowed && !window.SC_bootCopyAllowed()) ? null : window.SC_storeSeed;
             if (sd && sd.list && typeof sd.list === 'object') { if (!o.list) o.list = {};
                 Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
                     if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
                 if (!o.current || !o.list[o.current]) o.current = sd.current || o.current; } } catch (_) { }
         return o; } catch (e) { return {}; } }
     function saveStore(s) {
+        /* v3340 (Main 05:15): a record whose count and its array disagree cannot be written. The count is taken from the
+           array in the same call, for every drawing in the list, so no caller - a timer, a merge, a stale list - can
+           store a record that says one number and holds another. Big records keep their count in items with an empty
+           array, so they are left as they are. */
+        try {
+            if (s && s.list && typeof s.list === 'object') {
+                Object.keys(s.list).forEach(function (k) {
+                    var r = s.list[k];
+                    if (!r || r.big || !Array.isArray(r.entities)) return;
+                    if (typeof r.items === 'number' && r.items !== r.entities.length) { r.items = r.entities.length; window.SC_cntFixed = (window.SC_cntFixed || 0) + 1; }
+                });
+            }
+        } catch (_) { }
         /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
            is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
         try {
@@ -6052,9 +6089,12 @@ S(                sp, 'text-align', 'center');
                 if (!_settled) return;
                 if (typeof rec.items === 'number' && rec.items > n && window.SC_dirty !== true) return;
                 if (rec.items !== n || rec.big !== isBig) {
+                    /* v3340 (Main 05:15): this timer writes the RECOVERY copy only. It used to call saveStore here, which
+                       saved the drawings list with the LIVE count on an unchanged entity array, so a record could say
+                       1 item and hold two, and it landed 100 ms after an Undo. The durable record is written by Save
+                       alone; the count and bounds below now serve only the big-store flush. */
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
                     rec.minE = b.minE; rec.maxE = b.maxE; rec.minN = b.minN; rec.maxN = b.maxN; rec.pts = b.pts;
-                    saveStore(s);
                     if (isBig && window.SC_dwg && window.SC_dwg.bigStore && window.SC_dwg.bigStore.flush) {
                         try { window.SC_dwg.bigStore.flush(); } catch (e) { }
                     }

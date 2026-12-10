@@ -48,8 +48,31 @@
         /* v3337 (Main 03:47): the mirror reads the device copy itself and writes it into localStorage, so it does not
            depend on the async boot adoption. Measured on v3336: in the no-prompt path localStorage stayed null because the
            adoption promise had not set the accepted record when the mirror ran. */
+        /* v3340 (Main 05:13): ONE rule for every copy captured at boot. Once the session has made a real edit (the same
+           signal a delete produces - saveHistory or an Undo/Redo), neither the record accepted at boot (SC_bootAccepted)
+           nor the boot seed (SC_storeSeed) may be used to write over the current record again. The rule lives here, in one
+           predicate, and every reader of a boot copy calls it: SC_bootMirror below and store() in b5.js. It is read at the
+           point the DATA is chosen, so a saved setItem reference or a merged store() cannot walk past it. */
+        window.SC_editSession = function () { try { window.SC_editedSession = 1; } catch (_) { } };
+        /* v3340 (Main 05:15): the COUNT a save wrote is authoritative, not the length of the array beside it. A record that
+           says 1 item and carries 2 is self-contradicting (the 200 ms tick used to write exactly that); on the way in, the
+           array is cut to the count, so neither the boot, nor the adoption that picks the largest record, nor an open can
+           take the longer array as the truth. Big records keep their count in items with an empty array and are untouched. */
+        window.SC_recFix = function (rec) {
+            try {
+                if (!rec || rec.big || !Array.isArray(rec.entities)) return rec;
+                if (typeof rec.items === 'number' && rec.entities.length > rec.items) {
+                    rec.entities = rec.entities.slice(0, rec.items);
+                    if (Array.isArray(rec.idTags) && rec.idTags.length > rec.items) rec.idTags = rec.idTags.slice(0, rec.items);
+                    window.SC_cntTrimmed = (window.SC_cntTrimmed || 0) + 1;
+                }
+            } catch (_) { }
+            return rec;
+        };
+        window.SC_bootCopyAllowed = function () { return window.SC_editedSession !== 1; };
         window.SC_bootMirror = function () {
             try {
+                if (!window.SC_bootCopyAllowed()) return false;
                 var nm = null, want = 0, raw = null;
                 if (window.SC_durable && SC_durable.get) {
                     Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
@@ -1227,6 +1250,7 @@ function undo() {
        guard read the smaller board as a boot-time shrink, refused the save and the undone element came back on the next
        open. Setting the flag a delete already sets lets the smaller board be written; nothing else in the guard moves. */
     try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Undo also clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
@@ -1238,6 +1262,7 @@ function redo() {
     restoreSnap(redoStack.pop());
     /* v3339 (Main 04:47): a Redo is a real edit for the same reason an Undo is - see undo(). */
     try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Redo clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
