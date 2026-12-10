@@ -3438,6 +3438,11 @@ initDrawAndEditMenus();
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                /* v3332 (Main 02:50, defects 6/8): the recovery line under the board says «not saved yet, press Save Enter».
+                   On an empty command line that Enter did nothing (it printed the hint), so a restored board was never
+                   written: measured on v3331, 4/4, SC_Drawings stayed 539 bytes before and after the tap. A restored,
+                   unsaved board now saves on that Enter, which is what the line asks for. Any other empty Enter is unchanged. */
+                try { if (window.SC_recRestored && window.SC_dirty !== false && window.SC_qsave) { window.SC_qsave(); return; } } catch (_) { }
                 /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
                 /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
                    is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select

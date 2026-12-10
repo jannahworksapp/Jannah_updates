@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3331';
+window.SC_VERSION = 'v3332';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2396,6 +2396,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
+        /* v3332 (Main 02:46): a write never stores FEWER items than the record already stored for the same name unless the
+           board carries a real edit after the last save (SC_dirty true). The home screen re-saves the board it loaded at
+           start-up, so a smaller board loaded from an older slot replaced a newer saved record (measured on v3331: 2 -> 1
+           at boot while the recovery record still held 2). A real delete sets SC_dirty, so a delete still shrinks. */
+        const _edited = (window.SC_dirty === true);
+        if (!_edited) {
+            try {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                const _r = _o && _o.list && _o.list[nm];
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
+                    window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
+                    return nm;
+                }
+            } catch (_) { }
+        }
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
@@ -2423,11 +2438,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                user's answer. The home screen re-saves the board it loaded at start-up (b5.js:3787 -> saveCurrent), and
                that save was erasing the record before the prompt could read it. After the answer the equality rule is
                the only thing that clears a slot, and it compares the slot with the live board. */
-            const _offerPending = (function () { try { if (window.SC_recAnswered) return false; return !!localStorage.getItem('SC_Recovery'); } catch (_) { return false; } })();
-            if (!_offerPending) {
-                if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
-                if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
-            }
+            /* v3332 (Main 02:47, defect 7): a record identical to the board being saved is not work in progress - it is the
+               same board - so it goes even while an offer waits. Measured on v3331: an explicit save left SC_Recovery=708
+               behind and the next open offered it again. A record with different work is still kept by the equality test. */
+            if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
+            if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', ''); } catch (_) {} } catch (_) {} }
         }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
@@ -2435,7 +2450,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
-        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }) !== false); } catch (_) { okBk = false; }
+        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, edit: _edited }) !== false); } catch (_) { okBk = false; }
         /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
            drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
            failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
@@ -4827,6 +4842,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         return false;
     }
     function offer() {
+        /* v3332 (Main 02:53, defects 6/8): the splash layer only hides itself once the home screen is up, and the recovery
+           prompt takes over before that - so #scSplash stayed on top of the command bar and swallowed every tap there
+           (measured: elementFromPoint(328,744) = scSplash, SC_qsave calls = 0 after the Enter tap). The splash keeps its
+           look and its timing; it just stops taking taps while the recovery offer is on screen. */
+        try { var _sp = document.getElementById('scSplash'); if (_sp) { _sp.style.pointerEvents = 'none'; } } catch (_) { }
         /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
            many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
         if (window.SC_recAnswered) return;
@@ -4932,7 +4952,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try { const _t = Date.now(); localStorage.setItem('scRecIgnoredAt', String(_t));
                   let _d = null; try { _d = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
                   if (!_d || !(Number(_d.ts) > _t)) localStorage.removeItem('SC_Recovery');
-                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
+                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal();
+            /* v3332 (Main 03:00, defect 10): Discard threw the recovery work away and left an empty board on screen for 20 s
+               while the saved drawing was still on disk (measured on v3331: 2 items stored, 0 drawn in 40 samples). The
+               saved drawing is drawn again at once, so Discard returns the user to their saved board. */
+            try { const _D = window.SC_dwg; const _c = (_D && _D.store) ? ((_D.store() || {}).current) : null;
+                  if (_c && (typeof entities === 'undefined' || !entities || !entities.length)) { _D.openDrawing(_c); try { zoomExtents(); render(); } catch (_) { } } } catch (_) { } }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';

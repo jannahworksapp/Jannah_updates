@@ -794,6 +794,9 @@ modalHandlers.set('data', openDataModal);
 window.SC_slotCount = function () { try { const r = localStorage.getItem('SurveyCAD_Backup'); if (!r) return null; const o = JSON.parse(r); return Array.isArray(o.entities) ? o.entities.length : null; } catch (_) { return null; } };
 window.SC_slotWrite = function (payload, force) {
     try {
+        /* v3332 (Main 02:46): the slot records whether it was written by a real edit after the last save. Only such a slot
+           may win the restore with FEWER items than the list copy; a boot write or an autosave of an unedited board may not. */
+        try { if (payload && typeof payload === 'object' && payload.edit === undefined) payload.edit = (window.SC_dirty === true); } catch (_) { }
         if (!force) { const cur = window.SC_slotCount(); if (cur != null && payload && Array.isArray(payload.entities) && payload.entities.length < cur) return false; }
         /* v3154 (Main 11:18): the slot carries the time it was written, so the restore can tell a slot that is AHEAD
            from a slot that is merely STALE. Without a time the restore used the entity count, and a delete could never
@@ -1815,7 +1818,7 @@ window.addEventListener('load', () => {
         const _slotAt = _ts(slotObj && slotObj.at);
         const _listAt = _ts(obj && obj.updatedAt);
         if (!obj && slotObj) obj = slotObj;
-        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt) {
+        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt && (slotObj.entities.length >= obj.entities.length || slotObj.edit === true)) {
             obj = slotObj;
             /* v3268 (Main 22:25): the slot being NEWER than the list copy means the newest edits are on the device; it does
                not mean the drawing is missing from the list. The autosave writes the slot on every change, so the slot is
