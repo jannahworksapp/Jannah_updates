@@ -1,1 +1,8 @@
-{"latestVersion": "v3338", "releaseNotes": "v3338: a save writes whenever the board holds at least as many items as the saved record; the byte-length test that refused two saves after a silent restore is removed.", "force": false, "downloadUrl": "/get/JannahCAD.apk", "versionCode": 265, "base": "https://jannahworksapp.github.io/Jannah_updates/site/"}
+{
+ "latestVersion": "v3340",
+ "releaseNotes": "v3340: the success line and the cleared unsaved flag now follow the device write and a read-back of the record, so a write that does not land says so; the boot takes the count a save wrote over a longer array; a pasted field with a comma decimal imports as a decimal.",
+ "force": false,
+ "downloadUrl": "/get/JannahCAD.apk",
+ "versionCode": 266,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/site/"
+}

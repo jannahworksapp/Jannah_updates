@@ -214,6 +214,11 @@ function undo() {
     if (undoStack.length === 0) return;
     redoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
+    /* v3339 (Main 04:47): an Undo is a real edit and registers like one. It used to leave SC_dirty alone, so the save
+       guard read the smaller board as a boot-time shrink, refused the save and the undone element came back on the next
+       open. Setting the flag a delete already sets lets the smaller board be written; nothing else in the guard moves. */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     render();
 }
 
@@ -221,6 +226,9 @@ function redo() {
     if (redoStack.length === 0) return;
     undoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
+    /* v3339 (Main 04:47): a Redo is a real edit for the same reason an Undo is - see undo(). */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     render();
 }
 

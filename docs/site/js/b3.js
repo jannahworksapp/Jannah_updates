@@ -680,7 +680,7 @@
     window.SC_dirty = false;
     try {
         const sh2 = window.saveHistory;
-        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; /* v3264 (Main 18:00): a real change lifts the «تجاهل» block, so a NEW draft is written for the new work only. */ try { if (window.SC_recIgnored) { window.SC_recIgnored = 0; localStorage.removeItem('scRecIgnored'); } } catch (_) {} return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
+        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; try { if (window.SC_editSession) window.SC_editSession(); } catch (_) { } /* v3264 (Main 18:00): a real change lifts the «تجاهل» block, so a NEW draft is written for the new work only. */ try { if (window.SC_recIgnored) { window.SC_recIgnored = 0; localStorage.removeItem('scRecIgnored'); } } catch (_) {} return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
     } catch (_) {}
     window.SC_askSave = function (proceed, cancel) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
@@ -691,7 +691,7 @@
         const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; return b; };
         const bc = mk(_isAr ? 'إلغاء' : 'Cancel', () => { cancel && cancel(); });
         const bn = mk(_isAr ? 'بدون حفظ' : "Don't save", () => { window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} proceed && proceed(); });
-        const bs = mk(_isAr ? 'حفظ' : 'Save', () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { D.saveCurrent(D.store().current || 'My Survey'); } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} return; } window.SC_dirty = false; proceed && proceed(); });
+        const bs = mk(_isAr ? 'حفظ' : 'Save', () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(D.store().current || 'My Survey', () => { if (window.SC_saveOK !== false) proceed && proceed(); }); else { D.saveCurrent(D.store().current || 'My Survey'); if (window.SC_saveOK !== false) { window.SC_dirty = false; proceed && proceed(); } } } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} } });
         bs.style.order = 1; bn.style.order = 2; bc.style.order = 3;
         bar.append(bc, bn, bs);
         const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border:0;background:transparent;color:#c9d1d9;font-size:16px;line-height:1;padding:0;cursor:pointer;'; x.onclick = () => { d.remove(); cancel && cancel(); };

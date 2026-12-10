@@ -3202,7 +3202,13 @@ window.SC_acadText = function (t) {
            under it instead of opening a dialog. Every other unnamed board still goes to SAVE AS. */
         const nm = cur() || (window.SC_recRestored && window.SC_restoredName ? window.SC_restoredName : null);
         if (!nm) { window.SC_saveAs(); return; }
-        window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
+        window.SC_saveOK = true; window.SC_saveRefused = null;
+        window.SC_saveDeferDirty = !!(window.SC_durable && window.SC_durable.commit);
+        try { window.SC_dwg.saveCurrent(nm); } finally { window.SC_saveDeferDirty = false; }
+        /* v3339 (Main 04:48): a save refused by the shrink guard is not a storage failure. The flag saveCurrent sets lets
+           the failure branch below keep SC_dirty as it was: it used to set SC_dirty = true, so a SECOND Save tap on the
+           same untouched board walked past the guard and wrote the smaller record - the loss the guard exists to stop. */
+        const _shrinkRefused = (window.SC_saveRefused === 'shrink');
         /* v3133 (Main 09:24): no internal flag decides this any more - read back what was actually persisted and compare it with
            memory. The stored string is the only witness that cannot lie; the manager's in-session list is a cache. */
         let _persisted = null;
@@ -3218,7 +3224,7 @@ window.SC_acadText = function (t) {
            flag from the two writes. With BOTH writes blocked this line still claimed the drawing was saved on the device (measured). */
         const _notInList = (_persisted !== entities.length);
         window.SC_saveDeviceOnly = _notInList && !!window.SC_saveDeviceOnly;
-        if (_notInList) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
+        if (_notInList) { window.SC_saveOK = false; if (!_shrinkRefused) window.SC_dirty = true; window.SC_notInList = true; }
         else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
         try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
         const pts = entities.filter(e => e.type === 'point').length;
@@ -3257,7 +3263,14 @@ window.SC_acadText = function (t) {
                 if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) { } }
                 return nm;
             }
-            if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
+            /* v3339 (Main 04:50): the toast said «ذاكرة الجهاز ممتلئة» for a save the shrink guard refused, and storage was
+               not full (measured: the record was 775 bytes before and after the refusal). A refused save now names its real
+               cause; the badge, the Save As dialog and the status line keep their wording, size and position. */
+            const _why = _shrinkRefused
+                ? (_arS ? '✖ لم يُحفظ: النسخة المحفوظة من ' + nm + ' تحتوي عناصر أكثر من اللوحة. لم تُكتب أي بيانات. استخدم Save As لحفظ اللوحة في ملف.'
+                        : '✖ NOT SAVED: the saved copy of ' + nm + ' holds more items than the board. Nothing was written. Use Save As to keep the board as a file.')
+                : (window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }));
+            if (window.SC_toast) window.SC_toast(_why, 9000);
             try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) {}
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
@@ -3267,9 +3280,50 @@ window.SC_acadText = function (t) {
            The same record is now committed to IndexedDB and the transaction is awaited; only then is the line written.
            The words, the counts and the styling are unchanged. */
         const _ann = () => { if (window.SC_toast) window.SC_toast(msg, 5000); try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {} };
-        try { if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit(nm).then(_ann, _ann); } else { _ann(); } } catch (_) { _ann(); }
+        /* v3340 (Main 05:27): the success line is written only after the durable write has resolved true, which now means the
+           record is in IndexedDB and its count matches the board. Before this, the line was written on resolution AND on
+           rejection (then(_ann, _ann)) and the resolved value was ignored, so a write that never landed was announced as a
+           save. A write that does not land now leaves SC_dirty true and says so; the words of the success line are unchanged. */
+        const _failDurable = () => {
+            window.SC_saveOK = false; window.SC_dirty = true; window.SC_lastSaved = null;
+            try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
+            if (window.SC_toast) window.SC_toast(_arS
+                ? '✖ لم يُحفظ: ' + nm + ' — لم تُكتب نسخة الجهاز. اللوحة ما زالت غير محفوظة.'
+                : '✖ NOT SAVED: ' + nm + ' — the device copy did not land. The board is still unsaved.', 9000);
+            try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) { }
+        };
+        try {
+            if (window.SC_durable && window.SC_durable.commit) {
+                window.SC_durable.commit(nm).then(ok => { if (ok === true) { window.SC_dirty = false; _ann(); } else { _failDurable(); } },
+                                               () => _failDurable());
+            } else { window.SC_dirty = false; _ann(); }
+        } catch (_) { _failDurable(); }
         /* v3041 (Main 23:03): SAVE saves in place and says so - no Save As dialog. Save As stays its own command.
            The storage-full path above still offers Save As, because that is the only way to save in that case. */
+        return nm;
+    };
+    /* v3340 (Main 05:27, route two): File > Save and the modal Save button call saveCurrent directly, so they never
+       reached the durable store and announced success on the localStorage write alone - the write Chrome commits on a
+       timer, which a kill at ~6 s can lose while IndexedDB still holds the older record. Both routes now go through this
+       gate: the same save, then the same commit, and the dirty flag is cleared only when the commit resolves true (record
+       in IndexedDB, count equal to the board). A write that does not land leaves SC_dirty true and says so. */
+    window.SC_durableSave = function (nm, after) {
+        const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        window.SC_saveOK = true; window.SC_saveRefused = null;
+        window.SC_saveDeferDirty = !!(window.SC_durable && window.SC_durable.commit);
+        try { window.SC_dwg.saveCurrent(nm); } finally { window.SC_saveDeferDirty = false; }
+        const _done = () => { try { if (after) after(); } catch (_) { } };
+        if (window.SC_saveRefused === 'shrink' || window.SC_saveOK === false) { _done(); return nm; }
+        if (!(window.SC_durable && window.SC_durable.commit)) { window.SC_dirty = false; _done(); return nm; }
+        const _bad = () => {
+            window.SC_saveOK = false; window.SC_dirty = true; window.SC_lastSaved = null;
+            if (window.SC_toast) window.SC_toast(_ar
+                ? '✖ لم يُحفظ: ' + nm + ' — لم تُكتب نسخة الجهاز. اللوحة ما زالت غير محفوظة.'
+                : '✖ NOT SAVED: ' + nm + ' — the device copy did not land. The board is still unsaved.', 9000);
+            try { cmdPrompt.innerText = _ar ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) { }
+            _done();
+        };
+        window.SC_durable.commit(nm).then(ok => { if (ok === true) { window.SC_dirty = false; _done(); } else { _bad(); } }, _bad);
         return nm;
     };
     window.SC_saveAs = function () {
@@ -4757,19 +4811,60 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             });
         });
     }
+    /* v3340 (Main 05:27): a commit is now a claim that can be checked, and the only thing a save announcement may rest on.
+       Three things changed, all inside this one function so no caller has to know:
+       (1) commits run one after another through a chain, so an older snapshot can no longer land after a newer one;
+       (2) the compare and the write happen in ONE readwrite transaction - the "never write an older record" test now reads
+           the stored record's own newest updatedAt inside that transaction instead of a separate meta row that could be
+           stale by the time the write ran (two transactions meant a second writer could slip in between);
+       (3) after the write the record is read BACK and its count is compared with the board, so true means the record is
+           in IndexedDB and holds the board's count. false means it is not, and the reason is left in window.SC_commitWhy. */
+    var _chain = Promise.resolve();
     function commit(name) {
+        var run = function () { return _commit1(name); };
+        _chain = _chain.then(run, run);
+        return _chain;
+    }
+    function _commit1(name) {
         var raw = null, n = 0;
         try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
         try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
-        if (!raw) return Promise.resolve(false);
-        /* v3331 (Main 02:32 item 5): a commit never writes an older snapshot over a newer one already stored. */
-        var _newest = 0; try { var _o = JSON.parse(raw); Object.keys(_o.list || {}).forEach(function (k) { var u = +((_o.list[k] || {}).updatedAt || 0); if (u > _newest) _newest = u; }); } catch (_) { }
-        return get(META).then(function (M) {
-            if (M && _newest > 0 && (+M.at || 0) > _newest) return false;
-            return put(KEY, raw).then(function () {
-                return put(META, { name: name || '', items: n, at: Date.now() });
-            }).then(function () { window.SC_durableAt = Date.now(); return true; });
-        });
+        if (!raw) { window.SC_commitWhy = 'no-record'; return Promise.resolve(false); }
+        var nm = name || '';
+        return idb().then(function (db) {
+            return new Promise(function (res) {
+                var tx, st, g, out = null;
+                try { tx = db.transaction(ST, 'readwrite'); st = tx.objectStore(ST); g = st.get(KEY); }
+                catch (e) { try { db.close(); } catch (_) { } window.SC_commitWhy = 'tx-open:' + ((e && e.message) || e); return res(false); }
+                g.onsuccess = function () {
+                    var prev = g.result;
+                    var _new = 0, _old = 0;
+                    try { var o1 = JSON.parse(raw); Object.keys(o1.list || {}).forEach(function (k) { var u = +((o1.list[k] || {}).updatedAt || 0); if (u > _new) _new = u; }); } catch (_) { }
+                    try { var o2 = JSON.parse(prev || 'null'); if (o2) Object.keys(o2.list || {}).forEach(function (k) { var u = +((o2.list[k] || {}).updatedAt || 0); if (u > _old) _old = u; }); } catch (_) { }
+                    if (prev && _old > _new) { out = 'older'; return; }
+                    try { st.put(raw, KEY); } catch (e) { out = 'put:' + ((e && e.message) || e); }
+                };
+                g.onerror = function () { out = 'read:' + ((g.error && g.error.name) || 'err'); };
+                tx.oncomplete = function () {
+                    try { db.close(); } catch (_) { }
+                    if (out) { window.SC_commitWhy = out; return res(false); }
+                    get(KEY).then(function (back) {
+                        var ok = false, why = 'readback-missing';
+                        try {
+                            var o = JSON.parse(back || 'null'), r = o && o.list && o.list[nm];
+                            if (r) {
+                                var c = r.big ? (typeof r.items === 'number' ? r.items : null) : (r.entities || []).length;
+                                if (c === n) { ok = true; why = null; } else { why = 'readback-count:' + c + '/' + n; }
+                            }
+                        } catch (e) { why = 'readback-parse'; }
+                        window.SC_commitWhy = why;
+                        if (ok) { window.SC_durableAt = Date.now(); put(META, { name: nm, items: n, at: Date.now() }).catch(function () { }); }
+                        res(ok);
+                    });
+                };
+                tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } window.SC_commitWhy = 'tx:' + ((tx.error && tx.error.name) || 'abort'); res(false); };
+            });
+        }).catch(function (e) { window.SC_commitWhy = 'open:' + ((e && e.message) || e); return false; });
     }
     window.SC_durable = { commit: commit, get: get, put: put };
     /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
