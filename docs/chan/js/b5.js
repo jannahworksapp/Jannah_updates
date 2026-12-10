@@ -1931,7 +1931,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3335';
+window.SC_VERSION = 'v3336';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -4899,6 +4899,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
         }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        /* v3336 (Main 03:42): the offer never asks to restore a record the open board already covers. Measured on v3334:
+           the window said '1 item' while the board itself loaded 2 items, so the offer pointed at an older, smaller record
+           than the one on screen. Equal or bigger on the board means nothing is missing, so no prompt. */
+        try {
+            if (typeof entities !== 'undefined' && Array.isArray(entities) && entities.length >= d.entities.length && window.SC_dirty !== true) return;
+        } catch (_) { }
         if (!bootedBefore(d.ts)) return;
         if (anyDialogOpen()) return;
         if (document.getElementById('scRecYes')) return;

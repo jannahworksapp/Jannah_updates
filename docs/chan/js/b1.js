@@ -25,12 +25,43 @@
             } catch (_) { }
             return si.apply(this, arguments);
         };
+        /* v3336 (Main 03:41): after a hard kill the localStorage copy can be gone while the device copy survived, and the
+           board was shown from IndexedDB alone. Once the recovery state is settled the mirror is written back from the
+           accepted record, so the saved drawing never lives in one store only. */
+        window.SC_bootMirror = function () {
+            try {
+                if (!(window.SC_dwg && window.SC_dwg.store)) return false;
+                var st = window.SC_dwg.store(); var nm = st && st.current;
+                if (!nm || !st.list || !st.list[nm]) return false;
+                var want = (st.list[nm].entities || []).length; if (!want) return false;
+                var cur = null; try { cur = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                var have = (cur && cur.list && cur.list[nm] && cur.list[nm].entities) ? cur.list[nm].entities.length : -1;
+                if (want <= have) return false;
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    var js = JSON.stringify(st);
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js); } catch (_) { }
+                    window.SC_mirrorWrote = nm + ':' + want;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
         window.SC_bootUnlock = function (why) {
             try {
                 if (window.SC_bootLocked) { window.SC_bootLocked = false; window.SC_unlockWhy = why || ''; }
                 window.SC_bootSaveAllowed = true;
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 600);
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 1600);
             } catch (_) { }
         };
+        setTimeout(function () {
+            try {
+                var y = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                var open = !!(y && um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2);
+                if (!open) window.SC_bootMirror();
+            } catch (_) { }
+        }, 3000);
         var iv = setInterval(function () {
             try {
                 var d = window.SC_durable;
