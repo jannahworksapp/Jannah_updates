@@ -12,7 +12,7 @@
 <script>/* v3104: fixed 360x820 design canvas. v3195 (Mando 15:02): the 50.5 px ad band is only reserved when ads are on
    (window.SC_AD_BAND); with ads off the app lays out at the full viewport, scale 1, no side bands and no shrunken icons. This page only scales it uniformly; the app (main.html) runs unchanged inside the frame, so every size, media query and innerWidth/innerHeight is 360x820 on every phone. The 50.5px ad band is outside the scaled canvas. */
 (function(){
-if(window.top!==window){ /* an older worker answered the frame request with this page: load the app text instead of nesting */
+if(window.top!==window&&!window.__scNest){window.__scNest=1; /* an older worker answered the frame request with this page: load the app text instead of nesting */
   fetch('main.html',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){document.open();document.write(t);document.close();}).catch(function(){});
   return;
 }
