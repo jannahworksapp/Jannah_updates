@@ -260,6 +260,8 @@
         _sx(ls, 'margin', '0px'); _sx(ls, 'transform', 'none');
       }
     }
+    /* v3369: the two toggles live in the next block of this file, so this frame calls a hook it installs. */
+    try { if (window.SC_v3369frame) window.SC_v3369frame(); } catch (_e69) { }
   }
   function quickRow() {
     var els = snapEls(), i, e;
@@ -381,6 +383,123 @@
   window.SC_fitColLabels = run;
   var n = 0, t = setInterval(function () { run(); if (++n > 40) clearInterval(t); }, 700);
   window.addEventListener('resize', run);
+  /* ===== v3369 (owner order): two toggles under Select. The first hides/shows the quick row, the second hides/shows
+     the whole side column. Everything under Select moves down 34 px, and nothing else on the board changes. The two
+     toggles take 15 + 4 + 15 = 34 px in the gap that was between Select and Pan, so the shift is exactly 34.
+     They are moved with transform: translateY(34px), which never fights the app's own `top` writer. ===== */
+  var _TG_QR = null, _TG_COL = null, _qrOff = false, _colOff = false, _tgLX = '316px', _tgTY = ['308px', '327px'];
+  function _sx(st, p, v) { try { if (st.getPropertyValue(p) !== v) st.setProperty(p, v, 'important'); } catch (_e) { } }
+  /* called from the layout pass in the block above, once per frame: writes only, never a layout read */
+  window.SC_v3369frame = function () {
+    applyHide();
+    var tgs = [_TG_QR, _TG_COL], _t, _g, _gs;
+    for (_t = 0; _t < 2; _t++) {
+      _g = tgs[_t]; if (!_g) continue;
+      _gs = _g.style;
+      _sx(_gs, 'position', 'fixed'); _sx(_gs, 'width', '44px'); _sx(_gs, 'min-width', '44px'); _sx(_gs, 'max-width', '44px');
+      _sx(_gs, 'height', '15px'); _sx(_gs, 'min-height', '15px'); _sx(_gs, 'max-height', '15px');
+      _sx(_gs, 'left', _tgLX); _sx(_gs, 'top', _tgTY[_t]);
+      _sx(_gs, 'padding', '0px'); _sx(_gs, 'margin', '0px'); _sx(_gs, 'border-radius', '4px');
+      _sx(_gs, 'display', 'flex'); _sx(_gs, 'align-items', 'center'); _sx(_gs, 'justify-content', 'center');
+      _sx(_gs, 'box-sizing', 'border-box'); _sx(_gs, 'z-index', '90');
+    }
+  };
+  var _colMem = [], _colKey = '', _colPass = 0;
+  var QT_HIDE = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+  var COL_CAND = '#scBtnColor,#scBtnSize,#scBtnText,.fab-container .fab-btn,#scDock .sc-dk,#tbSelect,#tbPan,#scFabGps';
+
+  function mkTog(id, glyph, ar) {
+    var b = document.getElementById(id);
+    if (!b) {
+      /* a div, not a button: the app's tap-target pass inflates any <button> it meets to 44x44 and moves it. */
+      b = document.createElement('div');
+      b.id = id;
+      b.setAttribute('role', 'button');
+      b.setAttribute('tabindex', '0');
+      b.textContent = glyph;
+      document.body.appendChild(b);
+    }
+    b.setAttribute('data-ar', ar);
+    b.setAttribute('aria-label', ar);
+    b.setAttribute('title', ar);
+    var s = b.style;
+    _sx(s, 'position', 'fixed'); _sx(s, 'width', '44px'); _sx(s, 'height', '15px');
+    _sx(s, 'min-width', '44px'); _sx(s, 'min-height', '15px'); _sx(s, 'max-height', '15px');
+    _sx(s, 'padding', '0px'); _sx(s, 'margin', '0px'); _sx(s, 'line-height', '1');
+    _sx(s, 'font-size', '9px'); _sx(s, 'font-family', "'SC SansAr','Noto Sans Arabic',system-ui,sans-serif");
+    _sx(s, 'border', '1px solid #4a5568'); _sx(s, 'border-radius', '4px');
+    _sx(s, 'background', '#1c2331'); _sx(s, 'color', '#d6dde8');
+    _sx(s, 'box-sizing', 'border-box'); _sx(s, 'z-index', '90'); _sx(s, 'opacity', '0.95');
+    _sx(s, 'display', 'flex'); _sx(s, 'align-items', 'center'); _sx(s, 'justify-content', 'center');
+    return b;
+  }
+
+  /* the hidden state is written every frame as visibility, so no pass of the app can bring an item back mid-frame and
+     nothing moves when a row disappears (both rows are fixed, so visibility costs no layout). */
+  function applyHide() {
+    var i, e;
+    for (i = 0; i < (QT_HIDE || []).length; i++) {
+      e = document.getElementById(QT_HIDE[i]); if (!e) continue;
+      if (_qrOff) { _sx(e.style, 'visibility', 'hidden'); _sx(e.style, 'pointer-events', 'none'); }
+      else if (e.style.getPropertyValue('visibility') === 'hidden') { e.style.removeProperty('visibility'); e.style.removeProperty('pointer-events'); }
+    }
+    for (i = 0; i < (_colMem || []).length; i++) {
+      e = _colMem[i]; if (!e) continue;
+      if (_colOff) { _sx(e.style, 'visibility', 'hidden'); _sx(e.style, 'pointer-events', 'none'); }
+      else if (e.style.getPropertyValue('visibility') === 'hidden') { e.style.removeProperty('visibility'); e.style.removeProperty('pointer-events'); }
+    }
+  }
+
+  function colTick() {
+    _TG_QR = mkTog('scQrTog', '▤', 'إخفاء أو إظهار الصف السريع');
+    _TG_COL = mkTog('scColTog', '▥', 'إخفاء أو إظهار الصف الجانبي');
+    var sel = document.getElementById('tbSelect');
+    if (!sel) return;
+    var key = innerWidth + '|' + innerHeight;
+    if (key !== _colKey) { _colKey = key; _colPass = 0; }
+    var sr = sel.getBoundingClientRect();
+    var LX = Math.round(sr.left) + 'px', LW = Math.round(sr.width) + 'px';
+    _sx(_TG_QR.style, 'left', LX); _sx(_TG_QR.style, 'width', LW);
+    _sx(_TG_COL.style, 'left', LX); _sx(_TG_COL.style, 'width', LW);
+    _tgLX = LX;
+    _tgTY = [Math.round(sr.bottom) + 4 + 'px', Math.round(sr.bottom) + 23 + "px"];
+    _sx(_TG_QR.style, 'top', _tgTY[0]);
+    _sx(_TG_COL.style, 'top', _tgTY[1]);
+
+    var cand = document.querySelectorAll(COL_CAND), i, e, r;
+    if (_colPass === 0) {
+      /* a fresh key (first pass or a resize): drop our shift, measure the app's own positions next pass */
+      _colMem = [];
+      for (i = 0; i < cand.length; i++) { e = cand[i]; if (e.style.getPropertyValue('transform').indexOf('translateY') === 0) e.style.removeProperty('transform'); }
+      _colPass = 1; return;
+    }
+    _colMem = [];
+    for (i = 0; i < cand.length; i++) {
+      e = cand[i];
+      if (!e || e.id === 'scQrTog' || e.id === 'scColTog') continue;
+      r = e.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.left < 300) continue;
+      _colMem.push(e);
+      if (e === sel || r.top <= sr.bottom + 1) {
+        if (e.style.getPropertyValue('transform').indexOf('translateY') === 0) e.style.removeProperty('transform');
+      } else {
+        _sx(e.style, 'transform', 'translateY(34px)');
+      }
+    }
+    _colPass = 2;
+  }
+
+  (function togBoot() {
+    var t = setInterval(function () {
+      try { colTick(); } catch (e) { }
+      if (_TG_QR && !_TG_QR.__scWired) {
+        _TG_QR.__scWired = 1; _TG_COL.__scWired = 1;
+        _TG_QR.onclick = function (ev) { ev.stopPropagation(); _qrOff = !_qrOff; applyHide(); };
+        _TG_COL.onclick = function (ev) { ev.stopPropagation(); _colOff = !_colOff; applyHide(); };
+      }
+    }, 250);
+    window.addEventListener('resize', function () { _colKey = ''; _colPass = 0; });
+  })();
   run();
 })();
 
