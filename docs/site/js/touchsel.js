@@ -205,13 +205,6 @@
             canvas.addEventListener('mousedown', cl, true); canvas.addEventListener('touchstart', cl, true);
             const w = setInterval(() => { const m = document.getElementById('universalModal'); if (!m || m.style.display !== 'block') { clearInterval(w); try { canvas.removeEventListener('mousedown', cl, true); canvas.removeEventListener('touchstart', cl, true); } catch (_) {} } }, 400);
         }
-        { /* v3355 (Main 11:03): Escape closes this sheet on the first press. Measured defect: three Escape presses
-             left the Color sheet open and it kept covering the buttons under it; only the X closed it. Scoped to this
-             sheet - the other dialogs keep their current behaviour. */
-            const esc = e => { if (e.key !== 'Escape' && e.key !== 'Esc') return; try { const m = document.getElementById('universalModal'); if (m && m.style.display === 'block') { e.stopPropagation(); closeModal(); } } catch (_) { } };
-            document.addEventListener('keydown', esc, true);
-            const stopEsc = setInterval(() => { const m = document.getElementById('universalModal'); if (!m || m.style.display !== 'block') { clearInterval(stopEsc); try { document.removeEventListener('keydown', esc, true); } catch (_) { } } }, 400);
-        }
         const apply = v => {
             let hid = 0;
             saveHistory();

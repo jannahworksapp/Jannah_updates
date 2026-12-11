@@ -76,7 +76,7 @@
             near: sv('<path d="M2 12h20" opacity=".6"/><path d="M8 5h8L8 19h8z" stroke="#ffd33d"/>')
         };
         const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: 'Ortho (F8) / عمودي', get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
-        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = ((function(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })() ? ('سماكة الخطوط: ' + (window.SC_lwt ? 'مفعّل' : 'مقفول')) : ('LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'))); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
+        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
         return [orthoNode, lwtNode].concat(defs.map(d => ({ kind: 'tog', icon: SNAP_SVG[d[0]] || '🧲', title: d[1], get: () => d[0] === 'near' ? snapConfig.near === true : snapConfig[d[0]] !== false, run: () => {
             if (d[0] === 'enabled') snapConfig.enabled = snapConfig.enabled === false; else { snapConfig.enabled = true; snapConfig[d[0]] = d[0] === 'near' ? snapConfig.near !== true : snapConfig[d[0]] === false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
@@ -118,7 +118,7 @@
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
                     if (got.length >= N || Date.now() - t0 > 20000 + N * 3000) {
                         clearInterval(tm); window.SC_gpsAvgBusy = false;
-                        if (!got.length) { say('GPS: no usable readings / لا توجد قراءات صالحة'); return; }
+                        if (!got.length) { say('GPS: no usable readings / مفيش قراءات صالحة'); return; }
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
@@ -127,7 +127,7 @@
                     }
                 }, 1000);
             } },
-            { kind: 'cmd', icon: '🔢', title: 'Readings: ' + readings(), keep: true, run: () => { window.SC_askNum('Readings before recording (1-100) / عدد القراءات قبل التسجيل (1-100)', String(readings()), { min: 1, max: 100 }).then(v => { if (v != null) { try { localStorage.setItem('SC_gpsReadings', String(Math.max(1, Math.min(100, Math.round(+v) || 1)))); } catch (e) {} render2(); } }); } },
+            { kind: 'cmd', icon: '🔢', title: 'Readings: ' + readings(), keep: true, run: () => { window.SC_askNum('Readings before recording (1-100) / عدد القراءات', String(readings()), { min: 1, max: 100 }).then(v => { if (v != null) { try { localStorage.setItem('SC_gpsReadings', String(Math.max(1, Math.min(100, Math.round(+v) || 1)))); } catch (e) {} render2(); } }); } },
             { kind: 'cmd', icon: '🎯', title: 'Go to my location / موقعي', run: () => { if (typeof locateMe === 'function') locateMe(); } },
             { kind: 'cmd', icon: '🩺', title: 'GPS Test / اختبار GPS', run: () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); } },
             { kind: 'cmd', icon: '🎚️', title: 'Min accuracy: ' + (o().minAcc ? '±' + o().minAcc + 'm' : 'OFF'), keep: true, run: () => { window.SC_gpsSetMinAcc(cyc([0, 2, 5, 10, 20], o().minAcc)); } },
@@ -185,23 +185,6 @@
     }
     function cascEls() { return Array.prototype.slice.call(document.querySelectorAll('.sc-cas')); }
     function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); }
-    /* v3343 (Main 06:50): Escape closes an open command list, exactly as the list's own bottom-bar button does -
-       the list is hidden, its button loses the highlight, and the next tap on the board reaches the board from
-       idle. Nothing about the list's text, size, position or colour changes. */
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' && e.key !== 'Esc') return;
-        try { if (strip && getComputedStyle(strip).display !== 'none') { close(); return; } } catch (_) { }
-        /* v3346 (Main 07:10): Escape also cancels the command that is running, by pressing the bar's own cancel
-           control - the same path the bar's cancel already takes, so the wording and the idle line are its own.
-           An open dialog is left alone: Escape does not close dialogs. */
-        try {
-            var um = document.getElementById('universalModal');
-            if (um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2) return;
-            if (document.querySelector('.sc-hm-dlg')) return;
-            var c = document.querySelector('.sc-opt-cancel');
-            if (c) { var q = c.getBoundingClientRect(); if (q.width > 4 && q.height > 4) { c.click(); return; } }
-        } catch (_) { }
-    }, false);
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
     function arOf(title) {

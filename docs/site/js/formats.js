@@ -299,7 +299,7 @@
     function noteTint(n) {
         window.SC_fmtNotes = { tint: n };
         if (!(n > 0)) return;
-        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u062a\u0631\u0633\u0645 \u0628\u0647\u0630\u0627 \u0627\u0644\u062d\u062c\u0645\u060c \u0641\u0627\u0633\u062a\u064f\u062e\u062f\u0645\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0628\u062f\u0644 \u0627\u0644\u0646\u0642\u0634 (\u0644\u0627 \u064a\u062e\u0631\u062c \u0634\u064a\u0621 \u0641\u0627\u0631\u063a\u0627\u064b)';
+        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u062a\u0631\u0633\u0645 \u0628\u0627\u0644\u062d\u062c\u0645 \u062f\u0647\u060c \u0627\u062a\u0639\u0645\u0644\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0642\u0634 (\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0628\u062a\u0637\u0644\u0639 \u0641\u0627\u0636\u064a\u0629)';
         try { if (window.SC_toast) SC_toast(m, 9000); } catch (_) { }
         try { cmdPrompt.innerText = m; } catch (_) { }
     }

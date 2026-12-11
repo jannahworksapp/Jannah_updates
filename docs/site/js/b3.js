@@ -19,12 +19,7 @@
             '.cv2-tbl td.ch{color:#f0b429;font-weight:bold}.cv2-note{font-size:11px;color:#8b949e;margin-top:3px;word-break:break-word}' +
             '.cv2-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.cv2-bar .m-btn{flex:1 1 40%;min-height:40px}' +
             '.cv2-result{table-layout:fixed}.cv2-result th:first-child{width:28px}.cv2-result td{white-space:normal;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid #30363d;padding:4px 2px}.cv2-result th{font-size:10px}' +
-            '.cv2 #cv2Go{width:100%;min-height:46px;margin-top:4px}' +
-            /* v3275 fix (dev 01:48): in the converter the close mark and the help mark overlapped - measured 48x44 at x 228..276
-               for the close and 44x44 at x 246..290 for help, so a tap on the close mark centre opened the help. They are now
-               pinned to the two corners of the converter sheet with a gap, and the close mark wins any remaining overlap. */
-            'html body #universalModal.cv2 #scModalX{right:6px !important;top:6px !important;z-index:9 !important}' +
-            'html body #universalModal.cv2 #scHelpBtn{right:60px !important;top:6px !important;z-index:8 !important}';
+            '.cv2 #cv2Go{width:100%;min-height:46px;margin-top:4px}';
         document.head.appendChild(s);
     }
     function open() {
@@ -44,9 +39,6 @@
             '<button class="m-btn ok" id="cv2Go">CONVERT</button><div id="cv2Res"></div>';
         showModal('Coordinate Converter', html);
         document.getElementById('universalModal').classList.add('cv2');
-        /* v3274 fix (dev 01:31): the modal itself scrolled, so the title and the close mark left the screen once a result
-           made it taller than the viewport. The converter's own class keeps this to this modal only: header stays, body scrolls. */
-        document.getElementById('universalModal').classList.add('cv2fix');
         const $ = id => document.getElementById(id);
         const inp = document.createElement('input'); inp.type = 'file'; inp.id = 'cv2File'; inp.accept = '.csv,.txt,.xyz,.pts,.pnt,.dat,.kml,.gpx,.geojson,.json,.dxf,.scad,text/*'; inp.style.display = 'none'; $('modalBody').appendChild(inp);
         let src = { name: 'typed.txt', txt: '' }, orderConfirmed = false, dir = 'fwd', parsed = null, out = null, auto = { dir: 'fwd', swap: false };
@@ -104,7 +96,7 @@
             if (!parsed || !parsed.rows.length) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f85149">Enter or load some points first.</div>'; return; }
             if (ambiguous() && !orderConfirmed) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f0b429">Choose Lat, Lon or Lon, Lat first. Both columns fit either order. / اختر ترتيب خط العرض والطول أولاً. كلا الترتيبين محتمل.</div>'; return; }
             const sw = $('cv2Sw').checked, aut = $('fmCcAuto').checked, sys0 = $('fmCcSys').value, res = [], errs = [];
-            if (dir==='inv' && !(await SC_confirm('إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو '+sys0+'. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.'))) return;
+            if (dir==='inv' && !(await SC_confirm('UTM coordinates do not identify their zone. Confirm the source zone is '+sys0+'. A wrong zone shifts longitude by about 6 degrees. / إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو '+sys0+'. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.'))) return;
             if (!$('cv2Go') || src.txt!==beforeTxt || dir!==beforeDir || $('cv2Sw').checked!==sw || $('fmCcSys').value!==sys0 || $('fmCcAuto').checked!==aut) return;
             parsed.rows.forEach((p, i) => {
                 const a = sw ? p.b : p.a, b = sw ? p.a : p.b;
@@ -199,7 +191,7 @@
                 else if (/\d,\d/.test(l) && /\s/.test(l) && !/,\s/.test(l) && l.split(/\s+/).every(x => /^[+-]?\d+(,\d+)?$/.test(x) || !/,/.test(x))) t = l.split(/\s+/).map(dc); // "100,5 90": spaces separate, comma is decimal
                 else if (/,/.test(l)) t = l.split(',').map(x => x.trim()); else t = l.split(/\s+/); return t; });
     }
-    function stepHead(n, names) { return '<div class="c2-step">' + B('Step') + ' ' + n + '/4: ' + names.map((x, i) => (i + 1 === n ? '<b>' + B(x) + '</b>' : B(x))).join(' > ') + '</div>'; }
+    function stepHead(n, names) { return '<div class="c2-step">' + B('Step') + ' ' + n + '/4: ' + names.map((x, i) => (i + 1 === n ? '<b>' + B(x) + '</b>' : esc(x))).join(' > ') + '</div>'; }
     const STEPS = ['Input', 'Review', 'Check', 'Result'];
     try { css(); } catch (_) {}
 
@@ -228,7 +220,7 @@
     }
     function trav() { const N = window.SC_normDigits || (x => x); const E0 = window.SC_num(N(T.E)), N0 = window.SC_num(N(T.N)); const rows = parseLines(N(T.text)).map(t => ({ len: t.length > 1 ? t[0] : '', val: t.length > 1 ? t.slice(1).join(' ') : t[0] })); return { E0, N0, parsed: C().legsFromLines(rows, T.mode, C().parseAngle(N(T.back))) }; }
     function review() {
-        const d = trav(), errs = d.parsed.errs.slice(); if (!Number.isFinite(d.E0) || !Number.isFinite(d.N0)) errs.unshift((window.SC_lang && SC_lang() === 'ar') ? 'نقطة البداية مفقودة أو غير صحيحة' : 'start point is missing or invalid'); if (d.parsed.legs.length < 2) errs.push((window.SC_lang && SC_lang() === 'ar') ? 'الحد الأدنى ضلعان' : 'at least 2 legs are needed');
+        const d = trav(), errs = d.parsed.errs.slice(); if (!Number.isFinite(d.E0) || !Number.isFinite(d.N0)) errs.unshift('start point is missing or invalid'); if (d.parsed.legs.length < 2) errs.push('at least 2 legs are needed');
         const dec = +T.dec, rows = d.parsed.legs.map((l, i) => '<tr><td>L' + (i + 1) + '</td><td>' + l.len.toFixed(3) + '</td><td>' + C().fmtDMS(l.az, 1) + '</td><td>' + l.az.toFixed(5) + '</td></tr>').join('');
         const html = '<div class="c2">' + stepHead(2, STEPS) + '<div class="kv"><b>' + B('Review the data') + '</b><br>E ' + (isNaN(d.E0) ? '?' : d.E0.toFixed(dec)) + ' | N ' + (isNaN(d.N0) ? '?' : d.N0.toFixed(dec)) + '</div>' +
             '<div class="tw"><table><tr><th>#</th><th>Len</th><th>Az DMS</th><th>Az deg</th></tr>' + rows + '</table></div>' +
@@ -320,7 +312,7 @@
     window.SC_registerHelp(/^Traverse/, '<h4>Traverse: what it does</h4><p>You enter a known start point and the legs (length + direction). The app computes each point, checks how well the loop closes, and (for a closed loop) spreads the error over the legs.</p><h4>Step 1 Input</h4><ul><li><b>Easting / Northing</b>: start point, or tap Pick from drawing and tap an existing point.</li><li><b>Legs</b>: how directions are written. Azimuth = clockwise from North (45-30-00 or 45.5). Bearing = N45-30-00E style. Angle right = angle turned clockwise at each station, measured from the back direction; it needs the Backsight azimuth.</li><li><b>Text box</b>: one leg per line: length, direction. Use Paste or Import file. In Angle right mode the last line may be only the closing angle.</li><li><b>Adjustment</b>: Bowditch spreads the error by leg length. Transit spreads it by the size of each E and N change.</li><li><b>Closed loop</b>: ticked = the last point should equal the start.</li></ul><h4>Step 2 Review</h4><p>Shows every leg with its azimuth. Lines that cannot be read are listed in red and block the next step.</p><h4>Step 3 Check</h4><p>Shows the closure before adjustment: dE, dN, linear misclosure, precision 1:N (perimeter divided by misclosure; 1:5000 or better is marked within tolerance), and the angular misclosure in Angle right mode. Accept to adjust or reject to edit.</p><h4>Step 4 Result</h4><p>Corrections per leg, adjusted coordinates, adjusted lengths and azimuths, the check after adjustment (should be 0), and the area. Plot, Copy, Save CSV, KML or DXF.</p><h4>Example</h4><p>Start E 1000, N 2000. Lines: 100, 0 / 100, 90-00-10 / 100, 180 / 100.02, 270.</p>',
         '<h4>المضلع (Traverse): ماذا يفعل</h4><p>تدخل نقطة بداية معلومة والأضلاع (الطول + الاتجاه). يحسب التطبيق كل نقطة، ويفحص دقة إقفال المضلع، وفي المضلع المغلق يوزع الخطأ على الأضلاع.</p><h4>الخطوة 1 الإدخال</h4><ul><li><b>الإحداثي الشرقي / الشمالي</b>: نقطة البداية، أو اضغط اختر من الرسم ثم اضغط نقطة موجودة.</li><li><b>الأضلاع</b>: طريقة كتابة الاتجاه. السمت = مع عقارب الساعة من الشمال (45-30-00 أو 45.5). الاتجاه الربعي مثل N45-30-00E. الزاوية يمينًا = الزاوية مع عقارب الساعة عند كل محطة من الاتجاه الخلفي، وتحتاج سمت الرؤية الخلفية.</li><li><b>مربع النص</b>: ضلع في كل سطر: الطول، الاتجاه. استخدم لصق أو استيراد ملف. في وضع الزاوية يمينًا يمكن أن يكون آخر سطر زاوية الإقفال فقط.</li><li><b>التعديل</b>: باودتش يوزع الخطأ حسب طول الضلع. الترانزيت يوزعه حسب مقدار تغير E وN لكل ضلع.</li><li><b>مضلع مغلق</b>: إذا فعّلته تكون النقطة الأخيرة هي نقطة البداية.</li></ul><h4>الخطوة 2 المراجعة</h4><p>تعرض كل ضلع مع سمته. الأسطر غير المقروءة تظهر بالأحمر وتمنع الخطوة التالية.</p><h4>الخطوة 3 الفحص</h4><p>تعرض الإقفال قبل التعديل: dE وdN وخطأ الإقفال الخطي والدقة 1:N (المحيط مقسومًا على الخطأ، و1:5000 أو أفضل يعتبر ضمن السماح)، وخطأ الإقفال الزاوي في وضع الزاوية يمينًا. اقبل للتعديل أو ارفض لتعديل البيانات.</p><h4>الخطوة 4 النتيجة</h4><p>تصحيحات كل ضلع، الإحداثيات بعد التعديل، الأطوال والسموت بعد التعديل، الفحص بعد التعديل (يجب أن يساوي 0)، والمساحة. يمكنك الرسم أو النسخ أو حفظ CSV وKML وDXF.</p><h4>مثال</h4><p>البداية E 1000، N 2000. الأسطر: 100, 0 / 100, 90-00-10 / 100, 180 / 100.02, 270.</p>');
     window.SC_registerHelp(/^Leveling/, '<h4>Leveling: what it does</h4><p>You enter the staff readings of a level run. The app computes the RL (reduced level) of every point, checks the arithmetic, compares with a known closing RL if you give one, and spreads the misclosure over the instrument setups.</p><h4>Step 1 Input</h4><ul><li><b>Start RL</b>: known level of the first point.</li><li><b>Known closing RL</b>: optional. The level of the last point if it is known.</li><li><b>Method</b>: Rise and Fall compares each reading with the previous one. Height of Collimation uses the instrument height of each setup.</li><li><b>Route length K</b>: optional, in km. Gives the allowable misclosure 12 x sqrt(K) mm.</li><li><b>Booking</b>: one line per point: ID, BS, IS, FS. Leave a field empty when there is no reading. The first line needs a BS. A change point has both FS and BS on one line.</li></ul><h4>Step 2 Review</h4><p>Shows the booking as read. Bad lines are listed in red.</p><h4>Step 3 Check</h4><p>Sum BS minus sum FS must equal last RL minus start RL (and sum Rise minus sum Fall in Rise and Fall). Shows the misclosure against the closing RL and the allowable value.</p><h4>Step 4 Result</h4><p>RL of every point. With a closing RL, the correction is -misclosure x (setup number / number of setups), and the adjusted RL is shown. Copy or Save CSV.</p><h4>Example</h4><p>Start RL 100. A,2.500 / B,,1.000 / CP1,2.000,,1.500 / C,,,1.000 gives RL 100, 101.5, 101, 102.</p>',
-        '<h4>المناسيب (Leveling): ماذا تفعل</h4><p>تدخل قراءات المسطرة لخط مناسيب. يحسب التطبيق منسوب (RL) كل نقطة، ويفحص الحساب، ويقارن بمنسوب الإقفال المعلوم إن أدخلته، ويوزع خطأ الإقفال على محطات الجهاز.</p><h4>الخطوة 1 الإدخال</h4><ul><li><b>المنسوب الابتدائي</b>: منسوب أول نقطة المعلوم.</li><li><b>منسوب الإقفال المعلوم</b>: اختياري. منسوب آخر نقطة إن كان معلومًا.</li><li><b>الطريقة</b>: الصعود والهبوط يقارن كل قراءة بالتي قبلها. ارتفاع خط النظر يستخدم ارتفاع الجهاز لكل محطة.</li><li><b>طول المسار K</b>: اختياري بالكيلومتر. يعطي الخطأ المسموح 12 × جذر K مم.</li><li><b>السجل</b>: سطر لكل نقطة: الرقم، BS، IS، FS. اترك الخانة فارغة إذا لا توجد قراءة. أول سطر يحتاج BS. نقطة التحويل لها FS وBS في نفس السطر.</li></ul><h4>الخطوة 2 المراجعة</h4><p>تعرض السجل كما قُرئ. الأسطر الخاطئة تظهر بالأحمر.</p><h4>الخطوة 3 الفحص</h4><p>مجموع BS ناقص مجموع FS يجب أن يساوي آخر منسوب ناقص المنسوب الابتدائي (وكذلك مجموع الصعود ناقص الهبوط في طريقة الصعود والهبوط). تعرض الخطأ مقابل منسوب الإقفال والقيمة المسموحة.</p><h4>الخطوة 4 النتيجة</h4><p>منسوب كل نقطة. مع منسوب الإقفال يكون التصحيح = -الخطأ × (رقم المحطة / عدد المحطات) ويظهر المنسوب المعدّل. نسخ أو حفظ CSV.</p><h4>مثال</h4><p>المنسوب الابتدائي 100. A,2.500 / B,,1.000 / CP1,2.000,,1.500 / C,,,1.000 يعطي 100 و101.5 و101 و102.</p>');
+        '<h4>الميزانية (Leveling): ماذا تفعل</h4><p>تدخل قراءات المسطرة لخط ميزانية. يحسب التطبيق منسوب (RL) كل نقطة، ويفحص الحساب، ويقارن بمنسوب الإقفال المعلوم إن أدخلته، ويوزع خطأ الإقفال على محطات الجهاز.</p><h4>الخطوة 1 الإدخال</h4><ul><li><b>المنسوب الابتدائي</b>: منسوب أول نقطة المعلوم.</li><li><b>منسوب الإقفال المعلوم</b>: اختياري. منسوب آخر نقطة إن كان معلومًا.</li><li><b>الطريقة</b>: الصعود والهبوط يقارن كل قراءة بالتي قبلها. ارتفاع خط النظر يستخدم ارتفاع الجهاز لكل محطة.</li><li><b>طول المسار K</b>: اختياري بالكيلومتر. يعطي الخطأ المسموح 12 × جذر K مم.</li><li><b>السجل</b>: سطر لكل نقطة: الرقم، BS، IS، FS. اترك الخانة فارغة إذا لا توجد قراءة. أول سطر يحتاج BS. نقطة التحويل لها FS وBS في نفس السطر.</li></ul><h4>الخطوة 2 المراجعة</h4><p>تعرض السجل كما قُرئ. الأسطر الخاطئة تظهر بالأحمر.</p><h4>الخطوة 3 الفحص</h4><p>مجموع BS ناقص مجموع FS يجب أن يساوي آخر منسوب ناقص المنسوب الابتدائي (وكذلك مجموع الصعود ناقص الهبوط في طريقة الصعود والهبوط). تعرض الخطأ مقابل منسوب الإقفال والقيمة المسموحة.</p><h4>الخطوة 4 النتيجة</h4><p>منسوب كل نقطة. مع منسوب الإقفال يكون التصحيح = -الخطأ × (رقم المحطة / عدد المحطات) ويظهر المنسوب المعدّل. نسخ أو حفظ CSV.</p><h4>مثال</h4><p>المنسوب الابتدائي 100. A,2.500 / B,,1.000 / CP1,2.000,,1.500 / C,,,1.000 يعطي 100 و101.5 و101 و102.</p>');
     window.SC_registerHelp(/Coordinate Converter/, '<h4>Coordinate Converter: what it does</h4><p>Converts points between Lat/Lon (WGS84) and UTM (E, N). It reads one point or a whole file.</p><h4>Zone + AUTO</h4><p>The zone is used for UTM to Lat/Lon. With AUTO ticked, Lat/Lon to UTM picks the zone from each longitude (zone = INT((lon+180)/6)+1).</p><h4>DATA</h4><p>Type or paste points, one per line: ID, Easting, Northing or ID, Lat, Lon. Or Choose file (CSV, TXT, KML, GPX, GeoJSON, DXF, SCAD). The count and the first 3 rows are shown. Template saves an example CSV.</p><h4>FORMAT</h4><p>The direction is detected from the numbers; tap the other chip to change it. Swap the two columns exchanges the first and second value. If the file does not say which column is latitude, you choose Lat, Lon or Lon, Lat. When swap is on, a Before/After table shows what changed.</p><h4>CONVERT</h4><p>Shows how many points were converted and how the columns were read. Plot on drawing puts the points in the drawing zone (other zones are reprojected). Save CSV, KML or GeoJSON writes the result.</p><h4>Example</h4><p>740610.163, 3346154.344 in UTM 35N gives 30.2231357, 29.4999404.</p>',
         '<h4>محوّل الإحداثيات: ماذا يفعل</h4><p>يحوّل النقاط بين خط العرض/الطول (WGS84) وUTM (E وN). يقرأ نقطة واحدة أو ملفًا كاملًا.</p><h4>النطاق + AUTO</h4><p>النطاق يُستخدم في التحويل من UTM إلى خط العرض/الطول. مع AUTO يختار التحويل من خط العرض/الطول إلى UTM النطاق من كل خط طول (النطاق = INT((lon+180)/6)+1).</p><h4>البيانات</h4><p>اكتب أو الصق النقاط، نقطة في كل سطر: الرقم، شرقي، شمالي أو الرقم، عرض، طول. أو اختر ملفًا (CSV, TXT, KML, GPX, GeoJSON, DXF, SCAD). يظهر العدد وأول 3 صفوف. النموذج يحفظ ملف CSV مثالًا.</p><h4>الصيغة</h4><p>يُكتشف الاتجاه من الأرقام؛ اضغط الخيار الآخر لتغييره. بدّل العمودين يبدّل القيمة الأولى والثانية. إذا لم يحدد الملف أي عمود هو خط العرض تختار أنت عرض، طول أو طول، عرض. عند التبديل يعرض جدول قبل/بعد ما تغيّر.</p><h4>تحويل</h4><p>يعرض عدد النقاط المحوّلة وكيف قُرئت الأعمدة. ارسم على اللوحة يضع النقاط في نطاق الرسم (النطاقات الأخرى تُعاد إسقاطها). حفظ CSV أو KML أو GeoJSON يكتب النتيجة.</p><h4>مثال</h4><p>740610.163, 3346154.344 في UTM 35N تعطي 30.2231357, 29.4999404.</p>');
     window.SC_registerHelp(/Import/, '<h4>Import: what it does</h4><p>Reads points or a drawing into the app.</p><h4>DATA</h4><ul><li><b>Paste box</b>: paste points, one per line: ID, E, N, Z, Code.</li><li><b>Choose a file</b>: CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP or SCAD. After you pick it, a second window shows the first rows, the column order, delimiter and units, and asks New project or Add to current.</li></ul><h4>Buttons</h4><ul><li><b>Import Text</b>: imports what is in the paste box.</li><li><b>Text Options...</b>: opens the column order, delimiter and units options for the pasted text.</li><li><b>Cancel</b>: closes without importing.</li></ul>',
@@ -383,7 +375,7 @@
         sec('Example', 'Tick Name and Z only, set Size 12 px: every point shows its ID and level, 12 px high.'),
         sec('الملصقات (Labels): ماذا تفعل', 'تختار ما يُكتب بجانب كل نقطة وحجمه. التغييرات تظهر على الرسم فورًا.') +
         sec('السطر 1 / 2 / 3', 'السطر 1 = الكود، السطر 2 = الاسم (رقم النقطة)، السطر 3 = المنسوب Z. علّم السطر لإظهاره. المربع الملون بجانبه يحدد لون السطر. الحقل غير الموجود في النقطة يُتخطى.') +
-        sec('الحجم (px بكسل ثابت)', 'النص يظل بالحجم نفسه على الشاشة مهما تم التكبير. تحريكه يحول الملصقات إلى حجم ثابت.') +
+        sec('الحجم (px بكسل ثابت)', 'النص يبقى بنفس الحجم على الشاشة مهما كبّرت. تحريكه يحوّل الملصقات إلى حجم ثابت.') +
         sec('الارتفاع (م، تكبير تلقائي)', 'للنص ارتفاع حقيقي بالمتر فيكبر عند التكبير. الارتفاع السريع يعطي قيمًا شائعة. تحريكه يحوّل الملصقات إلى تكبير تلقائي.') +
         sec('تباعد السطور، الإزاحة X / Y', 'المسافة بين السطور، وإزاحة الملصق عن النقطة بالبكسل.') +
         sec('خط عريض', 'يرسم الملصق بخط عريض.') +
@@ -406,7 +398,7 @@
         sec('Assign Layer', 'تنقل كل العناصر المحددة إلى الطبقة المختارة في القائمة. التراجع متاح.') +
         sec('Clear Sel / Close', 'Clear Sel تفرّغ التحديد. Close تغلق النافذة.') +
         sec('الملف', 'Export CSV يحفظ قائمة الطبقات (الاسم واللون والظهور وعدد العناصر). Import CSV يضيف أو يحدّث الطبقات من ملف كهذا (الاسم، اللون، الظهور).') +
-        sec('مثال', 'حدد 5 نقاط على الشاشة، اختر الطبقة STAKE، اضغط Assign Layer.')];
+        sec('مثال', 'حدّد 5 نقاط على الشاشة، اختر الطبقة STAKE، اضغط Assign Layer.')];
     D.points = [
         sec('Points (Project Data): what it does', 'The table of all points in the project, with the project save buttons.') +
         sec('Coordinate System / Zone', 'Sets the zone used for the project (for example UTM 35N). It changes the zone, it does not move the points.') +
@@ -452,7 +444,7 @@
         sec('Area', 'Choose a method. Height / Depth (m) is optional: when it is above 0, results also show Volume = Area x Height.') +
         sec('Pick Points', 'Tap the corners, then FINISH.') + sec('Boundary', 'Tap a closed polygon, rectangle or circle.') + sec('Multiple Parcels', 'Tap each closed shape, then FINISH. Shows each parcel and the total.'),
         sec('المساحة', 'اختر طريقة. الارتفاع أو العمق (م) اختياري: إذا زاد عن 0 تعرض النتائج أيضًا الحجم = المساحة × الارتفاع.') +
-        sec('Pick Points', 'اضغط الأركان ثم إنهاء.') + sec('Boundary', 'اضغط على مضلع أو مستطيل أو دائرة مغلقة.') + sec('Multiple Parcels', 'اضغط كل شكل مغلق ثم إنهاء. يعرض كل قطعة والإجمالي.')];
+        sec('Pick Points', 'اضغط الأركان ثم FINISH.') + sec('Boundary', 'اضغط على مضلع أو مستطيل أو دائرة مغلقة.') + sec('Multiple Parcels', 'اضغط كل شكل مغلق ثم FINISH. يعرض كل قطعة والإجمالي.')];
     D.parcel = [
         sec('Parcel Table', 'Lists every closed shape on the drawing (polyline, rectangle, circle): type, layer, area and perimeter, then the total. With Height / Depth set it adds a Volume column. Save CSV writes the table to a file you choose.'),
         sec('جدول القطع', 'يسرد كل شكل مغلق في الرسم (خط متعدد ومستطيل ودائرة): النوع والطبقة والمساحة والمحيط ثم الإجمالي. مع تحديد الارتفاع أو العمق يضيف عمود الحجم. Save CSV يكتب الجدول في ملف تختاره.')];
@@ -487,11 +479,11 @@
     function list(title, titleAr, items) { return [sec(title, 'Tap the command, then follow the prompt line. Esc cancels.') + '<ul>' + items.map(i => i[0][0]).join('') + '</ul>', sec(titleAr, 'اضغط الأمر ثم اتبع سطر التعليمات. Esc يلغي.') + '<ul>' + items.map(i => i[1][0]).join('') + '</ul>']; }
     const it = (en, ar) => { const x = I(en, ar); return [[x[0]], [x[1]]]; };
     D.fArea = list('Area & Volume: every command', 'المساحة والكميات: كل الأوامر', [
-        it(['Pick Points', 'tap the corners, then FINISH. Shows area, perimeter and Egyptian units.'], ['Pick Points', 'اضغط الأركان ثم إنهاء. يعرض المساحة والمحيط والوحدات المصرية.']),
+        it(['Pick Points', 'tap the corners, then FINISH. Shows area, perimeter and Egyptian units.'], ['Pick Points', 'اضغط الأركان ثم FINISH. يعرض المساحة والمحيط والوحدات المصرية.']),
         it(['Boundary', 'tap a closed polygon, rectangle or circle. Shows its area and perimeter.'], ['Boundary', 'اضغط مضلعًا أو مستطيلًا أو دائرة مغلقة. يعرض مساحته ومحيطه.']),
-        it(['Multiple Parcels', 'tap each closed shape, then FINISH. Shows every parcel and the total, and writes P1, P2... labels on layer AREA.'], ['Multiple Parcels', 'اضغط كل شكل مغلق ثم إنهاء. يعرض كل قطعة والإجمالي ويكتب P1 وP2... في طبقة AREA.']),
-        it(['Area of Selected', 'first select closed shapes, then run it. Gives the total of the selected ones.'], ['Area of Selected', 'حدد أشكالًا مغلقة أولًا ثم شغّله. يعطي إجمالي المحدد.']),
-        it(['Subtract Areas', 'tap the outer parcel, then each hole, then FINISH. Shows the net area (outer minus holes).'], ['Subtract Areas', 'اضغط القطعة الخارجية ثم كل فتحة ثم إنهاء. يعرض الصافي (الخارجية ناقص الفتحات).']),
+        it(['Multiple Parcels', 'tap each closed shape, then FINISH. Shows every parcel and the total, and writes P1, P2... labels on layer AREA.'], ['Multiple Parcels', 'اضغط كل شكل مغلق ثم FINISH. يعرض كل قطعة والإجمالي ويكتب P1 وP2... في طبقة AREA.']),
+        it(['Area of Selected', 'first select closed shapes, then run it. Gives the total of the selected ones.'], ['Area of Selected', 'حدّد أشكالًا مغلقة أولًا ثم شغّله. يعطي إجمالي المحدد.']),
+        it(['Subtract Areas', 'tap the outer parcel, then each hole, then FINISH. Shows the net area (outer minus holes).'], ['Subtract Areas', 'اضغط القطعة الخارجية ثم كل فتحة ثم FINISH. يعرض الصافي (الخارجية ناقص الفتحات).']),
         it(['Area by Coordinates', 'type or paste E N corners. Its own ? explains it.'], ['Area by Coordinates', 'اكتب أو الصق أركان E N. زر ? الخاص به يشرحه.']),
         it(['Parcel Table', 'all closed shapes with areas, Save CSV.'], ['Parcel Table', 'كل الأشكال المغلقة مع المساحات وSave CSV.']),
         it(['Height / Depth', 'a number in meters (0 = off). When above 0 every area result also shows Volume = Area x Height.'], ['Height / Depth', 'رقم بالمتر (0 = إيقاف). إذا زاد عن 0 تعرض كل نتائج المساحة أيضًا الحجم = المساحة × الارتفاع.']),
@@ -667,7 +659,7 @@
             if (Date.now() - o.t < 15 * 60 * 1000) setTimeout(() => {
                 const d = document.createElement('div'); d.id = 'scSafeDlg'; d.setAttribute('data-no-i18n', '1');
                 d.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:100070;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center';
-                d.innerHTML = '<div style="width:min(90vw,340px);background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;color:#e6edf3;font:13px/1.6 sans-serif"><b>The app closed during: ' + String(o.why).replace(/</g, '&lt;') + '</b><br>Your last saved work was not touched. Open it from Home (My drawings). Unsaved changes made after that save were lost.<br><span dir="rtl" lang="ar">أُغلق التطبيق أثناء العملية. آخر ملف محفوظ سليم. افتحه من الرئيسية. التغييرات غير المحفوظة فقدت.</span><button id="scSafeOk" class="m-btn blue" style="width:100%;min-height:44px;margin-top:10px">OK / حسنًا</button><button id="scSafeOpen" class="m-btn" style="width:100%;min-height:44px;margin-top:6px">My drawings / رسوماتي</button></div>';
+                d.innerHTML = '<div style="width:min(90vw,340px);background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;color:#e6edf3;font:13px/1.6 sans-serif"><b>The app closed during: ' + String(o.why).replace(/</g, '&lt;') + '</b><br>Your last saved work was not touched. Open it from Home (My drawings). Unsaved changes made after that save were lost.<br><span dir="rtl" lang="ar">أُغلق التطبيق أثناء العملية. آخر ملف حفظته سليم. افتحه من الرئيسية. التغييرات غير المحفوظة ضاعت.</span><button id="scSafeOk" class="m-btn blue" style="width:100%;min-height:44px;margin-top:10px">OK / حسنًا</button><button id="scSafeOpen" class="m-btn" style="width:100%;min-height:44px;margin-top:6px">My drawings / رسوماتي</button></div>';
                 document.body.appendChild(d); d.querySelector('#scSafeOk').onclick = () => d.remove(); d.querySelector('#scSafeOpen').onclick = () => { d.remove(); try { window.SC_openDrawings && SC_openDrawings(); } catch (_) {} };
             }, 1500);
         }
@@ -680,18 +672,17 @@
     window.SC_dirty = false;
     try {
         const sh2 = window.saveHistory;
-        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; try { if (window.SC_editSession) window.SC_editSession(); } catch (_) { } /* v3264 (Main 18:00): a real change lifts the «تجاهل» block, so a NEW draft is written for the new work only. */ try { if (window.SC_recIgnored) { window.SC_recIgnored = 0; localStorage.removeItem('scRecIgnored'); } } catch (_) {} return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
+        if (typeof sh2 === 'function') { const w2 = function () { window.SC_dirty = true; return sh2.apply(this, arguments); }; try { saveHistory = w2; } catch (_) {} window.saveHistory = w2; }
     } catch (_) {}
     window.SC_askSave = function (proceed, cancel) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
-        const _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-        const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = (_isAr ? 'شغل غير محفوظ' : 'Unsaved work'); t.style.paddingLeft = '30px';
+        const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Unsaved work'; t.style.paddingLeft = '30px';
         const box = document.createElement('div'); box.className = 'sc-hm-dbox'; box.style.position = 'relative';
         const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap'; bar.style.display = 'flex'; bar.style.flexDirection = 'column';
         const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; return b; };
-        const bc = mk(_isAr ? 'إلغاء' : 'Cancel', () => { cancel && cancel(); });
-        const bn = mk(_isAr ? 'بدون حفظ' : "Don't save", () => { window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} proceed && proceed(); });
-        const bs = mk(_isAr ? 'حفظ' : 'Save', () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(D.store().current || 'My Survey', () => { if (window.SC_saveOK !== false) proceed && proceed(); }); else { D.saveCurrent(D.store().current || 'My Survey'); if (window.SC_saveOK !== false) { window.SC_dirty = false; proceed && proceed(); } } } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} } });
+        const bc = mk('Cancel', () => { cancel && cancel(); });
+        const bn = mk("Don't save", () => { window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} proceed && proceed(); });
+        const bs = mk('Save', () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { D.saveCurrent(D.store().current || 'My Survey'); } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} return; } window.SC_dirty = false; proceed && proceed(); });
         bs.style.order = 1; bn.style.order = 2; bc.style.order = 3;
         bar.append(bc, bn, bs);
         const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border:0;background:transparent;color:#c9d1d9;font-size:16px;line-height:1;padding:0;cursor:pointer;'; x.onclick = () => { d.remove(); cancel && cancel(); };
@@ -725,7 +716,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.SC_dirty && hardest()) writeRecovery('app hidden'); });
     window.addEventListener('pagehide', () => { if (window.SC_dirty && hardest()) writeRecovery('app closing'); });
     // delete the recovery copy whenever the user saves manually
-    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v3264 (Main 19:03): a successful save clears the unsaved mark at once instead of waiting for the 500 ms tick; a failed save keeps it */ try { document.querySelectorAll('.t.scU').forEach(function (x) { x.classList.remove('scU'); }); } catch (_) {} SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
+    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
     setTimeout(sc, 1500);
     let down = false, lastTouch = 0;
     ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { down = true; lastTouch = Date.now(); }, true));
@@ -756,38 +747,14 @@
     // next launch: offer the recovery copy
     window.addEventListener('load', () => setTimeout(async () => {
         try {
-            /* v3171 (Main 12:19): two recovery prompts fired on the same load - this one (untranslated body, English sentence
-               built in code) and the translated dialog in b5.js. Only the translated one may auto-fire; if it showed, this
-               one stays out of the way. */
-            if (window.SC_recHandled) return;
-            /* v3261 (Main 16:21, item 6): one recovery prompt only. If the translated dialog in b5.js is already on
-               screen (or on its way), this untranslated copy must never build a second full-screen layer. */
-            if (document.getElementById('scRecYes') || document.querySelector('.sc-hm-dlg,#scRecDlg')) return;
-            /* v3261 (Main 16:21, item 6a): this untranslated copy is retired for good - b5.js owns the single recovery
-               prompt, and two prompts on one load was the defect. Kept behind a return so nothing else moves. */
-            return;
             if (!D()) return; const r = await D().get(RK); if (!r || !r.entities || !r.entities.length) return;
-            window.SC_recHandled = 1;
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecDlg';
-            /* v3261 (Main 16:21, item 6b): the layer is only a backdrop for its own box - it must not swallow touches
-               outside the box, so the dock keeps working while this prompt is up. No element is moved or resized. */
-            d.style.pointerEvents = 'none';
-            const box = document.createElement('div'); box.className = 'sc-hm-dbox'; box.style.pointerEvents = 'auto';
+            const box = document.createElement('div'); box.className = 'sc-hm-dbox';
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Recovery copy found / \u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0646\u0633\u062E\u0629 \u0627\u0633\u062A\u0631\u062C\u0627\u0639';
-            /* v3171 (Main 12:19): the stamp may be seconds, an ISO string or milliseconds - the old code fed it straight to
-               Date(), so a seconds stamp printed "Invalid Date". Same three shapes the recovery guard accepts. */
-            const _ts = (t) => { let x = t; if (typeof x === 'string') { x = isNaN(+x) ? Date.parse(x) : +x; } x = +x; if (!isFinite(x) || x <= 0) return null; if (x < 1e12) x *= 1000; return new Date(x); };
-            const _dt = _ts(r.ts) || _ts(r.when) || _ts(r.savedAt) || null;
-            const _ds = _dt ? (_dt.getDate() + '/' + (_dt.getMonth() + 1) + '/' + _dt.getFullYear() + ' ' + String(_dt.getHours()).padStart(2, '0') + ':' + String(_dt.getMinutes()).padStart(2, '0')) : '';
-            const _isAr = (function () { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })();
-            const _m = document.createElement('div'); _m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
-            _m.textContent = _isAr
-                ? ((window.SC_arCount ? window.SC_arCount(r.entities.length, 'item') : r.entities.length + ' عنصر') + (_ds ? '، ' + _ds : '') + '. لم يتغير آخر حفظ.')
-                : (r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + (_ds ? ', ' + _ds : '') + '. Your last saved drawing was not changed.');
-            const m = _m;
+            const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;'; m.textContent = r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + new Date(r.ts).toLocaleString() + '. Your last saved drawing was not changed. / \u0644\u0645 \u064A\u062A\u063A\u064A\u0631 \u0622\u062E\u0631 \u062D\u0641\u0638.';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
             const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; bar.appendChild(b); };
-            mk('Restore recovery / \u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0646\u0633\u062E\u0629', () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} try { window.SC_recRestored = 1; window.SC_restoredName = (r && r.cur) ? String(r.cur) : null; if (window.SC_bootUnlock) window.SC_bootUnlock('restore'); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} try { window.SC_layerCase = Object.assign({}, r.layCase || {}); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; const _rl = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; cmdPrompt.innerText = _rl; try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { } [150, 450, 900].forEach(ms => setTimeout(() => { try { if (window.SC_sayUntil && Date.now() < window.SC_sayUntil && cmdPrompt.innerText !== _rl) cmdPrompt.innerText = _rl; } catch (_) { } }, ms)); });
+            mk('Restore recovery / \u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0646\u0633\u062E\u0629', () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
             mk('Open last save / \u0641\u062A\u062D \u0622\u062E\u0631 \u062D\u0641\u0638', () => { D().del(RK); });
             box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
         } catch (_) {}
@@ -831,23 +798,15 @@
     const az = (a, b) => { let t = Math.atan2(b.e - a.e, b.n - a.n) * 180 / Math.PI; if (t < 0) t += 360; return t; };
     const colorOf = e => { try { if (e.color) return e.color; const L = layers.get(e.layer); return L && L.color || ''; } catch (_) { return ''; } };
     function one(e) {
-        /* v3084 (Main 06:18): the one-entity summary was English in Arabic mode ("Length 10.000 m / Azimuth 90.0000°").
-           Every label and the type name now come in the UI's language - the numbers are unchanged. */
-        const _arS = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-        const W = _arS
-            ? { layer: '\u0627\u0644\u0637\u0628\u0642\u0629', code: '\u0643\u0648\u062f', point: '\u0646\u0642\u0637\u0629', line: '\u062e\u0637', pline: '\u062e\u0637 \u0645\u062a\u0639\u062f\u062f', closedPline: '\u062e\u0637 \u0645\u062a\u0639\u062f\u062f \u0645\u063a\u0644\u0642', rect: '\u0645\u0633\u062a\u0637\u064a\u0644', circle: '\u062f\u0627\u0626\u0631\u0629', arc: '\u0642\u0648\u0633', text: '\u0646\u0635',
-                len: '\u0627\u0644\u0637\u0648\u0644', az: '\u0627\u0644\u0633\u0645\u062a', start: '\u0627\u0644\u0628\u062f\u0627\u064a\u0629', end: '\u0627\u0644\u0646\u0647\u0627\u064a\u0629', radius: '\u0646\u0635\u0641 \u0627\u0644\u0642\u0637\u0631', center: '\u0627\u0644\u0645\u0631\u0643\u0632', area: '\u0627\u0644\u0645\u0633\u0627\u062d\u0629', height: '\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639', vert: '\u0631\u0623\u0633', verts: '\u0631\u0624\u0648\u0633' }
-            : { layer: 'Layer', code: 'Code', point: 'Point', line: 'Line', pline: 'Polyline', closedPline: 'Closed polyline', rect: 'Rectangle', circle: 'Circle', arc: 'Arc', text: 'Text',
-                len: 'Length', az: 'Azimuth', start: 'Start', end: 'End', radius: 'Radius', center: 'Center', area: 'Area', height: 'Height', vert: ' vertex', verts: ' vertices' };
-        const L = [W.layer + ' ' + (e.layer || '0')], c = colorOf(e); if (c) L.push(String(c));
+        const L = ['Layer ' + (e.layer || '0')], c = colorOf(e); if (c) L.push(String(c));
         switch (e.type) {
-            case 'point': return [W.point + ' ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? [W.code + ' ' + e.code] : [], L);
-            case 'line': return [W.line, W.len + ' ' + f3(d(e.p1, e.p2)) + ' m', W.az + ' ' + az(e.p1, e.p2).toFixed(4) + '\u00b0', W.start + ' ' + f3(e.p1.e) + ', ' + f3(e.p1.n), W.end + ' ' + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
-            case 'pline': { const p = e.pts || []; const a = [e.closed ? W.closedPline : W.pline, p.length + (p.length === 1 ? W.vert : W.verts) + '', W.len + ' ' + f3(plen(p, e.closed)) + ' m']; if (e.closed) a.push(W.area + ' ' + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
-            case 'rect': return [W.rect].concat(L);
-            case 'circle': return [W.circle, W.radius + ' ' + f3(e.radius) + ' m', W.center + ' ' + f3(e.center.e) + ', ' + f3(e.center.n), W.area + ' ' + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
-            case 'arc': return [W.arc, W.radius + ' ' + f3(e.radius) + ' m', W.center + ' ' + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
-            case 'text': return [W.text + ' "' + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), W.height + ' ' + f3(e.h) + ' m'].concat(L);
+            case 'point': return ['Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? ['Code ' + e.code] : [], L);
+            case 'line': return ['Line', 'Length ' + f3(d(e.p1, e.p2)) + ' m', 'Azimuth ' + az(e.p1, e.p2).toFixed(4) + '\u00b0', 'Start ' + f3(e.p1.e) + ', ' + f3(e.p1.n), 'End ' + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
+            case 'pline': { const p = e.pts || []; const a = [e.closed ? 'Closed polyline' : 'Polyline', p.length + (p.length === 1 ? ' vertex' : ' vertices') + '', 'Length ' + f3(plen(p, e.closed)) + ' m']; if (e.closed) a.push('Area ' + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
+            case 'rect': return ['Rectangle'].concat(L);
+            case 'circle': return ['Circle', 'Radius ' + f3(e.radius) + ' m', 'Center ' + f3(e.center.e) + ', ' + f3(e.center.n), 'Area ' + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
+            case 'arc': return ['Arc', 'Radius ' + f3(e.radius) + ' m', 'Center ' + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
+            case 'text': return ['Text "' + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), 'Height ' + f3(e.h) + ' m'].concat(L);
             default: return [e.type].concat(L);
         }
     }
@@ -856,18 +815,7 @@
         const idx = [...selectedIndices].filter(i => entities[i]); if (!idx.length) return null;
         if (idx.length === 1) return one(entities[idx[0]]);
         const c = {}; let len = 0, ar = 0; idx.forEach(i => { const e = entities[i]; c[e.type] = (c[e.type] || 0) + 1; if (e.type === 'line') len += d(e.p1, e.p2); else if (e.type === 'circle') len += 2 * Math.PI * e.radius; else if (e.type === 'arc') { const TP = 2 * Math.PI, sw = e.ccw === false ? (e.endAngle - e.startAngle) : (e.startAngle - e.endAngle); len += e.radius * (((sw % TP) + TP) % TP); } else if (e.type === 'pline') { len += plen(e.pts || [], e.closed); if (e.closed) ar += area(e.pts || []); } });
-        /* v3019 (Main 18:10): the selection summary speaks Arabic - count, types, total length and total area. */
-        const a = (function(){
-            var isAr = false; try { isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) {}
-            if (!isAr) return [idx.length + ' selected', Object.keys(c).map(k => c[k] + ' ' + k).join(', ')]
-                .concat(len ? ['Total length ' + f3(len) + ' m (lines, polylines, arcs, circles)'] : [])
-                .concat(ar ? ['Total area ' + f3(ar) + ' m\u00b2'] : []);
-            var ARX = { line: 'خط', pline: 'بوليلاين', arc: 'قوس', circle: 'دائرة', rect: 'مستطيل', text: 'نص', point: 'نقطة' };
-            var out = [idx.length + ' محدد', Object.keys(c).map(function(k){ return c[k] + ' ' + (ARX[k] || k); }).join('، ')];
-            if (len) out.push('الطول الكلي ' + f3(len) + ' م (خطوط، بوليلاين، أقواس، دوائر)');
-            if (ar) out.push('المساحة الكلية ' + f3(ar) + ' م\u00b2');
-            return out; })();
-        return a;
+        const a = [idx.length + ' selected', Object.keys(c).map(k => c[k] + ' ' + k).join(', ')]; if (len) a.push('Total length ' + f3(len) + ' m (lines, polylines, arcs, circles)'); if (ar) a.push('Total area ' + f3(ar) + ' m\u00b2'); return a;
     }
     let el = null, last = '';
     function free(t, l, r, h) { return ![...document.querySelectorAll('button,#scCmdBar,#scPrompt')].some(x => { if (!x.getClientRects().length || el.contains(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !(q.right <= l || q.left >= r || q.bottom <= t || q.top >= t + h); }); }
@@ -878,14 +826,10 @@
             const home = window.SC_homeVisible && SC_homeVisible(); const a = home ? null : info();
             if (!a) { if (el.style.display !== 'none') el.style.display = 'none'; last = ''; return; }
             const t = a.join('  \u00b7  ');
-            /* v3280 (dev 03:36): the coordinate pair is one LTR unit inside the Arabic line, so "-6.000" keeps its minus on
-               the left. Isolation is CSS on a span; the text itself carries no control characters. */
-            const _esc = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const _html = _esc(t).replace(/(-?\d+(?:\.\d+)?),\s(-?\d+(?:\.\d+)?)/g, '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">$1, $2</span>');
-            if (el.textContent !== t) { el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
+            if (el.textContent !== t) { el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
             const tp = top(), key = t + '|' + tp + '|' + innerWidth;
             if (key === last) return; last = key;
-            el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
+            el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
     }, 250);
 })();
@@ -926,37 +870,11 @@
         return null;
     }
     const ATTR = ['placeholder', 'title', 'aria-label'];
-    /* v3085 (Main 07:26): a translated line must never lose a number. A bilingual label like "0 items / \u0639\u0646\u0635\u0631"
-       collapsed to its Arabic half and the count went with the English half; any digit run present before and gone after
-       is put back in front of the translated text. */
-    function _keepNums(o, r) {
-        try {
-            if (r == null || o == null) return r;
-            const before = String(o).match(/\d+/g) || []; if (!before.length) return r;
-            const miss = before.filter(d => String(r).indexOf(d) < 0); if (!miss.length) return r;
-            return miss.join(' ') + ' ' + String(r).replace(/^\s+/, '');
-        } catch (_) { return r; }
-    }
-    window.SC__keepNums = _keepNums; // exposed for measurement only (no UI effect)
     function doText(n) {
-        if (skip(n)) return; const o = n.__scO !== undefined && n.nodeValue === n.__scT ? n.__scO : n.nodeValue; const r = _keepNums(o, tr(o));
+        if (skip(n)) return; const o = n.__scO !== undefined && n.nodeValue === n.__scT ? n.__scO : n.nodeValue; const r = tr(o);
         if (r != null && r !== n.nodeValue) { n.__scO = o; n.__scT = r; n.nodeValue = r; }
     }
-    /* v3164 (Main 11:54): inside the containers the CSS rule makes rtl, an English block kept the container's rtl, so its
-       full stop landed at the visual start of a wrapped line. Direction now follows each block's own text: dir=auto lets
-       the browser pick it from the first strong character, and text-align stays right from the container rule. Runs from
-       the same walk as the labels, so a first paint and a re-render get the same attribute. */
-    function _dirAuto(e) {
-        try {
-            if (!S || !e || e.nodeType !== 1 || e.children.length) return;
-            if (e.getAttribute('dir')) return;
-            const t = (e.textContent || '').trim(); if (!t) return;
-            if (!e.closest || !e.closest('#modalBody,.sc-hm-dlg,#scPrompt,#scToast,#scToastHost,#scLblDlg,#scSaveAsDlg,#scNewDwg,#scOpenDwg,#scDwList,#scImpOpts,.sc-modal,#universalModal,#scRecDlg,#scIoDlg')) return;
-            e.setAttribute('dir', 'auto');
-        } catch (_) { }
-    }
     function doEl(e) {
-        _dirAuto(e);
         if (skip(e)) return;
         ATTR.forEach(a => { const v = e.getAttribute && e.getAttribute(a); if (!v) return; const o = e['__scA' + a] !== undefined && v === e['__scT' + a] ? e['__scA' + a] : v; const r = tr(o); if (r != null && r !== v) { e['__scA' + a] = o; e['__scT' + a] = r; e.setAttribute(a, r); } });
     }
@@ -983,39 +901,13 @@
     function apply(code) {
         const h = document.documentElement; revert(); cur = code; S = null; stripAr = code !== 'ar';
         if (code !== 'en' && packs[code]) { S = packs[code].strings; h.setAttribute('data-sc-dir', packs[code].dir); h.setAttribute('data-sc-lang', code); h.setAttribute('lang', code); }
-        /* v3222 (Main 19:02): a pack that has not arrived yet used to drop the whole app to English and keep it there -
-           one failed fetch of lang/ar.js after an update and every Arabic-only string went English until the next launch.
-           The chosen language is kept now, so the retry below fills the strings in when the file arrives. */
-        else if (code !== 'en') { const _d = (code === 'ar' || code === 'fa') ? 'rtl' : 'ltr'; h.setAttribute('data-sc-dir', _d); h.setAttribute('data-sc-lang', code); h.setAttribute('lang', code); }
         else { h.removeAttribute('data-sc-dir'); h.setAttribute('data-sc-lang', 'en'); h.setAttribute('lang', 'en'); } // v274: <html lang> follows the active language
-        /* v3274 (Main 23:30): dir was never set anywhere - html kept dir=ltr with data-sc-dir=rtl. Both <html> and
-           <body> now carry dir with every language switch, and it survives a reload because apply() runs on boot. */
-        try {
-            const _d = (code === 'en') ? 'ltr' : ((packs[code] && packs[code].dir) || ((code === 'ar' || code === 'fa') ? 'rtl' : 'ltr'));
-            h.setAttribute('dir', _d);
-            if (document.body) document.body.setAttribute('dir', _d);
-        } catch (_) { }
         if (S || stripAr) { walk(document.body); start(); }
         try { if (window.SC_homeRefresh) window.SC_homeRefresh(); } catch (_) { } // the Home screen is drawn again in the new language
-        /* v3287 (dev 04:46, Main 04:44): the canvas grid line carries the language of the last paint. On a cold Arabic load the
-           first paint happens before the pack arrives, so «GRID: 5m / ZOOM: x10» stayed English until the user pressed Redraw.
-           One redraw here - the same call the Redraw button makes - and the first frame is in the UI language. */
-        try { if (typeof render === 'function') render(); } catch (_) { }
     }
     function load(code, cb) {
         if (code === 'en' || packs[code]) return cb();
-        /* v3222 (Main 19:02): one attempt was not enough - a cache miss right after an update left the app English for the
-           whole session. Three attempts, spaced, then give up and let the caller apply what it has. */
-        let n = 0;
-        const tryOne = () => {
-            n++;
-            const s = document.createElement('script');
-            s.src = 'lang/' + code + '.js?v=' + (window.SC_VERSION || '') + '&r=' + n;
-            s.onload = () => cb();
-            s.onerror = () => { try { s.remove(); } catch (_) {} if (n < 3) setTimeout(tryOne, 1200 * n); else cb(); };
-            document.head.appendChild(s);
-        };
-        tryOne();
+        const s = document.createElement('script'); s.src = 'lang/' + code + '.js?v=' + (window.SC_VERSION || ''); s.onload = cb; s.onerror = () => { cb(); }; document.head.appendChild(s);
     }
     window.SC_setLang = code => { try { localStorage.setItem(KEY, code); } catch (_) { } load(code, () => apply(code)); };
     window.SC_langReview = () => LANGS.filter(l => l[0] !== 'en').map(l => l[0]);
@@ -1117,33 +1009,19 @@
             if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
             if (sn && vis(sn) && !home) {
                 const r = sn.getBoundingClientRect();
-                /* v3126 (Main 08:29): the tap-target pass inflates this toggle to 45x44, but the maths below was written for
-                   22x30, so its right half sat on the SNAP readout and the user read "P OFF". Measure the toggle's real box,
-                   and when the left-of-the-readout slot is too narrow for it, put it just under the readout instead. */
-                let tW = 22, tH = 30, dy = 0;
-                try { const tr0 = t.getBoundingClientRect(); if (tr0.width > 4) tW = tr0.width; if (tr0.height > 4) tH = tr0.height; dy = tr0.top - (parseFloat(t.style.top) || 0); } catch (_) { }
-                let tx = r.left - 2 - Math.max(0, tW - 22);
-                try { const rg = document.createRange(); rg.selectNodeContents(sn); const q = rg.getBoundingClientRect(); if (q.width > 0) tx = Math.min(tx, q.left - 4 - tW); } catch (_) { }
-                let ty = r.top + (r.height - tH) / 2;
-                if (tx + tW > r.left - 2 && ty < r.bottom + 1 && ty + tH > r.top - 1) {
-                    /* v3126 (Main 08:29): the status row has no free slot for the 45x44 box (zone chip 6-50, coords 50-292,
-                       SNAP 292-356) and the strip just under the readout carries the canvas GRID/ZOOM readout, so the toggle
-                       drops into the empty canvas under the GPS button column, left edges aligned with that button. */
-                    const fab = document.getElementById('scFabGps');
-                    const fb = fab && vis(fab) ? fab.getBoundingClientRect() : null;
-                    if (fb) { tx = fb.left; ty = fb.bottom + 6; }
-                    else { const cd = document.getElementById('coordDisplay'); const cdr = cd && vis(cd) ? cd.getBoundingClientRect() : null; tx = cdr ? cdr.right - tW - 4 : r.left - tW; ty = r.bottom + 52; }
-                }
+                let tx = r.left - 2;
+                try { const rg = document.createRange(); rg.selectNodeContents(sn); const q = rg.getBoundingClientRect(); if (q.width > 0) tx = Math.min(tx, q.left - 26); } catch (_) { }
+                let ty = r.top + (r.height - 30) / 2;
                 // v296: the toggle (22x30) must not sit on another button: below a top dock row, and left of the Color/Size/Text column when it would overlap it
                 try {
                     const hit = (a, b) => Math.min(a.r, b.right) - Math.max(a.l, b.left) > 1 && Math.min(a.b, b.bottom) - Math.max(a.t, b.top) > 1;
                     const dk = document.getElementById('scDock'), dq = dk && vis(dk) ? dk.getBoundingClientRect() : null;
                     if (dq && dq.top < 5 && ty < dq.bottom + 1) ty = dq.bottom + 1;
                     const pbs = [...document.querySelectorAll('#scPropBtns button')].filter(vis).map(b => b.getBoundingClientRect());
-                    const clash = pbs.filter(b => hit({ l: tx, r: tx + tW, t: ty, b: ty + tH }, b));
-                    if (clash.length) tx = Math.min.apply(null, clash.map(b => b.left)) - tW - 2;
+                    const clash = pbs.filter(b => hit({ l: tx, r: tx + 22, t: ty, b: ty + 30 }, b));
+                    if (clash.length) tx = Math.min.apply(null, clash.map(b => b.left)) - 24;
                 } catch (_) { }
-                set(t, 'left', Math.round(tx) + 'px'); set(t, 'top', Math.round(ty - dy) + 'px'); set(t, 'display', 'flex');
+                set(t, 'left', Math.round(tx) + 'px'); set(t, 'top', Math.round(ty) + 'px'); set(t, 'display', 'flex');
             } else set(t, 'display', 'none');
             // one label size for the whole right column
             const pb = document.getElementById('scPropBtns');
@@ -1153,8 +1031,7 @@
                 if (r.left < innerWidth - 62 || r.width > 60 || r.top < 120 || r.height < 24 || r.height > 70) return;
                 if (getComputedStyle(b).position !== 'fixed') return;
                 b.querySelectorAll('*').forEach(k => {
-                    if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this */
-                    if (k.dataset && k.dataset.scOwnSize) return; /* v3239: an owned label keeps its own size */
+                    if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this label's size */
                     set(k, 'font-size', '10px'); set(k, 'font-weight', '600'); set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
                 });
             });
@@ -1332,7 +1209,7 @@
                 '<button class="sc-opt-btn sc-opt-coll" title="Hide bar">▾</button>' +
                 '<button class="sc-opt-btn sc-opt-cancel" title="Cancel command">✕</button>';
             document.body.appendChild(bar);
-            { const A = { pick: 'اختيار', type: 'إحداثيات', pid: 'رقم نقطة', da: 'مسافة/سمت' }; bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (A[b.dataset.o]) b.setAttribute('data-ar', A[b.dataset.o]); }); }
+            { const A = { pick: 'اختيار', type: 'إدخال', pid: 'رقم نقطة', da: 'مسافة/سمت' }; bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (A[b.dataset.o]) b.setAttribute('data-ar', A[b.dataset.o]); }); }
             bar.querySelector('[data-o="pick"]').onclick = () => { cmdPrompt.innerText = 'Pick points on screen (default).'; };
             bar.querySelector('[data-o="type"]').onclick = typeCoords;
             bar.querySelector('[data-o="pid"]').onclick = usePointId;
@@ -1349,7 +1226,7 @@
             bar.querySelector('.sc-opt-pc').onclick = () => { if (activeTool === 'pline' && stepPoints.length >= 3) { const f = stepPoints[0]; toolHandlers.get('pline')({ e: f.e, n: f.n, z: f.z || 0 }); render(); refreshBarChrome(); } };
             setInterval(() => { try { refreshBarChrome(); if (!activeTool && /^Options hidden/.test(cmdPrompt.innerText || '')) cmdPrompt.innerText = 'PAN: drag to move the view. Tap an item to select it.'; } catch (_) {} }, 300);
             bar.querySelector('.sc-opt-coll').onclick = () => { barCollapsed = !barCollapsed; refreshBarChrome(); };
-            bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar')) ? 'أُلغي الأمر. لم يتغيّر شيء.' : 'Command cancelled. Nothing was changed.'; };
+            bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = 'Command cancelled. Nothing was changed.'; };
             // keep the in-bar FINISH in sync with the app's own FINISH button
             new MutationObserver(() => refreshBarChrome()).observe(btnFinish, { attributes: true, attributeFilter: ['style'] });
             // Esc anywhere exits the active command to pan mode (real apps: Esc cancels).
@@ -1465,9 +1342,6 @@
     }
     function hideRepBar() { if (repBar) repBar.style.display = 'none'; }
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = null; } repState = null; hideRepBar(); }
-    /* v3342 (Main 06:33): a dialog closed by its own control is a cancel. The launch watcher that would write
-       "DONE: <command>" over the bar is stopped from here, so the resting line the close restores stays put. */
-    window.SC_stopLaunchWatch = function () { try { stopWatch(); } catch (_) { } };
     function showRepBar(title) {
         if (!repBar) {
             repBar = document.createElement('div');
@@ -1588,8 +1462,8 @@
             cmd('⊥', 'Perp Dist to Line', 'Point to line distance', () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start'))
         ]));
         T.push((() => {
-            const hd = cmd('⬚', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع أو العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مغلق')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'))), 'Optional: adds Volume = Area x Height to area results', () => {
-                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق (م)، القيمة السالبة = حفر، 0 = إيقاف', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
+            const hd = cmd('⬚', 'Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'), 'Optional: adds Volume = Area x Height to area results', () => {
+                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
             return folder('⬠', 'Area & Volume', 'Areas, parcels, volumes and quantities', [
@@ -1651,7 +1525,7 @@
             cmd('🆕', 'New Project', 'Clear everything', () => newProject())
         ]));
         T.push(folder('⚙️', 'Settings & Help', 'Options, themes, guide', [
-            cmd('⚙️', 'Settings', 'Full settings panel (display, units, save, presets)', () => { if (typeof window.SC_openSettingsPage === 'function') window.SC_openSettingsPage(); else if (typeof window.SC_openDrawer === 'function') window.SC_openDrawer(); else openDynamicModal('settings'); }),
+            cmd('⚙️', 'Settings', 'Full settings panel (display, units, save, presets)', () => { if (typeof window.SC_openDrawer === 'function') window.SC_openDrawer(); else openDynamicModal('settings'); }),
             cmd('📱', 'Android App (APK) / تطبيق أندرويد', 'Appears in Open with + Share', () => { window.open('app.html', '_blank'); }),
             cmd('🛰️', 'GPS Test', 'Permission, error code, last fix', () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); }),
             cmd('❔', 'Guide (HELP)', 'Every button and step', () => openDynamicModal('help')),
@@ -1738,8 +1612,7 @@
         host.querySelectorAll('.sc-snap-row').forEach(r => {
             r.onclick = () => {
                 const k = r.getAttribute('data-k');
-                if (window.SC_snapToggle) window.SC_snapToggle(k);
-                else if (k === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
+                if (k === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
                 else { snapConfig.enabled = true; snapConfig[k] = snapConfig[k] === false ? true : false; }
                 if (typeof populateSnapMenu === 'function') populateSnapMenu();
                 const st = document.getElementById('snapStatus');
@@ -2114,11 +1987,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         return n ? n.children : [];
     }
     function snapNodes() {
-        /* v3260 (بند 334): the Snap panel showed every name as "English / Arabic" inside the Arabic UI. In Arabic it now
-           shows the Arabic name alone; in English it is unchanged. */
-        const _aru = () => (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-        const ARlbl = t => { if (!_aru()) return t; const i = String(t).indexOf(' / '); return i > 0 ? String(t).slice(i + 3) : t; };
-        const defs = [['enabled', 'Auto-Snap / الالتقاط'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / متعامد'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
+        const defs = [['enabled', 'Auto-Snap / الالتقاط'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
         const sv=b=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
         const SNAP_SVG = {
             enabled: '🧲',
@@ -2132,13 +2001,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             tan: sv('<circle cx="12" cy="9" r="7" opacity=".6"/><path d="M2 16h20" opacity=".6"/><circle cx="12" cy="16" r="2" stroke="#ffd33d"/>'),
             near: sv('<path d="M2 12h20" opacity=".6"/><path d="M8 5h8L8 19h8z" stroke="#ffd33d"/>')
         };
-        const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: ARlbl('Ortho (F8) / عمودي'), get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
-        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: ARlbl('LWT line weights / سمك الخطوط'), get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = ((function(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } })() ? ('سماكة الخطوط: ' + (window.SC_lwt ? 'مفعّل' : 'مغلق')) : ('LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'))); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
-        return [orthoNode, lwtNode].concat(defs.map(d => ({ kind: 'tog', icon: SNAP_SVG[d[0]] || '🧲', title: ARlbl(d[1]), get: () => d[0] === 'near' ? snapConfig.near === true : snapConfig[d[0]] !== false, run: () => {
-            /* v3186 (Main 14:11): this is the Snap panel row the user taps, and it still forced the master on before flipping
-               the type - the one-way property the dropdown rows lost in v3184. It goes through the same helper now. */
-            if (window.SC_snapToggle) window.SC_snapToggle(d[0]);
-            else if (d[0] === 'enabled') snapConfig.enabled = snapConfig.enabled === false; else { snapConfig.enabled = true; snapConfig[d[0]] = d[0] === 'near' ? snapConfig.near !== true : snapConfig[d[0]] === false; }
+        const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: 'Ortho (F8) / عمودي', get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
+        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
+        return [orthoNode, lwtNode].concat(defs.map(d => ({ kind: 'tog', icon: SNAP_SVG[d[0]] || '🧲', title: d[1], get: () => d[0] === 'near' ? snapConfig.near === true : snapConfig[d[0]] !== false, run: () => {
+            if (d[0] === 'enabled') snapConfig.enabled = snapConfig.enabled === false; else { snapConfig.enabled = true; snapConfig[d[0]] = d[0] === 'near' ? snapConfig.near !== true : snapConfig[d[0]] === false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
             const st = document.getElementById('snapStatus'); if (st) st.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
         } })));
@@ -2159,7 +2025,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const cyc = (arr, cur) => arr[(arr.indexOf(cur) + 1) % arr.length];
         return [
             { kind: 'cmd', icon: '🗺️', title: 'Zone: UTM ' + String(activeCoordSys).replace('UTM', ''), keep: true, run: () => window.SC_zonePick() },
-            { kind: 'tog', icon: '🛰️', title: 'GPS On-Off / تشغيل GPS', get: on, run: () => { toggleOfflineGPS(); say(on() ? '\u062C\u0627\u0631\u064D \u062A\u0634\u063A\u064A\u0644 GPS. \u0627\u0646\u062A\u0638\u0631 \u0648\u0635\u0648\u0644 \u0627\u0644\u0625\u062D\u062F\u0627\u062B\u064A\u0627\u062A.' : 'GPS: stopping'); try { window.SC_sayUntil = Date.now() + 6000; } catch (_) { } } },
+            { kind: 'tog', icon: '🛰️', title: 'GPS On-Off / تشغيل GPS', get: on, run: () => { toggleOfflineGPS(); say('GPS: ' + (on() ? 'starting, wait for fix' : 'stopping')); } },
             { kind: 'cmd', icon: '📍', title: 'Save GPS Point / حفظ نقطة GPS', run: () => {
                 if (typeof liveGpsPos === 'undefined' || !liveGpsPos) { say('GPS: start GPS and wait for a fix first / شغّل GPS وانتظر الإشارة'); return; }
                 const N = readings();
@@ -2178,7 +2044,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
                     if (got.length >= N || Date.now() - t0 > 20000 + N * 3000) {
                         clearInterval(tm); window.SC_gpsAvgBusy = false;
-                        if (!got.length) { say('GPS: no usable readings / لا يوجد قراءات صالحة'); return; }
+                        if (!got.length) { say('GPS: no usable readings / مفيش قراءات صالحة'); return; }
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
@@ -2187,7 +2053,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     }
                 }, 1000);
             } },
-            { kind: 'cmd', icon: '🔢', title: 'Readings: ' + readings(), keep: true, run: () => { window.SC_askNum('Readings before recording (1-100) / عدد القراءات قبل التسجيل (1-100)', String(readings()), { min: 1, max: 100 }).then(v => { if (v != null) { try { localStorage.setItem('SC_gpsReadings', String(Math.max(1, Math.min(100, Math.round(+v) || 1)))); } catch (e) {} render2(); } }); } },
+            { kind: 'cmd', icon: '🔢', title: 'Readings: ' + readings(), keep: true, run: () => { window.SC_askNum('Readings before recording (1-100) / عدد القراءات', String(readings()), { min: 1, max: 100 }).then(v => { if (v != null) { try { localStorage.setItem('SC_gpsReadings', String(Math.max(1, Math.min(100, Math.round(+v) || 1)))); } catch (e) {} render2(); } }); } },
             { kind: 'cmd', icon: '🎯', title: 'Go to my location / موقعي', run: () => { if (typeof locateMe === 'function') locateMe(); } },
             { kind: 'cmd', icon: '🩺', title: 'GPS Test / اختبار GPS', run: () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); } },
             { kind: 'cmd', icon: '🎚️', title: 'Min accuracy: ' + (o().minAcc ? '±' + o().minAcc + 'm' : 'OFF'), keep: true, run: () => { window.SC_gpsSetMinAcc(cyc([0, 2, 5, 10, 20], o().minAcc)); } },
@@ -2244,25 +2110,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         } catch (_) { }
     }
     function cascEls() { return Array.prototype.slice.call(document.querySelectorAll('.sc-cas')); }
-    function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); try { if (dock) dock.querySelectorAll('.sc-dk[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } try { document.querySelectorAll('#scQtTog[data-sc-hide-strip]').forEach(b => { b.style.visibility = ''; b.style.pointerEvents = ''; b.removeAttribute('data-sc-hide-strip'); }); } catch (_) { } }
-
-    /* v3343 (Main 06:50): Escape closes an open command list, exactly as the list's own bottom-bar button does -
-       the list is hidden, its button loses the highlight, and the next tap on the board reaches the board from
-       idle. Nothing about the list's text, size, position or colour changes. */
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' && e.key !== 'Esc') return;
-        try { if (strip && getComputedStyle(strip).display !== 'none') { close(); return; } } catch (_) { }
-        /* v3346 (Main 07:10): Escape also cancels the command that is running, by pressing the bar's own cancel
-           control - the same path the bar's cancel already takes, so the wording and the idle line are its own.
-           An open dialog is left alone: Escape does not close dialogs. */
-        try {
-            var um = document.getElementById('universalModal');
-            if (um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2) return;
-            if (document.querySelector('.sc-hm-dlg')) return;
-            var c = document.querySelector('.sc-opt-cancel');
-            if (c) { var q = c.getBoundingClientRect(); if (q.width > 4 && q.height > 4) { c.click(); return; } }
-        } catch (_) { }
-    }, false);
+    function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); }
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
     function arOf(title) {
@@ -2285,18 +2133,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const i = +b.dataset.i, n = nodes[i];
             if (n.kind === 'folder') { if (stack[level] === i) stack = stack.slice(0, level); else stack = stack.slice(0, level).concat([i]); render(); }
             else if (n.kind === 'tog' || n.keep) { n.run(); render(); }
-            else {
-                close();
-                /* v3142 (Main 10:39): a row that opens a dialog sets no prompt of its own, so the readout kept the
-                   PREVIOUS row's command ("2-Point Resection" showed "INTERSECT [1/4]"). Show this row's own command
-                   instead; the readout may show this row or nothing, never another row's command. */
-                const _p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
-                window.SC_launch(n.title, n.run, 'once');
-                try {
-                    const _p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
-                    if (cmdPrompt && _p1 === _p0) cmdPrompt.innerText = n.title;
-                } catch (_) { }
-            }
+            else { close(); window.SC_launch(n.title, n.run, 'once'); }
         });
     }
     function render() {
@@ -2306,17 +2143,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dock.querySelectorAll('.sc-dk').forEach(b => b.classList.toggle('on', +b.dataset.i === cur));
         let h = '';
         levels[0].forEach((n, i) => { h += rowHtml(n, i); });
-        /* v3160 (Main 11:51): the Close row is written in ONE language when it is created, the same way the base-pick
-           button is. It used to carry "Close / إغلاق" and depend on the later label pass, so the first paint showed
-           «Close» in an Arabic app and the same row turned into «إغلاق» on the next rebuild. */
-        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">' + ((window.SC_lang && window.SC_lang() === 'ar') ? 'إغلاق' : 'Close') + '</span></button>';
+        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
-        /* v3145 (Main 10:46): the blank dock chevron (a .sc-dk with no label) sat at 243,132 over the open list and
-           swallowed taps on a row. While a strip is open it is hidden and takes no pointer events. */
-        try { dock.querySelectorAll('.sc-dk').forEach(b2 => { const lb = b2.querySelector('.sc-dk-lb'); const blank = !lb || !(lb.innerText || '').trim(); if (blank) { b2.setAttribute('data-sc-hide-strip', '1'); b2.style.visibility = 'hidden'; b2.style.pointerEvents = 'none'; } }); } catch (_) { }
-        /* v3146 (Main 10:46): #scQtTog, the quick-tools chevron (z 85, blank 45x44 at 243,132), sat OVER the open
-           strip (z 80) and swallowed the tap on "Stakeout (Delta dE,dN)". Hidden and pointer-free while a strip is open. */
-        try { const qt = document.getElementById('scQtTog'); if (qt) { qt.setAttribute('data-sc-hide-strip', '1'); qt.style.visibility = 'hidden'; qt.style.pointerEvents = 'none'; } } catch (_) { }
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
             nt.style.cssText = 'flex:none;font:10px system-ui,sans-serif;color:#8b949e;text-align:center;padding:2px 6px 4px;line-height:1.35;white-space:normal';
@@ -2365,11 +2193,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         pbar = document.createElement('div'); pbar.id = 'scPrompt'; pbar.style.display = 'none'; document.body.appendChild(pbar);
         const upd = () => {
             const t = (src.innerText || '').trim();
-            /* v3085 (Main 07:31): a save confirmation is one toast, so the dock prompt banner stays out of it; and the banner
-               never shows an English line while the UI is Arabic (it used to flash 'QSAVE: ... saved at ...' before the
-               translator reached it, so the Arabic screen carried two messages). */
-            const _saveAck = /^(QSAVE:|QSAVE FAILED:|SAVED:|SAVED TO DEVICE|NOT SAVED|\u062d\u0641\u0638 \u0633\u0631\u064a\u0639|\u0641\u0634\u0644 \u0627\u0644\u062d\u0641\u0638|\u062a\u0645 \u0627\u0644\u062d\u0641\u0638|\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638)/.test(t);
-            if (!document.body.classList.contains('sc-dock') || !t || _saveAck || /^(MODE:|\u0627\u0644\u0648\u0636\u0639:)/i.test(t)) { pbar.style.display = 'none'; return; }
+            if (!document.body.classList.contains('sc-dock') || !t || /^(MODE:|\u0627\u0644\u0648\u0636\u0639:)/i.test(t)) { pbar.style.display = 'none'; return; }
             { const ar = window.SC_arPrompt ? window.SC_arPrompt(t) : ''; const isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
               // v263e (Main 23:52): Arabic UI shows the Arabic sentence alone, never the English line with Arabic under it
               if (isAr && ar) { pbar.textContent = ar; pbar.removeAttribute('data-ar'); pbar.dir = 'rtl'; pbar.style.textAlign = 'right'; }
@@ -2406,53 +2230,20 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function fitGroup(items, varName) {
         // items: [{lb, btn}]; the longest unbreakable word of each label (English and Arabic) must fit the button width
-        /* v3234 (Main 23:17 item 2): the fit may never take a bar below its v3229 size. It used to run 10 down to 6 and, with
-           the wider SC SansAr, it landed on 8.75 - a size the owner never asked for and can see. The floor is now the v3229
-           size, so the fit only ever confirms the size or leaves it alone. */
-        const FLOOR = (varName === '--sc-fit-dock') ? 9.5 : 9, OWN_MIN = 8.75;
-        const arOn = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-        /* v3237 (Main 23:38 + 00:01): the bar keeps its v3229 size and a label that still does not fit takes its own
-           smaller size instead of dragging the whole bar down. Two measured facts made this necessary:
-           - the loop could end BELOW its floor (10, 9.75, 9.5, then 9.25 was written although 9.5 was the floor);
-           - one wide Latin word (Measure at 9.25 = 45 px in a 43 px box) pulled every tab down with it.
-           Measure is the only label that needs its own size: 8.75 (42.6 px in 43). */
-        const wordsOf = (it) => (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : []);
-        const fits = (it, s) => { const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) return true;
-            for (const w of wordsOf(it)) if (w && width(w, it.lb, s) > bw) return false; return true; };
-        const bestOf = (it) => { let s = 10; for (; s > OWN_MIN; s -= 0.25) if (fits(it, s)) return s; return OWN_MIN; };
-        const best = items.map(bestOf);
         let fs = 10;
-        items.forEach((it, i) => { if (best[i] >= FLOOR && best[i] < fs) fs = best[i]; });
-        if (fs < FLOOR) fs = FLOOR;
-        if (document.documentElement.style.getPropertyValue(varName) !== fs + 'px') document.documentElement.style.setProperty(varName, fs + 'px'); /* v3274: write only when it changes */
-        if (window.innerWidth <= 420) items.forEach((it, i) => {
-            /* Measure is written before the ncFit guard: a bar label that the containment pass already touched carries
-               that flag, and it was skipping this one number. */
-            if ((it.lb.textContent || '').trim() === 'Measure') {
-                /* a stylesheet rule as well as the inline value: the rail/one-line pass strips the inline size, and the rule
-                   keeps 8.75 in place without anyone fighting anyone. */
-                if (!document.getElementById('scOwnSizeCss')) {
-                    var _st = document.createElement('style'); _st.id = 'scOwnSizeCss';
-                    /* two ids on purpose: the uniform-label pass writes body.sc-dock #scDock .sc-dk .sc-dk-lb{font-size:12.1px!important},
-                       and an owned label has to outrank it without anyone being stood down. */
-                    _st.textContent = '#scDock#scDock .sc-dk .sc-dk-lb[data-sc-own-size],#scDock#scDock .sc-dk-lb[data-sc-own-size]{font-size:8.75px!important}';
-                    (document.head || document.documentElement).appendChild(_st);
-                }
-                if (it.lb.style.getPropertyValue('font-size') !== '8.75px') it.lb.style.setProperty('font-size', '8.75px', 'important');
-                if (it.lb.dataset.scOwnSize !== '8.75') it.lb.dataset.scOwnSize = '8.75';
-                return;
+        const arOn = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        for (; fs >= 6; fs -= 0.25) {
+            let ok = true;
+            for (const it of items) {
+                const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) continue;
+                const words = (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : []);
+                for (const w of words) if (w && width(w, it.lb, fs) > bw) { ok = false; break; }
+                if (!ok) break;
             }
-            if (it.btn.dataset.ncFit) return;
-            /* Measure takes the owner's approved 8.75 outright: its Latin word is 45 px at 9.25 in a 43 px box and the
-               width probe used here cannot see that (it measures with the probe's own metrics). One number, one writer. */
-            const _t = (it.lb.textContent || '').trim();
-            const own = (_t === 'Measure') ? 8.75 : (best[i] < fs ? best[i] : fs);
-            /* v3274 (Main 23:00): this wrote a per-label inline size (10 / 9.5 px) at phone width while b3's 300 ms pass
-               wrote 9 px and dockFit/prFit deleted the property - three writers on one label. The size is one CSS rule
-               now (scBarLabelCss below); only the Measure label keeps its own 8.75 above, because it is the one label
-               whose Latin word does not fit 9 px. */
-            void own; });
-        window.SC_fitOwn = items.map((it, i) => ({ t: (it.lb.textContent || '').trim().slice(0, 12), group: fs, own: best[i] < fs ? best[i] : fs }));
+            if (ok) break;
+        }
+        document.documentElement.style.setProperty(varName, fs + 'px');
+        if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit) it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
         return fs;
     }
     function run() {
@@ -2463,34 +2254,6 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             if (dock.length) fitGroup(dock, '--sc-fit-dock'); if (quick.length) fitGroup(quick, '--sc-fit-quick');
         } catch (e) { }
     }
-    /* v3274 (Main 23:00): ONE rule for the bar label size at phone width, and no inline writer anywhere.
-       Specificity beats body.sc-dock #scDock .sc-dk .sc-dk-lb{12.1px} by two ids. */
-    (function () {
-        try {
-            if (document.getElementById('scBarLabelCss')) return;
-            var st = document.createElement('style'); st.id = 'scBarLabelCss';
-            st.textContent = '@media (max-width:420px){#scDock#scDock .sc-dk .sc-dk-lb,#scTopbar#scTopbar .sc-tb .sc-tb-lb{font-size:9px !important}}';
-            (document.head || document.documentElement).appendChild(st);
-        } catch (_) { }
-    })();
-    /* v3274 (Main 23:08): in Classic mode the tabs row (.ribbon-row2, 45 px tall at 360) is drawn under the three
-       status chips, which are laid out over it, so the tabs read as covered and cannot be tapped. This shifts the
-       chips down by exactly the tabs row height in Classic only; rail and folder modes are untouched. A transform is
-       used so no inline top written by another pass is fought over. */
-    (function () {
-        try {
-            if (document.getElementById('scClassicTabsCss')) return;
-            var st = document.createElement('style'); st.id = 'scClassicTabsCss';
-            st.textContent = 'body:not(.sc-rail):not(.sc-folders) .ribbon-row3{transform:translateY(45px) !important}' +
-                             'body:not(.sc-rail):not(.sc-folders) .ribbon-row2{position:relative;z-index:60}' +
-                             'body:not(.sc-rail):not(.sc-folders) .ribbon-row2 .cat-tab,body:not(.sc-rail):not(.sc-folders) .ribbon-row2 [role=button]{min-height:44px !important}' +
-                             /* v3274 (Main 23:10): in Classic the hint sentence was on screen twice - the command bar's own
-                                span.pr and the status line #cmdPrompt. One line only: the span is hidden in Classic and stays
-                                exactly as it is in rail. */
-                             'body:not(.sc-rail):not(.sc-folders) #scCmdBar .pr{display:none !important}';
-            (document.head || document.documentElement).appendChild(st);
-        } catch (_) { }
-    })();
     window.SC_fitBars = run;
     let t = null; const later = () => { clearTimeout(t); t = setTimeout(run, 120); };
     window.addEventListener('resize', later); window.addEventListener('orientationchange', later);
@@ -2546,7 +2309,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     // ---------------- SETTINGS PAGE (grouped dark toggles) ----------------
     function prefs() { try { return JSON.parse(localStorage.getItem('SC_UserPrefs') || '{}') || {}; } catch (e) { return {}; } }
     function setPref(k, v) { const p = prefs(); p[k] = v; try { localStorage.setItem('SC_UserPrefs', JSON.stringify(p)); } catch (e) {} }
-    const SNAPS = [['enabled', 'Auto-Snap / الالتقاط التلقائي'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / متعامد'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
+    const SNAPS = [['enabled', 'Auto-Snap / الالتقاط التلقائي'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
     function snapSet(k, on) {
         if (k === 'enabled') snapConfig.enabled = on; else { snapConfig[k] = on; }
         if (typeof populateSnapMenu === 'function') populateSnapMenu();
@@ -2569,7 +2332,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             '<div class="sc-sp-row"><span>Contrast <b id="spCV">' + D.contrast + '%</b></span></div><input type="range" class="sc-slider" id="spCo" min="50" max="150" step="5" value="' + D.contrast + '">');
         if (!document.getElementById('scSpDdCss')) { const st = document.createElement('style'); st.id = 'scSpDdCss'; st.textContent = '.sc-sp-dseg{padding:10px 18px;margin:0 8px 8px 0;border:1px solid #30363d;border-radius:8px;background:#161b22;color:#e6edf3;font-size:14px}.sc-sp-dseg.on{background:#1f6feb;border-color:#58a6ff;color:#fff}'; document.head.appendChild(st); }
         { const P = p, sw = (key, cur, arr) => '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 8px">' + arr.map(c => '<button class="sc-sp-dd" data-dk="' + key + '" data-dv="' + c[0] + '" title="' + c[1] + '" style="width:44px;height:44px;border-radius:10px;border:2px solid ' + ((P[key] || '') === c[0] ? '#58a6ff' : '#30363d') + ';background:' + (c[0] || '#0d1117') + ';color:#8b949e;font-size:10px;padding:0">' + (c[0] ? '' : 'Default') + '</button>').join('') + '</div>';
-          h += grp('Drawing display', '<div class="sc-sp-row"><span id="spBgSw" role="switch" aria-checked="' + (p.bg ? 'true' : 'false') + '" style="cursor:pointer"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="1" fill="currentColor" fill-opacity="' + (p.bg ? '.35' : '.08') + '"/></svg>Background</span></div>' + sw('bg', P.bg, [['', 'Default'], ['#000000', 'Black'], ['#0d1b2a', 'Night blue'], ['#0f2a1d', 'Dark green'], ['#1c1c24', 'Dark gray'], ['#2a1a1a', 'Dark brown']]) +
+          h += grp('Drawing display', '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="1" fill="currentColor" fill-opacity=".35"/></svg>Background</span></div>' + sw('bg', P.bg, [['', 'Default'], ['#000000', 'Black'], ['#0d1b2a', 'Night blue'], ['#0f2a1d', 'Dark green'], ['#1c1c24', 'Dark gray'], ['#2a1a1a', 'Dark brown']]) +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="14" height="14"/><path d="M9 2v14M2 9h14"/></svg>Grid (squares)</span></div><div class="sc-sp-seg">' + [['1', 'On'], ['0', 'Off']].map(x => '<button class="sc-sp-dd sc-sp-dseg' + ((P.gridOn !== false) === (x[0] === '1') ? ' on' : '') + '" data-dk="gridOn" data-dv="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="14" height="14"/><path d="M9 2v14M2 9h14"/><circle cx="13" cy="13" r="3" fill="#58a6ff" stroke="none"/></svg>Grid color</span></div>' + sw('gridColor', P.gridColor, [['', 'Default'], ['#30363d', 'Gray'], ['#264a7a', 'Blue'], ['#3d5a3d', 'Green'], ['#5a4a2a', 'Brown']]) +
             '<div class="sc-sp-row"><span><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:-4px;margin-right:8px" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h14" stroke-width="1"/><path d="M2 9h14" stroke-width="2"/><path d="M2 14h14" stroke-width="3.5"/></svg>Line weight</span></div><div class="sc-sp-seg">' + [['1', 'Normal'], ['1.5', 'Medium'], ['2', 'Thick']].map(x => '<button class="sc-sp-dd sc-sp-dseg' + ((+(P.lineScale || 1)) === +x[0] ? ' on' : '') + '" data-dk="lineScale" data-dv="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>'); }
@@ -2599,20 +2362,6 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             pg.querySelectorAll('.sc-sp-dd[data-dk="' + key + '"]').forEach(x => { x.classList.toggle('on', x === b); if (x.style.width) x.style.borderColor = x === b ? '#58a6ff' : '#30363d'; });
             try { render(); } catch (_) { }
         });
-        /* v3263 (Main 17:32 item f): the square beside "Background" was a decorative icon (an SVG rect 14x12), so tapping it
-           did nothing. It is the switch for the chosen background colour now - it turns that colour off and back on. No
-           element is added, moved or resized; the icon's own fill shows the state. */
-        { const swB = pg.querySelector('#spBgSw');
-          if (swB) swB.onclick = () => {
-              const P2 = prefs(); const on = !!P2.bg;
-              let last = '#000000'; try { last = localStorage.getItem('sc_bg_last') || '#000000'; } catch (_) { }
-              if (on) { try { localStorage.setItem('sc_bg_last', P2.bg); } catch (_) { } P2.bg = ''; } else { P2.bg = last; }
-              if (window.SC_setDisplay) SC_setDisplay('bg', P2.bg); else setPref('bg', P2.bg);
-              swB.setAttribute('aria-checked', P2.bg ? 'true' : 'false');
-              const rc = swB.querySelector('rect'); if (rc) rc.setAttribute('fill-opacity', P2.bg ? '.35' : '.08');
-              pg.querySelectorAll('.sc-sp-dd[data-dk="bg"]').forEach(x => { const on2 = x.dataset.dv === P2.bg; x.classList.toggle('on', on2); if (x.style.width) x.style.borderColor = on2 ? '#58a6ff' : '#30363d'; });
-              try { render(); } catch (_) { }
-          }; }
         pg.querySelector('#spHelp').onclick = () => { openDynamicModal('help'); };
         pg.querySelector('#spUpd').onclick = async () => {
             const m = pg.querySelector('#spUpdMsg'); m.textContent = 'Checking...';
@@ -2621,11 +2370,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             await new Promise(r => setTimeout(r, 2500));
             // v286 (Main 04:06): never claim "latest version" unless the live version file was actually read and matched.
             const st = window.SC_updCheck || '';
-            /* v3260 (بند 319): the reply came back in English inside the Arabic UI. */
-            const _ar319 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-            m.textContent = document.getElementById('scNewVerBar') ? (_ar319 ? 'يوجد إصدار جديد. اضغط تحديث في الأعلى.' : 'A new version is ready. Tap UPDATE at the top.')
-                : (st === 'ok' ? (_ar319 ? 'أنت على آخر إصدار (' + (window.SC_VERSION || '') + ').' : 'You have the latest version (' + (window.SC_VERSION || '') + ').')
-                    : (st === 'busy' ? (_ar319 ? 'جار التحقق...' : 'Checking...') : 'Could not check for updates - check your connection / تعذر فحص التحديث، تأكد من الاتصال'));
+            m.textContent = document.getElementById('scNewVerBar') ? 'A new version is ready. Tap UPDATE at the top.'
+                : (st === 'ok' ? 'You have the latest version (' + (window.SC_VERSION || '') + ').'
+                    : (st === 'busy' ? 'Checking...' : 'Could not check for updates - check your connection / تعذر فحص التحديث، تأكد من الاتصال'));
         };
         pg.querySelectorAll('.sc-sp-ht').forEach(b => b.onclick = () => { setPref('homeTheme', b.dataset.ht); if (window.SC_applyHomeLook) SC_applyHomeLook(); pg.querySelectorAll('.sc-sp-ht').forEach(x => x.classList.toggle('on', x === b)); });
         
@@ -2644,14 +2391,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
-        ['tbFit', '⤢', 'Zoom All', 'عرض الكل', () => { /* v3260 (بند 366): the tap changed the view silently; it now answers on the bar. */
-            try { zoomExtents(); } catch (_) { }
-            try {
-                const _ar366 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-                const _n366 = (typeof entities !== 'undefined' && entities && entities.length) ? entities.length : 0;
-                cmdPrompt.innerText = _n366 ? (_ar366 ? '\u0639\u0631\u0636 \u0627\u0644\u0643\u0644: \u062a\u0645 \u0645\u0644\u0627\u0621\u0645\u0629 \u0627\u0644\u0631\u0633\u0645 (' + _n366 + ' \u0639\u0646\u0635\u0631)' : 'ZOOM ALL: fitted (' + _n366 + ' items)')
-                    : (_ar366 ? '\u0639\u0631\u0636 \u0627\u0644\u0643\u0644: \u0627\u0644\u0644\u0648\u062d\u0629 \u0641\u0627\u0631\u063a\u0629' : 'ZOOM ALL: the board is empty');
-            } catch (_) { } }],
+        ['tbFit', '⤢', 'Zoom All', 'عرض الكل', () => zoomExtents()],
         ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say('REDRAWN'); }]
     ];
     function sync() {
@@ -2671,32 +2411,6 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_openSave = openSave; window.SC_boardInfo = boardInfo;
     window.addEventListener('load', () => { sync(); setTimeout(sync, 1800); setTimeout(sync, 3500); });
     window.addEventListener('resize', sync);
-    /* v3264 (Main 18:15 and 18:22): a tap that landed in the 4-36 px gap between two buttons of a row hit the row
-       container and did nothing - the settings rows and the top icon row both swallowed it. The tap now goes to the
-       nearest button of that row. No button is added, moved, hidden or resized; the visible layout is unchanged. */
-    (function gapTap() {
-        const ROWS = '#scTopbar,.sc-sp-seg,.sc-sp-dseg,.sc-sp-row';
-        document.addEventListener('pointerdown', function (ev) {
-            try {
-                const t = ev.target;
-                if (!t || !t.closest) return;
-                const row = t.closest(ROWS);
-                if (!row || t !== row) return;
-                const bs = Array.prototype.slice.call(row.querySelectorAll('button')).filter(b => b.getClientRects().length && !b.disabled);
-                if (!bs.length) return;
-                let best = null, bd = Infinity;
-                bs.forEach(function (b) {
-                    const r = b.getBoundingClientRect();
-                    const d = Math.sqrt(Math.pow(r.left + r.width / 2 - ev.clientX, 2) + Math.pow(r.top + r.height / 2 - ev.clientY, 2));
-                    if (d < bd) { bd = d; best = b; }
-                });
-                if (!best) return;
-                const rb = best.getBoundingClientRect();
-                if (ev.clientY < rb.top - 14 || ev.clientY > rb.bottom + 14) return;
-                best.click();
-            } catch (_) { }
-        }, true);
-    })();
 })();
 
 // ===== js/touchsel.js =====
@@ -2715,7 +2429,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     // ---------- mode ----------
     // PAN is the resting tool. Select (window/crossing drag) is a separate, explicit tool.
     function enterSelectMode(msg, opt) {
-        if (!/continues by itself|يكمل تلقائياً/.test(msg || '')) window.SC_pendingOp = null; /* v3260: the Arabic line keeps the pending op too */
+        if (!/continues by itself/.test(msg || '')) window.SC_pendingOp = null;
         if (window.SC_keepPending) window.SC_keepPending();
         window.SC_dragMode = (opt && opt.window) ? 'window' : 'pan';
         closeDropdowns();
@@ -2734,10 +2448,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const HINT = /^(PAN:|SELECT:|SNAP:|MODE:|Options hidden|Type a command|READY)/i;
             const STEP = /\[\s*\d+\s*\/\s*\d+\s*\]|then tap|continues by itself/i;
             const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT|Cannot|cannot|not possible|JOIN|Nothing|NOTHING|No |nothing|Invalid|STOPPED|FAILED|parallel|Tap closer|too large|is zero|Offset=|PROJECTED|STAKED|RESULT|FOUND)/;
-            /* v3154 (Main 11:21): RESULT is a list of English words, so an Arabic result line (the delete confirmation)
-               counted as neither hint nor result and the PAN hint replaced it in the same call - the confirmation never
-               reached the screen in Arabic. A delete stamps SC_sayUntil, and that stamp keeps its line. */
-            const _keep = (_cur && !HINT.test(_cur) && !STEP.test(_cur) && RESULT.test(_cur)) || (window.SC_sayUntil && Date.now() < window.SC_sayUntil);
+            const _keep = _cur && !HINT.test(_cur) && !STEP.test(_cur) && RESULT.test(_cur);
             if (msg || !_keep) cmdPrompt.innerText = msg || 'PAN: drag to move the view. Tap an item to select it.';
         }
         if (/then tap|continues by itself/i.test(msg || '') && window.SC_cancelBar) window.SC_cancelBar();
@@ -2831,26 +2542,24 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (!qm) {
             qm = document.createElement('div');
             qm.id = 'scQuickMenu';
-            qm.style.cssText = 'position:fixed;z-index:130;display:none;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.6);max-width:92vw;';
+            qm.style.cssText = 'position:fixed;z-index:60;display:none;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.6);max-width:92vw;';
             document.body.appendChild(qm);
         }
-        const _qmAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
-        const _qmL = (ic, en, ar) => ic + ' ' + (_qmAr && ar ? ar : en);
         qm.innerHTML =
             '<div style="font-size:10px;color:#8b949e;padding:0 4px 4px;" id="scQmCount"></div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-            '<button class="sc-chip" data-a="del">' + _qmL('🗑','Delete','حذف') + '</button>' +
-            '<button class="sc-chip" data-a="move">' + _qmL('✥','Move','نقل') + '</button>' +
-            '<button class="sc-chip" data-a="copy">' + _qmL('⧉','Copy','نسخ') + '</button>' +
-            '<button class="sc-chip" data-a="rot">' + _qmL('↻','Rotate','تدوير') + '</button>' +
-            '<button class="sc-chip" data-a="mir">' + _qmL('⇆','Mirror','مرآة') + '</button>' +
-            '<button class="sc-chip" data-a="scl">' + _qmL('⤢','Scale','تحجيم') + '</button>' +
-            '<button class="sc-chip" data-a="sim">' + _qmL('≣','Select Similar','تحديد المتشابه') + '</button>' +
-            '<button class="sc-chip" data-a="all">' + _qmL('☑','Select All','تحديد الكل') + '</button>' +
-            '<button class="sc-chip" data-a="tsz">' + _qmL('Aa','Text Size','حجم النص') + '</button>' +
-            '<button class="sc-chip" data-a="lay">' + _qmL('▤','Layer','الطبقة') + '</button>' +
-            '<button class="sc-chip" data-a="col">' + _qmL('◐','Color','لون') + '</button>' +
-            '<button class="sc-chip" data-a="clear">' + _qmL('✕','Clear','إلغاء التحديد') + '</button>' +
+            '<button class="sc-chip" data-a="del">🗑 Delete</button>' +
+            '<button class="sc-chip" data-a="move">✥ Move</button>' +
+            '<button class="sc-chip" data-a="copy">⧉ Copy</button>' +
+            '<button class="sc-chip" data-a="rot">↻ Rotate</button>' +
+            '<button class="sc-chip" data-a="mir">⇆ Mirror</button>' +
+            '<button class="sc-chip" data-a="scl">⤢ Scale</button>' +
+            '<button class="sc-chip" data-a="sim">≣ Select Similar</button>' +
+            '<button class="sc-chip" data-a="all">☑ Select All</button>' +
+            '<button class="sc-chip" data-a="tsz">Aa Text Size</button>' +
+            '<button class="sc-chip" data-a="lay">▤ Layer</button>' +
+            '<button class="sc-chip" data-a="col">◐ Color</button>' +
+            '<button class="sc-chip" data-a="clear">✕ Clear</button>' +
             '</div>';
         qm.querySelector('[data-a="lay"]').onclick = () => selPropDialog('layer');
         qm.querySelector('[data-a="col"]').onclick = () => selPropDialog('color');
@@ -2867,7 +2576,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         // v86: the selection panel lives at the very top (one scrollable row under the status area). It never sits over the
         // drawing, and its empty parts pass touches through to the board so grip editing is never blocked.
         const top = window.SC_panelTop ? window.SC_panelTop : (window.SC_notesTop || 100) + 4;
-        qm.style.cssText = 'position:fixed;z-index:130;display:block;left:4px;right:68px;top:'+Math.round(top+40)+'px;bottom:auto;background:transparent;border:0;padding:0;box-shadow:none;max-width:none;pointer-events:none;';
+        qm.style.cssText = 'position:fixed;z-index:60;display:block;left:4px;right:68px;top:'+Math.round(top+40)+'px;bottom:auto;background:transparent;border:0;padding:0;box-shadow:none;max-width:none;pointer-events:none;';
         const row = qm.lastElementChild; row.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;pointer-events:none;';
         qm.querySelectorAll('button').forEach(bn => { bn.style.pointerEvents = 'auto'; bn.style.minHeight = '34px'; bn.style.fontSize = '11px'; bn.style.padding = '0 1px'; bn.style.minWidth = '0'; bn.style.overflow = 'hidden'; bn.style.whiteSpace = 'normal'; bn.style.lineHeight = '1.1'; });
         { const CL = { del: '#ff5c5c', move: '#4da3ff', copy: '#2ee6d6', rot: '#ffa43a', mir: '#c58bff', scl: '#4be36b', sim: '#ffe34d', all: '#e6edf3', tsz: '#ff7ad9', lay: '#3fd0b0', col: '#ffc233', clear: '#9aa4b2' };
@@ -2912,13 +2621,6 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             canvas.addEventListener('mousedown', cl, true); canvas.addEventListener('touchstart', cl, true);
             const w = setInterval(() => { const m = document.getElementById('universalModal'); if (!m || m.style.display !== 'block') { clearInterval(w); try { canvas.removeEventListener('mousedown', cl, true); canvas.removeEventListener('touchstart', cl, true); } catch (_) {} } }, 400);
         }
-        { /* v3355 (Main 11:03): Escape closes this sheet on the first press. Measured defect: three Escape presses
-             left the Color sheet open and it kept covering the buttons under it; only the X closed it. Scoped to this
-             sheet - the other dialogs keep their current behaviour. */
-            const esc = e => { if (e.key !== 'Escape' && e.key !== 'Esc') return; try { const m = document.getElementById('universalModal'); if (m && m.style.display === 'block') { e.stopPropagation(); closeModal(); } } catch (_) { } };
-            document.addEventListener('keydown', esc, true);
-            const stopEsc = setInterval(() => { const m = document.getElementById('universalModal'); if (!m || m.style.display !== 'block') { clearInterval(stopEsc); try { document.removeEventListener('keydown', esc, true); } catch (_) { } } }, 400);
-        }
         const apply = v => {
             let hid = 0;
             saveHistory();
@@ -2930,9 +2632,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function refreshCount() {
         const el = document.getElementById('scQmCount');
-        /* v3084 (Main 06:18): the quick-menu counter read "2 selected" in Arabic mode. */
-        if (el) { const _arQ = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'), _n = selectedIndices.size;
-            el.innerText = _arQ ? (_n === 1 ? '1 \u0639\u0646\u0635\u0631 \u0645\u062d\u062f\u062f' : _n === 2 ? '\u0639\u0646\u0635\u0631\u0627\u0646 \u0645\u062d\u062f\u062f\u0627\u0646' : (_n >= 3 && _n <= 10) ? _n + ' \u0639\u0646\u0627\u0635\u0631 \u0645\u062d\u062f\u062f\u0629' : _n + ' \u0639\u0646\u0635\u0631 \u0645\u062d\u062f\u062f') : _n + ' selected'; }
+        if (el) el.innerText = selectedIndices.size + ' selected';
     }
 
     function doDelete() {
@@ -2978,15 +2678,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             return { o: o, srcs: x.srcs };
         });
     }
-    /* v3274 fix (dev 01:18, item 8): in the Arabic UI the Join messages stayed English in the command bar. The Arabic
-       text already existed as the second argument; in Arabic mode it now becomes the bar line itself. */
-    function joinMsg(en, ar) {
-        try {
-            const _a = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-            cmdPrompt.innerText = (_a && ar) ? ar : en;
-            if (window.SC_toast) SC_toast((_a && ar) ? ar : (en + '\n' + ar), 6000);
-        } catch (_) { }
-    }
+    function joinMsg(en, ar) { try { cmdPrompt.innerText = en; if (window.SC_toast) SC_toast(en + '\n' + ar, 6000); } catch (_) {} }
     function runJoin() {
         joinFinishWire(false);
         const uf = (typeof scF2 === 'function') ? scF2() : 1, tol = 1e-6 / uf;
@@ -3049,33 +2741,17 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             o.pts = pts; o.closed = closed; return o;
         });
         [...rm].sort((a, b) => b - a).forEach(i => entities.splice(i, 1));
-        try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
-        try { window.SC_sayDel('the selection', entities.length); } catch (_) { }
         out.forEach(o => entities.push(o));
         selectedIndices.clear();
         enterSelectMode(); if (arcDone) joinMsg('JOIN DONE: ' + arcDone + ' arc(s) into ' + arcOut + ' arc(s)' + arcNote + ' and ' + used + ' line item(s) into ' + out.length + ' polyline(s)', 'تم الدمج'); else joinMsg('JOIN DONE: ' + used + ' item(s) into ' + out.length + ' polyline(s)', 'تم دمج ' + used + ' عنصر في ' + out.length + ' خط متعدد');
         render();
     }
     window.SC_joinCmd = function () {
-        const _arJ = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-        if (selectedIndices.size === 0) { window.SC_pendingOp = { run: runJoin, collect: true }; enterSelectMode(_arJ ? 'دمج: اضغط على الخطوط أو الخطوط المتعددة للدمج (عنصران أو أكثر) ثم اضغط إنهاء - يكمل تلقائياً' : 'JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself', { window: true }); return; }
-        if (selectedIndices.size === 1) { window.SC_pendingOp = { run: runJoin, collect: true }; enterSelectMode(_arJ ? 'دمج: تم تحديد عنصر واحد - اضغط على عنصر آخر على الأقل ثم اضغط إنهاء - يكمل تلقائياً' : 'JOIN: 1 selected - tap at least one more, then tap FINISH - continues by itself', { window: true }); contPending(); return; }
+        if (selectedIndices.size === 0) { window.SC_pendingOp = { run: runJoin, collect: true }; enterSelectMode('JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself', { window: true }); return; }
+        if (selectedIndices.size === 1) { window.SC_pendingOp = { run: runJoin, collect: true }; enterSelectMode('JOIN: 1 selected - tap at least one more, then tap FINISH - continues by itself', { window: true }); contPending(); return; }
         window.SC_pendingOp = null; runJoin();
     };
     // The command chosen before any selection continues by itself once something is selected.
-    /* v3274 fix (dev 01:12, item 4): typing finish (or done) while Join is collecting went through the generic finish
-       path, which looks for a '<tool>_finish' handler, finds none because Join runs in select mode, and drops to pan
-       mode with the two items still selected - nothing merged. This is the single hook the typed word and the FINISH
-       button share. It refuses (returns false) unless Join is really collecting 2+ items, so every other command keeps
-       its old path. */
-    window.SC_pendingFinish = function () {
-        try {
-            const po = window.SC_pendingOp;
-            if (!po || !po.collect) return false;
-            if (!(typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.size >= 2)) return false;
-            window.SC_pendingOp = null; runJoin(); return true;
-        } catch (_) { return false; }
-    };
     function joinFinishWire(on) {
         if (typeof btnFinish === 'undefined' || !btnFinish) return;
         if (on) {
@@ -3087,8 +2763,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const po = window.SC_pendingOp; if (!po || selectedIndices.size === 0) return false;
         if (po.collect) {
             const joinable = [...selectedIndices].filter(i => { const en = entities.at(i); return en && (en.type === 'line' || en.type === 'arc' || (en.type === 'pline' && !en.closed)); }).length, skipped = selectedIndices.size - joinable;
-            if (selectedIndices.size >= 2) { joinFinishWire(true); const _aJ = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); cmdPrompt.innerText = _aJ ? ('دمج: ' + selectedIndices.size + ' محدد' + (skipped ? ' (' + skipped + ' لا يمكن دمجها: دوائر أو أشكال مغلقة)' : '') + ' - اضغط المزيد أو اضغط إنهاء') : ('JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'); }
-            else { joinFinishWire(false); const _aJ2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); cmdPrompt.innerText = _aJ2 ? 'دمج: محدد 1 - اضغط على خط أو بولي لاين آخر على الأقل' : 'JOIN: 1 selected - tap at least one more line / polyline'; }
+            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'; }
+            else { joinFinishWire(false); cmdPrompt.innerText = 'JOIN: 1 selected - tap at least one more line / polyline'; }
             return true;
         }
         window.SC_pendingOp = null; if (po.run) setTimeout(po.run, 0); else armTwoTap(po.tool, po.msg); return true;
@@ -3615,12 +3291,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     let waiting = false;
     // v274 (Main 16:55): every size is read in ONE pass before anything is parked. Parking the first button re-flows the
     // dock row, so a button measured after it read 50x55 instead of its dock slot 49x44 (the +11 was the label wrapping).
-    /* v3230 (Main 20:36): the seven top tabs are NOT parked from the saved layout. spreadTop in b5.js is their one writer of
-       left/top/width, and this pass was the third writer: with a saved layout entry for a tab it re-parked that tab every
-       250 ms (and 3 s after any body class change), which is the shake that showed in one session and not in another.
-       Excluded here by name, in the code that writes - not filtered later and not by a flag. */
-    const _TOP7 = /^(\u{1F3E0}\s*)?(Home|Data|Area|COGO|Points|Layers|Field)\b/iu;
-    const _els = [...document.querySelectorAll(SEL)].filter(e => !(e.classList.contains('sc-dk') && _TOP7.test((e.innerText || '').trim())));
+    const _els = [...document.querySelectorAll(SEL)];
     const _sz = _els.map(e => [e.offsetWidth, e.offsetHeight]);
     _els.forEach((el, _i) => {
       const v = savedFor(L, el);
@@ -3774,9 +3445,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
 
     function kpVisible() {
         if (!toolHandlers.has(activeTool) || activeTool === 'select' || activeTool === 'pan' || kpNoRef()) return false;
-        /* v3260 (بند 373-375): choosing Dist+Az or dE/dN before the first point used to hide the whole keypad, so the
-           tap read as "the keypad closed". The panel stays and the bar says what is missing. */
-        return true;
+        return stepPoints.length > 0 || kpMode === 'abs'; // absolute entry needs no reference point
     }
     function kpNoRef() {
         // tools whose next pick is an entity tap, not a coordinate (extend/trim/offset pick entities)
@@ -3812,15 +3481,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         kpChip.style.cssText = 'position:fixed;left:70px;bottom:104px;z-index:21;display:none;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:16px;padding:6px 12px;font-size:12px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.5);';
         kpChip.onclick = () => { kpOpen = true; refreshKeypad(); };
         document.body.appendChild(kpChip);
-        kpEl.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-            kpMode = b.getAttribute('data-m'); refreshKeypad();
-            try {
-                if (kpMode !== 'abs' && !(typeof stepPoints !== 'undefined' && stepPoints.length)) {
-                    const _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-                    cmdPrompt.innerText = _ar ? '\u0644\u0648\u062d\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645: \u0627\u062e\u062a\u0631 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0623\u0648\u0644\u0627 \u062b\u0645 \u0627\u0633\u062a\u062e\u062f\u0645 \u0647\u0630\u0627 \u0627\u0644\u0648\u0636\u0639' : 'KEYPAD: pick the first point first, then use this mode';
-                }
-            } catch (_) { }
-        });
+        kpEl.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { kpMode = b.getAttribute('data-m'); refreshKeypad(); });
         kpEl.querySelector('#scKpClose').onclick = () => { kpOpen = false; refreshKeypad(); };
         kpEl.querySelector('#scKpGo').onclick = applyKeypad;
         kpEl.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') applyKeypad(); }));
@@ -3850,10 +3511,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             v1.placeholder = 'E (m)'; v2.placeholder = 'N (m)';
             hint.innerText = 'Absolute coordinates of the new point';
         }
-        { const nmv = hint.getAttribute('data-nm');
-          /* v3260 (بند 376): the hint line was English with an Arabic echo glued on. It now follows the UI language. */
-          const _ar376 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-          hint.innerText = nmv + (_ar376 ? ' \u00B7 \u2713 \u0625\u062F\u062E\u0627\u0644 \u00B7 \u2715 \u0625\u063A\u0644\u0627\u0642\n' : ' \u00B7 \u2713 Enter point \u00B7 \u2715 Close\n') + hint.innerText; hint.style.whiteSpace = 'pre-line'; }
+        { const nmv = hint.getAttribute('data-nm'); hint.innerText = nmv + ' \u00B7 \u2713 Enter point / \u0625\u062F\u062E\u0627\u0644 \u00B7 \u2715 Close / \u0625\u063A\u0644\u0627\u0642\n' + hint.innerText; hint.style.whiteSpace = 'pre-line'; }
     }
 
     function applyKeypad() {
@@ -3861,15 +3519,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const PN = t => (typeof window.SC_num === 'function') ? window.SC_num(t) : parseFloat(t);
         const a = PN(kpEl.querySelector('#scKpV1').value);
         const b = PN(kpEl.querySelector('#scKpV2').value);
-        if (isNaN(a) || isNaN(b)) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar')) ? '\u0644\u0648\u062d\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645: \u0627\u0643\u062a\u0628 \u0627\u0644\u0631\u0642\u0645\u064a\u0646' : 'KEYPAD: enter both numbers'; return; }
+        if (isNaN(a) || isNaN(b)) { cmdPrompt.innerText = 'KEYPAD: enter both numbers'; return; }
         const ref = stepPoints.length > 0 ? stepPoints.at(-1) : null;
         let e, n;
         if (kpMode === 'polar') {
-            if (!ref) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar')) ? '\u0644\u0648\u062d\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645: \u0627\u062e\u062a\u0631 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0642\u0628\u0644 \u0645\u0633\u0627\u0641\u0629+Az' : 'KEYPAD: pick a first point before Dist+Az'; return; }
+            if (!ref) { cmdPrompt.innerText = 'KEYPAD: pick a first point before Dist+Az'; return; }
             e = ref.e + a * Math.sin(b * Math.PI / 180);
             n = ref.n + a * Math.cos(b * Math.PI / 180);
         } else if (kpMode === 'rel') {
-            if (!ref) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar')) ? '\u0644\u0648\u062d\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645: \u0627\u062e\u062a\u0631 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0642\u0628\u0644 \u0641\u0631\u0642 E/N' : 'KEYPAD: pick a first point before dE/dN'; return; }
+            if (!ref) { cmdPrompt.innerText = 'KEYPAD: pick a first point before dE/dN'; return; }
             e = ref.e + a; n = ref.n + b;
         } else {
             e = a; n = b;
@@ -3903,67 +3561,4 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         apply: applyKeypad,
         show: function (mode) { kpMode = mode || kpMode; kpOpen = true; refreshKeypad(); }
     };
-})();
-
-/* v3265 (Main 19:09): the live coordinate readout sits on top of the command tab row and swallowed every tap
-   that landed on a tab under it. It keeps its shape, its place and its own copyCoords tap; a tap that lands on
-   a control underneath is handed to that control instead. */
-(function () {
-  /* v3266 (بند 12): the zone chip (#scZoneChip) and the snap chip (#snapStatus) sit over the command tab row the same
-     way the coordinate readout does, and swallowed the taps that landed on «رسم» and «تعديل» under them. Same rule as
-     the readout: shape, place, text and handler are untouched; a tap that lands on a control underneath is handed to
-     that control instead. */
-  var IDS = ['coordDisplay', 'scZoneChip', 'snapStatus'];
-  function el0(id) { return document.getElementById(id); }
-  function under(x, y) {
-    var prev = [], on = [];
-    IDS.forEach(function (id) { var e = el0(id); if (!e) return; prev.push(e.style.pointerEvents); e.style.pointerEvents = 'none'; on.push(e); });
-    var el = null; try { el = document.elementFromPoint(x, y); } catch (_) { }
-    on.forEach(function (e, i) { e.style.pointerEvents = prev[i]; });
-    return el;
-  }
-  function control(el) {
-    if (!el || !el.closest) return null;
-    return el.closest('button, .t, .sc-dk, .sc-tb, [onclick], a, input, select, textarea');
-  }
-  function owner(node) {
-    for (var i = 0; i < IDS.length; i++) { var e = el0(IDS[i]); if (e && (node === e || (e.contains && e.contains(node)))) return e; }
-    return null;
-  }
-  function pass(e) {
-    var cd = owner(e.target); if (!cd) return;
-    var t = control(under(e.clientX, e.clientY));
-    if (!t || t === cd || (cd.contains && cd.contains(t))) return;
-    e.stopPropagation(); e.preventDefault();
-    try { t.click(); } catch (_) { }
-  }
-  document.addEventListener('click', pass, true);
-})();
-
-/* v3265 (Main 19:09): one square size for every icon button - 44x44 at 360 px wide, no exceptions, including the four
-   zoom buttons that were 40 wide. This pass writes SIZE ONLY (width/height/min/max/padding). Position, order, labels
-   and handlers are left to the layout passes that own them, so nothing moves and nothing is renamed. */
-(function () {
-  function fix() {
-    try {
-      var list = document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb');
-      for (var i = 0; i < list.length; i++) {
-        var el = list[i], s = el.style;
-        if (s.getPropertyValue('width') !== '44px') s.setProperty('width', '44px', 'important');
-        if (s.getPropertyValue('min-width') !== '44px') s.setProperty('min-width', '44px', 'important');
-        if (s.getPropertyValue('max-width') !== '44px') s.setProperty('max-width', '44px', 'important');
-        if (s.getPropertyValue('height') !== '44px') s.setProperty('height', '44px', 'important');
-        if (s.getPropertyValue('min-height') !== '44px') s.setProperty('min-height', '44px', 'important');
-        if (s.getPropertyValue('max-height') !== '44px') s.setProperty('max-height', '44px', 'important');
-        if (s.getPropertyValue('padding') !== '0px') s.setProperty('padding', '0', 'important');
-        if (s.getPropertyValue('box-sizing') !== 'border-box') s.setProperty('box-sizing', 'border-box', 'important');
-        var ic = el.querySelector('.sc-dk-ic,.sc-tb-ic'); if (ic && ic.style.getPropertyValue('font-size') !== '16px') ic.style.setProperty('font-size', '16px', 'important');
-        /* v3274 (Main 23:00): the bar label size is CSS now (one rule below), not an inline write every 300 ms. */
-        void 0;
-      }
-    } catch (_) { }
-  }
-  fix();
-  setInterval(fix, 300);
-  try { document.addEventListener('DOMContentLoaded', fix); } catch (_) { }
 })();

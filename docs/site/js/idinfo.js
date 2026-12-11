@@ -55,7 +55,7 @@
         entities.push({ type: 'text', idLabel: true, e: pt.e, n: pt.n, z: +z || 0, text: txt, h: st ? st.h : 12 / scale, layer: st ? st.layer : 'DESIGN' });
         try { render(); } catch (_) {}
         try { setPanMode(); } catch (_) {} // ID POINT runs once per use, then ends (AutoCAD-style single pick; only COPY repeats)
-        cmdPrompt.innerText = 'ID: ' + one + '  ' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '(تمت إضافة نص: احذفه بأمر Erase، أو امسح كل تسميات ID)' : '(text object added: Erase removes it; Clear ID labels removes all)');
+        cmdPrompt.innerText = 'ID: ' + one + '  (text object added: Erase removes it; Clear ID labels removes all)';
     };
     window.SC_clearIdLabels = function () {
         const n = entities.filter(e => e.idLabel).length; if (!n) { cmdPrompt.innerText = 'No ID labels'; return; }

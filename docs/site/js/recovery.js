@@ -74,8 +74,7 @@
         } catch (_) {} finally { asBusy = false; }
     }
     window.SC_autoSaveNow = autoSave;
-    /* v3193: same order as b5.js - no automatic saving. */
-    if (!window.SC_AUTOSAVE_OFF) setInterval(autoSave, 2000);
+    setInterval(autoSave, 2000);
     window.addEventListener('pagehide', autoSave);
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoSave(); });
     // v274 (Main 18:12): #universalModal sits at z-index 80, the Home screen at 90000, so a modal opened while Home is showing (the recovery offer on reload)

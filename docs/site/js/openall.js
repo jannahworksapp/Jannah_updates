@@ -188,18 +188,15 @@
         const pipe = /\|/.test(String(txt || ''));
         return {
             en: pipe ? 'the separator "|" is not supported - use comma, semicolon, tab or space'
-                     : 'the columns are not understood - each line needs two numbers (E, N); pick the column order yourself',
+                     : 'the columns are not understood - each line needs two numbers (E, N); pick the Column order yourself',
             ar: pipe ? 'الفاصل "|" غير مدعوم - استخدم فاصلة أو فاصلة منقوطة أو تاب أو مسافة'
-                     : 'الأعمدة غير مفهومة - كل سطر يحتاج رقمين (E, N)، اختر ترتيب الأعمدة بنفسك'
+                     : 'الأعمدة غير مفهومة - كل سطر محتاج رقمين (E, N)، اختر ترتيب الأعمدة بنفسك'
         };
     }
     window.SC_unreadableWhy = unreadableWhy;
     window.SC_noDetectMsg = function (txt) {
         const w = unreadableWhy(txt);
-        /* v3287 (dev 04:30, Main 04:29 item 1): one language per mode. The old line glued an English sentence, an Arabic
-           sentence and a second Arabic sentence with ' / ' between them, so Arabic mode read half English. */
-        return scIsAr() ? ('تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء: ' + w.ar)
-                        : ('Could not detect the columns - nothing imported: ' + w.en);
+        return 'Could not detect the columns - nothing imported: ' + w.en + (scIsAr() ? ' / ' + w.ar + ' / تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء' : '');
     };
     function noDetectMsg(txt) { return window.SC_noDetectMsg(txt); }
     function optionsDialog(file, txt, isText, hasBoard) {
@@ -223,10 +220,7 @@
                 '<div style="display:flex;gap:6px;margin-top:10px;">' + B('scIoNew', 'مشروع جديد / New project', '#238636') + (hasBoard && !/\.scad$/i.test(file.name) ? B('scIoAdd', 'إضافة / Add to current', '#1f6feb') : '') + '</div>' + '<div style="margin-top:6px;">' + B('scIoNo', 'إلغاء / Cancel', '#21262d').replace('flex:1', 'width:100%') + '</div></div>';
             document.body.appendChild(d);
             const g = id => document.getElementById(id);
-            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; /* v3288 (dev 05:12, Main 05:10): this dialog is bilingual in every other label, so the rejection carries the English line and the
-                       Arabic line under it - both always, whatever the UI language. The Arabic line is the one Main dictated. */
-                    if (decimalCommaAmbiguous(txt)) { el.textContent = 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة'; return; }
-                    { const _w = unreadableWhy(txt); el.style.whiteSpace = 'pre-line'; el.textContent = 'Could not detect the columns - nothing imported: ' + _w.en + '\n' + 'لم يتم التعرف على الأعمدة، لم يُستورد شيء: كل سطر يحتاج رقمين (E, N). اختر ترتيب الأعمدة بنفسك.'; return; } } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
+            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; el.textContent = decimalCommaAmbiguous(txt) ? 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة' : noDetectMsg(txt); return; } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
             const done = mode => {
                 if (isText) {
                     const od = g('scIoOrd').value, dl0 = g('scIoDel').value;
@@ -287,7 +281,7 @@
         const opT0 = Date.now(), opIv = setInterval(() => { try { const s = Math.floor((Date.now() - opT0) / 1000); if (s >= 2 && cmdPrompt.innerText.indexOf('OPENING:') === 0) cmdPrompt.innerText = 'OPENING: ' + file.name + ' (' + s + 's)'; } catch (_) {} }, 1000);
         let how = 'handleFileImport';
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
-        if (isText && !ord0) { const m = (scIsAr() ? 'الاستيراد متوقف: ' : 'IMPORT STOPPED: ') + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
+        if (isText && !ord0) { const m = 'IMPORT STOPPED: ' + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
         if (isText && ord0) { const chk2 = commitCheck(txt, ord0, o.delim, o.unit); if (!chk2.ok) { say(chk2.msg); if (window.SC_toast) SC_toast(chk2.msg, 8000); return; } const r0 = chk2.res; saveHistory(); try { if (window.SC_guardArm) SC_guardArm(); } catch (_) {} r0.pts.forEach(p => entities.push(p)); how = 'route'; window.__scSkipLines = r0.skipped; }
         if (how === 'handleFileImport' && /\.xml$/i.test(file.name) && /<LandXML/i.test(txt) && window.SC_parseLandXML) { const lx = window.SC_parseLandXML(txt); if (lx.length) { saveHistory(); lx.forEach(e => entities.push(e)); } how = 'route'; }
         if (how === 'handleFileImport' && window.SC_routeFile) { const h2 = await window.SC_routeFile(file, 'import'); if (h2) how = 'route'; }

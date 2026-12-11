@@ -18,26 +18,7 @@
         if (!m || document.getElementById('scModalX')) return;
         const b = document.createElement('button');
         b.id = 'scModalX'; b.innerText = '✕'; b.setAttribute('aria-label', 'Close');
-    /* v3342 (Main 06:26 and 06:33): a command that opens a dialog used to leave its name on the command bar
-       after the dialog was closed by its own control, and the next tap on the board ran the armed command
-       instead of select. Closing a dialog now ends the command the way Area by Coordinates' own Cancel does:
-       the bar returns to the resting line in the same place, nothing is drawn, and the next tap behaves as
-       from idle. The text, size, position and colour of the bar are untouched. */
-    window.SC_restAfterDialog = function () {
-        try {
-            const p = document.getElementById('cmdPrompt');
-            const t = p ? String(p.innerText || '').trim() : '';
-            const REST = 'PAN: drag to move the view. Tap an item to select it.';
-            const armed = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select');
-            const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|SAVED|PLOTTED|IMPORTED|EXPORTED|STAKED|PROJECTED|RENAMED|FAILED|CANNOT|Cancelled|cancelled|\u062a\u0645 |\u0641\u0634\u0644|\u0644\u0627 \u064a\u0645\u0643\u0646|\u0625\u0644\u063a\u0627\u0621)/;
-            if (window.SC_sayUntil && Date.now() < window.SC_sayUntil) return;
-            if (!armed && (!t || t === REST || RESULT.test(t))) return;
-            try { if (window.SC_keepPending) window.SC_keepPending(); } catch (_) { }
-            if (window.SC_enterSelectMode) window.SC_enterSelectMode();
-            else if (typeof setPanMode === 'function') setPanMode();
-        } catch (_) { }
-    };
-    b.onclick = () => { closeModal(); if (window.SC_restAfterDialog) window.SC_restAfterDialog(); };
+        b.onclick = () => closeModal();
         m.insertBefore(b, m.firstChild);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addX); else addX();
@@ -79,10 +60,6 @@
         // 1) topmost small things close first: suggestion list, exit dialog, version dialog, in-app dialogs
         const sg = document.getElementById('scCmdSug'); if (sg && sg.style.display !== 'none') { sg.style.display = 'none'; return; }
         const dlg = document.getElementById('scExitDlg'); if (dlg) { dlg.remove(); return; }
-        /* v3301 (Main 20:05, defect 216): Back closes the Save As dialog and cancels it, and the exit dialog
-           is never raised while it is open. Same button the user's Cancel taps: no visual change. */
-        const sad = document.getElementById('scSaveAsDlg');
-        if (sad) { const cb = document.getElementById('scSaNo2'); if (cb) cb.click(); if (document.getElementById('scSaveAsDlg')) sad.remove(); return; }
         const vis = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
         if (vis('scVerDlg')) { document.getElementById('scVerDlg').remove(); return; }
         const hd = document.querySelector('.sc-hm-dlg'); if (hd) { const cb = hd.querySelector('.sc-hm-btn'); if (cb) cb.click(); else hd.remove(); return; }

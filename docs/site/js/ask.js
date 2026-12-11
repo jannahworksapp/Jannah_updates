@@ -7,8 +7,7 @@
     window.SC_bi = function (m) {
         m = String(m == null ? '' : m);
         if (/[\u0600-\u06FF]/.test(m)) return m;
-        const _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
-        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return _ar ? BI[i][1] : (m + '\n' + BI[i][1]); }
+        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return m + '\n' + BI[i][1]; }
         return m;
     };
     function norm(v) {

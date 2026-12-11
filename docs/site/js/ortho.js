@@ -23,19 +23,15 @@
       if (!document.body) return;
       b = document.createElement('button'); b.id = 'scOrthoPill'; b.type = 'button';
       b.innerHTML = '<span>ORTHO</span><small class="sc-ar-only">\u0639\u0645\u0648\u062F\u064A</small>';
-      b.style.cssText = 'position:fixed;left:292px;top:82px;width:64px;height:30px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-sizing:border-box;background:#2b3340;color:#e6edf3;border:1px solid #46505f;';
+      b.style.cssText = 'position:fixed;left:292px;top:82px;width:64px;height:30px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
       b.onclick = function (ev) { ev.stopPropagation(); window.SC_orthoToggle(); };
       document.body.appendChild(b);
       const sm = b.querySelector('small'); sm.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85';
     }
     const on = !!window.SC_ortho;
-    /* v3291 (defect fix): this line was the second colour writer of the pill. row3 (b5.js) wrote
-       #2b3340/#e6edf3/#46505f with !important on a 250 ms tick and this one wrote #21262d/#8b949e/#30363d
-       on a 1500 ms tick, so the button flipped between two palettes 8 times in 301 frames (1.44 s cycle).
-       The surface is now written once, in the cssText above, with row3's values, and the toggle writes no
-       colour at all. Size, position and the colours themselves are unchanged. */
-    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = 'ORTHO'; /* v3291: constant label, see b1.js */
-    { const _a = window.SC_arLabel ? SC_arLabel('ORTHO') : ''; const _sp = b.querySelector('span'); if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } }
+    b.style.background = on ? '#ffd54f' : '#21262d'; b.style.color = on ? '#161b22' : '#8b949e'; b.style.border = '1px solid ' + (on ? '#ffd54f' : '#30363d');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = on ? 'ORTHO ON' : 'ORTHO';
+    { const _a = window.SC_arLabel ? SC_arLabel(on ? 'ORTHO ON' : 'ORTHO') : ''; const _sp = b.querySelector('span'); if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } }
     try { const st = document.getElementById('snapStatus'); if (st) { const r = st.getBoundingClientRect(); if (r.width && r.width <= 100 && r.top >= 40) { var LW = Math.round(r.width), LL = Math.round(r.left); if (LL + LW > innerWidth - 4) LL = Math.max(4, innerWidth - 4 - LW); b.style.left = LL + 'px'; b.style.top = Math.round(r.bottom + 2) + 'px'; b.style.width = LW + 'px'; } else { b.style.left = (innerWidth - 68) + 'px'; b.style.top = '82px'; b.style.width = '64px'; } } } catch (_) { }
   }
   // v297: at 240 px the second top row (Zoom All..GPS) lay over the pill so ORTHO was unreachable. Only when the pill clashes with a visible button: look for the nearest free spot below/left of it.

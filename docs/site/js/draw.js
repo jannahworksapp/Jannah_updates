@@ -128,7 +128,7 @@ function ptSay(en, ar) {
 function ptBad(field, err, raw) {
     const F = PT_FIELDS[field], v = String(raw == null ? '' : raw).trim();
     const en = { empty: F.en + ' is empty. Enter a number.', sign: F.en + ' is only a sign. Enter a number.', comma: F.en + ' has a comma in the wrong place: ' + v + '. Use 1234,56 or 1234.56.', letters: F.en + ' is not a number: ' + v + '. Enter digits only.', big: F.en + ' is too large to be a coordinate: ' + v + '.' }[err];
-    const ar = { empty: F.ar + ' فارغ. اكتب رقماً.', sign: F.ar + ' إشارة وحدها. اكتب رقماً.', comma: F.ar + ' به فاصلة في موضع خاطئ: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقماً: ' + v + '. اكتب أرقاماً فقط.', big: F.ar + ' أكبر من أن يكون إحداثياً: ' + v + '.' }[err];
+    const ar = { empty: F.ar + ' فاضي. اكتب رقم.', sign: F.ar + ' إشارة لوحدها. اكتب رقم.', comma: F.ar + ' فيه فاصلة في مكان غلط: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' مش رقم: ' + v + '. اكتب أرقام بس.', big: F.ar + ' أكبر من إنه يكون إحداثي: ' + v + '.' }[err];
     ptSay('PLOT POINT: ' + en, 'رسم نقطة: ' + ar);
     try { const el = document.getElementById('mPt' + field.toUpperCase()); if (el) { el.style.borderColor = '#f85149'; el.focus(); } } catch (_) { }
 }

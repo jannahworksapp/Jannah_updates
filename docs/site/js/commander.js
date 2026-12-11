@@ -77,9 +77,6 @@
     }
     function hideRepBar() { if (repBar) repBar.style.display = 'none'; }
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = null; } repState = null; hideRepBar(); }
-    /* v3342 (Main 06:33): a dialog closed by its own control is a cancel. The launch watcher that would write
-       "DONE: <command>" over the bar is stopped from here, so the resting line the close restores stays put. */
-    window.SC_stopLaunchWatch = function () { try { stopWatch(); } catch (_) { } };
     function showRepBar(title) {
         if (!repBar) {
             repBar = document.createElement('div');
@@ -201,7 +198,7 @@
         ]));
         T.push((() => {
             const hd = cmd('⬚', 'Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'), 'Optional: adds Volume = Area x Height to area results', () => {
-                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق (م)، القيمة السالبة = قطع، 0 = إيقاف', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
+                window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
             return folder('⬠', 'Area & Volume', 'Areas, parcels, volumes and quantities', [
