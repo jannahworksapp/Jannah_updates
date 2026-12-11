@@ -386,7 +386,7 @@
   /* ===== v3369 (owner order): two toggles under Select. The first hides/shows the quick row, the second hides/shows
      the whole side column. Everything under Select moves down 34 px, and nothing else on the board changes. The two
      toggles take 15 + 4 + 15 = 34 px in the gap that was between Select and Pan, so the shift is exactly 34.
-     They are moved with transform: translateY(34px), which never fights the app's own `top` writer. ===== */
+     They are moved with transform: translateY(38px), which never fights the app's own `top` writer. ===== */
   var _TG_QR = null, _TG_COL = null, _qrOff = false, _colOff = false, _tgLX = '316px', _tgTY = ['308px', '327px'];
   function _sx(st, p, v) { try { if (st.getPropertyValue(p) !== v) st.setProperty(p, v, 'important'); } catch (_e) { } }
   /* called from the layout pass in the block above, once per frame: writes only, never a layout read */
@@ -483,7 +483,7 @@
       if (e === sel || r.top <= sr.bottom + 1) {
         if (e.style.getPropertyValue('transform').indexOf('translateY') === 0) e.style.removeProperty('transform');
       } else {
-        _sx(e.style, 'transform', 'translateY(34px)');
+        _sx(e.style, 'transform', 'translateY(38px)');
       }
     }
     _colPass = 2;
