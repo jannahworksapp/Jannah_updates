@@ -151,7 +151,15 @@
       }
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, _qTop, SNAP_W, SNAP_H); });
+      var _se = snapEls(), _n = 0, _i2, _ww = SNAP_W;
+      /* v3364: the label stays on ONE line (nowrap), all six buttons share one width taken from the widest label,
+         and the row starts at 2 px so no label is cut at the left edge. Gap stays 4 px. */
+      for (_i2 = 0; _i2 < _se.length; _i2++) { try { if (_se[_i2]) _se[_i2].style.setProperty('white-space', 'nowrap', 'important'); } catch (_w1) { } }
+      for (_i2 = 0; _i2 < _se.length; _i2++) { var _el = _se[_i2]; if (!_el) continue; _n++; try { var _nw = (_el.scrollWidth || 0) + 8; if (_nw > _ww) _ww = _nw; } catch (_w0) { } }
+      var _avail = (innerWidth - 42) - 2 * Math.max(0, _n - 1) * 2;
+      if (_n) { _ww = Math.min(_ww, Math.floor(_avail / _n)); if (_ww < SNAP_W) _ww = SNAP_W; }
+      var _sx = 2;
+      snapEls().forEach(function (el) { put(el, _sx, _qTop, _ww, SNAP_H); _sx += _ww + 4; });
       /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
          and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
          button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
