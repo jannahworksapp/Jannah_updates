@@ -26,6 +26,7 @@
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
         if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
+        if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(el.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this fitter shrank the label to 8.4, size() wrote 8.9 back - the flick */
         if (el.closest && el.closest('#scDock')) return; // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
@@ -66,6 +67,10 @@
             try {
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
+                /* v3239 (Main 23:38): a label the bar's fit pass sized on its own (Measure 8.75) keeps it. This line used to
+                   REMOVE the inline size and let the bar's 10 px variable take over - that is why Measure stayed 2 px over
+                   no matter which pass wrote 8.75. */
+                if (lb.dataset && lb.dataset.scOwnSize) return;
                 if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;
@@ -85,7 +90,12 @@
     // v273 (Main 09:56): the only measure of "text is complete" is scrollWidth vs clientWidth of the label itself.
     // The column widens (50 -> up to 96 px) until the label fits, and only then shrinks, never below ~10.5 px.
     function prFit() {
-        document.querySelectorAll('#scCmdBar .pr, #scPropBtns > button, #scOrthoPill').forEach(function (el) {
+        /* v3268 (Main 22:28): #scOrthoPill is NOT in this pass any more. This pass calls removeProperty('font-size') on
+           every element it visits, which deleted enforce()'s inline 8.2 px on the ORTHO pill and let the stylesheet's
+           7.9 px show until the next enforce tick - that alternation is the 8.2 <-> 7.9 the phone measured in Arabic
+           (225 frames / 76 frames). ORTHO's label size has one owner, enforce() in b5.js, and this pass no longer
+           touches it. */
+        document.querySelectorAll('#scCmdBar .pr, #scPropBtns > button').forEach(function (el) {
             try {
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
@@ -101,16 +111,17 @@
                         box.style.setProperty('width', W + 'px', 'important'); box.style.setProperty('max-width', W + 'px', 'important');
                         document.querySelectorAll('#scPropBtns > button').forEach(function (b) { b.style.setProperty('width', W + 'px', 'important'); b.style.setProperty('max-width', W + 'px', 'important'); });
                     }
-                } else if (el.id === 'scOrthoPill') {
-                    el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
                 }
                 var k = 1;
-                var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 8 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
+                var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 9.5 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
                 while (cut() && k > 0.4 && base * k > _fl) {
                     k -= 0.05;
                     el.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
                     sp.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
                 }
+                /* v3015 (Main 16:47): the command line never goes below 9.5 px - the step-down above could land under it. */
+                var _cur = parseFloat(el.style.getPropertyValue('font-size')) || base;
+                if (_cur < _fl) { el.style.setProperty('font-size', _fl.toFixed(2) + 'px', 'important'); sp.style.setProperty('font-size', _fl.toFixed(2) + 'px', 'important'); }
             } catch (e) { window.__prFitErr = String(e); }
         });
     }
@@ -132,6 +143,7 @@
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
                 if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
+                if (/^(tbSelect|tbPan|tbUndo|tbRedo|tbFit|tbRedraw)$/.test(b.id)) return; /* v3266 (Main 21:43): the column pass owns these two; this pass measured a phantom overflow and flicked the label between 8.4 and 8.9 */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
@@ -175,6 +187,10 @@
                     lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); b.style.removeProperty('--sc-fit-dock');
                     return;
                 }
+                /* v3280 (dev 02:37, item 6): a label that owns its size (data-sc-own-size, the Measure label at 8.75 px,
+                   owned by b3's fit) is left alone here. This pass wrote 10 px over it on every tick and the two fought:
+                   40 changes in 301 frames on v3279. */
+                if (lb.dataset.scOwnSize) { lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); return; }
                 var cs = getComputedStyle(b), room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
                 b.dataset.n1 = '1'; b.dataset.ncFit = '1'; lb.dataset.fitN = '1';
                 if (arOnly) {

@@ -27,9 +27,12 @@
             B('scNewSave', 'حفظ ثم جديد / Save then New', '#238636') +
             B('scNewDisc', 'تجاهل / Discard', '#b62324') +
             B('scNewCancel', 'إلغاء / Cancel', '#21262d') + '</div>';
-        document.body.appendChild(d); closeModal();
+        document.body.appendChild(d);
+        /* v3274 (Main 23:52): closeModal() here closed the dialog the confirm was opened FROM (the point table), so
+           «إلغاء» closed both and the table was gone. The confirm now sits on top and closes alone. */
+        try { var _under = document.querySelector('.modal-backdrop, #universalModal'); if (_under) _under.style.setProperty('z-index', '9997', 'important'); } catch (_) { }
         const nm = document.getElementById('scNewName');
-        document.getElementById('scNewCancel').onclick = () => d.remove();
+        document.getElementById('scNewCancel').onclick = () => { d.remove(); try { var _u = document.querySelector('.modal-backdrop, #universalModal'); if (_u) _u.style.removeProperty('z-index'); } catch (_) { } };
         document.getElementById('scNewDisc').onclick = () => { d.remove(); doNew(); };
         document.getElementById('scNewSave').onclick = () => {
             const n = nm.value.trim();

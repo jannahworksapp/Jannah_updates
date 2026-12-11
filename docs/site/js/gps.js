@@ -82,7 +82,7 @@
         note('ERR ' + code + ' ' + (NAMES[code] || '') + ' [' + ctx + '] ' + msg);
         const ps = await permState();
         const tail = ' [code ' + code + ' | ' + browser() + ']';
-        if (code === 1) say('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail);
+        if (code === 1) say((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'GPS مقفول: لا يوجد إذن موقع لهذه الصفحة. اسمح بالموقع من إعدادات الموقع. (رمز ' + code + ')' : ('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail));
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
     }

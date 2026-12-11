@@ -47,7 +47,8 @@ body, html { background: var(--sc-bg); color: var(--sc-text); }
 .data-tbl td { border-color: var(--sc-border); }
 
 /* Update banner + activation gate (used by js/control.js) */
-.sc-update-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: var(--sc-blue); color: #fff; padding: 10px 12px; font-size: 13px; font-weight: bold; display: flex; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+/* v3046 (Main 00:13): the update bar sat under the home screen (elementFromPoint returned a home button, not UPDATE). It is the one thing that must be reachable, so it goes above every layer. */
+.sc-update-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 95000; background: var(--sc-blue); color: #fff; padding: 10px 12px; font-size: 13px; font-weight: bold; display: flex; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 .sc-update-bar button { background: #fff; color: var(--sc-blue); border: none; border-radius: 5px; padding: 5px 12px; font-weight: bold; cursor: pointer; }
 .sc-update-bar .sc-later { background: transparent; color: #fff; border: 1px solid #fff; }
 .sc-gate { position: fixed; top:0; left:0; right:0; bottom:0; inset: 0; z-index: 70; background: var(--sc-bg); display: flex; align-items: center; justify-content: center; }
@@ -921,7 +922,7 @@ html[data-sc-lang="ar"] #scCmdBar{ min-height:66px !important; }
 #scDwgTabs .t .n{ max-width:none !important; min-width:0 !important; flex:0 1 auto !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
 html[data-sc-lang="ar"] #scDwgTabs .t .n{ direction:rtl; }
 /* v295 (Main 06:37): the close mark of a drawing tab was 11x20 px. Its touch area is widened with a transparent layer (nothing moves: the mark and the name keep their place); the layer stops at the bar edge on the left and under the name on the right (the name is painted above it). Height is the bar's 30 px. */
-#scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:34px !important; height:34px !important; margin:-7px !important; padding:0 !important; line-height:32px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 34px !important; } /* v297: the 32x32 touch box is the mark's own box (negative margin keeps the layout of the old 20x20); no overflowing ::before, so scrollWidth = clientWidth */
+#scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:24px !important; height:24px !important; margin:0 !important; padding:0 !important; line-height:22px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 24px !important; } /* v3274 fix (dev 01:23): the close mark was 34x34 with a -7px margin inside a ~54px tab, so it covered the middle of the tab and a tap there closed the drawing instead of switching it. The mark is now 24x24 at the tab's own edge; every other part of the tab switches. */
 #scDwgTabs{ height:35px !important; } /* v296: 33 px strip (1 px border + 32 px inside), fully above the command bar, so the close mark has a 32x32 touch area */
 
 /* v266 (Main 08:21): the Arabic File menu was taller than its box (670 in 590 at 320) and the Close button fell
@@ -1188,3 +1189,154 @@ html body #universalModal.sc-over-home.sc-over-home { z-index: 90600 !important;
    The Arabic line is a ::after of the label, so the one-line mode hides the English text (font-size 0) and
    draws that ::after alone at 10 px. A fab's ::after is not the dock's --sc-fit-dock, so it is set here. */
 html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-n1]::after, html:root[data-sc-lang="ar"] body .fab-container .fab-btn .sc-dk-lb[data-n1]::after { font-size: 10px !important; line-height: 1.05 !important; white-space: nowrap !important; }
+
+/* v300.4 (Main 15:10): in Arabic mode the fab labels ID POINT / DIST showed the English text with a
+   7 px Arabic line under it. They now show the Arabic line alone at 10 px, on its own line. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar]:not([data-ar4="solo"]) { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar]::after { font-size: 10px !important; line-height: 1.12 !important; white-space: normal !important; letter-spacing: 0 !important; }
+/* v300.4: status chips (SNAP / ORTHO) show one clean Arabic line, English hidden. */
+html:root[data-sc-lang="ar"] body #snapStatus[data-ar]:not([data-ar4="solo"]) { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body #snapStatus[data-ar]::after { font-size: 9.5px !important; line-height: 1.15 !important; white-space: nowrap !important; }
+html:root[data-sc-lang="ar"] [data-ar4="solo"]::after { content: none !important; }
+/* v300.5 (Main 15:20): the English text is removed from the fab label in Arabic mode, so nothing can bring it
+   back at any font size; the label carries the Arabic text itself and its ::after is switched off. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar4="solo"] { font-size: 10px !important; line-height: 1.12 !important; white-space: normal !important; letter-spacing: 0 !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-ar4="solo"]::after { content: none !important; }
+
+/* v300.8 (Main 16:02): fab tiles back to 50x44 in Arabic mode, the Arabic label wraps instead of widening the tile. */
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn { width: 50px !important; min-height: 44px !important; height: 44px !important; padding: 2px !important; }
+html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb { max-width: 46px !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+/* v300.8: ORTHO one Arabic line at 9.5 px (the English label and the second Arabic line are both gone). */
+html:root[data-sc-lang="ar"] body #scBtnOrtho span[data-ar4="solo"] { font-size: 9.5px !important; line-height: 1.1 !important; white-space: nowrap !important; }
+html:root[data-sc-lang="ar"] body #scBtnOrtho span[data-ar4="solo"]::after { content: none !important; }
+/* v300.8: the GPS BLOCKED sentence wraps to two lines at 320 instead of shrinking to 7.7 px. */
+@media (max-width: 340px) {
+  html:root[data-sc-lang="ar"] body #cmdPrompt, html:root[data-sc-lang="ar"] body #scPrompt { white-space: normal !important; overflow-wrap: anywhere !important; line-height: 1.25 !important; height: auto !important; max-height: none !important; }
+}
+
+/* v3011 (Main 16:16): the command-bar hint in Arabic at 320 was one line at 8.25 px. It now wraps to two lines
+   at 10 px. Nothing here applies above 340 px, so 360 keeps its 11 px single line. */
+@media (max-width: 340px) {
+  html:root[data-sc-lang="ar"] body #scCmdBar .pr { font-size: 10px !important; line-height: 1.22 !important; white-space: normal !important; overflow: visible !important; max-height: none !important; flex: 1 1 100% !important; }
+}
+/* v3011: the ORTHO pill shows one Arabic word inside the button - the second Arabic line is gone. */
+html:root[data-sc-lang="ar"] body #scOrthoPill small.sc-ar-only { display: none !important; }
+html:root[data-sc-lang="ar"] body #scOrthoPill span { white-space: nowrap !important; font-size: 10px !important; line-height: 1.1 !important; }
+html:root[data-sc-lang="ar"] body #scOrthoPill { min-width: 64px !important; }
+/* v3012 (Main 16:26): the command-bar line is translated now; in Arabic mode it shows the Arabic line only. */
+html:root[data-sc-lang="ar"] body #scCmdBar .pr[data-ar] { font-size: 0 !important; line-height: 0 !important; }
+html:root[data-sc-lang="ar"] body #scCmdBar .pr[data-ar]::after { font-size: 10px !important; line-height: 1.22 !important; white-space: normal !important; }
+
+/* v3016 (Main 16:51): the ORTHO box is 30% smaller (45x31), the word stays inside and is never clipped;
+   the SNAP word and the zone chip sit centred on the coordinate row. */
+/* v3028: the v3016 45x31 rule is removed - the ORTHO pill keeps its v300 geometry (64x44). */
+html[data-sc-lang="ar"] #snapStatus{ display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; }
+html[data-sc-lang="ar"] #scZoneChip{ display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; margin-top:-6px !important; }
+
+/* v3017 (Main 16:54): at 320 the coordinate row must show E, N and Z in full, the SNAP word must not be cut,
+   and the ORTHO box must never sit over text. */
+html[data-sc-lang="ar"] #snapStatus{ color:#3fb950 !important; }
+html[data-sc-lang="ar"][data-snap-off="1"] #snapStatus{ color:#ff4d4d !important; }
+@media (max-width:340px){
+  html[data-sc-lang="ar"] #coordDisplay{ font-size:10px !important; line-height:1.15 !important; }
+  html[data-sc-lang="ar"] #snapStatus{ font-size:9px !important; width:58px !important; min-width:58px !important; max-width:58px !important; }
+}
+
+/* v3084 (Main 06:21): in English the two floating buttons (ID POINT, DIST) fell back into the left flow at [0,392,55,484]
+   while Arabic places them in the right column. This puts them at exactly the Arabic geometry: right column, 50x44,
+   the pair ending 45 px above the dock with a 3 px gap. Position only - size, colour and labels are untouched. */
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn:not(#scFabGps) {
+  position: fixed !important; left: auto !important; right: 0 !important;
+  width: 50px !important; height: 44px !important; min-width: 0 !important; min-height: 44px !important;
+  margin: 0 !important; z-index: 75 !important; display: flex !important;
+}
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn.dist { bottom: 178px !important; top: auto !important; }
+html:not([data-sc-lang="ar"]) body.sc-dock .fab-container .fab-btn:not(.dist):not(#scFabGps) { bottom: 131px !important; top: auto !important; }
+
+/* v3086 (Main 07:59): in the Arabic landscape the DIST button stayed in the flex row and landed in the middle of the
+   screen at (179,214). It now sits in the same right column as ID POINT and the English DIST (x=726 at 780 wide),
+   same 50x44 box and same bottom. Landscape only: the portrait geometry (270,558 at 320 wide) is untouched. */
+@media (orientation: landscape) {
+  html[data-sc-lang="ar"] body.sc-dock .fab-container .fab-btn.dist {
+    position: fixed !important; left: auto !important; right: 4px !important; bottom: 178px !important; top: auto !important;
+    width: 50px !important; height: 44px !important; min-width: 0 !important; min-height: 44px !important;
+    margin: 0 !important; z-index: 75 !important; display: flex !important;
+  }
+}
+
+/* v3084 (Main 06:26): the Arabic line under a label ([data-ar]::after) was drawn in EVERY language, so English screens
+   carried Arabic words («متعامد», «متعدد», dock labels). The Arabic line belongs to the Arabic UI only. */
+html:not([data-sc-lang="ar"]) [data-ar]::after { content: none !important; display: none !important; }
+
+/* v3145 (Main 10:46): with a dock strip open, every row must be reachable without scrolling and the sticky Close
+   row must not cover one. Compact rows in the vertical list so 13 rows + Close fit above the board tab strip. */
+#scStrip.sc-vs .sc-st { min-height: 36px !important; height: 36px !important; padding: 2px 10px !important; }
+#scStrip.sc-vs .sc-st-lb { font-size: 11.5px; line-height: 1.12; }
+#scStrip.sc-vs .sc-st-x { min-height: 34px !important; height: 34px !important; }
+
+/* v3148 (Main 10:46): the earlier compact rule lost to body.sc-dock #scStrip .sc-st{min-height:46px!important}.
+   Same specificity here, so 13 rows + Close fit above the board tab strip and no row hides behind Close. */
+body.sc-dock #scStrip.sc-vs .sc-st { min-height:36px !important; height:36px !important; padding:1px 10px !important; }
+body.sc-dock #scStrip.sc-vs .sc-st-x { min-height:34px !important; height:34px !important; }
+body #scStrip.sc-vs .sc-st .sc-st-lb { font-size:11.5px !important; line-height:1.1 !important; }
+
+/* v3165 (Main 12:00): inside the containers the app makes rtl, a text block whose own text is English still started its
+   wrapped line with the full stop, because the block inherited the container's direction. unicode-bidi: plaintext lets
+   each block take its direction from its own first strong character, and text-align stays right from the container rule. */
+/* v3167 (Main 12:07): the app's own dialog container list, not just the four the first rule named. */
+html[data-sc-dir=rtl] #modalBody, html[data-sc-dir=rtl] #modalBody *,
+html[data-sc-dir=rtl] .sc-hm-dlg, html[data-sc-dir=rtl] .sc-hm-dlg *,
+html[data-sc-dir=rtl] #scPrompt, html[data-sc-dir=rtl] #scPrompt *,
+html[data-sc-dir=rtl] #scToast, html[data-sc-dir=rtl] #scToast *,
+html[data-sc-dir=rtl] #scToastHost, html[data-sc-dir=rtl] #scToastHost *,
+html[data-sc-dir=rtl] #scLblDlg, html[data-sc-dir=rtl] #scLblDlg *,
+html[data-sc-dir=rtl] #scSaveAsDlg, html[data-sc-dir=rtl] #scSaveAsDlg *,
+html[data-sc-dir=rtl] #scNewDwg, html[data-sc-dir=rtl] #scNewDwg *,
+html[data-sc-dir=rtl] #scOpenDwg, html[data-sc-dir=rtl] #scOpenDwg *,
+html[data-sc-dir=rtl] #scDwList, html[data-sc-dir=rtl] #scDwList *,
+html[data-sc-dir=rtl] #scImpOpts, html[data-sc-dir=rtl] #scImpOpts *,
+html[data-sc-dir=rtl] .sc-modal, html[data-sc-dir=rtl] .sc-modal *,
+html[data-sc-dir=rtl] #universalModal, html[data-sc-dir=rtl] #universalModal *,
+html[data-sc-dir=rtl] #scRecDlg, html[data-sc-dir=rtl] #scRecDlg *,
+html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi: plaintext; }
+
+/* v3194 LAYOUT PROPOSAL (Mando 14:51, not published): Color / Aa Size / Text move out of the drawing area into the
+   left column, at half size, each with its own colour. Nothing in the drawing itself is touched. */
+#scPropBtns{left:4px!important;right:auto!important;width:25px!important;gap:3px!important;z-index:35!important}
+#scPropBtns>button{width:25px!important;max-width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:7px!important;border:1px solid #2a3644!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#scPropBtns>button svg{width:13px!important;height:13px!important}
+#scPropBtns>button .sc-pb-lb{font-size:6px!important;line-height:1.1!important}
+#scBtnColor{background:#3a2418!important}
+#scBtnSize{background:#152b3a!important}
+#scBtnText{background:#1b3324!important}
+
+/* v3265 (Main 19:09): every icon button is one square 44x44 at 360 px width - no exceptions.
+   Only the size is set here; positions, order, labels and handlers stay exactly as they are. */
+#scDock .sc-dk, #scTopbar .sc-tb, body.sc-dock #scDock .sc-dk, body.sc-dock #scTopbar .sc-tb {
+  width: 44px !important; min-width: 44px !important; max-width: 44px !important;
+  height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+  flex: 0 0 44px !important; padding: 0 !important; box-sizing: border-box !important;
+}
+#scDock .sc-dk .sc-dk-ic, #scTopbar .sc-tb .sc-tb-ic, body.sc-dock #scTopbar .sc-tb .sc-tb-ic { font-size: 16px !important; line-height: 1 !important; }
+
+/* v3274 fix (dev 01:31): in the Coordinate Converter the modal box itself scrolled, so #modalTitle and #scModalX left the
+   screen as soon as a result made the content taller than the viewport (measured: title top -212, close top -254 at
+   scrollTop 283). Scoped to the converter by the class its own open() adds, so no other sheet changes: the header row stays
+   and only #modalBody scrolls. */
+.modal.cv2.cv2fix{ overflow:hidden !important; display:flex !important; flex-direction:column; }
+.modal.cv2.cv2fix #modalBody{ overflow-y:auto !important; overflow-x:hidden !important; flex:1 1 auto; min-height:0; }
+
+/* v3279 (dev 02:14): the Snap master key in the dock was covered by the category tabs row - at 412 the SNAP tab sat over
+   its corner and elementFromPoint there returned DIV.cat-tab, so a tap never reached the key and auto-snap could not be
+   turned on at all. The dock keys now stack above the tabs row. No key is moved or resized. */
+#scDock .sc-dk, #scDock .sc-dk * { position: relative; z-index: 7; }
+
+/* v3280 (dev 02:46): a Latin label inside the Arabic page was drawn in RTL order, so the algorithm moved the leading digit
+   of "2-Point Resection" to the end and the COGO list read "Point Resection-2". plaintext makes each label follow its own
+   first strong character: Latin labels render left to right, Arabic labels right to left. No text is changed. */
+html[dir="rtl"] #scDock .sc-dk-lb, html[dir="rtl"] #scTopbar .sc-tb-lb, html[dir="rtl"] .sc-hm-opt,
+html[dir="rtl"] #modalBody button, html[dir="rtl"] #modalBody .sc-chip, html[dir="rtl"] #modalBody .drop-btn,
+html[dir="rtl"] #scStrip button, html[dir="rtl"] #scStrip .sc-k, html[dir="rtl"] .sc-set-title,
+html[dir="rtl"] #cmdPrompt, html[dir="rtl"] .sc-note, html[dir="rtl"] #scToast, html[dir="rtl"] .sc-hm-btn {
+  unicode-bidi: plaintext;
+}

@@ -1099,7 +1099,15 @@ function parseDXF(raw) {
     zoomExtents();
     { const _u = (window.SC_unitOf ? window.SC_unitOf() : ''); const _un = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[_u] || _u || 'not declared';
         const _zwOut = scZoneOutWarn(entities.slice(_e0));
-        cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
+        /* v3016 (Main 16:49): the import line is written in Arabic at the source in Arabic mode, not left English for a translator. */
+        let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) {}
+        if (_ar) { const _um = { 'not declared': 'غير معلنة', 'metres': 'متر', 'meters': 'متر', 'feet': 'قدم', 'inches': 'بوصة', 'millimetres': 'مليمتر', 'centimetres': 'سنتيمتر' };
+            const _nu = _um[String(_un).trim()] || String(_un).trim();
+            const _zwAr = _zwOut ? String(_zwOut).replace(/WARNING: coordinates look like UTM ([^,]+), drawing is UTM ([^ ]+) - check before saving/, 'تحذير: الإحداثيات تبدو UTM $1، والرسم UTM $2 - راجع قبل الحفظ') : '';
+            cmdPrompt.innerText = `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : 'عناصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : '');
+        } else {
+            cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '');
+        } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
 async function newProject() {

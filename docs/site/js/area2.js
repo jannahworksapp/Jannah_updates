@@ -36,6 +36,7 @@
 // SurveyCAD Pro - AREA command (js/area2.js). ADDITIVE.
 // ONE "Area" command in Measure with 3 methods (Pick Points, Boundary, Multiple Parcels)
 // and an optional Height / Depth (m) that adds Volume (m3). Existing area math is reused.
+const A2AR = (en, ar) => (document.documentElement.getAttribute('data-sc-lang')==='ar' ? ar : en);
 (function () {
     window.SC_areaH = null;
     const fm = (v, d) => Number(v).toFixed(d == null ? PRECISION : d);
@@ -48,7 +49,7 @@
                 const uf = window.SC_unitF ? window.SC_unitF() : 1; a = a * uf * uf; p = p * uf;
                 showCalcOutput('Area & Perimeter',
                     'Area (m²):      ' + fm(a) + ' m²<br>Perimeter (m):  ' + fm(p) + ' m<br>Egyptian Units: ' + units(a) +
-                    '<br>Height / Depth: ' + window.SC_areaH + ' m<br><b>Volume: ' + fm(a * window.SC_areaH) + ' m³</b>');
+                    '<br>' + A2AR('Height / Depth: ','الارتفاع أو العمق: ') + window.SC_areaH + ' m<br><b>Volume: ' + fm(a * window.SC_areaH) + ' m³</b>');
                 return;
             }
             return origReport.apply(this, arguments);
@@ -193,7 +194,7 @@
         try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {}
         render();
         showCalcOutput('Area - Multiple Parcels (' + parcels.length + ')',
-            rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+            rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>' + A2AR('Height / Depth ','الارتفاع أو العمق ') + H + ' م<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
         parcels = [];
         if (typeof setPanMode === 'function') setPanMode();
     });
@@ -213,11 +214,11 @@
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
         list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '') + '<br>'; });
-        showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+        showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>' + A2AR('Height / Depth ','الارتفاع أو العمق ') + H + ' م<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
-        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
+        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
         activateTool(m, pr);
     };
     window.SC_areaSelected = function () {
@@ -298,8 +299,8 @@
             net = o.a - rem;
         }
         showCalcOutput(AR ? 'طرح المساحات' : 'Subtract Areas', AR
-            ? (rows + '<hr><b>الصافي: ' + fm(net) + ' م²</b> | محيط الخارجية ' + fm(o.p) + ' م' + (hp ? ' | محيط الفتحات ' + fm(hp) + ' م' : '') + '<br>' + egAr(net) + (H ? '<br>الارتفاع / العمق ' + H + ' م<br><b>صافي الحجم: ' + fm(net * H) + ' م³</b>' : ''))
-            : (rows + '<hr><b>NET: ' + fm(net) + ' m²</b> | Outer perimeter ' + fm(o.p) + ' m' + (hp ? ' | Holes perimeter ' + fm(hp) + ' m' : '') + '<br>' + units(net) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Net Volume: ' + fm(net * H) + ' m³</b>' : '')));
+            ? (rows + '<hr><b>الصافي: <bdi dir="ltr">' + fm(net) + ' م²</bdi></b> | محيط الخارجية <bdi dir="ltr">' + fm(o.p) + ' م</bdi>' + (hp ? ' | محيط الفتحات <bdi dir="ltr">' + fm(hp) + ' م</bdi>' : '') + '<br>' + egAr(net) + (H ? '<br>الارتفاع / العمق <bdi dir="ltr">' + H + ' م</bdi><br><b>صافي الحجم: <bdi dir="ltr">' + fm(net * H) + ' م³</bdi></b>' : ''))
+            : (rows + '<hr><b>NET: ' + fm(net) + ' m²</b> | Outer perimeter ' + fm(o.p) + ' m' + (hp ? ' | Holes perimeter ' + fm(hp) + ' m' : '') + '<br>' + units(net) + (H ? '<br>' + A2AR('Height / Depth ','الارتفاع أو العمق ') + H + ' م<br><b>Net Volume: ' + fm(net * H) + ' m³</b>' : '')));
         subOuter = null; subHoles = [];
         if (typeof setPanMode === 'function') setPanMode();
     });
@@ -334,13 +335,13 @@
             const r0 = shoelace(pts), r = { a: r0.a * UF() * UF(), p: r0.p * UF() }; const warn = ((read.bad && read.bad.length) ? 'Not understood and skipped: ' + read.bad.slice(0, 3).map(esc).join(' | ') + '<br>' : '') + (r.a < 1e-9 ? '<b>Area is 0: the corners are in a straight line or repeated. Check the numbers.</b><br>' : ''); const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
             d.remove();
             if (draw) { saveHistory(); entities.push({ type: 'pline', pts: pts, closed: true, layer: 'AREA' }); try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {} render(); }
-            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
+            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>' + A2AR('Height / Depth ','الارتفاع أو العمق ') + H + ' م<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
         };
         d.querySelector('#acGo').onclick = () => go(false); d.querySelector('#acDraw').onclick = () => go(true); d.querySelector('#acX').onclick = () => { d.remove(); if (typeof setPanMode === 'function') setPanMode(); };
     };
     window.SC_parcelTable = function () {
         const l = shapesList(null);
-        if (!l.length) { cmdPrompt.innerText = 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
+        if (!l.length) { cmdPrompt.innerText = (window.SC_lang && SC_lang() === 'ar') ? 'لا توجد أشكال مغلقة على اللوحة (مضلع، مستطيل، دائرة)' : 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let tot = 0, totP = 0, tr = '', csv = 'No,Type,Layer,Area_m2,Perimeter_m' + (H ? ',Volume_m3' : '') + '\n';
         l.forEach((x, k) => {
@@ -385,7 +386,7 @@
             const v = parseFloat(String(d.querySelector('#arH').value).replace(',', '.'));
             const m = b.dataset.m; d.remove(); if (m === 'x') return;
             window.SC_areaH = (isFinite(v) && v !== 0) ? v : null; parcels = []; // signed: a negative depth is a cut and gives a negative volume
-            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH' }[m];
+            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)' }[m];
             if (window.SC_launch) window.SC_launch('Area', () => activateTool(m, pr), 'once'); else activateTool(m, pr);
         });
     };

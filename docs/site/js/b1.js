@@ -1,3 +1,299 @@
+/* v3151 (Main 10:54): no destructive action may be silent. Every delete prints what went and the count after,
+   in the UI language, with ASCII digits in Arabic. */
+/* v3155 (Main 11:25): ONE Arabic count rule for every save and delete line. Arabic agrees with the number, not with
+   a plural suffix: 1 and 2 carry no numeral, 3-10 take the plural, 11 and up go back to the singular accusative. */
+/* v3334 (Main 03:18): nothing may write SC_Drawings or SurveyCAD_Backup before the user opens a board or before the
+   recovery question is answered. Measured on v3332: the home screen re-saved the board it loaded at start-up and the
+   stored record fell 775 -> 539 -> 433 bytes while the recovery prompt was still on screen. The gate below drops every
+   such write until one of the settle events happens (recovery answered, drawing opened or created, real edit, Save). */
+(function () {
+    try {
+        if (window.SC_bootGate) return;
+        window.SC_bootGate = 1;
+        window.SC_bootLocked = true;
+        window.SC_bootSaveAllowed = false;
+        window.SC_blockedWrites = 0;
+        var K = { SC_Drawings: 1, SurveyCAD_Backup: 1 };
+        var si = Storage.prototype.setItem;
+        /* v3338 (Main 03:47): while the boot is locked, a write is still allowed when it does not lower the record it
+           replaces. That lets the app's own durable copy be mirrored back into localStorage (the case where the kill lost
+           the localStorage write) and keeps blocking every write that would shrink the saved board. */
+        Storage.prototype.setItem = function (k, v) {
+            try {
+                if (window.SC_bootLocked && K[k]) {
+                    var allow = false;
+                    try {
+                        var nv = JSON.parse(String(v));
+                        var ov = null; try { ov = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { }
+                        var nn = (nv && nv.list && nv.current && nv.list[nv.current]) ? ((nv.list[nv.current].entities) || []).length
+                               : ((nv && nv.entities) ? nv.entities.length : 0);
+                        var oo = (ov && ov.list && ov.current && ov.list[ov.current]) ? ((ov.list[ov.current].entities) || []).length
+                               : ((ov && ov.entities) ? ov.entities.length : -1);
+                        var nmv = (nv && nv.current) ? String(nv.current) : null;
+                        if (nn > 0 && nn > oo && window.SC_bootName && nmv === window.SC_bootName) allow = true;
+                    } catch (_) { }
+                    if (!allow) {
+                        window.SC_blockedWrites++;
+                        window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
+                        return;
+                    }
+                    window.SC_mirrorWrote = (window.SC_mirrorWrote || 'allowed@boot:' + String(v).length);
+                }
+            } catch (_) { }
+            return si.apply(this, arguments);
+        };
+        /* v3336 (Main 03:41): after a hard kill the localStorage copy can be gone while the device copy survived, and the
+           board was shown from IndexedDB alone. Once the recovery state is settled the mirror is written back from the
+           accepted record, so the saved drawing never lives in one store only. */
+        /* v3337 (Main 03:47): the mirror reads the device copy itself and writes it into localStorage, so it does not
+           depend on the async boot adoption. Measured on v3336: in the no-prompt path localStorage stayed null because the
+           adoption promise had not set the accepted record when the mirror ran. */
+        /* v3340 (Main 05:13): ONE rule for every copy captured at boot. Once the session has made a real edit (the same
+           signal a delete produces - saveHistory or an Undo/Redo), neither the record accepted at boot (SC_bootAccepted)
+           nor the boot seed (SC_storeSeed) may be used to write over the current record again. The rule lives here, in one
+           predicate, and every reader of a boot copy calls it: SC_bootMirror below and store() in b5.js. It is read at the
+           point the DATA is chosen, so a saved setItem reference or a merged store() cannot walk past it. */
+        window.SC_editSession = function () { try { window.SC_editedSession = 1; } catch (_) { } };
+        /* v3340 (Main 05:15): the COUNT a save wrote is authoritative, not the length of the array beside it. A record that
+           says 1 item and carries 2 is self-contradicting (the 200 ms tick used to write exactly that); on the way in, the
+           array is cut to the count, so neither the boot, nor the adoption that picks the largest record, nor an open can
+           take the longer array as the truth. Big records keep their count in items with an empty array and are untouched. */
+        window.SC_recFix = function (rec) {
+            try {
+                if (!rec || rec.big || !Array.isArray(rec.entities)) return rec;
+                if (typeof rec.items === 'number' && rec.entities.length > rec.items) {
+                    rec.entities = rec.entities.slice(0, rec.items);
+                    if (Array.isArray(rec.idTags) && rec.idTags.length > rec.items) rec.idTags = rec.idTags.slice(0, rec.items);
+                    window.SC_cntTrimmed = (window.SC_cntTrimmed || 0) + 1;
+                }
+            } catch (_) { }
+            return rec;
+        };
+        /* v3348 (Main 07:16): the delete marker survives a hard kill but the list write can be lost, so the profile can come
+           back holding a drawing the user deleted. The marker is the authority: at boot any record whose name carries the
+           marker and whose own updatedAt is not newer than it is dropped from the list, in both stores. A record saved
+           after the delete is newer than the marker and stays. */
+        /* v3350 (Main 07:40): nothing is built or shown before the durable tombstone has been read. The read starts as soon
+           as the durable module exists, every list-building entry waits for it with a 400 ms ceiling, then the purge runs
+           synchronously in both stores and the build proceeds. No spinner, no placeholder, no layout change: until it is
+           ready the list is simply not drawn. The measured wait is kept in SC_markWaitMs and the ceiling count in SC_markCapHit. */
+        window.SC_markDone = false; window.SC_markWaitMs = null; window.SC_markCapHit = 0; window.SC_markPromise = null; window.SC_markT0 = Date.now();
+        window.SC_markStart = function () {
+            if (window.SC_markPromise) return window.SC_markPromise;
+            try { if (window.SC_durable && SC_durable.get) { window.SC_markT0 = Date.now(); window.SC_markPromise = SC_durable.get('SC_Deleted'); } } catch (_) { }
+            return window.SC_markPromise;
+        };
+        try { window.SC_markStart(); } catch (_) { }
+        try { var _mkPoll = setInterval(function () { if (window.SC_markPromise || Date.now() - window.SC_markT0 > 400) clearInterval(_mkPoll); else window.SC_markStart(); }, 10); } catch (_) { }
+        window.SC_markWait = function (cb) {
+            var done = false;
+            function fin(hit) {
+                if (done) return; done = true;
+                if (hit) window.SC_markCapHit = (window.SC_markCapHit || 0) + 1;
+                try { window.SC_markWaitMs = Date.now() - window.SC_markT0; } catch (_) { }
+                try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { }
+                window.SC_markDone = true;
+                try { cb(); } catch (_) { }
+            }
+            setTimeout(function () { fin(true); }, 3000); /* v3350: the ceiling is 3000 ms per Main; the read measured 675 ms */
+            var pr = null; try { pr = window.SC_markStart(); } catch (_) { pr = null; }
+            if (pr && pr.then) {
+                pr.then(function (r) {
+                    try {
+                        var o = JSON.parse(r || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false;
+                        Object.keys(o).forEach(function (k) { if (!(+l[k] >= +o[k])) { l[k] = o[k]; ch = true; } });
+                        if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l));
+                    } catch (_) { }
+                    fin(false);
+                }).catch(function () { fin(true); });
+            } else fin(true);
+        };
+        window.SC_purgeDeleted = function () {
+            try {
+                var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                if (!dm || !Object.keys(dm).length) return false;
+                var o = null; try { o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { o = null; }
+                if (!o || !o.list) return false;
+                var ch = false;
+                Object.keys(o.list).forEach(function (k) {
+                    var r = o.list[k] || {}, t = +(r.updatedAt || r.at || r.ts || 0);
+                    if (dm[k] && (!t || t <= +dm[k])) { try { delete o.list[k]; } catch (_) { } ch = true; }
+                });
+                if (!ch) return false;
+                if (o.current && !o.list[o.current]) { var ks = Object.keys(o.list); o.current = ks.length ? ks[0] : null; }
+                var js = JSON.stringify(o);
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Drawings', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js).catch(function () { }); } catch (_) { }
+                    window.SC_purgedDeleted = true;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        /* v3350 (Main 07:37): the timer landed at about 2.6 s, so the list held a deleted name for the first frames of every
+           open. The filter now runs synchronously here, while b1 is parsed and before b2..b5 and before the app renders, and
+           again on the timer and after the durable marker merge. */
+        try { window.SC_purgeDeleted(); } catch (_) { }
+        try { setTimeout(function () { try { window.SC_purgeDeleted(); } catch (_) { } }, 0); } catch (_) { }
+        window.SC_bootCopyAllowed = function () { return window.SC_editedSession !== 1; };
+        window.SC_bootMirror = function () {
+            try {
+                if (!window.SC_bootCopyAllowed()) return false;
+                var nm = null, want = 0, raw = null;
+                /* v3345 (Main 07:12): names the user deleted or renamed away are never restored from an older copy. */
+                var _dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                try { if (window.SC_durable && SC_durable.get) SC_durable.get('SC_Deleted').then(function (d2) { try { var o2 = JSON.parse(d2 || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false; Object.keys(o2).forEach(function (k) { if (!(+l[k] >= +o2[k])) { l[k] = o2[k]; ch = true; } }); if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l)); try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { } } catch (_) { } }).catch(function () { }); } catch (_) { }
+                if (window.SC_durable && SC_durable.get) {
+                    Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
+                        new Promise(function (res) { setTimeout(function () { res(null); }, 2200); })]).then(function (r) {
+                        try {
+                            if (!r) return;
+                            var o = JSON.parse(r); var n = (o && o.current) ? o.current : null;
+                            var e2 = (o && n && o.list && o.list[n]) ? (o.list[n].entities || []) : [];
+                            if (!n || !e2.length) return;
+                            if (_dm[n]) return;
+                            var ls = null; try { ls = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                            var have = (ls && ls.list && ls.list[n] && ls.list[n].entities) ? ls.list[n].entities.length : -1;
+                            if (e2.length <= have) return;
+                            var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                            try {
+                                si.call(localStorage, 'SC_Drawings', r);
+                                window.SC_mirrorWrote = n + ':' + e2.length;
+                            } finally { window.SC_bootLocked = was; }
+                        } catch (_) { }
+                    }).catch(function () { });
+                }
+                var ac = window.SC_bootAccepted;
+                if (ac && ac.rec && ac.n && ac.name && !_dm[ac.name]) {
+                    var cur0 = null; try { cur0 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                    if (!cur0 || typeof cur0 !== 'object' || !cur0.list || typeof cur0.list !== 'object') cur0 = { current: ac.name, list: {} };
+                    var have0 = (cur0.list[ac.name] && cur0.list[ac.name].entities) ? cur0.list[ac.name].entities.length : -1;
+                    if (ac.n > have0) {
+                        cur0.list[ac.name] = ac.rec; cur0.current = ac.name;
+                        var was2 = window.SC_bootLocked; window.SC_bootLocked = false;
+                        try { si.call(localStorage, 'SC_Drawings', JSON.stringify(cur0)); window.SC_mirrorWrote = ac.name + ':' + ac.n; }
+                        finally { window.SC_bootLocked = was2; }
+                    }
+                }
+                return true;
+            } catch (_) { return false; }
+        };
+        /* v3337 (Main 03:57): after a silent restore the board on screen must equal the durable record, without waiting
+           for the user to save. Measured on v3336: the screen held 2 items while SC_Drawings held 1 and the second item
+           lived only in SC_Recovery. This writes the live board into SC_Drawings in both stores when it holds more. */
+        window.SC_bootCommitBoard = function () {
+            try {
+                if (typeof entities === 'undefined' || !entities || !entities.length) return false;
+                if (!(window.SC_dwg && window.SC_dwg.store)) return false;
+                var st = window.SC_dwg.store(); var nm = st && st.current;
+                if (!nm) return false;
+                var rec = (st.list && st.list[nm]) ? st.list[nm] : null;
+                var have = (rec && rec.entities) ? rec.entities.length : -1;
+                if (entities.length <= have) return false;
+                var snap = {
+                    entities: entities.slice(),
+                    idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                    sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : null),
+                    unit: (window.SC_unitOf ? window.SC_unitOf() : 'meter'),
+                    layers: (typeof layers !== 'undefined' && layers ? Array.from(layers) : []),
+                    ltypes: window.SC_ltypes || {},
+                    layCase: window.SC_layerCase || {},
+                    view: (window.SC_viewGet ? window.SC_viewGet() : null),
+                    ts: Date.now(), updatedAt: Date.now()
+                };
+                if (!st.list) st.list = {};
+                st.list[nm] = snap; st.current = nm;
+                var js = JSON.stringify(st);
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js); } catch (_) { }
+                    window.SC_committedBoard = nm + ':' + entities.length;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        window.SC_bootUnlock = function (why) {
+            try {
+                if (window.SC_bootLocked) { window.SC_bootLocked = false; window.SC_unlockWhy = why || ''; }
+                window.SC_bootSaveAllowed = true;
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 600);
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 1600);
+            } catch (_) { }
+        };
+        var _mirTries = 0;
+        var _mirTimer = setInterval(function () {
+            try {
+                _mirTries++;
+                if (_mirTries > 24) { clearInterval(_mirTimer); return; }
+                var y = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                var open = !!(y && um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2);
+                var have = -1;
+                try { var c2 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                    if (c2 && c2.list && c2.current && c2.list[c2.current] && c2.list[c2.current].entities) have = c2.list[c2.current].entities.length; } catch (_) { }
+                var want2 = (window.SC_bootAccepted && window.SC_bootAccepted.n) || 0;
+                if (want2 && have >= want2) { clearInterval(_mirTimer); return; }
+                if (!open && (window.SC_recAnswered || want2 || _mirTries > 3)) {
+                    try { window.SC_bootMirror(); } catch (_) { }
+                    try { if (window.SC_bootCommitBoard && window.SC_bootCommitBoard()) { clearInterval(_mirTimer); } } catch (_) { }
+                }
+            } catch (_) { }
+        }, 500);
+        var iv = setInterval(function () {
+            try {
+                var d = window.SC_durable;
+                if (d && typeof d.put === 'function' && !d.__gate) {
+                    var p = d.put.bind(d);
+                    d.put = function (k, v) {
+                        try {
+                            if (window.SC_bootLocked && K[k]) { window.SC_blockedWrites++; return Promise.resolve(); }
+                        } catch (_) { }
+                        return p(k, v);
+                    };
+                    d.__gate = 1; clearInterval(iv);
+                }
+            } catch (_) { }
+        }, 10);
+        var acted = false;
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, function () { acted = true; window.SC_userActed = 1; }, true);
+        });
+        setInterval(function () {
+            try { if (acted && window.SC_dirty === true) window.SC_bootUnlock('edit'); } catch (_) { }
+        }, 250);
+    } catch (_) { }
+})();
+window.SC_arCount = function (n, kind) {
+    n = Number(n) || 0;
+    const item = (kind !== 'point');
+    if (n === 1) return item ? '\u0639\u0646\u0635\u0631 \u0648\u0627\u062d\u062f' : '\u0646\u0642\u0637\u0629 \u0648\u0627\u062d\u062f\u0629';
+    if (n === 2) return item ? '\u0639\u0646\u0635\u0631\u0627\u0646' : '\u0646\u0642\u0637\u062a\u0627\u0646';
+    if (n === 0) return item ? '\u0644\u0627 \u0639\u0646\u0627\u0635\u0631' : '0 \u0646\u0642\u0637\u0629';
+    if (n >= 3 && n <= 10) return n + (item ? ' \u0639\u0646\u0627\u0635\u0631' : ' \u0646\u0642\u0627\u0637');
+    return n + (item ? ' \u0639\u0646\u0635\u0631\u0627' : ' \u0646\u0642\u0637\u0629');
+};
+window.SC_sayDel = function (what, n, extra) {
+    try {
+        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
+        const w = window.SC_arCount ? null : '\u0639\u0646\u0635\u0631';
+        const tail = extra ? ' ' + extra : '';
+        cmdPrompt.innerText = ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + what + tail + ' \u00b7 ' + (window.SC_arCount ? window.SC_arCount(n, 'item') : n + ' ' + w))
+                                 : ('DELETED ' + what + tail + ' \u00b7 ' + n + (n === 1 ? ' item' : ' items'));
+        /* v3154 (Main 11:21): hold this line for a moment. The tool hands control back to pan mode right after a delete,
+           and setPanMode's "a command finished" test only knew English words, so in Arabic it replaced this line with
+           the idle line within a frame. The stamp is what keeps it on screen, in both languages. */
+        try { window.SC_sayUntil = Date.now() + 3000; } catch (_) { }
+    } catch (_) { }
+};
+window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
+    const p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+    fn();
+    try {
+        const p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+        if (cmdPrompt && p1 === p0) cmdPrompt.innerText = label;
+    } catch (_) { }
+});
 // v273 bundle 1/5 - concatenated in index.html order; each file below is unchanged.
 
 // ===== js/flags.js =====
@@ -794,6 +1090,14 @@ const btnCancel = document.getElementById('btnCancel');
 let width = 0, height = 0;
 let offsetX = 0, offsetY = 0;
 let scale = 10;
+/* v3181 (Main 13:09): the view was never saved, so a board came back fitted instead of where it was left.
+   These two read and restore the three globals that define the view; a record with no view keeps the fitted one. */
+window.SC_viewGet = function () { try { return { s: +scale, x: +offsetX, y: +offsetY }; } catch (_) { return null; } };
+window.SC_viewSet = function (v) { try {
+    if (!v || !isFinite(v.s) || v.s <= 0 || !isFinite(v.x) || !isFinite(v.y)) return false;
+    scale = v.s; offsetX = v.x; offsetY = v.y;
+    try { if (window.SC_forceRender) window.SC_forceRender(); else if (typeof render === 'function') render(); } catch (_) { }
+    return true; } catch (_) { return false; } };
 let PRECISION = 3;
 // Every measure in the app is in metres. A unit declared by a file header or an old save is remembered but never applied:
 // the numbers are used exactly as stored (no scaling), and the user is told once.
@@ -866,7 +1170,21 @@ layers.set('LINES', { color: '#58a6ff', visible: true, locked: false });
 layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false });
 let activeLayer = 'POINTS';
 
+/* v3274 (Main 00:22): the master started OFF and no control in the shell could turn it on, so every snap key was inert
+   for anyone who never opened the snap menu. The master starts ON now. A key tap still changes only that key (v3184). */
+/* v3278 (Main 02:09): the master was hardcoded ON here, so config/settings.json defaultSnap.enabled=false never took
+   effect (measured on v3277: a fresh profile read snapConfig.enabled = true twice). It starts OFF again, as in v3272. */
 let snapConfig = { enabled: false, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
+/* v3184 (Main 14:03): the snap switches were one-way. Tapping any type forced the master on, and nothing turned it back off,
+   so a sweep left two settings on that were off before. The rule is now symmetric in the only way that holds both ways:
+   a type tap changes that type and nothing else, and the master (Auto-Snap) is its own switch. Turning a type off can no
+   longer leave the master on behind it, because turning a type on never turned it on. */
+window.SC_snapToggle = function (k) {
+    try {
+        if (k === 'enabled') { snapConfig.enabled = (snapConfig.enabled === false); return; }
+        snapConfig[k] = (snapConfig[k] === false);
+    } catch (_) { }
+};
 
 let activeTool = 'pan';
 let stepPoints = new Array();
@@ -999,14 +1317,26 @@ function undo() {
     if (undoStack.length === 0) return;
     redoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
+    /* v3339 (Main 04:47): an Undo is a real edit and registers like one. It used to leave SC_dirty alone, so the save
+       guard read the smaller board as a boot-time shrink, refused the save and the undone element came back on the next
+       open. Setting the flag a delete already sets lets the smaller board be written; nothing else in the guard moves. */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Undo also clears a DIST readout
     render();
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
 
 function redo() {
     if (redoStack.length === 0) return;
     undoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
+    /* v3339 (Main 04:47): a Redo is a real edit for the same reason an Undo is - see undo(). */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Redo clears a DIST readout
     render();
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
 }
 
 // A different drawing was opened / created / imported: its history starts empty,
@@ -1302,11 +1632,32 @@ function drawGrid() {
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
         const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
         let gb = null; try { gb = document.getElementById('scFabGps'); gb = gb ? gb.getBoundingClientRect() : null; if (gb && !gb.width) gb = null; } catch (_) {}
+        let _hudBase = T0 + 20; try {
+            /* measured at 320: coordDisplay ends at 140, so its bottom + 4 = 144 lands on the icon row (142-188).
+               The lines go below every top row instead, so they cover nothing. */
+            let _b0 = 0; const _row = [];
+            ['coordDisplay', 'scFabGps'].forEach(function (id) { const el = document.getElementById(id); if (el) _row.push(el); });
+            { const u = document.getElementById('tbUndo') || document.getElementById('tbSelect'); if (u && u.parentElement) _row.push(u.parentElement); }
+            _row.forEach(function (el) { if (!el.getClientRects().length) return;
+                const r = el.getBoundingClientRect(); if (r.bottom > _b0 && r.bottom < innerHeight * 0.45) _b0 = r.bottom; });
+            if (_b0) _hudBase = _b0 + 4;
+        } catch (_e0) {}
         // v127: GRID / ZOOM centred in their own cell (between the GPS box and the right edge), vertically centred on the GPS box
-        const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = false; { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; if (cw < 46) { fb = true; cw = 9999; } } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
+        const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) { const _pr = pg.getBoundingClientRect(); if (_pr.top < _hudBase + 40) cellR = Math.min(cellR, _pr.left - 4); } } catch (_) {} } const _u = 0; let cx, cw, fb = false; { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; if (cw < 46) { fb = true; cw = 9999; } } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
         let px = 11; ctx.font = 'bold ' + px + 'px monospace';
         while (px > 6 && Math.max(ctx.measureText(zt).width, ctx.measureText(gt).width) > cw) { px -= 0.5; ctx.font = 'bold ' + px + 'px monospace'; }
-        const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : T0 + 20;
+        /* v3084 (Main 06:21): GRID/ZOOM were drawn at notesTop+20 = 99, inside the coordinate row (#coordDisplay 96-140 at
+           320), so they covered it and were cut off. They are now drawn below that row, same font, size and colour. */
+        window.SC_hudTop = _hudBase;
+        const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : _hudBase + px * 1.3;
+        /* v3361 (owner 06:56): the GRID/ZOOM line sits directly under the quick-tools row, small gap. */
+        const _qtB = (function () {
+            let b = 0;
+            try { const e = document.querySelector('.ribbon-row3'); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e1) { }
+            ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'].forEach(function (id) { try { const e = document.getElementById(id); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e2) { } });
+            return b || 97;
+        })();
+        const _arY = _qtB + 3 + Math.max(8, px);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         let y0 = 0;
         // v283 (Main 01:55): in Arabic mode ONE line is drawn - the Arabic line replaces GRID/ZOOM, so two lines can
@@ -1316,9 +1667,9 @@ function drawGrid() {
         // v283 (Main 02:04): each run is drawn on its own with its own direction, right to left, so the numbers
         // and the unit never jump to the wrong side of the Arabic word.
         const _arP = [
-            { t: '\u0627\u0644\u0634\u0628\u0643\u0629:', d: 'rtl' },
+            { t: 'GRID:', d: 'ltr' },
             { t: gt.replace(/^GRID: /, ''), d: 'ltr' },
-            { t: '\u0627\u0644\u062a\u0643\u0628\u064a\u0631', d: 'rtl' },
+            { t: 'ZOOM', d: 'ltr' },
             { t: '\u00d7' + zt.replace(/^ZOOM x/, ''), d: 'ltr' }
         ];
         const _arGap = [4, 14, 4];
@@ -1327,12 +1678,12 @@ function drawGrid() {
             const w = _arP.map(q => { ctx.direction = q.d; const v = ctx.measureText(q.t).width; return v; });
             let tot = 0; w.forEach((v, i) => { tot += v + (_arGap[i] || 0); });
             let xx = x;
-            for (let i = _arP.length - 1; i >= 0; i--) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
+            for (let i = 0; i < _arP.length; i++) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
             ctx.direction = 'inherit';
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { ctx.textBaseline = 'alphabetic'; _arDraw(6, _arY); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); ctx.textBaseline = 'alphabetic'; _arDraw(cx - _tw / 2, _arY); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
@@ -1341,6 +1692,9 @@ function drawGrid() {
 }
 
 function render() {
+    /* v3085 (Main 07:05): while a big import is running, a repaint of 100k entities per frame costs more than the parse
+       (profile: stroke/save/restore/getBoundingClientRect 2.4 s of an 11 s import). Skip the frames, draw once at the end. */
+    if (window.SC_importBusy && !window.SC_forceRender) { window.SC_renderPending = 1; return; }
     window.__scGen = (window.__scGen || 0) + 1;   // v255: frame counter, lets per-point helpers cache settings for one frame
     drawGrid();
     // Annotation pass state: collision boxes for this frame + deferred point labels
@@ -1473,7 +1827,7 @@ function render() {
         } else if (ent.type === 'text') {
             const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
             const s = worldToScreen(ent.e, ent.n);
-            const tpx = ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12); let tx = s.x, ty = s.y;
+            const _tb = ent.h * scale; const _tAct = (typeof activeTool !== 'undefined' && (activeTool === 'text' || activeTool === 'textLine' || activeTool === 'drawText' || activeTool === 'drawTextAr')); const tpx = ent.h ? (_tAct ? Math.max(12, Math.min(26, _tb)) : (txtMode === 'auto' ? _tb : Math.max(9, Math.min(26, _tb)))) : lblPx(12); /* v3266 (17): readable while the text command is active, true scale after leaving it; ent.h is never changed */ let tx = s.x, ty = s.y;
             // v257 (18): the justification offset is applied ONCE, inside drawLabel, with the width that is actually drawn (Hershey or
             // measured, times the width factor). It used to be applied here too, at Arial metrics, so a right text moved two widths and a
             // centre text moved one width too far. The export was already right and is unchanged.
@@ -1592,7 +1946,8 @@ function deleteIdTagAt(worldPt) {
         const tag = idTags.at(i);
         if (Math.hypot(tag.e - worldPt.e, tag.n - worldPt.n) < tol) {
             idTags.splice(i, 1);
-            cmdPrompt.innerText = 'ID POINT TAG DELETED';
+            try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
+            try { window.SC_sayDel('ID POINT TAG', idTags.length); } catch (_) { }
             render();
             return true;
         }
@@ -1617,7 +1972,9 @@ canvas.addEventListener('touchstart', e => {
             activeSnap = findAutoSnap(t.clientX, targetY);
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-            snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+            snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
             render();
         }
     } else if (e.touches.length === 2) {
@@ -1648,7 +2005,9 @@ canvas.addEventListener('touchmove', e => {
             activeSnap = findAutoSnap(t.clientX, targetY);
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-            snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+            snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
             render();
         }
     } else if (e.touches.length === 2 && initialPinchDist) {
@@ -1666,9 +2025,26 @@ canvas.addEventListener('touchmove', e => {
     }
 });
 
-canvas.addEventListener('touchend', () => {
+canvas.addEventListener('touchend', (ev) => {
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     if (isDragging) { isDragging = false; return; }
+    /* v3274 (Main 00:33): a tap used to hand the tool cursorWorld, which only carries a snap when a touchmove ran first.
+       On a straight tap it was the raw tap point, so the snap search result was never used and every capture landed on
+       the finger. The snap is now taken at the tap point itself, and only when it finds one. */
+    try {
+        const tp = ev && ev.changedTouches && ev.changedTouches[0];
+        /* v3275 fix (dev 01:40): keep the raw finger point beside the snapped one. TRIM picks the line the finger touched,
+           and the snapped point can sit on a different line (the crossing), which split the wrong line. */
+        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY - scFingerOff()); } catch (_) { } }
+        /* v3280 (dev 03:12): the raw tap point used the bare clientY while every other finger conversion subtracts the
+           42 px finger offset, so TRIM's pick sat 42 px (4.2 m at the default scale) below the finger and landed on the
+           crossing line instead of the line touched. Measured on v3279: a tap 3 px under the crossing trimmed the
+           vertical, and a tap on the horizontal far from the crossing answered "tap on a line". */
+        if (tp && activeTool !== 'pan') {
+            const sn = findAutoSnap(tp.clientX, tp.clientY, true);
+            if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
+        }
+    } catch (_) { }
     if (showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {
@@ -1715,7 +2091,9 @@ canvas.addEventListener('mousedown', e => {
         activeSnap = findAutoSnap(e.clientX, e.clientY);
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+        snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
         render();
     }
 });
@@ -1737,7 +2115,9 @@ canvas.addEventListener('mousemove', e => {
         activeSnap = findAutoSnap(e.clientX, e.clientY);
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+        snapStatus.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
+            ? (snapConfig.enabled === false ? 'الالتقاط التلقائي: مغلق' : (activeSnap ? ('الالتقاط: ' + activeSnap.type) : 'الالتقاط: جاري البحث'))
+            : (snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING'));
         render();
     }
 });
@@ -1795,12 +2175,13 @@ function populateSnapMenu() {
     items.forEach(it => {
         const btn = document.createElement('div');
         btn.className = 'drop-btn' + (snapConfig[it.k] === false ? '' : ' on');
-        btn.innerText = it.t;
+        /* v3262: the snap list drew the raw English label while the AR table already had both strings. Keep the English
+           label whenever the table has no entry, so no row can ever come out empty. */
+        btn.innerText = (window.SC_arLabel && window.SC_arLabel(it.t)) || it.t;
         btn.onclick = () => {
-            snapConfig.enabled = true;
-            const cur = Reflect.get(snapConfig, it.k);
-            Reflect.set(snapConfig, it.k, !cur);
-            btn.classList.toggle('on', !cur);
+            if (window.SC_snapToggle) window.SC_snapToggle(it.k);
+            else { snapConfig.enabled = true; snapConfig[it.k] = (snapConfig[it.k] === false); }
+            btn.classList.toggle('on', snapConfig[it.k] !== false);
             snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
         };
         grid.appendChild(btn);
@@ -1812,11 +2193,184 @@ function toggleDropdown(id) {
     const isOpen = (el.style.display === 'block');
     closeDropdowns();
     if (!isOpen) el.style.display = 'block';
+    SC_syncPanelOpen();
 }
 
 function closeDropdowns() {
     document.querySelectorAll('.sub-dropdown').forEach(d => d.style.display = 'none');
+    SC_syncPanelOpen();
 }
+
+/* v3274 (Main 23:17): while a panel is open the floating columns step aside. The right column is found by where it
+   actually sits (its centre is within 60 px of the right edge), so no id list can go stale. */
+/* v3274 (Main 23:22): in Classic mode the tabs row sits above the tool row and the tool row was drawn at y=82, on top
+   of the tabs (they end at y=93). This offset is the height of the tabs row and it is the one number every pass below
+   reads: the tool row and the panels both move down by it, and rail/folder modes get 0. */
+function SC_classicOff() {
+    /* the body class is not a reliable signal: this build carries sc-rail while the tabs row is painted anyway, so the
+       offset is taken from the row that is actually on screen. No visible tabs row -> 0. */
+    try {
+        var r2 = document.querySelector('.ribbon-row2');
+        if (!r2) return 0;
+        var cs = getComputedStyle(r2);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return 0;
+        var r = r2.getBoundingClientRect();
+        if (r.height) return Math.round(r.height);
+        /* before the row is measured its height is 0 while it is still displayed; the row is a fixed 45-55 px band, so the
+           declared 45 is used for the very first layout pass and corrected on the next one. */
+        return 45;
+    } catch (_) { return 0; }
+}
+window.SC_classicOff = SC_classicOff;
+function SC_applyClassicOff() { try { document.documentElement.style.setProperty('--sc-classic-off', SC_classicOff() + 'px'); } catch (_) { } }
+/* v3274 (Main 23:22): the layout pass places the tool row at y=82 before the tabs row has a height, so the shift is applied
+   here once the row is measurable: only buttons that still sit exactly on 82 move, by the tabs row height, and only down. */
+function SC_shiftToolRow() {
+    try {
+        var off = SC_classicOff(); if (!off) return;
+        var ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+        var snap = [].slice.call(document.querySelectorAll('#scDock .sc-dk')).filter(function (b) { return /^Snap/i.test((b.innerText || '').trim()); })[0];
+        var list = ids.map(function (i) { return document.getElementById(i); }).filter(Boolean);
+        if (snap) list.push(snap);
+        list.forEach(function (b) {
+            /* the row is positioned with the inset shorthand, so the top is shifted inside that shorthand as well as on
+               the longhand - writing only top loses to the shorthand in the style attribute. */
+            var ins = b.style.getPropertyValue('inset');
+            if (ins) {
+                var parts = ins.split(/\s+/);
+                if (parts.length === 4 && parseFloat(parts[0]) === 82) {
+                    parts[0] = (82 + off) + 'px';
+                    b.style.setProperty('inset', parts.join(' '), 'important');
+                }
+            }
+            var t = parseFloat(b.style.getPropertyValue('top'));
+            if (t === 82) b.style.setProperty('top', (82 + off) + 'px', 'important');
+        });
+    } catch (_) { }
+}
+window.SC_shiftToolRow = SC_shiftToolRow;
+window.SC_applyClassicOff = SC_applyClassicOff;
+try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', SC_applyClassicOff); else SC_applyClassicOff();
+    [600, 1500, 3000, 5000].forEach(function (ms) { setTimeout(function () { try { SC_applyClassicOff(); SC_shiftToolRow(); } catch (_) { } }, ms); });
+    window.addEventListener('resize', function () { setTimeout(SC_shiftToolRow, 400); });
+    window.addEventListener('orientationchange', function () { setTimeout(SC_shiftToolRow, 500); });
+} catch (_) { }
+try { var _o1 = window.SC_applyUiMode; if (typeof _o1 === 'function' && !_o1.__off) { var _w1 = function () { var r = _o1.apply(this, arguments); try { SC_applyClassicOff(); } catch (_) { } return r; }; _w1.__off = 1; window.SC_applyUiMode = _w1; } } catch (_) { }
+try { new MutationObserver(SC_applyClassicOff).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) { }
+
+function SC_syncPanelOpen() {
+    try {
+        var open = [].slice.call(document.querySelectorAll('.sub-dropdown')).some(function (d) { return d.style.display === 'block'; });
+        document.body.classList.toggle('sc-panel-open', open);
+        var W = window.innerWidth || document.documentElement.clientWidth || 0;
+        if (open) {
+            /* The layout passes write display:flex !important inline on these buttons, and an inline !important beats any
+               stylesheet rule, so the column is stood down with an inline display:none !important of our own. The previous
+               value is kept on the element and put back when the panel closes. */
+            [].slice.call(document.querySelectorAll('#scDock .sc-dk, #scTopbar .sc-tb, #scQtTog, #scVerBadge')).forEach(function (b) {
+                var r = b.getBoundingClientRect();
+                var byEdge = b.id === 'scQtTog' || b.id === 'scVerBadge';
+                if (r.width && (byEdge || (r.x + r.width / 2) > W - 60) && !b.dataset.scPanelHid) {
+                    b.dataset.scPanelHid = b.style.getPropertyValue('display') || '1';
+                    b.style.setProperty('display', 'none', 'important');
+                    /* the quick-tools chevron is re-shown by its own pass, so it is also made invisible and untouchable -
+                       the same two lines b3.js already uses when the quick-tools strip opens (v3146). */
+                    if (b.id === 'scQtTog') { b.dataset.scPanelVis = b.style.getPropertyValue('visibility') || '1'; b.style.setProperty('visibility', 'hidden', 'important'); b.style.setProperty('pointer-events', 'none', 'important'); }
+                }
+            });
+        } else {
+            [].slice.call(document.querySelectorAll('[data-sc-panel-hid]')).forEach(function (b) {
+                var v = b.dataset.scPanelHid; delete b.dataset.scPanelHid;
+                if (v === '1' || !v) b.style.removeProperty('display'); else b.style.setProperty('display', v, 'important');
+                if (b.dataset.scPanelVis !== undefined) { var vv = b.dataset.scPanelVis; delete b.dataset.scPanelVis; if (vv === '1' || !vv) { b.style.removeProperty('visibility'); b.style.removeProperty('pointer-events'); } else b.style.setProperty('visibility', vv, 'important'); }
+            });
+        }
+    } catch (_) { }
+}
+window.SC_syncPanelOpen = SC_syncPanelOpen;
+
+/* v3274 (Main 23:30): the boot path sets data-sc-dir before b3.apply() runs, so <html dir> stayed ltr after a reload.
+   This mirrors data-sc-dir onto dir for both <html> and <body>, at boot, on every language switch and after a reload. */
+function SC_applyDir(){
+  try{
+    var h = document.documentElement;
+    var lang = h.getAttribute('data-sc-lang');
+    var d = h.getAttribute('data-sc-dir') || ((lang === 'ar' || lang === 'fa') ? 'rtl' : 'ltr');
+    if(h.getAttribute('dir') !== d) h.setAttribute('dir', d);
+    if(document.body && document.body.getAttribute('dir') !== d) document.body.setAttribute('dir', d);
+  }catch(e){}
+}
+window.SC_applyDir = SC_applyDir;
+
+/* v3274 (Main 23:39): while a command is waiting for a point, a tap near the left edge landed on a dock button
+   (Point Define at 0..44 x 512..556) and switched the running command. The dock and the floating buttons stop taking
+   touches for the length of the command, and take them back the moment it ends. The predicate is the one the app
+   already uses to mean "a command is active". */
+function SC_syncPickLayer(){
+  try{
+    var busy = false;
+    if (typeof activeTool !== 'undefined' && activeTool !== 'select' && activeTool !== 'pan') busy = true;
+    if (window.SC_cmdWantsPoint) busy = true;
+    if (typeof stepPoints !== 'undefined' && stepPoints && stepPoints.length > 0) busy = true;
+    var b = document.body; if (!b) return;
+    var want = busy ? '1' : '0';
+    if (b.getAttribute('data-sc-pick') !== want) b.setAttribute('data-sc-pick', want);
+  }catch(e){}
+}
+window.SC_syncPickLayer = SC_syncPickLayer;
+
+/* v3274 (Main 23:44): nothing may sit past the screen edge. #snapStatus is fixed-positioned by more than one pass and
+   landed at 300..364 on a 360 screen (its label cut). This pulls the two readouts back inside an 8 px margin, writing
+   only when the element is actually outside. */
+function SC_clampEdges(){
+  try{
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    ['snapStatus','scOrthoPill'].forEach(function(id){
+      var e = document.getElementById(id); if (!e) return;
+      var r = e.getBoundingClientRect(); if (!r.width) return;
+      var over = Math.round(r.right - (W - 8));
+      if (over > 0) {
+        var cur = parseFloat(e.style.getPropertyValue('left')) || r.left;
+        var want = Math.round(cur - over);
+        if (want < 4) want = 4;
+        if (Math.round(cur) !== want) e.style.setProperty('left', want + 'px', 'important');
+      }
+    });
+  }catch(e){}
+}
+window.SC_clampEdges = SC_clampEdges;
+try{
+  document.addEventListener('DOMContentLoaded', SC_clampEdges);
+  window.addEventListener('resize', SC_clampEdges);
+  window.addEventListener('load', function(){ setTimeout(SC_clampEdges, 120); setTimeout(SC_clampEdges, 900); });
+  setInterval(function(){ if (!document.hidden) SC_clampEdges(); }, 700);
+}catch(e){}
+
+try{
+  document.addEventListener('DOMContentLoaded', SC_syncPickLayer);
+  document.addEventListener('touchstart', SC_syncPickLayer, true);
+  document.addEventListener('mousedown', SC_syncPickLayer, true);
+  document.addEventListener('keyup', SC_syncPickLayer, true);
+  (function(){
+    var pr = document.getElementById('cmdPrompt');
+    if (pr) new MutationObserver(SC_syncPickLayer).observe(pr, {childList:true, characterData:true, subtree:true});
+    else document.addEventListener('DOMContentLoaded', function(){ var q=document.getElementById('cmdPrompt'); if(q) new MutationObserver(SC_syncPickLayer).observe(q, {childList:true, characterData:true, subtree:true}); });
+  })();
+  setInterval(function(){ if (!document.hidden) SC_syncPickLayer(); }, 400);
+}catch(e){}
+
+try{
+  new MutationObserver(SC_applyDir).observe(document.documentElement, {attributes:true, attributeFilter:['data-sc-dir','data-sc-lang','dir']});
+  SC_applyDir();
+  document.addEventListener('DOMContentLoaded', SC_applyDir);
+  window.addEventListener('load', function(){ setTimeout(SC_applyDir, 50); });
+}catch(e){}
+
+try {
+    var _pobs = new MutationObserver(function () { SC_syncPanelOpen(); });
+    [].slice.call(document.querySelectorAll('.sub-dropdown')).forEach(function (d) { _pobs.observe(d, { attributes: true, attributeFilter: ['style'] }); });
+} catch (_) { }
 
 // Leaving a command (Cancel, Esc, another tool, Pan) never throws away drawn work:
 // a polyline with 2+ picked vertices is kept as a polyline.
@@ -1834,13 +2388,18 @@ function SC_keepPending() {
 window.SC_keepPending = SC_keepPending;
 
 function activateTool(toolName, promptText) {
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: a new command clears the previous DIST readout
     SC_keepPending();
     closeDropdowns();
     activeTool = toolName;
     stepPoints = new Array();
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'inline-block';
-    cmdPrompt.innerText = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+    { const _t = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+      /* v3293: in Arabic the line is written in Arabic at creation, so no frame of the English prompt is ever shown. */
+      let _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar'); } catch (e) { }
+      const _tr = (_ar && window.SC_arPrompt) ? (window.SC_arPrompt(_t) || '') : '';
+      cmdPrompt.innerText = _tr || _t; }
     render();
 }
 
@@ -1853,7 +2412,8 @@ function setPanMode() {
     showCrosshair = false;
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'none';
-    const _done = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT)/.test(cmdPrompt.innerText || '');
+    const _done = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT)/.test(cmdPrompt.innerText || '')
+        || (window.SC_sayUntil && Date.now() < window.SC_sayUntil)   /* v3154: a delete just printed its result - keep it */;
     if (!_done || _kept)     cmdPrompt.innerText = _kept ? 'POLYLINE KEPT. MODE: PAN & ZOOM' : 'MODE: PAN & ZOOM';
     render();
 }
@@ -1871,6 +2431,7 @@ function finishActiveCommand() {
 }
 
 function openDynamicModal(key) {
+    if (window.SC_importBusy && key !== 'import') { if (window.SC_importBusySay) window.SC_importBusySay(); return; }
     if (modalHandlers.has(key)) {
         modalHandlers.get(key)();
     } else {
@@ -1880,8 +2441,13 @@ function openDynamicModal(key) {
 
 function showModal(title, htmlContent) {
     const _mt = document.getElementById('modalTitle');
-    _mt.innerText = title;
+    // v3188 (Main 14:27): the title was left to a translation pass that had already run when the page loaded, so a dialog
+    // opened later showed its English title over an Arabic body - the same build read Arabic or English depending on when
+    // the dialog was opened. The Arabic is written here, at creation, in the same step as the English.
     { const _ar = (window.SC_arLabel ? SC_arLabel(title) : '') || (window.SC_AR && SC_AR[title]) || '';
+      let _isAr = false;
+      try { _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar'); } catch (_) {}
+      _mt.innerText = (_ar && _isAr && /[A-Za-z]/.test(title)) ? _ar : title;
       if (_ar && /[A-Za-z]/.test(title)) { _mt.setAttribute('data-ar', _ar); _mt.setAttribute('data-no-i18n', '1'); }
       else { _mt.removeAttribute('data-ar'); _mt.removeAttribute('data-no-i18n'); } }
     document.getElementById('modalBody').innerHTML = htmlContent;
@@ -1900,7 +2466,7 @@ document.addEventListener('keydown', function (e) {
 }, false);
 
 function closeModal() {
-    { const _um = document.getElementById('universalModal'); _um.classList.remove('sc-export'); _um.style.display = 'none'; } // v306 (Main 13:04, defect 5): the export sheet's own class forces display:flex !important, so the class has to go before the sheet can come off the screen
+    { const _um = document.getElementById('universalModal'); _um.classList.remove('sc-export'); _um.classList.remove('cv2fix'); _um.style.display = 'none'; } // v306 (Main 13:04, defect 5): the export sheet's own class forces display:flex !important, so the class has to go before the sheet can come off the screen
     try { const cb = document.getElementById('calcOutBox'); if (cb) cb.removeAttribute('id'); } catch (_) {}
 }
 
@@ -2019,7 +2585,40 @@ function zoomExtents() {
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = height - 12;
+    const L = 66, R = width - 78;
+    let T = (window.SC_notesTop || 104) + 8;
+    /* v3286 (Main 03:58): the band ended 12 px above the window edge, so a drawing whose height/width ratio was over
+       about 2 was fitted into the strip behind the bottom bars and its lowest points landed under them (measured on
+       412x820: one point of fifteen at y=774 while the bars start at 667). B is now the top of whatever bar actually
+       sits at the bottom of the screen, measured from the DOM, not assumed. */
+    let _bb = 12;
+    try {
+        const _H = window.innerHeight || document.documentElement.clientHeight || height;
+        /* only the two bars that own the bottom of the screen, by id - a generic search could catch a toast or a popup */
+        ['scDwgTabs', 'scCmdBar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height < 4) return;
+            const cut = _H - r.top;
+            if (cut > _bb) _bb = cut;
+        });
+    } catch (_) { }
+    /* v3287 (dev 04:26, Main 04:24 item 3): the top of the free band is the bottom of the top bar, measured by id, not a
+       guessed 104 + 8. On 412x915 the tall case put the highest point at y=100 while the top bar reaches 170, so the drawing
+       started under the bar. The band never starts above the bar. */
+    /* v3287 (dev 04:33, Main 04:31): the top of the free band is the lowest bottom of the top-pinned rows, measured by id:
+       the top bar, the coordinate readout and the quick-tools row (undo/redo/fit/redraw/ortho). On 412x915 that row ends at
+       126, so the band starts at 132. The earlier fixed 170 was a guess and left 44 px of canvas unused. */
+    try {
+        ['scTopbar', 'coordDisplay', 'tbUndo', 'tbRedo', 'tbFit', 'tbRedraw', 'scOrthoPill'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height > 4 && r.bottom + 6 > T) T = r.bottom + 6;
+        });
+    } catch (_) { }
+    const B = height - _bb - 6;
     const aw = Math.max(80, R - L), ah = Math.max(80, B - T);
     // v284 (Main): Zoom All fills the SCREEN, not the narrow strip between the side bars. Fitting to aw/ah
     // left a wide drawing at 38% (240) / 59% (390) of the canvas width, which reads as a tiny drawing.
@@ -2125,7 +2724,7 @@ function initDrawAndEditMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridDraw.appendChild(btn);
         });
     }
@@ -2148,7 +2747,7 @@ function initDrawAndEditMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridEdit.appendChild(btn);
         });
     }
@@ -2163,6 +2762,19 @@ function openUnifiedPointChoice() {
         `<button class="m-btn red" onclick="closeModal();">Cancel</button>` +
         `</div>`;
     showModal('Draw Point - Select Method', html);
+    /* v3294: this panel does not cover the screen, so a tap on the board left it standing with no command armed
+       (measured 324x269 at (18,276) after a board tap at (280,260)). A tap outside the panel now closes it; taps
+       inside it still go to its own buttons, which close it themselves. Nothing here changes a size or a position. */
+    setTimeout(() => {
+        const _out = (ev) => {
+            const m = document.getElementById('universalModal');
+            if (!(m && m.style.display === 'block')) { document.removeEventListener('pointerdown', _out, true); return; }
+            if (ev.target && m.contains(ev.target)) return;
+            document.removeEventListener('pointerdown', _out, true);
+            try { if (/Select Method|اختر الطريقة/.test(m.innerText || '')) closeModal(); } catch (e) { }
+        };
+        document.addEventListener('pointerdown', _out, true);
+    }, 400);
 }
 
 function openManualPointModal() {
@@ -2214,7 +2826,7 @@ function ptSay(en, ar) {
 function ptBad(field, err, raw) {
     const F = PT_FIELDS[field], v = String(raw == null ? '' : raw).trim();
     const en = { empty: F.en + ' is empty. Enter a number.', sign: F.en + ' is only a sign. Enter a number.', comma: F.en + ' has a comma in the wrong place: ' + v + '. Use 1234,56 or 1234.56.', letters: F.en + ' is not a number: ' + v + '. Enter digits only.', big: F.en + ' is too large to be a coordinate: ' + v + '.' }[err];
-    const ar = { empty: F.ar + ' فاضي. اكتب رقم.', sign: F.ar + ' إشارة لوحدها. اكتب رقم.', comma: F.ar + ' فيه فاصلة في مكان غلط: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' مش رقم: ' + v + '. اكتب أرقام بس.', big: F.ar + ' أكبر من إنه يكون إحداثي: ' + v + '.' }[err];
+    const ar = { empty: F.ar + ' فارغ. اكتب رقما.', sign: F.ar + ' إشارة وحدها. اكتب رقما.', comma: F.ar + ' به فاصلة في موضع خاطئ: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقما: ' + v + '. اكتب أرقاماً فقط.', big: F.ar + ' أكبر من أن يكون إحداثياً: ' + v + '.' }[err];
     ptSay('PLOT POINT: ' + en, 'رسم نقطة: ' + ar);
     try { const el = document.getElementById('mPt' + field.toUpperCase()); if (el) { el.style.borderColor = '#f85149'; el.focus(); } } catch (_) { }
 }
@@ -2552,13 +3164,14 @@ function findEntityAt(pt) {
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
+    try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: a delete tap clears a DIST readout
     if (deleteIdTagAt(pt)) return;
     const idx = findEntityAt(pt);
     if (idx !== -1) {
         saveHistory();
         const g = entities[idx].grp;
-        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); cmdPrompt.innerText = 'DELETED the whole block / dimension (' + (n0 - entities.length) + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : ''); }
-        else { entities.splice(idx, 1); selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; }
+        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar'); const _rm = n0 - entities.length; const _w2 = (entities.length === 1) ? '\u0639\u0646\u0635\u0631' : (entities.length === 2) ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (entities.length >= 3 && entities.length <= 10) ? '\u0639\u0646\u0627\u0635\u0631' : '\u0639\u0646\u0635\u0631'; cmdPrompt.innerText = _ar ? ('\u062a\u0645 \u0645\u0633\u062d ' + _rm + ' \u062c\u0632\u0621 \u0645\u0646 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u00b7 ' + entities.length + ' ' + _w2 + (hid ? ' (' + hid + ' \u062c\u0632\u0621 \u0645\u062e\u0641\u064a \u0645\u062d\u0641\u0648\u0638)' : '')) : ('DELETED the whole block / dimension (' + _rm + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : '') + ' \u00b7 ' + entities.length + (entities.length === 1 ? ' item' : ' items')); } }
+        else { const _w = entities[idx]; entities.splice(idx, 1); selectedIndices.clear(); try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { } try { window.SC_sayDel((_w && (_w.id || _w.text || String(_w.type || 'item').toUpperCase())) || 'item', entities.length); } catch (_) { } }
     } else {
         cmdPrompt.innerText = 'No item found at tap';
     }
@@ -2624,7 +3237,8 @@ toolHandlers.set('modPoint', pt => {
                 `<button class="m-btn ok" onclick="applyPointEdit()">Save Changes</button>` +
                 `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
                 `</div>`;
-            showModal('Modify Point: ' + (ent.id == null ? '' : ent.id), html);
+            const _arPt = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+            showModal((_arPt ? 'تعديل نقطة: ' : 'Modify Point: ') + (ent.id == null ? '' : ent.id), html);
             return;
         }
     }
@@ -2673,9 +3287,12 @@ window.SC_lineCircleT = function (a, b, en) {
     return ts.filter(t => { const x = a.e + t * dx - en.center.e, y = a.n + t * dy - en.center.n; const rel = (((Math.atan2(y, x) - st) % T) + T) % T; return rel <= span + 1e-9; });
 };
 toolHandlers.set('trimLine', pt => {
-    const idx = findEntityAt(pt);
+    /* v3275 fix (dev 01:40): pick with the finger point, not the snapped point (measured: a tap on the horizontal line at
+       the crossing split the vertical line, because the snap moved the pick onto it). */
+    const pt0 = window.SC_lastRawTap || pt;
+    const idx = findEntityAt(pt0);
     if (idx === -1 || entities.at(idx).type !== 'line') {
-        cmdPrompt.innerText = 'TRIM: Tap on a Line to trim';
+        cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'قص: اضغط على خط لقصه' : 'TRIM: Tap on a Line to trim';
         return;
     }
     const target = entities.at(idx);
@@ -2684,7 +3301,7 @@ toolHandlers.set('trimLine', pt => {
     // v274 (Main 15:23): a target line of zero length used to return with no word at all
     if (SC_tol.below(len2, SC_tol.M.LEN2)) { cmdPrompt.innerText = 'TRIM: the line has zero length (start = end), so there is nothing to trim'; return; }
 
-    const tClick = Math.max(0, Math.min(1, ((pt.e - target.p1.e) * dx + (pt.n - target.p1.n) * dy) / len2));
+    const tClick = Math.max(0, Math.min(1, ((pt0.e - target.p1.e) * dx + (pt0.n - target.p1.n) * dy) / len2));
     const segs = getAllSegments();
     let tParams = new Array(0, 1);
 
@@ -2733,6 +3350,7 @@ toolHandlers.set('trimLine', pt => {
     if (SC_tol.above(tLow, SC_tol.M.PARAM)) rem.push(mk({ e: target.p1.e, n: target.p1.n, z: target.p1.z || 0 }, ptAt(tLow)));
     if (SC_tol.below(tHigh, 1 - SC_tol.M.PARAM)) rem.push(mk(ptAt(tHigh), { e: target.p2.e, n: target.p2.n, z: target.p2.z || 0 }));
     entities.splice(idx, 1, ...rem);
+    try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
     selectedIndices.clear();
     cmdPrompt.innerText = 'LINE TRIMMED';
 });
@@ -2837,7 +3455,7 @@ initDrawAndEditMenus();
         g('scTxIn').oninput = refresh; g('scTxFont').onchange = refresh; refresh();
         g('scTxOk').onclick = () => {
             const txt = g('scTxIn').value.replace(/\r/g, '').split('\n').map(l => l.trim()).join('\n').replace(/^\n+|\n+$/g, ''), h = num(g('scTxH').value);
-            if (!txt) { cmdPrompt.innerText = 'Type the text first'; return; }
+            if (!txt) { cmdPrompt.innerText = 'أدخل نصا أولا.'; try { window.SC_sayUntil = Date.now() + 5000; } catch (_) { } return; } /* v3261 (Main 16:34): the approved rejection line, same behaviour */
             if (!(h > 0)) { cmdPrompt.innerText = 'Text height must be a number greater than 0'; return; }
             const font = g('scTxFont').value; save({ lang, font, h });
             const st = window.SC_drawingTextStyle && window.SC_drawingTextStyle();
@@ -2851,12 +3469,12 @@ initDrawAndEditMenus();
         const S = load();
         const opts = FONTS.map(f => '<option value="' + f[0] + '"' + (S.font === f[0] ? ' selected' : '') + '>' + f[1] + '</option>').join('');
         showModal('Text Style', '<label class="sc-fm-lbl" for="scTsF">Default font</label><select id="scTsF" style="width:100%;font-size:16px;">' + opts + '</select>' +
-            '<label class="sc-fm-lbl" for="scTsH">Default text height (m), empty = drawing\'s own</label><input id="scTsH" type="text" inputmode="decimal" value="' + (S.h > 0 ? S.h : '') + '">' +
+            '<label class="sc-fm-lbl" for="scTsH">Default text height (m), empty = drawing\'s own</label><input id="scTsH" type="text" inputmode="decimal" placeholder="' + (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar')) ? 'بالمتر - فارغ = ارتفاع الرسم' : 'in metres - empty = drawing\'s own') + '" value="' + (S.h > 0 ? S.h : '') + '">' +
             '<div class="m-row" style="margin-top:8px;"><button class="m-btn ok" id="scTsOk">SAVE</button></div>');
         document.getElementById('scTsOk').onclick = () => { const h = num(document.getElementById('scTsH').value); save({ lang: S.lang, font: document.getElementById('scTsF').value, h: h > 0 ? h : 0 }); closeModal(); cmdPrompt.innerText = 'TEXT STYLE SAVED'; };
     };
 })();
-(function(){function r(){if(window.SC_registerHelp)window.SC_registerHelp(/^Text \/ /,"<h4>TEXT: what it does</h4><p>Adds a text note to the drawing at the point you tap. It is a normal drawing text: it scales with the drawing, it zooms with it, and it is saved with it.</p><h4>Steps</h4><ol><li>Choose Draw > Text, then tap the position on the board.</li><li>Pick <b>Arabic (RTL)</b> or <b>English (LTR)</b>. This sets the direction of the box and of the saved text.</li><li>Type the text. Enter makes a new line. Each line is trimmed.</li><li>Pick a <b>Font</b>. The preview shows it. The fonts are the ones on the phone (system fonts).</li><li>Set the <b>Text height</b> in meters of the drawing. The default is the most common text height of the drawing, or 14 screen px at the current zoom.</li><li>Tap <b>ADD TEXT</b>. The command ends. To add another, start Text again.</li></ol><p>Closing the box with X also ends the command. The last language, font and height are remembered.</p>","<h4>\u0623\u0645\u0631 \u0627\u0644\u0646\u0635: \u0648\u0638\u064a\u0641\u062a\u0647</h4><p>\u064a\u0636\u064a\u0641 \u0646\u0635\u0627 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 \u0639\u0646\u062f \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u062a\u064a \u062a\u0636\u063a\u0637\u0647\u0627. \u0647\u0648 \u0646\u0635 \u0631\u0633\u0645 \u0639\u0627\u062f\u064a: \u064a\u0643\u0628\u0631 \u0648\u064a\u0635\u063a\u0631 \u0645\u0639 \u0627\u0644\u0631\u0633\u0645 \u0648\u064a\u062a\u062d\u0641\u0638 \u0645\u0639\u0647.</p><h4>\u0627\u0644\u062e\u0637\u0648\u0627\u062a</h4><ol><li>\u0627\u062e\u062a\u0631 Draw \u062b\u0645 Text \u062b\u0645 \u0627\u0636\u063a\u0637 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0635 \u0639\u0644\u0649 \u0627\u0644\u0644\u0648\u062d\u0629.</li><li>\u0627\u062e\u062a\u0631 <b>\u0639\u0631\u0628\u064a (RTL)</b> \u0623\u0648 <b>\u0625\u0646\u062c\u0644\u064a\u0632\u064a (LTR)</b>. \u062f\u0647 \u0628\u064a\u062d\u062f\u062f \u0627\u062a\u062c\u0627\u0647 \u0627\u0644\u0643\u062a\u0627\u0628\u0629.</li><li>\u0627\u0643\u062a\u0628 \u0627\u0644\u0646\u0635. Enter \u0633\u0637\u0631 \u062c\u062f\u064a\u062f. \u0643\u0644 \u0633\u0637\u0631 \u0628\u064a\u062a\u0646\u0636\u0641 \u0645\u0646 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062a.</li><li>\u0627\u062e\u062a\u0631 <b>\u0627\u0644\u062e\u0637</b>. \u0627\u0644\u0645\u0639\u0627\u064a\u0646\u0629 \u0628\u062a\u0648\u0631\u064a\u0647. \u0627\u0644\u062e\u0637\u0648\u0637 \u0647\u064a \u062e\u0637\u0648\u0637 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0646\u0641\u0633\u0647.</li><li>\u062d\u062f\u062f <b>\u0627\u0631\u062a\u0641\u0627\u0639 \u0627\u0644\u0646\u0635</b> \u0628\u0627\u0644\u0645\u062a\u0631. \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a \u0647\u0648 \u0623\u0643\u062b\u0631 \u0627\u0631\u062a\u0641\u0627\u0639 \u0646\u0635 \u0641\u064a \u0627\u0644\u0631\u0633\u0645\u060c \u0623\u0648 14 \u0628\u0643\u0633\u0644 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0639\u0646\u062f \u0627\u0644\u0632\u0648\u0645 \u0627\u0644\u062d\u0627\u0644\u064a.</li><li>\u0627\u0636\u063a\u0637 <b>ADD TEXT</b>. \u0627\u0644\u0623\u0645\u0631 \u0628\u064a\u0642\u0641\u0644. \u0644\u0625\u0636\u0627\u0641\u0629 \u0646\u0635 \u062a\u0627\u0646\u064a \u0627\u0628\u062f\u0623 \u0627\u0644\u0623\u0645\u0631 \u0645\u0646 \u062c\u062f\u064a\u062f.</li></ol><p>\u0642\u0641\u0644 \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0628\u0640 X \u0628\u064a\u0642\u0641\u0644 \u0627\u0644\u0623\u0645\u0631 \u0643\u0645\u0627\u0646. \u0622\u062e\u0631 \u0644\u063a\u0629 \u0648\u062e\u0637 \u0648\u0627\u0631\u062a\u0641\u0627\u0639 \u0628\u064a\u062a\u062d\u0641\u0638\u0648\u0627.</p>")}if(window.SC_registerHelp)r();else window.addEventListener('load',r)})();
+(function(){function r(){if(window.SC_registerHelp)window.SC_registerHelp(/^Text \/ /,"<h4>TEXT: what it does</h4><p>Adds a text note to the drawing at the point you tap. It is a normal drawing text: it scales with the drawing, it zooms with it, and it is saved with it.</p><h4>Steps</h4><ol><li>Choose Draw > Text, then tap the position on the board.</li><li>Pick <b>Arabic (RTL)</b> or <b>English (LTR)</b>. This sets the direction of the box and of the saved text.</li><li>Type the text. Enter makes a new line. Each line is trimmed.</li><li>Pick a <b>Font</b>. The preview shows it. The fonts are the ones on the phone (system fonts).</li><li>Set the <b>Text height</b> in meters of the drawing. The default is the most common text height of the drawing, or 14 screen px at the current zoom.</li><li>Tap <b>ADD TEXT</b>. The command ends. To add another, start Text again.</li></ol><p>Closing the box with X also ends the command. The last language, font and height are remembered.</p>","<h4>\u0623\u0645\u0631 \u0627\u0644\u0646\u0635: \u0648\u0638\u064a\u0641\u062a\u0647</h4><p>\u064a\u0636\u064a\u0641 \u0646\u0635\u0627 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 \u0639\u0646\u062f \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u062a\u064a \u062a\u0636\u063a\u0637\u0647\u0627. \u0647\u0648 \u0646\u0635 \u0631\u0633\u0645 \u0639\u0627\u062f\u064a: \u064a\u0643\u0628\u0631 \u0648\u064a\u0635\u063a\u0631 \u0645\u0639 \u0627\u0644\u0631\u0633\u0645 \u0648\u064a\u062a\u062d\u0641\u0638 \u0645\u0639\u0647.</p><h4>\u0627\u0644\u062e\u0637\u0648\u0627\u062a</h4><ol><li>\u0627\u062e\u062a\u0631 Draw \u062b\u0645 Text \u062b\u0645 \u0627\u0636\u063a\u0637 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0635 \u0639\u0644\u0649 \u0627\u0644\u0644\u0648\u062d\u0629.</li><li>\u0627\u062e\u062a\u0631 <b>\u0639\u0631\u0628\u064a (RTL)</b> \u0623\u0648 <b>\u0625\u0646\u062c\u0644\u064a\u0632\u064a (LTR)</b>. \u0647\u0630\u0627 \u064a\u062d\u062f\u062f \u0627\u062a\u062c\u0627\u0647 \u0627\u0644\u0643\u062a\u0627\u0628\u0629.</li><li>\u0627\u0643\u062a\u0628 \u0627\u0644\u0646\u0635. Enter \u0633\u0637\u0631 \u062c\u062f\u064a\u062f. \u0643\u0644 \u0633\u0637\u0631 \u064a\u0646\u0638\u0641 \u0645\u0646 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062a.</li><li>\u0627\u062e\u062a\u0631 <b>\u0627\u0644\u062e\u0637</b>. \u0627\u0644\u0645\u0639\u0627\u064a\u0646\u0629 \u0628\u062a\u0648\u0631\u064a\u0647. \u0627\u0644\u062e\u0637\u0648\u0637 \u0647\u064a \u062e\u0637\u0648\u0637 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0646\u0641\u0633\u0647.</li><li>\u062d\u062f\u062f <b>\u0627\u0631\u062a\u0641\u0627\u0639 \u0627\u0644\u0646\u0635</b> \u0628\u0627\u0644\u0645\u062a\u0631. \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a \u0647\u0648 \u0623\u0643\u062b\u0631 \u0627\u0631\u062a\u0641\u0627\u0639 \u0646\u0635 \u0641\u064a \u0627\u0644\u0631\u0633\u0645\u060c \u0623\u0648 14 \u0628\u0643\u0633\u0644 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629 \u0639\u0646\u062f \u0627\u0644\u0632\u0648\u0645 \u0627\u0644\u062d\u0627\u0644\u064a.</li><li>\u0627\u0636\u063a\u0637 <b>ADD TEXT</b>. \u0627\u0644\u0623\u0645\u0631 \u064a\u0646\u062a\u0647\u064a. \u0644\u0625\u0636\u0627\u0641\u0629 \u0646\u0635 \u0622\u062e\u0631 \u0627\u0628\u062f\u0623 \u0627\u0644\u0623\u0645\u0631 \u0645\u0646 \u062c\u062f\u064a\u062f.</li></ol><p>\u0642\u0641\u0644 \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0628\u0640 X \u064a\u0646\u062a\u0647\u064a \u0627\u0644\u0623\u0645\u0631 \u0623\u064a\u0636\u0627. \u0622\u062e\u0631 \u0644\u063a\u0629 \u0648\u062e\u0637 \u0648\u0627\u0631\u062a\u0641\u0627\u0639 \u062a\u062d\u0641\u0638.</p>")}if(window.SC_registerHelp)r();else window.addEventListener('load',r)})();
 
 // ===== js/pastel.js =====
 // v130: colours disabled (see paint)
@@ -2882,10 +3500,11 @@ initDrawAndEditMenus();
             { // v129: quick-commands row: six identical squares (same width, height, radius, even spacing); GRID/ZOOM cell to the right
                 const ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', null, 'scFabGps'];
                 const els = ids.map(i => i ? document.getElementById(i) : document.querySelector('#scDock .sc-dk[data-i="4"]'));
-                if (els.every(Boolean) && window.innerWidth <= window.innerHeight) { // v255: portrait row only; in landscape landscape.js owns this column
+                if (!window.SC_row3Owned && els.every(Boolean) && window.innerWidth <= window.innerHeight) { /* v3217 (Main 17:42): the row-3 owner is b4.js apply(); this pass steps aside instead of writing competing values (51/99 vs the spread). */ // v255: portrait row only; in landscape landscape.js owns this column
                     const W = window.innerWidth, cell = 64, gap = 3, h = 46; let w = Math.floor((W - cell - gap * 7) / 6); if (w < 44) w = Math.min(44, Math.floor((W - 21) / 6)); // v273 (Main 09:21): a quick-row button is never narrower than 44 px, top = els[0].getBoundingClientRect().top > 0 && els[1].getBoundingClientRect().top > 0 ? 82 : 82;
                     const sig = W + '|' + els.map(e => e.style.left + e.style.width).join();
-                    els.forEach(e => { if (e.dataset.scSkO === undefined) e.dataset.scSkO = e.getAttribute('style') || ''; }); /* v255: keep the original style so landscape can restore it */ els.forEach((e, i) => { const s = e.style; const L = (gap + i * (w + gap)) + 'px'; if (s.left !== L || s.width !== w + 'px' || s.height !== h + 'px') { ['left', L, 'top', top + 'px', 'width', w + 'px', 'height', h + 'px', 'min-width', '0', 'min-height', '0', 'border-radius', '8px', 'padding', '0', 'margin', '0', 'right', 'auto', 'bottom', 'auto'].forEach((v, k, arr) => { if (k % 2 === 0) s.setProperty(v, arr[k + 1], 'important'); }); window.__scQrChanged = true; } e.querySelectorAll('svg').forEach(v => { if (v.getAttribute('width') !== '18') { v.setAttribute('width', '18'); v.setAttribute('height', '18'); } }); });
+                    els.forEach(e => { if (e.dataset.scSkO === undefined) e.dataset.scSkO = e.getAttribute('style') || ''; }); /* v255: keep the original style so landscape can restore it */ if (document.documentElement.classList.contains('sc-qt-off')) return; /* v3129 (Main 08:54): while the quick row is hidden this pass measured hidden buttons (top 0) and re-wrote their left/top, which is what flicked GPS and Measure to [310,692] and [310,551] on every press. A hidden row is not laid out; it is placed when it comes back. */
+                    els.forEach((e, i) => { if (!e.getClientRects().length) return; /* v3129: a button the collapse has hidden has no box; writing its left/top then is what flicked GPS and Measure on every press */ const s = e.style; const L = (gap + i * (w + gap)) + 'px'; if (s.left !== L || s.width !== w + 'px' || s.height !== h + 'px') { ['left', L, 'top', '82px', 'width', w + 'px', 'height', h + 'px', 'min-width', '0', 'min-height', '0', 'border-radius', '8px', 'padding', '0', 'margin', '0', 'right', 'auto', 'bottom', 'auto'].forEach((v, k, arr) => { if (k % 2 === 0) s.setProperty(v, arr[k + 1], 'important'); }); window.__scQrChanged = true; } e.querySelectorAll('svg').forEach(v => { if (v.getAttribute('width') !== '18') { v.setAttribute('width', '18'); v.setAttribute('height', '18'); } }); });
                     if (window.__scQrChanged) { window.__scQrChanged = false; try { render(); } catch (_) { } }
                 }
             }
@@ -2931,15 +3550,15 @@ initDrawAndEditMenus();
     }
     window.SC_pointSizeDialog = function () {
         let mode = window.SC_ptSizeMode, md = Object.assign({}, window.SC_pdMode), col = window.SC_ptColor;
-        showModal('Point Size', '<div id="scPsBox" style="min-height:70px;">' +
-            '<div style="font-size:12px;color:#8b949e;margin-bottom:6px;">Like AutoCAD PDMODE / PDSIZE. Default is a constant screen size (like PDSIZE = 0). Relative follows the zoom, Absolute is a fixed size in meters. The PDMODE/PDSIZE saved in a DWG is used only in Relative mode until you save your own setting.</div>' +
-            '<div style="font-size:12px;color:#8b949e;">Point Style (PDMODE)</div><div id="scPsShapes" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 8px;"></div>' +
-            '<div style="font-size:12px;color:#8b949e;">Point Color</div><div id="scPsCols" style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px;"></div>' +
-            '<div style="display:flex;flex-direction:column;gap:6px;"><button class="m-btn blue" id="scPsScr" style="font-size:13px;padding:6px 8px;line-height:1.2;">Set Size Relative to Screen<br><small>fixed size, does not change when you zoom</small></button>' +
-            '<button class="m-btn blue" id="scPsAbs" style="font-size:13px;padding:6px 8px;line-height:1.2;">Set Size in Absolute Units<br><small>size in meters, grows and shrinks with zoom</small></button>' +
-            '<label style="font-size:12px;color:#8b949e;">Point size in meters (Absolute Units)</label>' +
+        showModal((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'حجم النقطة' : 'Point Size', '<div id="scPsBox" style="min-height:70px;">' +
+            '<div style="font-size:12px;color:#8b949e;margin-bottom:6px;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? "مثل AutoCAD PDMODE / PDSIZE. الافتراضي حجم ثابت على الشاشة (مثل PDSIZE = 0). النسبي يتبع التكبير، والمطلق حجم ثابت بالمتر. قيمة PDMODE/PDSIZE المحفوظة في ملف DWG تُستخدم في الوضع النسبي فقط حتى تحفظ إعدادك." : "Like AutoCAD PDMODE / PDSIZE. Default is a constant screen size (like PDSIZE = 0). Relative follows the zoom, Absolute is a fixed size in meters. The PDMODE/PDSIZE saved in a DWG is used only in Relative mode until you save your own setting.") + '</div>' +
+            '<div style="font-size:12px;color:#8b949e;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'نمط النقطة (PDMODE)' : 'Point Style (PDMODE)') + '</div><div id="scPsShapes" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 8px;"></div>' +
+            '<div style="font-size:12px;color:#8b949e;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'لون النقطة' : 'Point Color') + '</div><div id="scPsCols" style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px;"></div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;"><button class="m-btn blue" id="scPsScr" style="font-size:13px;padding:6px 8px;line-height:1.2;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الحجم نسبي للشاشة' : 'Set Size Relative to Screen') + '<br><small>' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'حجم ثابت لا يتغير مع التكبير' : 'fixed size, does not change when you zoom') + '</small></button>' +
+            '<button class="m-btn blue" id="scPsAbs" style="font-size:13px;padding:6px 8px;line-height:1.2;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الحجم بوحدات مطلقة' : 'Set Size in Absolute Units') + '<br><small>' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'بالمتر، يكبر ويصغر مع التكبير' : 'size in meters, grows and shrinks with zoom') + '</small></button>' +
+            '<label style="font-size:12px;color:#8b949e;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'حجم النقطة بالمتر (وحدات مطلقة)' : 'Point size in meters (Absolute Units)') + '</label>' +
             '<input id="scPsVal" type="text" lang="en" dir="ltr" inputmode="decimal" value="' + window.SC_ptAbs + '" style="width:100%;font-size:18px;padding:8px;box-sizing:border-box;"></div></div>' +
-            '<div style="display:flex;gap:8px;margin-top:10px;position:sticky;bottom:-14px;background:#161b22;padding:8px 0 14px;z-index:3;"><button class="m-btn ok" id="scPsApply" style="flex:1;">Apply</button><button class="m-btn blue" id="scPsSave" style="flex:1;">Save</button></div>');
+            '<div style="display:flex;gap:8px;margin-top:10px;position:sticky;bottom:-14px;background:#161b22;padding:8px 0 14px;z-index:3;"><button class="m-btn ok" id="scPsApply" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تطبيق' : 'Apply') + '</button><button class="m-btn blue" id="scPsSave" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'حفظ' : 'Save') + '</button></div>');
         const $ = id => document.getElementById(id);
         const paint = () => {
             $('scPsShapes').innerHTML = ''; SHAPES.forEach(s => { const b = document.createElement('button'); const on = s[0] === md.b && s[1] === md.c && s[2] === md.q; b.title = s[3]; b.setAttribute('aria-label', s[3]); b.style.cssText = 'padding:2px;border-radius:6px;background:#161b22;border:2px solid ' + (on ? '#2ea043' : '#30363d'); b.innerHTML = '<img src="' + icon(s[0], s[1], s[2]) + '" width="28" height="28" style="display:block;margin:auto">'; b.onclick = () => { md = { b: s[0], c: s[1], q: s[2] }; paint(); live(); }; $('scPsShapes').appendChild(b); });
@@ -2979,7 +3598,9 @@ initDrawAndEditMenus();
   };
   window.SC_orthoToggle = function () {
     window.SC_ortho = !window.SC_ortho; try { localStorage.sc_ortho = window.SC_ortho ? '1' : '0'; } catch (_) { }
-    try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'ORTHO: ' + (window.SC_ortho ? 'ON' : 'OFF'); } catch (_) { }
+    try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar')
+        ? ('متعامد: ' + (window.SC_ortho ? 'مفعّل' : 'مغلق'))
+        : ('ORTHO: ' + (window.SC_ortho ? 'ON' : 'OFF')); } catch (_) { }
     try { render(); } catch (_) { }
     pill();
   };
@@ -2989,16 +3610,29 @@ initDrawAndEditMenus();
       if (!document.body) return;
       b = document.createElement('button'); b.id = 'scOrthoPill'; b.type = 'button';
       b.innerHTML = '<span>ORTHO</span><small class="sc-ar-only">\u0639\u0645\u0648\u062F\u064A</small>';
-      b.style.cssText = 'position:fixed;left:292px;top:82px;width:64px;height:30px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+      b.style.cssText = 'position:fixed;left:0px;top:392px;width:45px;height:44px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-sizing:border-box;background:#2b3340;color:#e6edf3;border:1px solid #46505f;';
       b.onclick = function (ev) { ev.stopPropagation(); window.SC_orthoToggle(); };
       document.body.appendChild(b);
       const sm = b.querySelector('small'); sm.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85';
     }
+    /* v3274 fix (dev 01:15, item 6): another pass replaced the pill's textContent, which removed the <span> the label is
+       written into, so the label froze in the language it was in and only a touch rebuilt it. The label element is
+       re-created here if it is gone, and the pill follows a language switch at once (observer below). */
+    if (!b.querySelector('span')) {
+      b.textContent = '';
+      const sp2 = document.createElement('span'); sp2.textContent = 'ORTHO'; b.appendChild(sp2);
+      const sm2 = document.createElement('small'); sm2.className = 'sc-ar-only'; sm2.textContent = '\u0639\u0645\u0648\u062F\u064A';
+      sm2.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85'; b.appendChild(sm2);
+    }
     const on = !!window.SC_ortho;
-    b.style.background = on ? '#ffd54f' : '#21262d'; b.style.color = on ? '#161b22' : '#8b949e'; b.style.border = '1px solid ' + (on ? '#ffd54f' : '#30363d');
-    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = on ? 'ORTHO ON' : 'ORTHO';
-    { const _a = window.SC_arLabel ? SC_arLabel(on ? 'ORTHO ON' : 'ORTHO') : ''; const _sp = b.querySelector('span'); if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } }
-    try { const st = document.getElementById('snapStatus'); if (st) { const r = st.getBoundingClientRect(); if (r.width && r.width <= 100 && r.top >= 40) { var LW = Math.round(r.width), LL = Math.round(r.left); if (LL + LW > innerWidth - 4) LL = Math.max(4, innerWidth - 4 - LW); b.style.left = LL + 'px'; b.style.top = Math.round(r.bottom + 2) + 'px'; b.style.width = LW + 'px'; } else { b.style.left = (innerWidth - 68) + 'px'; b.style.top = '82px'; b.style.width = '64px'; } } } catch (_) { }
+    /* v3291 (defect fix): this line was the second colour writer of the pill. row3 (b5.js) wrote
+       #2b3340/#e6edf3/#46505f with !important on a 250 ms tick and this one wrote #21262d/#8b949e/#30363d
+       on a 1500 ms tick, so the button flipped between two palettes 8 times in 301 frames (1.44 s cycle).
+       The surface is now written once, in the cssText above, with row3's values, and the toggle writes no
+       colour at all. Size, position and the colours themselves are unchanged. */
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); var _sp0 = b.querySelector('span'); var _ar0 = (document.documentElement.getAttribute('data-sc-lang')==='ar'); if (_sp0) _sp0.textContent = _ar0 ? 'متعامد' : 'ORTHO'; /* v3291: the English label is constant 'ORTHO' - 'ORTHO ON' at 10 px is ~54 px inside a 42 px box and spilled out of the pill. The state stays in aria-pressed and the command line, and v3290 showed 'ORTHO' in both states anyway. */ if (_ar0) { if (_sp0) { _sp0.setAttribute('data-ar4','solo'); _sp0.removeAttribute('data-ar'); } } else if (_sp0) _sp0.removeAttribute('data-ar4');
+    { const _sp = b.querySelector('span'); if (!(document.documentElement.getAttribute('data-sc-lang')==='ar')) { const _a = window.SC_arLabel ? SC_arLabel('ORTHO') : ''; if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } } else if (_sp) { _sp.removeAttribute('data-ar'); _sp.setAttribute('data-ar4','solo'); } }
+    try { const st = document.getElementById('snapStatus'); if (st && !window.SC_row3Owned) { /* v3217 (Main 17:42): the pill's place in row 3 belongs to the row owner in b4.js apply(); this pass wrote 292 and beat it. Steps aside. */ const r = st.getBoundingClientRect(); if (r.width && r.width <= 100 && r.top >= 40) { var LW = Math.round(r.width), LL = Math.round(r.left); if (LL + LW > innerWidth - 4) LL = Math.max(4, innerWidth - 4 - LW); b.style.left = LL + 'px'; b.style.top = Math.round(r.bottom + 2) + 'px'; b.style.width = LW + 'px'; } else { b.style.left = (innerWidth - 68) + 'px'; b.style.top = '82px'; b.style.width = '64px'; } } } catch (_) { }
   }
   // v297: at 240 px the second top row (Zoom All..GPS) lay over the pill so ORTHO was unreachable. Only when the pill clashes with a visible button: look for the nearest free spot below/left of it.
   function clearPill() {
@@ -3023,7 +3657,12 @@ initDrawAndEditMenus();
       }
     } catch (_) { }
   }
-  const _pill0 = pill; pill = function () { _pill0(); fitPillW(); clearPill(); }; window.SC_orthoPill = pill;
+  const _pill0 = pill; pill = function () { _pill0(); }; window.SC_orthoPill = pill;
+  /* v3274 fix (dev 01:15, item 6): the label follows the language switch immediately, not on the next 1.5 s tick. */
+  try {
+    new MutationObserver(function () { try { pill(); } catch (_) { } })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'lang', 'dir'] });
+  } catch (_) { }
   window.addEventListener('keydown', function (e) { if (e.key === 'F8') { e.preventDefault(); window.SC_orthoToggle(); } });
   setInterval(pill, 1500);
   window.addEventListener('load', function () { pill(); setTimeout(pill, 1500); });
@@ -3060,18 +3699,78 @@ initDrawAndEditMenus();
         bar.innerHTML = '<span class="pr"></span><input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command"><button type="button">Enter</button>';
         document.body.appendChild(tabs); document.body.appendChild(bar);
         pr = bar.querySelector('.pr'); inp = bar.querySelector('input');
+        /* v3222 (Main 19:02): the placeholder follows the CHOSEN language even when the pack has not arrived yet (one missed
+           fetch of lang/ar.js after an update left it English), and it is short enough not to be cut inside the input. */
+        try {
+            const phFix = () => {
+                try {
+                    const _arP = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (function () { try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
+                    const _want = _arP ? 'اكتب أمرًا' : 'Type a command';
+                    if (inp && inp.placeholder !== _want) inp.placeholder = _want;
+                } catch (e) { }
+            };
+            phFix(); setInterval(phFix, 1500);
+        } catch (e) { }
         // v295: v296: the tabs strip stands exactly on the command bar, whatever its height (52 px normally, taller when the prompt wraps at 240 px); the old fixed 44 px left the bar covering the lower 8 px of every tab.
         const syncTabsBottom = () => { try { const h = bar.offsetHeight; if (h > 0) tabs.style.setProperty('bottom', h + 'px', 'important'); } catch (_) { } };
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
-        const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) return; inp.value = ''; runTyped(v); };
-        bar.querySelector('button').onclick = go;
+        const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                /* v3332 (Main 02:50, defects 6/8): the recovery line under the board says «not saved yet, press Save Enter».
+                   On an empty command line that Enter did nothing (it printed the hint), so a restored board was never
+                   written: measured on v3331, 4/4, SC_Drawings stayed 539 bytes before and after the tap. A restored,
+                   unsaved board now saves on that Enter, which is what the line asks for. Any other empty Enter is unchanged. */
+                try { if (window.SC_recRestored && window.SC_dirty !== false && window.SC_qsave) { window.SC_qsave(); return; } } catch (_) { }
+                /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
+                /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
+                   is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select
+                   tool fell through here and the hint was printed with the two lines still unmerged. */
+                try { if (window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
+                /* and otherwise press the FINISH button the user can see (chainage, join and every other armed command with a visible finish) */
+                try { const _f = document.getElementById('btnFinish'); if (_f) { const _q = _f.getBoundingClientRect(); if (getComputedStyle(_f).display !== 'none' && _q.width > 4) { _f.click(); return; } } } catch (_) { }
+                const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+                try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
+                      window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
+                return; } inp.value = ''; runTyped(v); };
+        /* v3287 (dev 04:44, Main 04:43): the on-screen Enter ran go() only, while the keyboard's Enter also reaches enterKey()
+           (js/b3.js:808-816 -> js/b3.js:795-807), which is what calls finishActiveCommand() for JOIN and AREA. The button now
+           walks the same path first, under the listener's own guards (no modal, not the home screen, not the idle select/pan
+           tools), and falls back to go() exactly as before when nothing is armed. No size, text or place changes. */
+        bar.querySelector('button').onclick = () => {
+            try {
+                const _m = document.getElementById('universalModal');
+                const _modalOpen = !!(_m && _m.style.display === 'block');
+                const _home = document.body.classList.contains('sc-home-on');
+                if (_modalOpen || _home) { go(); return; }
+                /* JOIN lives in the select tool, where enterKey() declines; its finish hook is SC_pendingFinish(). It is tried
+                   first and refuses by itself when nothing is armed. Then the listener's own guards for enterKey(). */
+                if (window.SC_pendingFinish && window.SC_pendingFinish()) return;
+                /* only a command that already holds drawn points (POLYLINE, CHAINAGE, AREA pick points) goes to enterKey();
+                   MOVE and the other no-point commands keep the old empty-Enter behaviour exactly, which is go() below. */
+                if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && activeTool !== 'select' && activeTool !== 'pan' && window.SC_enterKey && window.SC_enterKey()) return;
+            } catch (e) { try { console.warn('scEnterBtn', e); } catch (_) { } }
+            go();
+        };
         inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); go(); } });
         inp.addEventListener('keyup', e => { if (e.key === 'Enter' || e.keyCode === 13) { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } } });
         inp.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); go(); } });
         const sg = document.createElement('div'); sg.id = 'scCmdSug';
         sg.style.cssText = 'position:fixed;left:6px;right:6px;bottom:78px;max-height:200px;overflow:auto;background:#0d1117;border:1px solid #f0c040;border-radius:8px;z-index:99998;display:none';
         document.body.appendChild(sg);
+        // v3199 (Main 15:19, category 6): the suggestion list was pinned 78 px above the bottom of the screen, so on a
+        // command bar taller than that (a wrapped prompt) the list lay over the Enter button: typing "dist" and tapping
+        // Enter with a finger ran the suggestion under the finger ("Stakeout (Az & Dist)") while the keyboard's Enter ran
+        // 2D DIST. The list now stands above the bar and the tabs strip whatever their height, and a touch on Enter takes
+        // the tap and clears the list first.
+        const placeSug = () => { try { const bt = bar.getBoundingClientRect().top; const h = (window.innerHeight || document.documentElement.clientHeight || 0); sg.style.bottom = Math.max(60, Math.round(h - bt + 4)) + 'px'; } catch (_) { } };
+        window.SC_placeCmdSug = placeSug;
+        try { if (window.ResizeObserver) new ResizeObserver(placeSug).observe(bar); } catch (_) { }
+        window.addEventListener('resize', () => setTimeout(placeSug, 60));
+        setTimeout(placeSug, 400); setTimeout(placeSug, 2000);
+        { const _ent = bar.querySelector('button');
+          if (_ent) { const _hide = () => { try { sg.style.display = 'none'; sg.innerHTML = ''; } catch (_) { } };
+            _ent.addEventListener('pointerdown', _hide, true);
+            _ent.addEventListener('touchstart', _hide, { passive: true, capture: true }); } }
         const hasAr = t => /[\u0600-\u06FF]/.test(t);
         const arn = t => String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').replace(/[\u06A9]/g, '\u0643').replace(/[\u06CC]/g, '\u064A').replace(/[^\u0600-\u06FF0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
         const ARAL = { 'مساحه': 'area', 'خط': 'line', 'دايره': 'circle', 'دائره': 'circle', 'قياس': 'dist', 'مسافه': 'dist', 'نص': 'text', 'كتابه': 'text', 'طبقه': 'layers', 'طبقات': 'layers', 'نقطه': 'point', 'نقاط': 'point', 'مستطيل': 'rectangle', 'قوس': 'arc', 'تراجع': 'undo', 'اعاده': 'redo', 'نسخ': 'copy', 'تحريك': 'move', 'نقل': 'move', 'مسح': 'erase', 'حذف': 'erase', 'دوران': 'rotate', 'تدوير': 'rotate', 'انعكاس': 'mirror', 'مرآه': 'mirror', 'تكبير': 'scale', 'ازاحه': 'offset', 'قص': 'trim', 'تمديد': 'extend', 'زاويه': 'angle', 'حجم': 'volume', 'كميات': 'volume', 'توقيع': 'stakeout', 'تخطيط': 'stakeout', 'ميزانيه': 'leveling', 'مضلع': 'traverse', 'تقاطع': 'intersect', 'تحويل': 'converter', 'احداثيات': 'converter', 'جدول': 'table', 'تقسيم': 'divide', 'منسوب': 'height', 'ارتفاع': 'height', 'انحدار': 'slope', 'محطه': 'station', 'قطعه': 'parcel', 'حدود': 'boundary', 'متعدد الاضلاع': 'polyline', 'بوليلاين': 'polyline', 'تسميات': 'labels' };
@@ -3084,7 +3783,7 @@ initDrawAndEditMenus();
                 sg.innerHTML = ''; const LA = leaves(window.SC_cmdTree ? window.SC_cmdTree() : [], []), ah = arHits(LA, inp.value).slice(0, 6);
                 ah.forEach(c => { const d = document.createElement('div'); d.textContent = c.title; const ar = window.SC_arLabel ? SC_arLabel(c.title) : ''; if (ar) { const s2 = document.createElement('div'); s2.textContent = ar; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); } d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px;border-bottom:1px solid #21262d'; d.onclick = () => { inp.value = ''; sg.style.display = 'none'; try { cmdPrompt.innerText = 'COMMAND: ' + c.title; c.run(); } catch (_) { } }; sg.appendChild(d); });
                 if (!ah.length) { const d = document.createElement('div'); d.className = 'sc-nomatch'; d.textContent = 'No match'; const s2 = document.createElement('div'); s2.textContent = '\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px'; sg.appendChild(d); }
-                sg.style.display = 'block'; return;
+                placeSug(); sg.style.display = 'block'; return;
             }
             let q = norm2(inp.value); sg.innerHTML = ''; if (AL[q]) q = AL[q];
             if (!q || /^[-\d]/.test(q)) { sg.style.display = 'none'; return; }
@@ -3092,7 +3791,7 @@ initDrawAndEditMenus();
             const hit = L.filter(c => norm2(c.title).includes(q)).sort((a, b) => (norm2(a.title).startsWith(q) ? 0 : 1) - (norm2(b.title).startsWith(q) ? 0 : 1)).slice(0, 6);
             hit.forEach(c => { const d = document.createElement('div'); d.textContent = c.title; d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px;border-bottom:1px solid #21262d'; d.onclick = () => { inp.value = ''; sg.style.display = 'none'; try { cmdPrompt.innerText = 'COMMAND: ' + c.title; c.run(); } catch (_) { } }; sg.appendChild(d); });
             if (!hit.length) { const d = document.createElement('div'); d.className = 'sc-nomatch'; d.textContent = 'No match'; const s2 = document.createElement('div'); s2.textContent = '\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; s2.style.cssText = 'font-size:11px;color:#8b949e'; d.appendChild(s2); d.style.cssText = 'padding:10px 12px;color:#e6edf3;font-size:14px'; sg.appendChild(d); }
-            sg.style.display = 'block';
+            placeSug(); sg.style.display = 'block';
         });
         
         ['touchstart', 'mousedown', 'click'].forEach(ev => { sg.addEventListener(ev, e => e.stopPropagation()); });
@@ -3105,18 +3804,27 @@ initDrawAndEditMenus();
         if (!sel.length) { if (window.SC_enterSelectMode) window.SC_enterSelectMode('LIST: SELECT objects (tap, or drag a window), then type LIST again'); else cmdPrompt.innerText = 'LIST: select objects first'; return; }
         const u = ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] || 'm', P = (typeof PRECISION === 'number' ? PRECISION : 3), f = v => (+v).toFixed(P), esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
         const pt = q => 'E ' + f(q.e) + '  N ' + f(q.n) + (q.z ? '  Z ' + f(q.z) : '');
+        /* v3018 (Main 17:01): the LIST result window is written in Arabic at the source in Arabic mode.
+           The command name LIST and the entity type names (LINE, CIRCLE, ...) stay Latin. */
+        let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) {}
+        const LT = _ar
+            ? { layer: 'الطبقة', from: 'من', to: 'إلى', len: 'طول', ang: 'سمت', cen: 'المركز', rad: 'نصف القطر', circ: 'المحيط', area: 'المساحة', id: 'رقم', text: 'النص', at: 'عند', h: 'الارتفاع', vert: 'رأس', verts: 'رؤوس', closed: '، مغلق', more: 'أكثر' }
+            : { layer: 'Layer', from: 'From', to: 'To', len: 'Length', ang: 'Azimuth', cen: 'Center', rad: 'Radius', circ: 'Circumference', area: 'Area', id: 'ID', text: 'Text', at: 'At', h: 'Height', vert: ' vertex', verts: ' vertices', closed: ', closed', more: 'more' };
         let out = '';
         sel.slice(0, 25).forEach(i => {
-            const e = entities[i]; if (!e) return; let r = '<b>' + esc(String(e.type).toUpperCase()) + '</b>  Layer: ' + esc(e.layer || '0') + '<br>';
-            if (e.type === 'line') { const L = Math.hypot(e.p2.e - e.p1.e, e.p2.n - e.p1.n); r += 'From ' + pt(e.p1) + '<br>To ' + pt(e.p2) + '<br>Length ' + f(L) + ' ' + u + '  Angle ' + f(Math.atan2(e.p2.n - e.p1.n, e.p2.e - e.p1.e) * 180 / Math.PI) + '\u00b0'; }
-            else if (e.type === 'circle') r += 'Center ' + pt(e.center) + '<br>Radius ' + f(e.radius) + ' ' + u + '<br>Circumference ' + f(2 * Math.PI * e.radius) + ' ' + u + '<br>Area ' + f(Math.PI * e.radius * e.radius) + ' ' + u + '\u00b2';
-            else if (e.type === 'arc') r += 'Center ' + pt(e.center) + '<br>Radius ' + f(e.radius) + ' ' + u;
-            else if (e.type === 'point') r += (e.id ? 'ID ' + esc(e.id) + '<br>' : '') + pt(e);
-            else if (e.type === 'text') r += 'Text: ' + esc(e.text) + '<br>At ' + pt(e) + '  Height ' + f(e.h || 0) + ' ' + u;
-            else if (e.pts) { let L = 0; for (let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k].e - e.pts[k - 1].e, e.pts[k].n - e.pts[k - 1].n); if (e.closed && e.pts.length > 2) L += Math.hypot(e.pts[0].e - e.pts[e.pts.length - 1].e, e.pts[0].n - e.pts[e.pts.length - 1].n); r += e.pts.length + (e.pts.length === 1 ? ' vertex' : ' vertices') + '' + (e.closed ? ', closed' : '') + '<br>Length ' + f(L) + ' ' + u; if (e.closed && window.SC_shoe) r += '<br>Area ' + f(window.SC_shoe(e.pts).a) + ' ' + u + '\u00b2'; }
+            const e = entities[i]; if (!e) return; let r = '<b>' + esc(String(e.type).toUpperCase()) + '</b>  ' + LT.layer + ': ' + esc(e.layer || '0') + '<br>';
+            if (e.type === 'line') { const L = Math.hypot(e.p2.e - e.p1.e, e.p2.n - e.p1.n); /* v3075 (Main 05:23): LIST printed the angle FROM EAST (a line due east read 0.000) while the selection summary
+               prints the azimuth FROM NORTH (the same line reads 90.0000). One reference for a surveyor: azimuth from north,
+               four decimals, labelled 'Azimuth' / 'سمت'. */
+            r += LT.from + ' ' + pt(e.p1) + '<br>' + LT.to + ' ' + pt(e.p2) + '<br>' + LT.len + ' ' + f(L) + ' ' + u + '  ' + LT.ang + ' ' + (function () { let a = Math.atan2(e.p2.e - e.p1.e, e.p2.n - e.p1.n) * 180 / Math.PI; if (a < 0) a += 360; return a.toFixed(4); })() + '\u00b0'; }
+            else if (e.type === 'circle') r += LT.cen + ' ' + pt(e.center) + '<br>' + LT.rad + ' ' + f(e.radius) + ' ' + u + '<br>' + LT.circ + ' ' + f(2 * Math.PI * e.radius) + ' ' + u + '<br>' + LT.area + ' ' + f(Math.PI * e.radius * e.radius) + ' ' + u + '\u00b2';
+            else if (e.type === 'arc') r += LT.cen + ' ' + pt(e.center) + '<br>' + LT.rad + ' ' + f(e.radius) + ' ' + u;
+            else if (e.type === 'point') r += (e.id ? LT.id + ' ' + esc(e.id) + '<br>' : '') + pt(e);
+            else if (e.type === 'text') r += LT.text + ': ' + esc(e.text) + '<br>' + LT.at + ' ' + pt(e) + '  ' + LT.h + ' ' + f(e.h || 0) + ' ' + u;
+            else if (e.pts) { let L = 0; for (let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k].e - e.pts[k - 1].e, e.pts[k].n - e.pts[k - 1].n); if (e.closed && e.pts.length > 2) L += Math.hypot(e.pts[0].e - e.pts[e.pts.length - 1].e, e.pts[0].n - e.pts[e.pts.length - 1].n); r += e.pts.length + (e.pts.length === 1 ? LT.vert : LT.verts) + '' + (e.closed ? LT.closed : '') + '<br>' + LT.len + ' ' + f(L) + ' ' + u; if (e.closed && window.SC_shoe) r += '<br>' + LT.area + ' ' + f(window.SC_shoe(e.pts).a) + ' ' + u + '\u00b2'; }
             out += r + '<hr>';
         });
-        if (sel.length > 25) out += '+ ' + (sel.length - 25) + ' more';
+        if (sel.length > 25) out += '+ ' + (sel.length - 25) + ' ' + LT.more;
         showCalcOutput('LIST (' + sel.length + ')', out);
     }
     function runTyped(v) {
@@ -3137,14 +3845,17 @@ initDrawAndEditMenus();
             if (SC_tol.above(L0, SC_tol.M.POINT)) { const d = +dm[1]; toolHandlers.get(activeTool)({ e: b.e + de / L0 * d, n: b.n + dn / L0 * d, z: b.z || 0 }); try { render(); } catch (_) { } return; }
             cmdPrompt.innerText = 'Move the cursor in the direction first, then type the distance.'; return;
         }
+        // v3051: the Arabic words Mando actually types for saving were not commands at all - '\u062d\u0641\u0638' answered
+        // 'no results' and '\u062d\u0641\u0638 \u0628\u0627\u0633\u0645' nothing. They map to the same handlers as the English words.
+        { const _t = String(v).trim().replace(/\s+/g, ' '); const ARCMD = { '\u062d\u0641\u0638': 'save', '\u062d\u0641\u0638 \u0628\u0627\u0633\u0645': 'saveas', '\u062d\u0641\u0638 \u0628\u0627\u0633\u0645...': 'saveas', '\u062d\u0641\u0638 \u0633\u0631\u064a\u0639': 'qsave' }; if (ARCMD[_t]) { v = ARCMD[_t]; q = v.toLowerCase().replace(/\s+/g, ' '); } }
         if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length) { cmdPrompt.innerText = 'No match / \u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
         const norm = t => String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (AL[norm(q)]) q = AL[norm(q)];
         {
-            const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
+            const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else if (window.SC_pendingFinish && window.SC_pendingFinish()) { } else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else if (window.SC_pendingFinish && window.SC_pendingFinish()) { } else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_qsave) window.SC_qsave(); else if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
    no second exporter. DXF runs the very function the Export modal's AutoCAD button runs; PDF opens the Save As dialog,
    which is where the PDF format lives; SAVE opens Save As (the .scad project). */
             'dxf': () => { try { window.SC_saPreset = { scope: 'all', fmt: 'dxf' }; openDynamicModal('export'); } catch (e) { cmdPrompt.innerText = 'DXF export failed'; } },
-            'pdf': () => { try { window.SC_saPreset = { scope: 'all', fmt: 'pdf' }; openDynamicModal('export'); } catch (e) { cmdPrompt.innerText = 'PDF export failed'; } }, 'saveas': () => window.SC_saveAs && window.SC_saveAs(), 'osnap': () => { toggleDropdown('dropSnap'); cmdPrompt.innerText = 'OSNAP: choose snap modes'; }, 'list': () => listObjs() };
+            'pdf': () => { try { window.SC_saPreset = { scope: 'all', fmt: 'pdf' }; openDynamicModal('export'); } catch (e) { cmdPrompt.innerText = 'PDF export failed'; } }, 'saveas': () => window.SC_saveAs && window.SC_saveAs(), 'save as': () => window.SC_saveAs && window.SC_saveAs(), 'osnap': () => { toggleDropdown('dropSnap'); cmdPrompt.innerText = 'OSNAP: choose snap modes'; }, 'list': () => listObjs() };
             const T2 = { 'pline': 'polyline', 'rectang': 'rectangle', 'rectangle': 'rectangle', 'erase': 'delete item', 'move': 'move item', 'trim': 'trim line', 'extend': 'extend line', 'dtext': 'text', 'mtext': 'text', 'layer': 'layers & selection', 'layers': 'layers & selection', 'units': 'precision', 'divide': 'divide line' };
             if (FN[nq]) { try { cmdPrompt.innerText = 'COMMAND: ' + v.toUpperCase(); FN[nq](); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v.toUpperCase(); } return; }
             if (T2[nq]) q = T2[nq];
@@ -3163,6 +3874,7 @@ initDrawAndEditMenus();
         if (sig !== tabs.__sig) {
             tabs.__sig = sig;
             tabs.innerHTML = (ph ? '<div class="t on" data-n=""><span class="n">Untitled</span></div>' : '') + open.map(n => '<div class="t' + (n === cur ? ' on' : '') + '" data-n="' + esc(n) + '"><span class="x" data-x="1">\u2715</span><span class="n">' + esc(n) + '</span></div>').join('') + '<div class="p" data-p="1">+</div>';
+            try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
             tabs.querySelectorAll('.t').forEach(t => {
                 const n = t.dataset.n; if (!n) { t.onclick = null; return; }
                 t.onclick = e => {
@@ -3185,13 +3897,26 @@ initDrawAndEditMenus();
         if (pr.textContent !== show) pr.textContent = show;
     }
     function closeAsk(n) {
+        /* v3275 fix (dev 01:44): the dialog asked even when the board had nothing unsaved - measured on v3275 with two fully
+           saved boards, closing A popped Save / Don't save / Cancel, and it also asked when closing A while the draft was B's.
+           It now asks only when the closed tab is the open board and its live board differs from its saved record; a board
+           that is not open holds no live work, so it closes straight away. */
+        let _dirty = false;
+        try {
+            const s = st();
+            /* v3275 fix (dev 01:46): the app's own edit flag, not the presence of a recovery key and not a record comparison.
+               A board that is not the open one holds no live work, so closing it never asks. */
+            if (n === s.current) _dirty = !!window.SC_dirty;
+        } catch (_) { _dirty = false; }
+        if (!_dirty) { closeTab(n, false); return; }
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100001;
         const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = n; t.style.paddingLeft = '30px';
         const box = document.createElement('div'); box.className = 'sc-hm-dbox'; const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
         const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn && fn(); }; return b; };
         // Cancel stays FIRST in the DOM: the Back button clicks the first button of a dialog
         bar.style.display = 'flex'; bar.style.flexDirection = 'column';
-        const bc = mk('Cancel', '', null), bn = mk("Don't save", '', () => closeTab(n, true)), bs = mk('Save', '', () => closeTab(n, false));
+        const _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
+        const bc = mk(_isAr ? 'إلغاء' : 'Cancel', '', null), bn = mk(_isAr ? 'بدون حفظ' : "Don't save", '', () => closeTab(n, true)), bs = mk(_isAr ? 'حفظ' : 'Save', '', () => closeTab(n, false));
         bs.style.order = 1; bn.style.order = 2; bc.style.order = 3;
         bar.append(bc, bn, bs);
         const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border:0;background:transparent;color:#c9d1d9;font-size:16px;line-height:1;padding:0;cursor:pointer;'; x.onclick = () => d.remove();
@@ -3232,12 +3957,29 @@ initDrawAndEditMenus();
     }
     function colStyle() {
         try { if (!KB.locked) { const pp = document.getElementById('scPrompt'); if (pp && pp.getBoundingClientRect().width > 0) KB.pt = Math.round(pp.getBoundingClientRect().top); } } catch (_) { }
-        const W = document.documentElement.clientWidth || innerWidth, CW = 50, X = W - CW;
-        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left > W - 90 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
+        const W = document.documentElement.clientWidth || innerWidth, CW = 50;
+        /* v3128 (Main 08:43): DIST drifted 31 design px to the screen edge because this loop wrote left = clientWidth - 50
+           from a live measurement; one pass that read 365 instead of 360 pinned DIST at 315 and every later pass kept it there.
+           The rail constant is now captured ONCE per orientation and never recomputed from a measured width. */
+        try { if (!window.SC_railX) window.SC_railX = {}; const _o = (innerWidth > innerHeight) ? 'l' : 'p'; if (!window.SC_railX[_o]) window.SC_railX[_o] = W - CW; } catch (_) { }
+        const X = (window.SC_railX && window.SC_railX[(innerWidth > innerHeight) ? 'l' : 'p']) || (W - CW);
+        /* v3129 (Main 08:51): this loop rewrote the dock's own buttons from 312.5 to 310 and Home from 10 to 2 the moment the
+           quick row collapsed - the app had already placed them. Buttons inside #scDock are placed by the app and are now
+           left alone; only the floating buttons outside the dock are placed here. */
+        const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { if (e.id === 'tbSelect' || e.id === 'tbPan') return false; /* v3266 (Main 21:43): Select and Pan are 44x44 by the column pass; this loop measured 44 against its own 50 and rewrote the width every pass, so the button went 44 <-> 50 forever */ if (e.closest && e.closest('#scDock')) return false; if (e.classList && e.classList.contains('dist')) return false; if (/^DIST/.test((e.textContent || '').trim())) return false; if (e.closest && e.closest('#scRail')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left > X - 20 && r.left < X + 40 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
         els.forEach(e => {
             const r = e.getBoundingClientRect();
-            if (Math.abs(r.left - X) > 0.5 || Math.abs(r.width - CW) > 0.5) { ['left', 'width', 'min-width', 'max-width'].forEach(p => e.style.setProperty(p, p === 'left' ? X + 'px' : CW + 'px', 'important')); e.style.setProperty('right', 'auto', 'important'); e.style.setProperty('padding-left', '0', 'important'); e.style.setProperty('padding-right', '0', 'important'); }
+            if (Math.abs(r.left - X) > 5 || Math.abs(r.width - CW) > 5) { ['left', 'width', 'min-width', 'max-width'].forEach(p => e.style.setProperty(p, p === 'left' ? X + 'px' : CW + 'px', 'important')); e.style.setProperty('right', 'auto', 'important'); e.style.setProperty('padding-left', '0', 'important'); e.style.setProperty('padding-right', '0', 'important'); }
             const tx = e.textContent.trim();
+            /* v3129 (Main 08:47): the deleted 500ms loop was also the only thing holding DIST's top at its locked 552 and its
+               box out of the flex row's flow, so removing it left DIST 46px low and still 2.5px off in x. One writer, here,
+               from the design constant, guarded so nothing is written when the value already matches. */
+            if (/^DIST/i.test(tx)) {
+                /* the slot normaliser centres the 45px button in a 50px slot with margin-left:2.5px, so the painted left is
+                   left + 2.5. Writing left = X - 2.5 keeps the painted box at the locked 310 without fighting that margin. */
+                const want = { position: 'fixed', right: 'auto', bottom: 'auto', top: '552px', left: X + 'px', 'margin-left': '0px' };
+                for (const k in want) if (e.style.getPropertyValue(k) !== want[k]) e.style.setProperty(k, want[k], 'important');
+            }
             if (/^ID POINT/i.test(tx) || /^DIST/i.test(tx)) { const pt = /^ID/i.test(tx); e.style.setProperty('background', pt ? '#15261d' : '#16223a', 'important'); e.style.setProperty('border', '1px solid ' + (pt ? '#2e7d4f' : '#2f5fa8'), 'important'); e.style.setProperty('color', '#e6edf3', 'important'); e.style.setProperty('line-height', '1', 'important'); const sv = e.querySelector('svg'); if (sv) { sv.style.setProperty('width', '20px', 'important'); sv.style.setProperty('height', '20px', 'important'); } }
             if (/GPS\s*Options/i.test(tx) && !e.dataset.gpsIc) {
                 e.dataset.gpsIc = '1'; e.style.setProperty('background', '#2b3748', 'important'); e.style.setProperty('border', '1px solid #4a5d75', 'important'); e.style.setProperty('color', '#e6edf3', 'important');
@@ -3245,7 +3987,16 @@ initDrawAndEditMenus();
                 const ic = e.querySelector('svg, .sc-dk-ic, .ic, span, i'); if (ic && ic.tagName.toLowerCase() === 'svg') ic.outerHTML = svg; else if (ic) ic.innerHTML = svg; else e.insertAdjacentHTML('afterbegin', svg);
             }
         });
-        const pb = document.getElementById('scPropBtns'); if (pb) { /* v167: TOP-RIGHT, under the GRID/ZOOM readout and the toolbar row; landscape sits left of the tool column */ const land = innerWidth > innerHeight; const tbs = [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && !pb.contains(x) && /^(Zoom All|Undo|Redo|Redraw|Snap|GPS:)/.test((x.innerText || '').trim())); const off = document.documentElement.classList.contains('sc-qt-off'); const topN = land ? 50 : (tbs.length ? Math.round(Math.max.apply(null, tbs.map(x => x.getBoundingClientRect().bottom))) : (off ? 84 : 128)) + 4; const cols = [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && !pb.contains(x) && getComputedStyle(x).position === 'fixed' && x.getBoundingClientRect().left > innerWidth - 70 && x.getBoundingClientRect().top > topN - 2 && x.getBoundingClientRect().height > 24); const colTop = cols.length ? Math.min.apply(null, cols.map(x => x.getBoundingClientRect().top)) : 1e4; let bh = 34, gp = 4; let side = false; if (!land) { const room = colTop - 4 - topN; if (room < 3 * 44 + 2 * 2) { /* v273 (Main 09:29): the three buttons are 44 high now, so on a short screen they no longer fit above the tool column. They are MOVED into their own column on the left of it (never hidden, never shrunk): the tool column keeps x W-50, this group takes W-104, and the command strip stops at W-116. */ side = true; gp = 4; bh = 44; } else if (room < 3 * bh + 2 * gp) { gp = 2; bh = Math.max(24, Math.floor((room - 2 * gp) / 3)); } } const ro = [...document.querySelectorAll('div,span')].filter(x => !pb.contains(x) && x.children.length === 0 && /^GRID:/.test((x.textContent || '').trim()) && x.getClientRects().length).map(x => x.parentElement && /ZOOM/.test(x.parentElement.textContent) && x.parentElement.children.length < 4 ? x.parentElement : x); const roB = ro.length ? Math.round(Math.max.apply(null, ro.map(x => x.getBoundingClientRect().bottom))) + 3 : 0; const topF = (!land && off) ? Math.max(topN, roB) : topN; const tp = (side ? Math.round(colTop) : topF) + 'px'; const pbW = parseInt(window.SC_propColW || '50', 10) || 50; const pbEdge = (side && (innerWidth - 104 - pbW) < innerWidth / 2); /* v286 (Main 03:58): at 240/268 the 104 px offset put this group over the MIDDLE of the canvas, so a tap on the drawing hit #scBtnText and armed the Text tool instead of selecting the element. Below 308 px the group sits on the left edge instead; 390/320 keep their exact position (320 left edge 166 > centre 160). */ [['left', pbEdge ? '0' : 'auto'], ['right', land ? '62px' : (pbEdge ? 'auto' : (side ? '104px' : '0'))], ['top', tp], ['bottom', 'auto'], ['width', (window.SC_propColW || '50px')], ['flex-direction', 'column'], ['gap', gp + 'px']].forEach(a => { if (pb.style.getPropertyValue(a[0]) !== a[1]) pb.style.setProperty(a[0], a[1], 'important'); }); pb.querySelectorAll('button').forEach(b => { if (b.style.width !== (window.SC_propColW || '50px')) b.style.setProperty('width', (window.SC_propColW || '50px'), 'important'); if (b.style.height !== bh + 'px') b.style.setProperty('height', bh + 'px', 'important'); }); }
+        const pb = (!window.SC_propOwned) ? document.getElementById('scPropBtns') : null; if (pb) { /* v167: TOP-RIGHT, under the GRID/ZOOM readout and the toolbar row; landscape sits left of the tool column */ const land = innerWidth > innerHeight; const tbs = [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && !pb.contains(x) && /^(Zoom All|Undo|Redo|Redraw|Snap|GPS:)/.test((x.innerText || '').trim())); const off = document.documentElement.classList.contains('sc-qt-off'); let topN = land ? 50 : (tbs.length ? Math.round(Math.max.apply(null, tbs.map(x => x.getBoundingClientRect().bottom))) : (off ? 84 : 128)) + 4;
+        /* v3129 (Main 08:46): the column's top was recomputed from a live measurement of the quick row, so a collapse
+           cycle that re-measured the row mid-move left the column 12px lower than it started (142 instead of 130). The
+           first value seen per orientation and per row state is captured and reused, so a collapse and its reverse always
+           land on the same design value. */
+        try { if (!window.SC_propTop) window.SC_propTop = {}; const _k = ((innerWidth > innerHeight) ? 'l' : 'p') + (off ? 'o' : 'n'); if (!window.SC_propTop[_k]) window.SC_propTop[_k] = topN; else topN = window.SC_propTop[_k]; } catch (_) { } const cols = [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && !pb.contains(x) && getComputedStyle(x).position === 'fixed' && x.getBoundingClientRect().left > innerWidth - 70 && x.getBoundingClientRect().top > topN - 2 && x.getBoundingClientRect().height > 24); const colTop = cols.length ? Math.min.apply(null, cols.map(x => x.getBoundingClientRect().top)) : 1e4; let bh = 34, gp = 4; let side = false; if (!land) { const room = colTop - 4 - topN; if (room < 3 * 44 + 2 * 2) { /* v273 (Main 09:29): the three buttons are 44 high now, so on a short screen they no longer fit above the tool column. They are MOVED into their own column on the left of it (never hidden, never shrunk): the tool column keeps x W-50, this group takes W-104, and the command strip stops at W-116. */ side = true; gp = 4; bh = 44; } else if (room < 3 * bh + 2 * gp) { gp = 2; bh = Math.max(24, Math.floor((room - 2 * gp) / 3)); } } const ro = [...document.querySelectorAll('div,span')].filter(x => !pb.contains(x) && x.children.length === 0 && /^GRID:/.test((x.textContent || '').trim()) && x.getClientRects().length).map(x => x.parentElement && /ZOOM/.test(x.parentElement.textContent) && x.parentElement.children.length < 4 ? x.parentElement : x); const roB = ro.length ? Math.round(Math.max.apply(null, ro.map(x => x.getBoundingClientRect().bottom))) + 3 : 0; const topF = (!land && off) ? Math.max(topN, roB) : topN; let tp = (side ? Math.round(colTop) : topF) + 'px';
+        /* v3129 (Main 08:50): the restored state did not return to the open-state place because the column's top was
+           re-derived from a live measurement after the row came back. The first top seen per orientation and per row/side
+           state is captured and reused, so collapse and restore are idempotent. */
+        try { if (!window.SC_propTp) window.SC_propTp = {}; const _kk = ((innerWidth > innerHeight) ? 'l' : 'p') + (side ? 's' : 'n'); if (!window.SC_propTp[_kk]) window.SC_propTp[_kk] = tp; else tp = window.SC_propTp[_kk]; } catch (_) { } const pbW = parseInt(window.SC_propColW || '50', 10) || 50; const pbEdge = (side && (innerWidth - 104 - pbW) < innerWidth / 2); /* v286 (Main 03:58): at 240/268 the 104 px offset put this group over the MIDDLE of the canvas, so a tap on the drawing hit #scBtnText and armed the Text tool instead of selecting the element. Below 308 px the group sits on the left edge instead; 390/320 keep their exact position (320 left edge 166 > centre 160). */ [['left', pbEdge ? '0' : 'auto'], ['right', land ? '62px' : (pbEdge ? 'auto' : (side ? '104px' : '0'))], ['top', tp], ['bottom', 'auto'], ['width', (window.SC_propColW || '50px')], ['flex-direction', 'column'], ['gap', gp + 'px']].forEach(a => { if (pb.style.getPropertyValue(a[0]) !== a[1]) pb.style.setProperty(a[0], a[1], 'important'); }); pb.querySelectorAll('button').forEach(b => { if (b.style.width !== (window.SC_propColW || '50px')) b.style.setProperty('width', (window.SC_propColW || '50px'), 'important'); if (b.style.height !== bh + 'px') b.style.setProperty('height', bh + 'px', 'important'); }); }
         const qm = document.getElementById('scQuickMenu'); if (qm) qm.style.setProperty('right', '56px', 'important');
     }
     // Keyboard: the Android WebView shrinks the page (adjustResize), which pushes every fixed button up. While the command box has focus
@@ -3302,7 +4053,8 @@ initDrawAndEditMenus();
     window.SC_bi = function (m) {
         m = String(m == null ? '' : m);
         if (/[\u0600-\u06FF]/.test(m)) return m;
-        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return m + '\n' + BI[i][1]; }
+        const _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
+        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return _ar ? BI[i][1] : (m + '\n' + BI[i][1]); }
         return m;
     };
     function norm(v) {
@@ -3310,6 +4062,7 @@ initDrawAndEditMenus();
         return v;
     }
     const OPEN = []; // open input dialogs: a cancelled or replaced command closes its own dialog (resolves null)
+    const _ARUI2 = () => { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }; // v3162
     window.SC_askCancelAll = function () { OPEN.slice().forEach(f => { try { f(null); } catch (_) { } }); };
     try { const bc0 = document.getElementById('btnCancel'); if (bc0) bc0.addEventListener('click', () => { window.SC_askCancelAll(); if (window.SC_offReset) window.SC_offReset(); }); } catch (_) { } // the Cancel button (and Back, which presses it) closes an open input dialog and clears a half-done offset
     function ask(msg, def, opts) {
@@ -3322,8 +4075,12 @@ initDrawAndEditMenus();
             if (opts.num) inp.setAttribute('inputmode', 'text'); // allows minus sign on all keyboards
             const err = document.createElement('div'); err.className = 'sc-hm-err';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-            const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = 'Cancel / إلغاء';
-            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+            /* v3162 (Main 11:54): the dialog writes its own label in the chosen language, once. Two label passes were both
+               rewriting these buttons ("Cancel / إلغاء" to English + data-ar by one, to Arabic by the other) and whichever
+               fired last won, so the same dialog read one way on the first open and the other way on the second. */
+            const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = _ARUI2() ? 'إلغاء' : 'Cancel';
+            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+            bc.setAttribute('data-no-i18n', '1'); bo.setAttribute('data-no-i18n', '1');
             bar.append(bc, bo); box.append(t, inp, err, bar); d.appendChild(box); document.body.appendChild(d);
             inp.focus(); inp.select();
             const done = v => { d.remove(); const k = OPEN.indexOf(done); if (k >= 0) OPEN.splice(k, 1); res(v); }; OPEN.push(done);
@@ -3348,8 +4105,9 @@ initDrawAndEditMenus();
         const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_bi(msg);
         const box = document.createElement('div'); box.className = 'sc-hm-dbox';
         const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-        const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = 'Cancel / إلغاء';
-        const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+        const bc = document.createElement('button'); bc.className = 'sc-hm-btn'; bc.textContent = _ARUI2() ? 'إلغاء' : 'Cancel';
+        const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+        bc.setAttribute('data-no-i18n', '1'); bo.setAttribute('data-no-i18n', '1');
         bar.append(bc, bo); box.append(t, bar); d.appendChild(box); document.body.appendChild(d);
         bc.onclick = () => { d.remove(); res(false); }; bo.onclick = () => { d.remove(); res(true); };
     });
@@ -3360,7 +4118,8 @@ initDrawAndEditMenus();
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_bi(String(msg));
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db';
-            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = 'OK / موافق';
+            const bo = document.createElement('button'); bo.className = 'sc-hm-btn pri'; bo.textContent = _ARUI2() ? 'موافق' : 'OK';
+            bo.setAttribute('data-no-i18n', '1');
             bar.append(bo); box.append(t, bar); d.appendChild(box); document.body.appendChild(d);
             bo.onclick = () => d.remove();
         } catch (e) { try { console.log(msg); } catch (_) {} }
@@ -3405,11 +4164,22 @@ function initMeasureAndCogoMenus() {
             { label: 'Area (Boundary)', fn: () => activateTool('areaBound', 'AREA: Tap closed Polygon or Circle') },
             { label: 'Perp Dist to Line', fn: () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start') }
         );
+        /* v3143 (Main 10:43): a row that opens a dialog must not leave ANOTHER row's command on the readout.
+           General rule for every menu row: after the row runs, if it did not set a prompt of its own, the readout
+           shows that row's own label. */
+        window.SC_rowGuard = window.SC_rowGuard || ((label, fn) => () => {
+            const p0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+            fn();
+            try {
+                const p1 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+                if (cmdPrompt && p1 === p0) cmdPrompt.innerText = label;
+            } catch (_) { }
+        });
         measTools.forEach(t => {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridMeas.appendChild(btn);
         });
     }
@@ -3436,7 +4206,7 @@ function initMeasureAndCogoMenus() {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';
             btn.innerText = t.label;
-            btn.onclick = t.fn;
+            btn.onclick = window.SC_rowGuard(t.label, t.fn);
             gridCogo.appendChild(btn);
         });
     }
@@ -3489,8 +4259,8 @@ function showCalcOutput(title, htmlLines) {
     const body =
         `<div class="res-box" id="calcOutBox">${htmlLines}</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn blue" onclick="copyCalcBox()">Copy</button>` +
-        `<button class="m-btn red" onclick="closeModal()">Close</button>` +
+        `<button class="m-btn blue" onclick="copyCalcBox()">نسخ</button>` +
+        `<button class="m-btn red" onclick="closeModal()">إغلاق</button>` +
         `</div>`;
     showModal(title, body);
 }
@@ -3512,11 +4282,16 @@ function reportAreaUnits(areaD, perimD) {
     const { fed, kir, sahm } = scEgUnits(areaM2);
     const UN = ({ millimeter: 'millimetre', centimeter: 'centimetre', inch: 'inch', foot: 'foot' })[window.SC_dwgUnit] || window.SC_dwgUnit;
     const du = true ? '' : `<br>This board's unit is ${UN} (read from the file), so the lines above are converted to metres.<br>In drawing units: ${areaD.toFixed(PRECISION)} ${scUnitL()}\u00b2, perimeter ${perimD.toFixed(PRECISION)} ${scUnitL()}`;
-    showCalcOutput('Area & Perimeter',
-        `Area (m²):      ${areaM2.toFixed(PRECISION)} m²<br>` +
-        `Perimeter (m):  ${perimM.toFixed(PRECISION)} m<br>` +
-        `Egyptian Units: ${fed} Fed, ${kir} Kirat, ${sahm} Sahm` + du
-    );
+    { const _ar = (function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar';}catch(e){return false;}})();
+      showCalcOutput(_ar ? 'المساحة والمحيط' : 'Area & Perimeter',
+        (_ar
+          ? `المساحة: <bdi dir="ltr">${areaM2.toFixed(PRECISION)} م²</bdi><br>` +
+            `المحيط: <bdi dir="ltr">${perimM.toFixed(PRECISION)} م</bdi><br>` +
+            `وحدات مصرية: <bdi dir="ltr">${fed} فدان، ${kir} قيراط، ${sahm} سهم</bdi>`
+          : `Area (m²):      ${areaM2.toFixed(PRECISION)} m²<br>` +
+            `Perimeter (m):  ${perimM.toFixed(PRECISION)} m<br>` +
+            `Egyptian Units: ${fed} Fed, ${kir} Kirat, ${sahm} Sahm`) + du
+      ); }
 }
 
 function plotCogoPoint(e, n, z, codeText) {
@@ -3655,18 +4430,22 @@ function soNum(v) { return window.SC_num(v); }
 function soAz(v) { return window.SC_ang(v); }
 function soUF() { const f = window.SC_unitF ? window.SC_unitF() : 1; return f > 0 ? f : 1; }
 function soMsg(m) { try { cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 5000); } catch (_) { } }
+/* v3260 (بند 65 و67): the Stakeout windows were English only inside the Arabic UI. The title, the field hints and
+   the refusal messages now follow the UI language. The buttons keep their own translation. */
+function soAr() { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar'); }
 function openStakeoutAzModal() {
     closeDropdowns();
+    const A = soAr();
     const html =
-        `<input type="text" inputmode="decimal" id="soAzE" placeholder="Base Easting (E)">` +
-        `<input type="text" inputmode="decimal" id="soAzN" placeholder="Base Northing (N)">` +
-        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="Azimuth (45.5 or 45-30-00)">` +
-        `<input type="text" inputmode="decimal" id="soAzDist" placeholder="Horizontal Distance (m)">` +
+        `<input type="text" inputmode="decimal" id="soAzE" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a E \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Easting (E)') + `">` +
+        `<input type="text" inputmode="decimal" id="soAzN" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Northing (N)') + `">` +
+        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="` + (A ? '\u0627\u0644\u0633\u0645\u062a (45.5 \u0623\u0648 45-30-00)' : 'Azimuth (45.5 or 45-30-00)') + `">` +
+        `<input type="text" inputmode="decimal" id="soAzDist" placeholder="` + (A ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0623\u0641\u0642\u064a\u0629 (\u0645)' : 'Horizontal Distance (m)') + `">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutAz()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal('Stakeout (Azimuth & Dist)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0633\u0645\u062a \u0648\u0645\u0633\u0627\u0641\u0629)' : 'Stakeout (Azimuth & Dist)', html);
 }
 
 function runStakeoutAz() {
@@ -3674,9 +4453,9 @@ function runStakeoutAz() {
     const n0 = soNum(document.getElementById('soAzN').value);
     const az = soAz(document.getElementById('soAzDeg').value);
     const d = soNum(document.getElementById('soAzDist').value);
-    if (isNaN(e0) || isNaN(n0)) { soMsg('Base Easting and Northing are needed (numbers)'); return; }
-    if (isNaN(az)) { soMsg("Azimuth not understood. Use 45.5, 45-30-00 or 45\u00b030'00\"" ); return; }
-    if (isNaN(d)) { soMsg('Distance is needed (a number, metres)'); return; }
+    if (isNaN(e0) || isNaN(n0)) { soMsg(soAr() ? '\u0625\u062d\u062f\u0627\u062b\u064a E \u0648 N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633 \u0645\u0637\u0644\u0648\u0628\u0627\u0646 (\u0623\u0631\u0642\u0627\u0645)' : 'Base Easting and Northing are needed (numbers)'); return; }
+    if (isNaN(az)) { soMsg(soAr() ? '\u0627\u0644\u0632\u0627\u0648\u064a\u0629 \u063a\u064a\u0631 \u0645\u0641\u0647\u0648\u0645\u0629. \u0627\u0633\u062a\u062e\u062f\u0645 45.5 \u0623\u0648 45-30-00' : "Azimuth not understood. Use 45.5, 45-30-00 or 45\u00b030'00\""); return; }
+    if (isNaN(d)) { soMsg(soAr() ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0645\u0637\u0644\u0648\u0628\u0629 (\u0631\u0642\u0645 \u0628\u0627\u0644\u0645\u062a\u0631)' : 'Distance is needed (a number, metres)'); return; }
     const rad = az * Math.PI / 180;
     const dd = d / soUF(); // the distance is typed in metres; the board is in drawing units
     const id = plotCogoPoint(e0 + dd * Math.sin(rad), n0 + dd * Math.cos(rad), 0, 'SO_AZ');
@@ -3687,16 +4466,17 @@ function runStakeoutAz() {
 
 function openStakeoutDeltaModal() {
     closeDropdowns();
+    const A = soAr();
     const html =
-        `<input type="text" inputmode="decimal" id="soDlE" placeholder="Base Easting (E)">` +
-        `<input type="text" inputmode="decimal" id="soDlN" placeholder="Base Northing (N)">` +
-        `<input type="text" inputmode="decimal" id="soDlDe" placeholder="Delta E (+East / -West)">` +
-        `<input type="text" inputmode="decimal" id="soDlDn" placeholder="Delta N (+North / -South)">` +
+        `<input type="text" inputmode="decimal" id="soDlE" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a E \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Easting (E)') + `">` +
+        `<input type="text" inputmode="decimal" id="soDlN" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Northing (N)') + `">` +
+        `<input type="text" inputmode="decimal" id="soDlDe" placeholder="` + (A ? '\u0641\u0631\u0642 E (+\u0634\u0631\u0642 / -\u063a\u0631\u0628)' : 'Delta E (+East / -West)') + `">` +
+        `<input type="text" inputmode="decimal" id="soDlDn" placeholder="` + (A ? '\u0641\u0631\u0642 N (+\u0634\u0645\u0627\u0644 / -\u062c\u0646\u0648\u0628)' : 'Delta N (+North / -South)') + `">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutDelta()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal('Stakeout (Delta dE, dN)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0641\u0631\u0642 \u0634\u0631\u0642\u064a \u0648\u0634\u0645\u0627\u0644\u064a)' : 'Stakeout (Delta dE, dN)', html);
 }
 
 function runStakeoutDelta() {
@@ -3704,8 +4484,8 @@ function runStakeoutDelta() {
     const n0 = soNum(document.getElementById('soDlN').value);
     const de = soNum(document.getElementById('soDlDe').value);
     const dn = soNum(document.getElementById('soDlDn').value);
-    if (isNaN(e0) || isNaN(n0)) { soMsg('Base Easting and Northing are needed (numbers)'); return; }
-    if (isNaN(de) || isNaN(dn)) { soMsg('Delta E and Delta N are needed (numbers, + or -)'); return; }
+    if (isNaN(e0) || isNaN(n0)) { soMsg(soAr() ? '\u0625\u062d\u062f\u0627\u062b\u064a E \u0648 N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633 \u0645\u0637\u0644\u0648\u0628\u0627\u0646 (\u0623\u0631\u0642\u0627\u0645)' : 'Base Easting and Northing are needed (numbers)'); return; }
+    if (isNaN(de) || isNaN(dn)) { soMsg(soAr() ? '\u0641\u0631\u0642 E \u0648\u0641\u0631\u0642 N \u0645\u0637\u0644\u0648\u0628\u0627\u0646 (\u0623\u0631\u0642\u0627\u0645 \u0628\u0625\u0634\u0627\u0631\u0629 + \u0623\u0648 -)' : 'Delta E and Delta N are needed (numbers, + or -)'); return; }
     const id = plotCogoPoint(e0 + de / soUF(), n0 + dn / soUF(), 0, 'SO_DL');
     closeModal();
     zoomExtents();
@@ -3930,6 +4710,7 @@ toolHandlers.set('extInt', pt => {
         if (inter) {
             const id = plotCogoPoint(inter.e, inter.n, inter.z, 'INT'); // v274 (z pass): calcLineIntersection already interpolates z; the tool was writing 0
             cmdPrompt.innerText = `INTERSECT: ${id} at E ${inter.e.toFixed(PRECISION)} N ${inter.n.toFixed(PRECISION)} Z ${(inter.z || 0).toFixed(PRECISION)}`; // v274 (Main 15:29): the command bar said nothing on completion
+            try { window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 8000); } catch (_) { } // v3263 (Main 17:26 item c): the intersection announcement stays on the bar
             showCalcOutput('Line-Line Intersection', `Point: ${id}<br>E: ${inter.e.toFixed(PRECISION)}<br>N: ${inter.n.toFixed(PRECISION)}`);
         } else {
             cmdPrompt.innerText = 'Lines are parallel (No intersection)';
@@ -3981,7 +4762,15 @@ function runResection() {
 }
 
 toolHandlers.set('zInterp', async pt => {
-    stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
+    /* v3266 (بند 7): the two known points were pushed with z = 0, so the Z1/Z2 prompts opened on 0 even when the point
+       had an elevation. The elevation is read from the point on the board nearest the pick (the pick snaps to it). */
+    const _zAt = (p) => {
+        let best = null, bd = 1e9;
+        try { (entities || []).forEach(en => { if (en && en.type === 'point' && isFinite(en.e) && isFinite(en.n)) { const d = Math.hypot(en.e - p.e, en.n - p.n); if (d < bd) { bd = d; best = en; } } }); } catch (_) { }
+        if (best && bd <= 0.05) { const zz = Number(best.z); if (isFinite(zz)) return zz; }
+        const pz = Number(p.z); return isFinite(pz) ? pz : 0;
+    };
+    stepPoints.push({ e: pt.e, n: pt.n, z: _zAt(pt) });
     if (stepPoints.length === 1) cmdPrompt.innerText = 'Z-INTERP [2/3]: Pick 2nd Known Z Point';
     else if (stepPoints.length === 2) cmdPrompt.innerText = 'Z-INTERP [3/3]: Pick Target Point';
     else if (stepPoints.length === 3) {
@@ -3994,7 +4783,7 @@ toolHandlers.set('zInterp', async pt => {
             const dPart = dTotal > 0 ? ((t.e - p1.e) * (p2.e - p1.e) + (t.n - p1.n) * (p2.n - p1.n)) / dTotal : 0; // distance along p1-p2 (target projected on the line)
             const zOut = dTotal > 0 ? z1 + (dPart / dTotal) * (z2 - z1) : z1;
             const id = plotCogoPoint(t.e, t.n, zOut, 'Z_INT');
-            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br>Z = ${z1} + (${dPart/dTotal}) × (${z2} − ${z1})<br>Target is projected onto the baseline. ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
+            showCalcOutput('Z-Interpolation', `Point ${id} Elevation (Z): ${zOut.toFixed(PRECISION)} m<br>Along-baseline distance: ${(dPart*scF2()).toFixed(PRECISION)} m / ${(dTotal*scF2()).toFixed(PRECISION)} m<br>Z = ${z1} + (${dPart/dTotal}) × (${z2} − ${z1})<br>Target is projected onto the baseline.<span class="sc-ar-only"> / الهدف مسقط على الخط الأساس.</span> ${(SC_tol.below(dPart, -SC_tol.M.ANG * Math.max(1, dTotal)) || SC_tol.above(dPart, dTotal + SC_tol.M.ANG * Math.max(1, dTotal)))? 'EXTRAPOLATION: target lies outside the known segment.<span class="sc-ar-only"> / استقراء: الهدف خارج الضلع المعلوم.</span>':'Interpolation along the known segment.<span class="sc-ar-only"> / استيفاء على الضلع المعلوم.</span>'}`);
         }
         stepPoints = new Array();
     }
@@ -4004,3 +4793,27 @@ initMeasureAndCogoMenus();
 // =========================================================================
 // [END OF measure_cogo.js]
 // =========================================================================
+
+/* v3263 (Main 17:20, item 7): a tap that lands on a non-acting piece of chrome while a command is waiting for a point
+   used to be completely silent - the canvas never saw it, so nothing was written anywhere. One capture-phase listener
+   names the reason in the command bar that already exists. It never stops or blocks the event, and it stays quiet on
+   anything that really acts (button, tab, input, dialog), so a working control is never contradicted. */
+document.addEventListener('pointerdown', function (ev) {
+    try {
+        /* v3263: SC_cmdWantsPoint is read in the app but never set anywhere, so the real "a command is waiting for a
+           point" state is the same one b3's busy() uses: a tool that is neither select nor pan. */
+        const _waiting = (typeof activeTool !== 'undefined' && activeTool !== 'select' && activeTool !== 'pan') || (typeof stepPoints !== 'undefined' && stepPoints.length > 0) || !!window.SC_pendingOp;
+        if (!_waiting) return;
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        if (t.closest('button,[role=button],input,select,textarea,a,label,#scStrip,#scDock,.sc-dk,.fab-btn,#universalModal,.sc-hm-dlg,.sc-hm-dbox,#scPrompt,#scToast,.sc-cmd-row,.sc-snap-row,.sc-pg-card,.sc-hm-tab')) return;
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const _MSG = 'لم تُقبل النقطة هنا. المس وسط اللوحة.';
+        if (under && (under.tagName === 'CANVAS' || under.id === 'cadCanvas')) {
+            if (cmdPrompt.innerText === _MSG) cmdPrompt.innerText = '';
+            return;
+        }
+        cmdPrompt.innerText = _MSG;
+        try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
+    } catch (_) { }
+}, true);

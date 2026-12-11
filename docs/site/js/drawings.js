@@ -7,11 +7,12 @@
 (function () {
     const LS = 'SC_Drawings';
 
-    function store() {
+    function store() { const r = storeRaw(); return (window.SC_dropMarked ? window.SC_dropMarked(r) : r); }
+    function storeRaw() {
         try { const o = JSON.parse(localStorage.getItem(LS)); return (o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list)) ? o : { current: null, list: {} }; }
         catch (_) { return { current: null, list: {} }; }
     }
-    function saveStore(s) {
+    function saveStore(s, authoritative) {
         try { localStorage.setItem(LS, JSON.stringify(s)); return true; }
         catch (e) { window.SC_lastSaveError = String((e && e.message) || e); try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\nDevice storage is full or blocked: {err}', { err: window.SC_lastSaveError }), 9000); } catch (_) {} return false; }
     }
@@ -91,6 +92,7 @@
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nm); } catch (_) { } /* v3349: this name is being written again, so its delete marker goes */
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
@@ -244,14 +246,18 @@
         document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
             const old = b.getAttribute('data-del');
             if (!(await SC_confirm('Delete drawing "' + old + '" from this device?'))) return;
-            await deleteDrawing(old); closeModal(); openManager();
+            const _r = await deleteDrawing(old);
+            if (!_r || !_r.ok) { /* v3344: a delete the device did not confirm keeps this dialog open and says so in the app's own save-failure wording */
+                try { if (window.SC_toast) { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; window.SC_toast(_ar ? '\u274c \u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u2014 \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 \u0623\u0648 \u0645\u062d\u0638\u0648\u0631\u0629' : '\u274c NOT SAVED \u2014 device storage is full or blocked', 9000); } } catch (_) { }
+                return; }
+            closeModal(); openManager();
         });
     }
 
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        window.saveProjectLocal = function () { window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(store().current || 'My Survey', origSave); else { saveCurrent(store().current || 'My Survey'); origSave(); } } finally { window.SC_bigNow = false; } };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {
@@ -294,7 +300,24 @@
         }
         const s2 = store(); if (!s2.list[old]) { if (d.big) await bigDel(nn); return { ok: false, err: 'Drawing changed meanwhile' }; }
         s2.list[nn] = s2.list[old]; delete s2.list[old]; if (s2.current === old) s2.current = nn;
-        if (!saveStore(s2)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        if (!saveStore(s2, true)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        /* v3344 (Main 07:03): rename writes the same list, so it carries the same gap - the list is written to the
+           durable store and read back before the rename reports success. A mismatch is a real failure. */
+        try {
+            if (window.SC_durable && window.SC_durable.put && window.SC_durable.get) {
+                const _raw2 = localStorage.getItem('SC_Drawings');
+                let _want2 = '';
+                try { _want2 = Object.keys((JSON.parse(_raw2 || '{}').list) || {}).sort().join('|'); } catch (_) { _want2 = ''; }
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw2 || '');
+                const _back2 = await window.SC_durable.get('SC_Drawings');
+                let _got2 = null;
+                try { _got2 = Object.keys((JSON.parse(_back2 || '{}').list) || {}).sort().join('|'); } catch (_) { _got2 = null; }
+                if (_got2 !== _want2) { window.SC_commitWhy = 'rename:readback'; if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+                window.SC_durableAt = Date.now();
+            }
+        } catch (_e2) { window.SC_commitWhy = 'rename:' + ((_e2 && _e2.message) || _e2); if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        try { if (window.SC_delMark) window.SC_delMark(old); } catch (_) { } /* v3345: the old name is gone, so a boot must not recreate it from an older copy */
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nn); } catch (_) { } /* v3349: the new name is written, so it carries no marker */
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };
@@ -312,7 +335,37 @@
         const s = store(); if (!s.list[name]) return { ok: false, err: 'Drawing not found' };
         const big = !!s.list[name].big; delete s.list[name];
         if (s.current === name) { s.current = null; try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {} }
-        if (!saveStore(s)) return { ok: false, err: 'Could not save the list' };
+        /* v3273 (Main 22:42): a deleted drawing came back because the delete only reached the list. Every other copy a
+           restore path can read is cleared here, for this name only:
+             SC_DraftV1       - the recovery draft, carries nm
+             SC_Recovery      - the 30-second recovery snapshot, carries nm (or none: then it is this board's)
+             SurveyCAD_Boards - the legacy {current} pointer
+             SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
+             sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
+        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
+        try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
+        try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
+        try { if (window.SC_delMark) window.SC_delMark(name); } catch (_) { } /* v3345: the marker goes first, so an older copy of the list cannot bring the name back */
+        if (!saveStore(s, true)) return { ok: false, err: 'Could not save the list' };
+        /* v3344 (Main 07:03): the delete used to live in memory and in localStorage only, so a kill a second or two later
+           lost it and the next boot replayed an older state. The list is now written to the durable store and read back
+           before the delete reports success - the same store the save path commits to. A mismatch is a real failure, and
+           the caller keeps the dialog open. */
+        try {
+            if (window.SC_durable && window.SC_durable.put && window.SC_durable.get) {
+                const _raw = localStorage.getItem('SC_Drawings');
+                let _want = '';
+                try { _want = Object.keys((JSON.parse(_raw || '{}').list) || {}).sort().join('|'); } catch (_) { _want = ''; }
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw || '');
+                const _back = await window.SC_durable.get('SC_Drawings');
+                let _got = null;
+                try { _got = Object.keys((JSON.parse(_back || '{}').list) || {}).sort().join('|'); } catch (_) { _got = null; }
+                if (_got !== _want) { window.SC_commitWhy = 'delete:readback'; return { ok: false, err: 'Could not save the list' }; }
+                window.SC_durableAt = Date.now();
+            }
+        } catch (_e) { window.SC_commitWhy = 'delete:' + ((_e && _e.message) || _e); return { ok: false, err: 'Could not save the list' }; }
         clearTimeout(bigTimers[name]); delete bigTimers[name]; delete BigMem[name]; if (big) await bigDel(name);
         metaMove(name, null); openListMove(name, null);
         return { ok: true };
@@ -336,7 +389,7 @@
     }
     window.SC_dwgRecover = recoverOrphans;
     window.SC_dwg = {
-        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
+        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: function () { return (window.SC_dropMarked ? window.SC_dropMarked(store()) : store()); }, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);

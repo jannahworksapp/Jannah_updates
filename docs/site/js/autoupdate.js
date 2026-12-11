@@ -111,9 +111,25 @@
             land();
         }).catch(() => fail(UPD_FAIL));
     }
+    /* v3299 (Main 18:48): no update notice on a first visit and none when the stored build equals the channel
+       build. The first visit records the version and stays silent; later visits compare against it. */
+    function shouldAnnounce() {
+        try {
+            var cur = window.SC_VERSION || '';
+            var av = window.SC_updAvail || '';
+            /* v3303 (Main 21:06, item 5): a first visit that lands on an older page than the channel heard nothing, because
+               this rule recorded the version and stayed silent before looking at the channel at all. A newer channel
+               build now always announces; the first-visit rule only governs the case where the page is already current. */
+            if (av && updVer(av) > updVer(cur)) return true;
+            var prev = localStorage.getItem('sc_seen_ver') || '';
+            if (!prev) { localStorage.setItem('sc_seen_ver', cur); return false; }
+            return prev !== cur;
+        } catch (e) { return false; }
+    }
     function apply(reg) {
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
+        if (!shouldAnnounce()) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
