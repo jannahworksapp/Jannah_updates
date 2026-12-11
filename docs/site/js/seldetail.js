@@ -35,14 +35,10 @@
             const home = window.SC_homeVisible && SC_homeVisible(); const a = home ? null : info();
             if (!a) { if (el.style.display !== 'none') el.style.display = 'none'; last = ''; return; }
             const t = a.join('  \u00b7  ');
-            /* v3280 (dev 03:35): the coordinate pair is one LTR unit inside the Arabic line, so "-6.000" keeps its minus on the
-               left. Isolation is CSS on a span; the text itself carries no control characters. */
-            const _esc = q => q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const _html = _esc(t).replace(/(-?\d+(?:\.\d+)?),\s(-?\d+(?:\.\d+)?)/g, '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">$1, $2</span>');
-            if (el.textContent !== t) { el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
+            if (el.textContent !== t) { el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
             const tp = top(), key = t + '|' + tp + '|' + innerWidth;
             if (key === last) return; last = key;
-            el.innerHTML = _html; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
+            el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
     }, 250);
 })();

@@ -33,7 +33,7 @@
     const so = window.showCalcOutput;
     window.showCalcOutput = function (title, html) {
         if (/^Area & Perimeter/.test(title) && show) {
-            html = String(html) + '<br><span dir="rtl" lang="ar" style="display:block;text-align:right">المساحة: <bdi dir="ltr">' + fmt(show.a * Math.pow(window.SC_unitF ? window.SC_unitF() : 1, 2)) + ' م²</bdi> | المحيط: <bdi dir="ltr">' + fmt(show.p * (window.SC_unitF ? window.SC_unitF() : 1)) + ' م</bdi></span>';
+            html = String(html) + '<br><span dir="rtl" lang="ar" style="display:block;text-align:right">المساحة: ' + fmt(show.a * Math.pow(window.SC_unitF ? window.SC_unitF() : 1, 2)) + ' م² | المحيط: ' + fmt(show.p * (window.SC_unitF ? window.SC_unitF() : 1)) + ' م</span>';
         }
         return so.call(this, title, html);
     };

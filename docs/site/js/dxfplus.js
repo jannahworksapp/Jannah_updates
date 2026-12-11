@@ -131,7 +131,7 @@
 // Import report: decode \U+XXXX in text and say honestly what was NOT imported.
 (function () {
     const orig = window.parseDXF; if (typeof orig !== 'function') return;
-    const SUP = { POINT: 1, LINE: 1, CIRCLE: 1, ARC: 1, LWPOLYLINE: 1, POLYLINE: 1, VERTEX: 1, SEQEND: 1, TEXT: 1, MTEXT: 1, LEADER: 1, MULTILEADER: 1 }; // v3012: LEADER/MULTILEADER are imported as polylines, so they are no longer reported as not imported
+    const SUP = { POINT: 1, LINE: 1, CIRCLE: 1, ARC: 1, LWPOLYLINE: 1, POLYLINE: 1, VERTEX: 1, SEQEND: 1, TEXT: 1, MTEXT: 1 };
     window.parseDXF = function (raw) {
         const before = entities.length;
         orig.apply(this, arguments);

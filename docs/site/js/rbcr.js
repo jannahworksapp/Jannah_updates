@@ -114,7 +114,7 @@ function decodeProxyGraphics(bytes, ent) {
     var ax = a[0], ay = a[1], bx = b[0], by = b[1], cx = c[0], cy = c[1];
     var D = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     o.p0 = a; o.p1 = b; o.p2 = c;
-    if (Math.abs(D) < 1e-12) { o.k = 'line'; o.pts = [a, b, c]; o.closed = false; return o; } // v3050: SC_tol is a page global, it does not exist in this worker, so every ARC3 record threw and was counted as damaged
+    if (SC_tol.below(Math.abs(D), SC_tol.M.TINY)) { o.k = 'line'; o.pts = [a, b, c]; o.closed = false; return o; }
     var a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
     var ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / D;
     var uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / D;

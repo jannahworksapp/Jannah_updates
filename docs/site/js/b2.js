@@ -321,7 +321,7 @@ function gridToLatLon(easting, northing, sysKey) {
 //      is far from it, the file was written in that adjacent zone. A file that is simply a different site never matches
 //      the centroid in any zone, so it imports with no warning. Nothing is converted or moved: the numbers are imported
 //      exactly as the file holds them.
-function scZoneOutWarn(list, ref) {
+function scZoneOutWarn(list) {
     try {
         const sys = COORD_SYSTEMS.get(activeCoordSys) || COORD_SYSTEMS.get('UTM36N');
         const zA = Math.round((sys.lon0 + 183) / 6), hA = sys.lat0 >= 0 ? 'N' : 'S';
@@ -336,19 +336,11 @@ function scZoneOutWarn(list, ref) {
         });
         if (!pts.length) return '';
         const zOf = p => { try { const gg = gridToLatLon(p.e, p.n, activeCoordSys); const lon = (((gg.lon + 180) % 360) + 360) % 360; return (Math.floor(lon / 6) + 1) + (gg.lat >= 0 ? 'N' : 'S'); } catch (_) { return ''; } };
-        /* v3069b (Main 04:51): a zone mismatch names the zone AND how far the file lands from the drawing when read in
-           the drawing's own zone. Same wording whether or not a distance could be measured. */
-        const fmtD = d => (d >= 1000 ? Math.round(d / 1000) + ' km' : Math.round(d) + ' m');
-        const warn = (zs, dist) => {
+        const warn = zs => {
             const zl = [...zs].filter(Boolean).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-            const dd = (dist !== undefined && dist !== null && isFinite(dist)) ? ' - about ' + fmtD(dist) + ' away' : '';
-            return 'WARNING: coordinates look like UTM ' + (zl.length ? zl.join('/') : '?') + ', drawing is UTM ' + zA + hA + dd + ' - check before saving';
+            return 'WARNING: coordinates look like UTM ' + (zl.length ? zl.join('/') : '?') + ', drawing is UTM ' + zA + hA + ' - check before saving';
         };
-        // v3048 (Main 00:31): the reference must be the drawing as it was BEFORE the import. Reading it from
-        // entities after the points are pushed made the distance 0 on a drawing that had no points before, so an
-        // empty drawing never warned. Callers pass the pre-import slice; without it the old behaviour stays.
-        const _refSrc = (ref && ref.length !== undefined) ? ref : (typeof entities !== 'undefined' && entities ? entities : []);
-        const draw = _refSrc.filter(x => x && x.type === 'point' && isFinite(x.e) && isFinite(x.n));
+        const draw = (typeof entities !== 'undefined' && entities ? entities : []).filter(x => x && x.type === 'point' && isFinite(x.e) && isFinite(x.n));
         const med = a => { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
         const fE = med(pts.map(x => x.e)), fN = med(pts.map(x => x.n));
         // the guard runs FIRST (Main 07:40): a file that already lands on the drawing is never warned about, whatever its
@@ -356,71 +348,10 @@ function scZoneOutWarn(list, ref) {
         let d0 = Infinity, cE = 0, cN = 0;
         if (draw.length >= 3) { cE = med(draw.map(x => x.e)); cN = med(draw.map(x => x.n)); d0 = Math.hypot(fE - cE, fN - cN); }
         if (d0 <= 5000) return '';
-        // v3048b (Main 01:08): a second import of the same coordinates warned again when the drawing held only one or
-        // two points, because the centroid guard needs three. With any point already on the drawing, the file's
-        // easting and northing must fall inside the drawing's own span (5 km of slack); inside it, there is nothing to
-        // warn about. An empty drawing still falls through to the easting band below.
-        if (draw.length) {
-            let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
-            for (let i = 0; i < draw.length; i++) { const q = draw[i];
-                if (q.e < e0) e0 = q.e; if (q.e > e1) e1 = q.e;
-                if (q.n < n0) n0 = q.n; if (q.n > n1) n1 = q.n; }
-            if (fE >= e0 - 5000 && fE <= e1 + 5000 && fN >= n0 - 5000 && fN <= n1 + 5000) return '';
-            // v3052 (Main 01:43): the same rule for every point count. The guards above need three points, so a drawing
-            // holding one or two said nothing at all, and a drawing of three or more stayed silent about a file 8 km away
-            // while one or two points warned. From one point on, the nearest drawing point is the reference: a file that
-            // lands more than 5 km from it is named - as a zone when reading its numbers in the adjacent zone puts them on
-            // that point, as a distance otherwise. Nothing is converted or moved.
-            // v3057 (Main 03:52): the reference is the nearest PAIR of points, not the file's median point. A file whose
-            // bounding box overlaps the drawing's box is never "far", and the distance in the message is the real
-            // smallest gap between any file point and any drawing point. The zone rule is unchanged.
-            if (pts.every(p => p.e >= 100000 && p.e <= 999999 && p.n >= 0 && p.n <= 10000000)) {
-                if (draw.length) {
-                    let fe0 = Infinity, fe1 = -Infinity, fn0 = Infinity, fn1 = -Infinity;
-                    for (const p of pts) { if (p.e < fe0) fe0 = p.e; if (p.e > fe1) fe1 = p.e; if (p.n < fn0) fn0 = p.n; if (p.n > fn1) fn1 = p.n; }
-                    let de0 = Infinity, de1 = -Infinity, dn0 = Infinity, dn1 = -Infinity;
-                    for (const q of draw) { if (q.e < de0) de0 = q.e; if (q.e > de1) de1 = q.e; if (q.n < dn0) dn0 = q.n; if (q.n > dn1) dn1 = q.n; }
-                    if (!(fe1 < de0 || fe0 > de1 || fn1 < dn0 || fn0 > dn1)) return '';
-                    let dmin = Infinity, np = null, nq = null;
-                    for (const p of pts) { for (const q of draw) { const dx = p.e - q.e; if (dx >= dmin || -dx >= dmin) continue; const dy = p.n - q.n; const d = Math.sqrt(dx * dx + dy * dy); if (d < dmin) { dmin = d; np = p; nq = q; } } }
-                    if (dmin > 5000) {
-                        const zn0 = parseInt(String(activeCoordSys).replace(/[^0-9]/g, ''), 10);
-                        /* v3069b (Main 04:51): the zone is named only when reading the file's numbers in that neighbouring
-                           zone puts them ON the drawing (<= 5 km, the rule already in force), and then the message also
-                           carries the distance the file sits away in the drawing's own zone. A file that stays far in every
-                           zone is a different site and is reported as a distance only - it is never given a zone name.
-                           (Measured: a "twice as close" rule named UTM 34N for a point that was still 118 km away.) */
-                        for (let zn = 1; zn <= 60; zn++) {
-                            const key = 'UTM' + zn + hA;
-                            if (!COORD_SYSTEMS.get(key)) continue;
-                            try {
-                                const g2 = gridToLatLon(np.e, np.n, key);
-                                const back = latLonToGrid(g2.lat, g2.lon, activeCoordSys);
-                                const d1 = Math.hypot(back.e - nq.e, back.n - nq.n);
-                                if (d1 <= 5000 && d1 < dmin) return warn(new Set([String(zn) + hA]), dmin);
-                            } catch (_) {}
-                        }
-                        return 'WARNING: the file is about ' + fmtD(dmin) + ' from the nearest point in this drawing - check before saving';
-                    }
-                }
-            }
-        }
-        // v3028 (Main 20:19): a local drawing (E/N near 0..10) is never warned about; the band stops short of
-        // 999999 so a real Egyptian zone-35 easting (Cairo sits near 908,000) still warns.
-        if (!pts.every(p => p.e >= 100000 && p.e <= 999999 && p.n >= 0 && p.n <= 10000000)) return '';
-        /* v3069b: the nearest gap between any file point and any drawing point, used for the distance in a zone
-           message. Skipped when the pair count is large, so a big file still names the zone but never stalls. */
-        const nearDist = () => {
-            if (!draw.length || !pts.length) return undefined;
-            if (pts.length * draw.length > 4000000) return undefined;
-            let m = Infinity;
-            for (const p of pts) { for (const q of draw) { const dx = p.e - q.e, dy = p.n - q.n, d = dx * dx + dy * dy; if (d < m) m = d; } }
-            return Math.sqrt(m);
-        };
         // rule 1: absolute band
         const zs = new Set(); let out = 0;
         pts.forEach(p => { if (p.e < 200000 || p.e > 800000) { out++; zs.add(zOf(p)); } });
-        if (out) return warn(zs, nearDist());
+        if (out) return warn(zs);
         // rule 2: adjacent zone that puts the file on the drawing
         if (draw.length < 3) return '';
         const zn0 = parseInt(String(activeCoordSys).replace(/[^0-9]/g, ''), 10);
@@ -432,7 +363,7 @@ function scZoneOutWarn(list, ref) {
                 const g2 = gridToLatLon(fE, fN, key);              // the file's numbers read in that zone
                 const back = latLonToGrid(g2.lat, g2.lon, activeCoordSys); // where they would land in the drawing zone
                 const d1 = Math.hypot(back.e - cE, back.n - cN);
-                if (d1 <= 5000 && d1 < d0) return warn(new Set([String(zn) + hA]), nearDist());
+                if (d1 <= 5000 && d1 < d0) return warn(new Set([String(zn) + hA]));
             } catch (_) {}
         }
         return '';
@@ -495,7 +426,6 @@ function toggleOfflineGPS() {
     if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
-        try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
         liveGpsPos = null;
         locatePending = false;
         followGps = false;
@@ -511,8 +441,6 @@ function toggleOfflineGPS() {
     }
     cmdPrompt.innerText = 'ACQUIRING OFFLINE SATELLITES...';
     let firstFix = true;
-    try { window.__scGpsSite = 'b2.toggleOfflineGPS'; } catch (_) { }
-    try { if (window.SC_gpsStopAll) window.SC_gpsStopAll(); } catch (_) { }
     gpsWatchId = navigator.geolocation.watchPosition(pos => {
         const g = latLonToGrid(pos.coords.latitude, pos.coords.longitude, activeCoordSys);
         if (!isFinite(g.e) || !isFinite(g.n)) {
@@ -546,11 +474,7 @@ function recordGpsPoint() {
     saveHistory();
     const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
     entities.push({ type: 'point', id: id, e: liveGpsPos.e, n: liveGpsPos.n, z: liveGpsPos.z, gpsAcc: liveGpsPos.acc, gpsSys: activeCoordSys, code: 'GPS', layer: 'POINTS' });
-    /* v3192 (Main 14:43): this writer set the English line straight into #scPrompt while the rest of the app went
-       through SC_arPrompt, so the same element alternated between English and Arabic for the same event. One path now. */
-    { const _m = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`;
-      let _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar'); } catch (_) { }
-      cmdPrompt.innerText = (_ar && window.SC_arPrompt && (window.SC_arPrompt(_m) || '')) ? window.SC_arPrompt(_m) : _m; }
+    cmdPrompt.innerText = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`;
     render();
 }
 // =========================================================================
@@ -618,14 +542,7 @@ toolHandlers.set('selectObj', pt => {
 
 function selectSimilarItems() {
     // AutoCAD SELECTSIMILAR: same object type, same layer, same color (text: same height) as ANY selected object
-    if (selectedIndices.size === 0) {
-        /* v3260 (بند 281): with nothing selected the command wrote a line to the bar behind the open window, so the
-           user saw no reply at all. The line is now in the UI language and it also shows as a toast above the window. */
-        const _ar281 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-        const _m281 = _ar281 ? '\u0627\u062e\u062a\u0631 \u0639\u0646\u0635\u0631\u0627 \u0648\u0627\u062d\u062f\u0627 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u0623\u0648\u0644\u0627' : 'Select at least one item first';
-        try { cmdPrompt.innerText = _m281; } catch (_) { }
-        try { if (window.SC_toast) SC_toast(_m281, 4000); } catch (_) { }
-        return; }
+    if (selectedIndices.size === 0) { cmdPrompt.innerText = 'Select at least one item first'; return; }
     const refs = Array.from(selectedIndices).map(i => entities.at(i)).filter(Boolean);
     // v306 (Main 13:04, defect 1): the match was exact-string, so an item that stores its colour and one that takes the
     // layer's colour never matched, and an empty layer never matched the "0" layer. Both now resolve before comparing.
@@ -643,7 +560,7 @@ window.SC_clearSel = function () {
     try { if (window.SC_hideQuickMenu) window.SC_hideQuickMenu(); } catch (_) { }
     try { render(); } catch (_) { }
     try { cmdPrompt.innerText = 'SELECTION CLEARED'; } catch (_) { }
-    try { const c = document.getElementById('scSelCountRow'); if (c) c.textContent = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0627\u0644\u0645\u062d\u062f\u062f: 0' : 'Selected Items: 0'; } catch (_) { }
+    try { const c = document.getElementById('scSelCountRow'); if (c) c.textContent = 'Selected Items: 0'; } catch (_) { }
 };
 window.SC_pickLayer = function (n) {
     try { selectedIndices.clear(); } catch (_) { }
@@ -668,39 +585,17 @@ function moveSelectedToLayer() {
     cmdPrompt.innerText = `MOVED TO LAYER: ${targetLay}` + (hid ? ' (' + hid + ' hidden skipped)' : '');
 }
 
-/* v3274 fix (dev 01:11, item 3): hiding or showing a layer changed the Map only, so a reload brought every layer back
-   (the tester measured the layer visible again and visible:true in the stored record). The board record carries
-   `layers: Array.from(layers)` when it is written by snapshot(); this writes that one field into the record of the
-   board that is open now, through the same store the save path uses, and leaves entities untouched. */
-function persistLayerState() {
-    try {
-        const D = window.SC_dwg;
-        if (!D || !D.store || !D.saveStore) return;
-        const s = D.store();
-        if (!s || !s.current || !s.list || !s.list[s.current]) return;
-        s.list[s.current].layers = Array.from(layers);
-        D.saveStore(s);
-        /* the restore paths also read the crash-recovery slot, which carries its own copy of the layers - without this
-           the board record said visible:false and the slot brought the layer back visible after a reload. */
-        try {
-            if (typeof window.SC_slotWrite === 'function') window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} });
-        } catch (_) { }
-        try { const m = D.bigStore && D.bigStore.mem; if (m && m[s.current]) { m[s.current].layers = Array.from(layers); D.bigStore.flush(); } } catch (_) { }
-    } catch (_) { }
-}
-
 function createNewLayer() {
     const name = document.getElementById('newLayName').value.trim().toUpperCase();
     const color = document.getElementById('newLayColor').value;
     if (!name) return;
     layers.set(name, { color: color, visible: true, locked: false });
-    persistLayerState();
     openLayersModal();
 }
 
 function toggleLayerVis(name) {
     const l = layers.get(name);
-    if (l) { l.visible = !l.visible; if (!l.visible) { Array.from(selectedIndices).forEach(i => { if (entities[i] && entities[i].layer === name) selectedIndices.delete(i); }); } persistLayerState(); render(); openLayersModal(); }
+    if (l) { l.visible = !l.visible; if (!l.visible) { Array.from(selectedIndices).forEach(i => { if (entities[i] && entities[i].layer === name) selectedIndices.delete(i); }); } render(); openLayersModal(); }
 }
 
 // v286 (Mando 01:53, Main 03:45): the default current layer is "0" - the panel must show the layer items really go on.
@@ -709,11 +604,6 @@ window.SC_curLayer = (window.SC_curLayer === '' || window.SC_curLayer === undefi
 window.SC_setCurLayer = function (n) { window.SC_curLayer = (n && layers.has(n)) ? n : ''; try { cmdPrompt.innerText = window.SC_curLayer ? ('CURRENT LAYER: ' + window.SC_curLayer + '. New items go on it.') : 'CURRENT LAYER: Auto (each command uses its own layer)'; } catch (_) { } openLayersModal(); };
 window.SC_setLayerColor = function (n, c) { const l = layers.get(n); if (l && /^#[0-9a-fA-F]{6}$/.test(c)) { l.color = c; try { render(); } catch (_) { } } };
 function openLayersModal() {
-    /* v3264 (Main 17:46 item j): the English labels of this window in an Arabic UI. Text only - no button is added,
-       removed or moved, and the stored layer keys are untouched: the Arabic name is a display name. */
-    const _arL = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-    const L = (en, ar) => (_arL ? ar : en);
-    const _layName = k => (_arL && ({ POINTS: 'نقاط', LINES: 'خطوط', DESIGN: 'تصميم' })[k]) || SC_layName(k);
     closeDropdowns();
     let layRows = '';
     let optHtml = '';
@@ -721,15 +611,15 @@ function openLayersModal() {
     const cur = window.SC_curLayer;
     const keys = Array.from(layers.keys());
     if (cur) { keys.splice(keys.indexOf(cur), 1); keys.unshift(cur); }
-    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">${L('CURRENT LAYER / \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629', '\u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629')}: <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
+    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">CURRENT LAYER / \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629: <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
     keys.forEach(key => {
         const val = layers.get(key);
         const cnt = entities.filter(x => x.layer === key).length;
         const isCur = key === cur;
-        optHtml += `<option value="${scEsc(key)}"${isCur ? ' selected' : ''}>${scEsc(_layName(key))}</option>`;
+        optHtml += `<option value="${scEsc(key)}"${isCur ? ' selected' : ''}>${scEsc(SC_layName(key))}</option>`;
         layRows += `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:5px;border-bottom:1px solid #30363d;${isCur ? 'background:#1f2a37;' : ''}">` +
-            `<input type="color" value="${scEsc(/^#[0-9a-fA-F]{6}$/.test(val.color) ? val.color : '#ffffff')}" data-n="${scEsc(key)}" aria-label="${L('Layer colour','\u0644\u0648\u0646 \u0627\u0644\u0637\u0628\u0642\u0629')}" onchange="SC_setLayerColor(this.dataset.n,this.value)" style="width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;flex:none;background:none;">` +
-            `<span data-n="${scEsc(key)}" onclick="window.SC_pickLayer(this.dataset.n)" style="flex:1 1 96px;min-width:96px;color:${scEsc(val.color)};font-weight:bold;white-space:normal;overflow-wrap:anywhere;">${isCur ? '&#9733; ' : ''}${scEsc(_layName(key))}${_arL ? '' : ({POINTS:' / \u0646\u0642\u0627\u0637',LINES:' / \u062E\u0637\u0648\u0637',DESIGN:' / \u062A\u0635\u0645\u064A\u0645'})[key] || ''} <span style="color:#8b949e;font-weight:normal;font-size:10px;">(${_arL ? (cnt + ' \u0639\u0646\u0635\u0631') : (cnt + ' item' + (cnt === 1 ? '' : 's'))})</span></span>` +
+            `<input type="color" value="${scEsc(/^#[0-9a-fA-F]{6}$/.test(val.color) ? val.color : '#ffffff')}" data-n="${scEsc(key)}" aria-label="Layer colour" onchange="SC_setLayerColor(this.dataset.n,this.value)" style="width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;flex:none;background:none;">` +
+            `<span data-n="${scEsc(key)}" onclick="window.SC_pickLayer(this.dataset.n)" style="flex:1 1 96px;min-width:96px;color:${scEsc(val.color)};font-weight:bold;white-space:normal;overflow-wrap:anywhere;">${isCur ? '&#9733; ' : ''}${scEsc(SC_layName(key))}${({POINTS:' / \u0646\u0642\u0627\u0637',LINES:' / \u062E\u0637\u0648\u0637',DESIGN:' / \u062A\u0635\u0645\u064A\u0645'})[key] || ''} <span style="color:#8b949e;font-weight:normal;font-size:10px;">(${cnt} item${cnt === 1 ? '' : 's'})</span></span>` +
             `<button class="sys-btn sc-vis" data-n="${scEsc(key)}" aria-label="${val.visible ? 'Visible / ظاهر' : 'Hidden / مخفي'}" aria-pressed="${val.visible ? 'true' : 'false'}" onclick="toggleLayerVis(this.dataset.n)" style="width:44px;min-width:44px;height:44px;padding:0;font-size:24px;line-height:1;font-weight:bold;color:${val.visible ? '#3fb950' : '#f85149'}">${val.visible ? '\u2713' : '\u2715'}</button>` +
             `</div>`;
 
@@ -738,25 +628,25 @@ function openLayersModal() {
     const html =
         `<div class="sc-layer-rows" style="margin:0 0 8px;width:100%;">${layRows}</div>` +
         `<div class="m-row">` +
-        `<input type="text" id="newLayName" placeholder="${L('New Layer Name','\u0627\u0633\u0645 \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629')}" style="margin:0;">` +
+        `<input type="text" id="newLayName" placeholder="New Layer Name" style="margin:0;">` +
         `<input type="color" id="newLayColor" value="#ff7b72" style="width:50px;height:36px;padding:2px;margin:0;">` +
-        `<button class="m-btn ok" style="flex:0.6;" onclick="createNewLayer()">${L('+ Add','+ \u0625\u0636\u0627\u0641\u0629')}</button>` +
+        `<button class="m-btn ok" style="flex:0.6;" onclick="createNewLayer()">+ Add</button>` +
         `</div>` +
         `<hr style="border-color:#30363d;">` +
-        `<div style="font-size:11px;color:#ffd54f;margin-bottom:6px;" id="scSelCountRow">${(document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ('\u0627\u0644\u0645\u062d\u062f\u062f: ' + selectedIndices.size) : ('Selected Items: ' + selectedIndices.size)}</div>` +
+        `<div style="font-size:11px;color:#ffd54f;margin-bottom:6px;" id="scSelCountRow">Selected Items: ${selectedIndices.size}</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn blue" onclick="closeModal(); activateTool('selectObj', 'SELECT: Tap items on screen');">${L('Select on Screen','\u062a\u062d\u062f\u064a\u062f \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629')}</button>` +
-        `<button class="m-btn blue" onclick="selectSimilarItems()">${L('Select Similar','\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0645\u0627\u062b\u0644')}</button>` +
+        `<button class="m-btn blue" onclick="closeModal(); activateTool('selectObj', 'SELECT: Tap items on screen');">Select on Screen</button>` +
+        `<button class="m-btn blue" onclick="selectSimilarItems()">Select Similar</button>` +
         `</div>` +
         `<div class="m-row">` +
         `<select id="selTargetLayer" style="margin:0;">${optHtml}</select>` +
-        `<button class="m-btn ok" onclick="moveSelectedToLayer()">${L('Assign Layer','\u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u0637\u0628\u0642\u0629')}</button>` +
+        `<button class="m-btn ok" onclick="moveSelectedToLayer()">Assign Layer</button>` +
         `</div>` +
         `<div class="m-row">` +
-        `<button class="m-btn" style="background:#30363d;" onclick="window.SC_clearSel(); closeModal();">${L('Clear Sel','\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u062a\u062d\u062f\u064a\u062f')}</button>` +
-        `<button class="m-btn red" onclick="closeModal()">${L('Close','\u0625\u063a\u0644\u0627\u0642')}</button>` +
+        `<button class="m-btn" style="background:#30363d;" onclick="window.SC_clearSel(); closeModal();">Clear Sel</button>` +
+        `<button class="m-btn red" onclick="closeModal()">Close</button>` +
         `</div>`;
-    showModal((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'الطبقات والتحديد' : 'Layers & Selection Manager', html); /* v3173 */
+    showModal('Layers & Selection Manager', html);
 }
 modalHandlers.set('layers', openLayersModal);
 // =========================================================================
@@ -789,63 +679,17 @@ function openDataModal() {
 }
 modalHandlers.set('data', openDataModal);
 
-/* v3134 (Main 09:27): the recovery slot is the only copy of a drawing whose drawings-list write failed. Two rules, so it can
-   never be lost: a writer may not shrink it, and the restore must prefer it when it is ahead of the list copy. */
-window.SC_slotCount = function () { try { const r = localStorage.getItem('SurveyCAD_Backup'); if (!r) return null; const o = JSON.parse(r); return Array.isArray(o.entities) ? o.entities.length : null; } catch (_) { return null; } };
-window.SC_slotWrite = function (payload, force) {
-    try {
-        /* v3332 (Main 02:46): the slot records whether it was written by a real edit after the last save. Only such a slot
-           may win the restore with FEWER items than the list copy; a boot write or an autosave of an unedited board may not. */
-        try { if (payload && typeof payload === 'object' && payload.edit === undefined) payload.edit = (window.SC_dirty === true); } catch (_) { }
-        if (!force) { const cur = window.SC_slotCount(); if (cur != null && payload && Array.isArray(payload.entities) && payload.entities.length < cur) return false; }
-        /* v3154 (Main 11:18): the slot carries the time it was written, so the restore can tell a slot that is AHEAD
-           from a slot that is merely STALE. Without a time the restore used the entity count, and a delete could never
-           win: the slot kept the old count, so every reload put the deleted item back. */
-        try { if (payload && typeof payload === 'object') payload.at = Date.now(); } catch (_) { }
-        /* v3183 (Main 13:44): the slot wins the restore when it is newer than the list copy, so it must carry the
-           layer-name case map too - a slot without it restored the board and then re-saved the record with an empty map. */
-        try { if (payload && typeof payload === 'object' && !payload.layCase) payload.layCase = window.SC_layerCase || {}; } catch (_) { }
-        localStorage.setItem('SurveyCAD_Backup', JSON.stringify(payload));
-        return true;
-    } catch (_) { return false; }
-};
-/* v3136 (Main 09:27): the strip marker for a drawing that is on the device only. One flag drives it, a confirmed list write
-   clears it, and it sits after the tabs so it never reflows a tab or moves a button. */
-window.SC_paintNotInList = function () {
-    try {
-        const strip = document.getElementById('scDwgTabs'); if (!strip) return;
-        const old = document.getElementById('scNotInList'); if (old) old.remove();
-        if (!window.SC_notInList) return;
-        // v3199 (Main 15:08): this badge read the <html> attribute only, and that attribute is not set in every entry path,
-        // so the Arabic UI showed the English badge. The language is now taken from the attribute or from SC_lang().
-        const ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || !!(window.SC_lang && SC_lang() === 'ar');
-        const b = document.createElement('span');
-        b.id = 'scNotInList';
-        b.textContent = '\u26a0 ' + (ar ? '\u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638 \u0641\u064a \u0627\u0644\u0642\u0627\u0626\u0645\u0629' : 'NOT IN THE LIST');
-        b.title = ar ? '\u062d\u064f\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637\u060c \u0648\u0644\u0645 \u064a\u064f\u062d\u0641\u0638 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a' : 'Saved on the device only, not in the drawings list';
-        b.style.cssText = 'flex:0 0 auto;font:700 9px system-ui,sans-serif;color:#f85149;background:#2d1114;border:1px solid #f85149;border-radius:6px;padding:1px 5px;margin:0 2px;white-space:nowrap;direction:' + (ar ? 'rtl' : 'ltr');
-        strip.appendChild(b);
-    } catch (_) { }
-};
 function saveProjectLocal() {
-    if (window.SC_importBusy) { window.SC_importBusySay(); return; }
-    if (window.SC_isBig && SC_isBig()) { const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar'; cmdPrompt.innerText = (_arS ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062d\u0641\u0638 (' : 'SAVING... (') + entities.length + (_arS ? (entities.length === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631') : (entities.length === 1 ? ' item' : ' items')) + (_arS ? ') - \u064a\u062a\u0623\u0643\u062f \u0628\u0631\u0633\u0627\u0644\u0629 SAVED' : ') - confirmed by the SAVED message'); closeModal(); return; }
-    window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers) });
-    /* v3304 (Main 21:16): this is the line that promises a copy on the device. It used to be written at once, while the
-       record only sat in localStorage, which a hard kill lost (measured: lost at 1 s and 3 s, kept at 6 s). The same
-       record is committed to IndexedDB and the line is written only when that transaction is complete. */
-    const _say = () => { cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE'; closeModal(); };
-    try {
-        if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit((window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || 'My Survey').then(_say, _say); }
-        else { _say(); }
-    } catch (_) { _say(); }
+    if (window.SC_isBig && SC_isBig()) { cmdPrompt.innerText = 'SAVING... / \u062C\u0627\u0631\u064D \u0627\u0644\u062D\u0641\u0638 (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - confirmed by the SAVED message'; closeModal(); return; }
+    localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers) }));
+    cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
+    closeModal();
 }
 
 async function saveProjectAsFile() {
-    if (window.SC_importBusy) { window.SC_importBusySay(); return; }
     const name = await SC_ask('Enter Project File Name:', 'Site_Survey_01');
     if (!name) return;
-    const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
+    const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
     if (typeof window.SC_saveFile === 'function') {
         window.SC_saveFile(payload, name.trim() + '.scad', 'application/json');
     } else {
@@ -881,7 +725,7 @@ function checkDuplicates() {
             (pairs.length > 60 ? '<div>... and ' + (pairs.length - 60) + ' more</div>' : '') + '</div>' +
             '<div class="m-row"><button class="m-btn ok" id="scDupSel">Select the duplicates</button><button class="m-btn" onclick="closeModal()">Close</button></div>';
     } else { html += '<div class="m-row"><button class="m-btn" onclick="closeModal()">Close</button></div>'; }
-    showModal((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? 'فحص النقاط المكررة' : 'Check Duplicates', html); /* v3173 */
+    showModal('Check Duplicates', html);
     const sb = document.getElementById('scDupSel');
     if (sb) sb.onclick = () => { try { selectedIndices.clear(); pairs.forEach(p => selectedIndices.add(p[1])); closeModal(); cmdPrompt.innerText = 'SELECTED ' + new Set(pairs.map(p => p[1])).size + ' DUPLICATE POINT(S)'; if (typeof draw === 'function') draw(); } catch (e) {} };
     cmdPrompt.innerText = 'CHECK DUPLICATES: ' + pairs.length + ' found' + (_idDup.length ? ' | DUPLICATE IDS: ' + _idDup.length + ' (' + _idDup.slice(0, 4).map(q => q[0] + ' x' + q[1]).join(', ') + (_idDup.length > 4 ? ' ...' : '') + ')' : '');
@@ -893,10 +737,7 @@ function triggerDownload(textData, filename) {
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
-    /* v3080 (Main 05:42): the export line carries the changed-code count, so it is not lost when the toast is missed. */
-    try { const _arE = document.documentElement.getAttribute('data-sc-lang') === 'ar'; const _n2 = window.SC_asciiNote; window.SC_asciiNote = null;
-        cmdPrompt.innerText = (_arE ? '\u062a\u0645 \u0627\u0644\u062a\u0635\u062f\u064a\u0631: ' + filename : 'EXPORTED: ' + filename) + (_n2 ? ' | ' + (_arE ? _n2.ar : _n2.en) : '');
-    } catch (_) { cmdPrompt.innerText = 'EXPORTED: ' + filename; }
+    cmdPrompt.innerText = 'EXPORTED: ' + filename;
 }
 // =========================================================================
 // [END IO_DATA PART 3]
@@ -906,7 +747,7 @@ function openImportModal() {
     const html =
         `<div class="sc-set-section"><div class="sc-set-title">DATA</div>` +
         `<textarea id="impPasteBox" rows="4" placeholder="Paste points: ID, E, N, Z, Code"></textarea>` +
-        `<label style="font-size:11px;color:#8b949e;">أو اختر ملفا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, XML, ZIP, SCAD):</label>` +
+        `<label style="font-size:11px;color:#8b949e;">Or choose a file (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, XML, ZIP, SCAD):</label>` +
         `<input type="file" id="impFileInput" accept=".csv,.txt,.xyz,.pts,.sdr,.gsi,.dxf,.dwg,.kml,.kmz,.geojson,.json,.gpx,.zip,.scad,.xml" onchange="handleFileImport(this)"></div>` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="parseImportedText(document.getElementById('impPasteBox').value)">Import Text</button>` +
@@ -917,106 +758,9 @@ function openImportModal() {
 }
 modalHandlers.set('import', openImportModal);
 
-/* v3062 (Main 04:20): the import is synchronous, so the browser cannot paint a message written right before it starts.
-   The message is written, the page gets one frame (requestAnimationFrame + setTimeout 0), and only then the parse runs.
-   While SC_importBusy is true the export, save and command dialogs refuse with one short line, so nobody exports or draws
-   on a half-imported drawing. No size, place or colour is touched: the message uses the existing command line. */
-window.SC_importBusy = false;
-window.SC_importBusySay = function () {
-    const m = '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0645\u0627 \u0632\u0627\u0644 \u062c\u0627\u0631\u064a\u0627 \u2014 \u0627\u0633\u062a\u0646\u0649 \u0627\u0644\u0646\u062a\u064a\u062c\u0629 / Import still running - wait for the result';
-    try { if (typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 4000); } catch (_) { }
-};
-/* v3066 (deploy 04:41): ONE completion lock for every import path. The lock is a counter, it is started by the entry
-   point that actually reads the file, and it is released only by that entry point's own promise/return - never by a
-   stability guess and never by a timeout. Wrapped here, from outside: SC_routeFile (DWG and Open File), SC_openFileObj
-   (the file picker funnel: DXF, CSV, SDR, GSI, KML, project), SC_importShapefileZip (ZIP/KMZ, async), and
-   handleFileImport's own reader (DXF, SCAD, GeoJSON, GPX, JSON, XYZ, PTS, text). js/dwg.js is untouched. */
-(function () {
-    let armed = false, tries = 0, depth = 0, t0 = 0, lastReal = '', iv = null;
-    const IMP = 'IMPORTING... / \u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f';
-    const SLOW = 'IMPORTING... / \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0645\u0627 \u0632\u0627\u0644 \u062c\u0627\u0631\u064a\u0627';
-    function cpEl() { try { return (typeof cmdPrompt !== 'undefined') ? cmdPrompt : null; } catch (_) { return null; } }
-    function nOf() { try { return (typeof entities !== 'undefined' && entities) ? entities.length : -1; } catch (_) { return -1; } }
-    window.SC_importLockStats = { starts: 0, ends: 0 };
-    function start() {
-        window.SC_importLockStats.starts++;
-        const c = cpEl();
-        if (depth === 0) { lastReal = ''; t0 = Date.now(); try { if (c) c.innerText = IMP; } catch (_) { } }
-        depth++; window.SC_importBusy = true;
-        if (!iv) iv = setInterval(() => {
-            const d = cpEl(); if (!d) return;
-            const t = String(d.innerText || '');
-            if (t && t.indexOf('IMPORTING...') < 0) lastReal = t;
-            if (window.SC_importBusy && !window.SC_impWaitDlg) d.innerText = (Date.now() - t0 > 90000) ? SLOW : IMP; // v3263: keep the waiting-for-dialog line
-        }, 200);
-    }
-    function end() {
-        window.SC_importLockStats.ends++;
-        if (depth > 0) depth--;
-        if (depth) return;
-        if (iv) { clearInterval(iv); iv = null; }
-        window.SC_importBusy = false;
-        if (window.SC_renderPending) { window.SC_renderPending = 0; try { render(); } catch (_) {} }
-        /* v3069b: never overwrite the import's own report or a warning. The count line is written only when the line is
-           still showing the progress text (or is empty), so a real message that arrived during the import is kept. */
-        const c = cpEl();
-        /* v3069b: the count is appended after a short beat, so the import's own last line lands first. It never replaces
-           that line or a warning, and it is skipped when the line already carries the count. */
-        try { if (c) {
-            setTimeout(function () { try { const c2 = cpEl(); if (!c2) return; const t2 = String(c2.innerText || '');
-                /* v3078 (Main 05:34): the count was always Arabic, so an English import line ended with an Arabic tail.
-                   The count now speaks the language of the line it is put on - one language per status line. */
-                const _cntAr = '\u0639\u062f\u062f \u0627\u0644\u0639\u0646\u0627\u0635\u0631: ' + nOf(), _cntEn = 'Items: ' + nOf();
-                /* v3084 (Main 06:10): the counter speaks the UI's language, always. It used to follow the text already on
-                   the line, so an English line in an Arabic UI left "Items: 1" under Arabic messages. */
-                const _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
-                const _cnt = _isAr ? _cntAr : _cntEn;   /* v3073: counted when it is written, not when the lock ended - an async import keeps adding items after end() */
-                /* v3084 (Main 06:51): a line that already carries the count ("1200 \u0639\u0646\u0635\u0631" / "1200 items") must not get it a second time. */
-                if (t2.indexOf('\u0639\u062f\u062f \u0627\u0644\u0639\u0646\u0627\u0635\u0631') >= 0 || /(^|\| )Items: \d+\s*$/.test(t2)
-                    || /\d\s*(\u0639\u0646\u0635\u0631|\u0639\u0646\u0635\u0631\u0627\u0646|\u0639\u0646\u0627\u0635\u0631)/.test(t2) || /\d\s*items?\b/i.test(t2) || /\d+\s*entit(?:y|ies)\b/i.test(t2)) return;
-                /* v3084 (Main 06:10): in Arabic mode the line the count is put on is made Arabic first (the app's own
-                   prompt translator, which never returns a half-translated line), so the bar is not one language with
-                   the other's counter on the end. */
-                let _line = (t2 === '' || t2.indexOf('IMPORTING...') >= 0) ? String(lastReal || '') : t2;
-                if (_isAr && _line && !/[\u0600-\u06FF]/.test(_line) && window.SC_arPrompt) { const _a = window.SC_arPrompt(_line); if (_a) _line = _a; }
-                c2.innerText = _line ? (_line + ' | ' + _cnt) : _cnt; } catch (_) { } }, 700);
-        } } catch (_) { }
-    }
-    window.SC_importLockStart = start; window.SC_importLockEnd = end; window.SC_importLockDepth = function () { return depth; };
-    function wrapFn(owner, key) {
-        const o = owner && owner[key]; if (typeof o !== 'function' || o.__lk) return !!o;
-        const w = function () {
-            start(); let out;
-            try { out = o.apply(this, arguments); } catch (e) { end(); throw e; }
-            if (out && typeof out.then === 'function') out.then(end, end); else end();
-            return out;
-        };
-        w.__lk = 1; owner[key] = w; return true;
-    }
-    function install() {
-        /* v3068c: dwg.js is an ES module and assigns window.SC_routeFile late, overwriting an earlier wrapper, so the
-           wrappers are re-checked (they are idempotent: __lk stops a second wrap). */
-        /* v3068 (deploy 04:43): the lock lives at the lowest funnel that actually adds items, so every button, modal and
-           path is covered without wrapping each caller. Any import ends in parseDXF, parseImportedText or
-           SC_importEntities; DWG and ZIP own theirs because they are async. */
-        wrapFn(window, 'parseDXF');
-        wrapFn(window, 'parseImportedText');
-        wrapFn(window, 'SC_importEntities');
-        wrapFn(window, 'SC_openExternal');
-        wrapFn(window, 'openDrawing');
-        wrapFn(window, 'SC_routeFile');
-        wrapFn(window, 'SC_openFileObj');
-        wrapFn(window, 'SC_importShapefileZip');
-        if (typeof window.SC_routeFile === 'function' && window.SC_routeFile.__lk && typeof window.SC_importShapefileZip === 'function' && window.SC_importShapefileZip.__lk && typeof window.SC_importEntities === 'function' && window.SC_importEntities.__lk && typeof window.parseDXF === 'function' && window.parseDXF.__lk && typeof window.parseImportedText === 'function' && window.parseImportedText.__lk) armed = true;
-        else if (tries++ < 60) setTimeout(install, 250);
-    }
-    install(); setInterval(install, 1000);
-})();
-
 function handleFileImport(input) {
     const file = input.files.item(0);
     if (!file) return;
-    if (window.SC_refuseNotText && window.SC_refuseNotText(file)) return; // v3092 (Main 12:26): a PDF never reaches the point reader
     // v274 (Main 17:57): Data > Import takes the same DWG path as File > Open File (SC_routeFile in js/dwg.js). Before, only the Open File handler routed .dwg, so Import hit the 'DWG is a binary format' refusal on a file Open File reads.
     if (/\.dwg$/i.test(file.name) && window.SC_routeFile) { window.SC_routeFile(file, 'import'); return; }
     if (/\.(zip|kmz)$/i.test(file.name)) {
@@ -1026,47 +770,31 @@ function handleFileImport(input) {
         return;
     }
     const reader = new FileReader();
-    reader.onload = async ev => {
+    reader.onload = ev => {
         const content = ev.target.result;
         const fname = file.name.toLowerCase();
-        if (/^\s*%PDF-/.test(String(content).slice(0, 8)) && window.SC_refuseNotText) { if (window.SC_refuseNotText({ name: file.name, type: 'application/pdf' })) return; } // v3092: a PDF renamed to .txt is refused too
-        await new Promise(r => { try { requestAnimationFrame(() => setTimeout(r, 0)); } catch (_) { setTimeout(r, 0); } });
-        try {
         if (fname.endsWith('.dxf')) {
-            await parseDXF(content);
+            parseDXF(content);
         } else if (fname.endsWith('.scad')) {
             let obj = null;
             try { obj = JSON.parse(content); } catch (e) { obj = null; }
             if (!obj || typeof obj !== 'object' || Array.isArray(obj) || (obj.entities !== undefined && !Array.isArray(obj.entities)) || (obj.idTags !== undefined && !Array.isArray(obj.idTags)) || (obj.entities === undefined && obj.idTags === undefined)) {
-                /* v3079 (Main 05:40): one language per status line - this message was bilingual on one line. */
-                const _arUI = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-                const m = _arUI ? '\u0645\u0644\u0641 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: ' + file.name + ' (\u0644\u0645 \u064A\u062A\u063A\u064A\u0631 \u0634\u064A\u0621)'
-                                : 'Invalid file: ' + file.name + ' (not changed)';
+                const m = '\u0645\u0644\u0641 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D / Invalid file: ' + file.name + ' (not changed)';
                 try { cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 6000); else alert(m); } catch (_) { }
                 try { closeModal(); } catch (_) { }
                 return;
             }
-            /* v3078 (Main 05:34): this branch replaced the whole drawing directly, outside every lock - and the FileReader
-               path returns before the replace happens, so a wrapper around the opener could not cover it. The lock is taken
-               here, at the point that replaces, and released on every exit (success, refusal, exception). */
-            window.SC_importLockStart();
-            try {
             saveHistory();
             entities = obj.entities || new Array();
-            idTags = obj.idTags || new Array(); if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {} window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+            idTags = obj.idTags || new Array(); if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             if (obj.sys) activeCoordSys = obj.sys;
             window.SC_dwgUnit = (typeof obj.unit === 'string') ? obj.unit : '';
             closeModal();
             zoomExtents();
             cmdPrompt.innerText = 'PROJECT LOADED';
             if (obj.entities === undefined) { const m = 'PROJECT LOADED WITH 0 ITEMS: this file has no "entities" list (damaged or incomplete file) / \u062A\u0645 \u0627\u0644\u062A\u062D\u0645\u064A\u0644 \u0628\u062F\u0648\u0646 \u0623\u064A \u0639\u0646\u0627\u0635\u0631: \u0627\u0644\u0645\u0644\u0641 \u0628\u0644\u0627 \u0642\u0627\u0626\u0645\u0629 entities'; try { cmdPrompt.innerText = m; if (window.SC_toast) SC_toast(m, 8000); } catch (_) { } }
-            } finally { window.SC_importLockEnd(); }
         } else if (fname.endsWith('.geojson')) {
-            /* v3198 (Main 15:14, his category 4): a file that is not JSON threw inside parseGeoJSON and the user got no
-               message at all - the prompt just went back to neutral. The valid-but-empty path already speaks; this one
-               now speaks too, in the same Arabic. */
-            try { SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON'); }
-            catch (e) { cmdPrompt.innerText = 'GEOJSON PARSE ERROR: the file is not valid JSON / تعذر قراءة ملف GEOJSON: الملف ليس JSON صالحًا. لم يتغير شيء.'; }
+            SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON');
         } else if (fname.endsWith('.gpx')) {
             SC_importEntities(SC_fmt.parseGPX(content), 'GPX');
         } else if (fname.endsWith('.json')) {
@@ -1075,31 +803,21 @@ function handleFileImport(input) {
                 if (obj && obj.type === 'FeatureCollection') SC_importEntities(SC_fmt.parseGeoJSON(content), 'GEOJSON');
                 else if (obj && Array.isArray(obj.entities)) SC_importEntities(obj.entities, 'JSON');
                 else cmdPrompt.innerText = 'JSON: NO RECOGNIZED CONTENT';
-            } catch (e) { cmdPrompt.innerText = 'JSON PARSE ERROR: the file is not valid JSON / تعذر قراءة ملف JSON: الملف ليس JSON صالحًا. لم يتغير شيء.'; }
+            } catch (e) { cmdPrompt.innerText = 'JSON PARSE ERROR'; }
         } else if (fname.endsWith('.xyz') || fname.endsWith('.pts')) {
             // v274 (Main 18:19): a space-delimited file may use a decimal comma ("500000,123"); parseDelimited read it as 500000 and lost the fraction without a word.
             // A token that is only digits, one comma and digits becomes a dot decimal. Semicolon/comma-delimited files are not touched.
             const dc = String(content).split(/\r\n|\r|\n/).map(l => (l.indexOf(';') < 0 && /[ \t]/.test(l.trim())) ? l.replace(/(^|[ \t])([+-]?\d+),(\d+)(?=[ \t]|$)/g, '$1$2.$3') : l).join('\n');
-            /* v3114 (FAIL 13): a space file with an empty column imported the good rows and lost the rest without a word.
-               The rows that did not become points are counted and named on the status line. */
-            const _isXyz = fname.endsWith('.xyz');
-            const _pl = SC_fmt.parseDelimited(dc, { delim: 'space', order: _isXyz ? 'XYZ' : 'PENZC' });
-            const _lines = dc.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
-            const _skipped = Math.max(0, _lines - ((_pl && _pl.length) || 0));
-            SC_importEntities(_pl, _isXyz ? 'XYZ' : 'PTS');
-            if (_skipped > 0) { const _m = ' | SKIPPED ' + _skipped + ' ROW(S): EMPTY OR NON-NUMERIC E/N'; try { cmdPrompt.innerText += _m; if (window.SC_toast) SC_toast(_skipped + (_skipped === 1 ? ' row' : ' rows') + ' skipped: empty or non-numeric E/N', 8000); } catch (_) { } }
+            if (fname.endsWith('.xyz')) SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'XYZ' }), 'XYZ');
+            else SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'PENZC' }), 'PTS');
         } else {
             window.SC_commentLines = 0; parseImportedText(content);
         }
-        } finally { /* v3068: the lock is owned by the funnel that actually adds the items (parseDXF / parseImportedText / SC_importEntities), so nothing is opened twice here */ }
     };
     reader.readAsText(file);
 }
 
 function parseImportedText(raw) {
-    /* v3068b: the lock is opened here, in the funnel itself, and released on the next task. This function is synchronous,
-       so the lock covers exactly its work and cannot leak whatever it returns from. */
-    if (window.SC_importLockStart) { window.SC_importLockStart(); setTimeout(function () { if (window.SC_importLockEnd) window.SC_importLockEnd(); }, 0); }
     if (!raw || !raw.trim()) return;
     saveHistory();
     const _e0 = entities.length; // v300: the zone warning looks only at what THIS import added
@@ -1112,7 +830,7 @@ function parseImportedText(raw) {
     const _dupIds = new Set(); let _dupRows = 0;
     const _takeId = v => { const s = String(v == null ? '' : v).trim(); if (!s) return true; if (_usedId.has(s)) { _dupIds.add(s); _dupRows++; return false; } _usedId.add(s); return true; };
 
-    let _kmlPt = 0, _kmlLine = 0, _kmlPline = 0, _zoneWarn = '', _llBad = 0, _kmlDrop = 0; /* v3119 (FAIL 10): a Placemark with nothing usable in it was dropped in silence */
+    let _kmlPt = 0, _kmlLine = 0, _kmlPline = 0, _zoneWarn = '', _llBad = 0;
     if (raw.includes('<coordinates>')) {
         // v283 (Main 01:42): each <coordinates> block is bound to ITS OWN Placemark. Before, one entry was pushed per
         // block and matched by index only when the two counts happened to agree; a Placemark with no coordinates, or
@@ -1124,9 +842,6 @@ function parseImportedText(raw) {
             const kind = /<LinearRing>|<Polygon>/.test(pm) ? 'poly' : /<LineString>/.test(pm) ? 'ls' : 'pt';
             const meta = isPt && nm ? { id: nm[1].trim(), code: ds ? ds[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/(^|\s\|\s)E\s*-?[\d.]+\s+N\s*-?[\d.]+(?:\s+Z\s*-?[\d.]+)?(?:\s*\([^)]*\))?\s*$/, '').trim() : '' } : (kind !== 'pt' ? { kind: kind } : null);
             const geoms = pm.match(/<(Point|LineString|LinearRing)\b[\s\S]*?<\/\1>/g) || [];
-            /* v3119 (FAIL 10, KML half): a Placemark that carries no geometry, or one whose shape cannot be built, used to
-               vanish with no count. It is counted and named on the status line now. */
-            if (!geoms.length && !/<coordinates>/.test(pm)) { _kmlDrop++; return; }
             if (geoms.length > 1 && nm) { // v298: Placemark with several geometries (MultiGeometry): each geometry is read as what it is, a second Point gets id NAME_2
                 let np = 0;
                 geoms.forEach(gm => {
@@ -1148,10 +863,8 @@ function parseImportedText(raw) {
                 if (kn.kind === 'poly' && ps.length > 2 && SC_tol.below(Math.abs(ps[0].e - ps[ps.length - 1].e), SC_tol.M.VERTEX) && SC_tol.below(Math.abs(ps[0].n - ps[ps.length - 1].n), SC_tol.M.VERTEX)) ps.pop();
                 if (ps.length === 2 && kn.kind === 'ls') { entities.push({ type: 'line', p1: ps[0], p2: ps[1], layer: 'LINES' }); added++; _kmlLine++; }
                 else if (ps.length >= 2) { entities.push({ type: 'pline', pts: ps, closed: kn.kind === 'poly', layer: 'LINES' }); added++; _kmlPline++; }
-                else _kmlDrop++;
                 return;
             }
-            const _a0 = added;
             clean.split(/\s+/).forEach(tuple => {
                 const parts = tuple.split(',');
                 if (parts.length >= 2) {
@@ -1165,7 +878,6 @@ function parseImportedText(raw) {
                     }
                 }
             });
-            if (added === _a0) _kmlDrop++;
         });
         // v283 (Main 01:42): a file drawn in another UTM zone is converted into the drawing zone, and the message says so
         try {
@@ -1234,9 +946,9 @@ function parseImportedText(raw) {
         let _ar2 = false; try { _ar2 = (window.SC_lang ? SC_lang() : document.documentElement.getAttribute('data-sc-lang')) === 'ar'; } catch (_) { }
         let _why;
         if (/\|/.test(raw)) _why = 'the separator "|" is not supported - use comma, semicolon, tab or space' + (_ar2 ? ' / الفاصل "|" غير مدعوم - استخدم فاصلة أو فاصلة منقوطة أو تاب أو مسافة' : '');
-        else if (/\t/.test(raw)) _why = 'the columns are not understood with a tab separator - each line needs two numbers (E, N)' + (_ar2 ? ' / الأعمدة غير مفهومة بفاصل التاب - كل سطر يحتاج رقمين (E, N)' : '');
+        else if (/\t/.test(raw)) _why = 'the columns are not understood with a tab separator - each line needs two numbers (E, N)' + (_ar2 ? ' / الأعمدة غير مفهومة بفاصل التاب - كل سطر محتاج رقمين (E, N)' : '');
         else if (_llBad) _why = _llBad + ' coordinate(s) out of range (longitude must be -180..180, latitude -90..90)' + (_ar2 ? ' / ' + _llBad + ' إحداثي خارج المدى (خط الطول -180..180 وخط العرض -90..90)' : '');
-        else _why = 'the columns are not understood - each line needs two numbers (E, N) in a known order' + (_ar2 ? ' / الأعمدة غير مفهومة - كل سطر يحتاج رقمين (E, N) بترتيب معروف' : '');
+        else _why = 'the columns are not understood - each line needs two numbers (E, N) in a known order' + (_ar2 ? ' / الأعمدة غير مفهومة - كل سطر محتاج رقمين (E, N) بترتيب معروف' : '');
         // v293 (Main 05:56): the "(3 line(s) read)" tail was English in the Arabic UI - it follows the same language rule now
         const _m = 'IMPORTED 0 POINTS - nothing imported: ' + _why + (_ar2 ? ' (' + _lines + ' سطر مقروء)' : ' (' + _lines + ' line(s) read)');
         cmdPrompt.innerText = _m;
@@ -1246,8 +958,8 @@ function parseImportedText(raw) {
     }
     // v300: a KML/GeoJSON carries lat/lon and is CONVERTED into the drawing zone, so its eastings are meant to be
     // there - the projected-zone warning would be false on it (Cairo in zone 35 legitimately lands at E 903,000).
-    const _zwOut = raw.includes('<coordinates>') ? '' : scZoneOutWarn(entities.slice(_e0), entities.slice(0, _e0));
-    cmdPrompt.innerText = (_kmlParts.length ? 'IMPORTED ' + _kmlParts.join(' + ') : `IMPORTED ${added} POINTS`) + (_llBad ? ' | SKIPPED ' + _llBad + ' coordinate(s) out of range (lon -180..180, lat -90..90)' : '') + (_kmlDrop ? ' | NOT IMPORTED: ' + _kmlDrop + ' Placemark(s) with no usable geometry' : '') + (_zwOut ? ' | ' + _zwOut : '') + (_zoneWarn ? ' | ' + _zoneWarn : '') + (_dupRows ? ` | REFUSED ${_dupRows} ROW(S): DUPLICATE ID ${[..._dupIds].slice(0, 6).join(', ')}${_dupIds.size > 6 ? ' ...' : ''}` : '');
+    const _zwOut = raw.includes('<coordinates>') ? '' : scZoneOutWarn(entities.slice(_e0));
+    cmdPrompt.innerText = (_kmlParts.length ? 'IMPORTED ' + _kmlParts.join(' + ') : `IMPORTED ${added} POINTS`) + (_llBad ? ' | SKIPPED ' + _llBad + ' coordinate(s) out of range (lon -180..180, lat -90..90)' : '') + (_zwOut ? ' | ' + _zwOut : '') + (_zoneWarn ? ' | ' + _zoneWarn : '') + (_dupRows ? ` | REFUSED ${_dupRows} ROW(S): DUPLICATE ID ${[..._dupIds].slice(0, 6).join(', ')}${_dupIds.size > 6 ? ' ...' : ''}` : '');
 }
 
 // DXF bulge (group 42): the segment from this vertex to the next is an arc, bulge = tan(sweep/4).
@@ -1276,42 +988,20 @@ function scDxfPline(verts, closed, layer) {
     return e;
 }
 window.SC_dxfFlatten = scDxfBulge;
-/* v3085 (Main 06:59): the DXF import runs in slices so no single block holds the UI. Yields are time-based
-   (about every 12 ms), not per N items - a per-item counter added 10 s to a 21 MB file. */
-window.SC_yield = window.SC_yield || function () {
-    return new Promise(function (res) {
-        try { var c = new MessageChannel(); c.port1.onmessage = function () { res(); }; c.port2.postMessage(0); }
-        catch (_) { setTimeout(res, 0); }
-    });
-};
-window.SC_TICK = 12;
-/* v3085 (Main 07:38): the clock was read on every loop pass (0.92 s of a 15 s import, measured in the CPU profile).
-   The pass counter keeps the same 12 ms budget but reads the clock once every 512 passes. */
-window.SC__tc = 0;
-async function parseDXF(raw) {
+function parseDXF(raw) {
     if (!raw || !raw.trim()) return;
-    let _t = performance.now();
     saveHistory();
     const _e0 = entities.length; // v300: the zone warning looks only at what THIS file added
-    /* v3085 (Main 07:07): raw.split(/\r?\n/) on a 21.8 MB file is ONE 560 ms block and allocates 3.9M strings in one
-       go (the GC pause after it is part of the longest remaining block). Same result, built in time slices. */
-    /* v3085 (Main 07:12): no lines array and no pair array. One pointer scan over the text fills the two primitive
-       arrays directly - 3.9M strings and 1.95M objects were the allocation behind the last ~1.5 s block. */
-    const pc = [], pv = []; let np = 0;
-    { let _s = 0, _isCode = true, _code = -1; const _N = raw.length;
-      while (_s <= _N) {
-        let _e = raw.indexOf('\n', _s); if (_e < 0) _e = _N;
-        let _ln = raw.slice(_s, _e); if (_ln.charCodeAt(_ln.length - 1) === 13) _ln = _ln.slice(0, -1);
-        if (_isCode) { const c = parseInt(_ln.trim(), 10); _code = isNaN(c) ? -1 : c; }
-        else if (_code >= 0) { const _tv = _ln.replace(/[\r\n]+$/, ''); pc[np] = _code; pv[np] = (_code === 1 || _code === 3) ? _tv : _tv.trim(); np++; }
-        _isCode = !_isCode; _s = _e + 1;
-        if (_s > _N) break;
-        if (((++window.SC__tc) & 511) === 0 && performance.now() - _t > SC_TICK) { await SC_yield(); _t = performance.now(); }
-      } }
+    const lines = raw.split(/\r?\n/);
+    const pairs = new Array();
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+        const code = parseInt(lines[i].trim(), 10);
+        if (!isNaN(code)) pairs.push({ code: code, value: (lines[i + 1] || '').trim() });
+    }
     { // header $INSUNITS sets the drawing unit when the board is empty (4 mm, 5 cm, 1 in, 2 ft, 6 m); absent = old behaviour
-        let hi = -1; for (let i = 0; i < np; i++) { if (pc[i] === 9 && pv[i] === '$INSUNITS') { hi = i; break; } }
-        if (hi >= 0 && hi + 1 < np && pc[hi + 1] === 70 && !entities.length) {
-            const u = ({ 1: 'meter', 2: 'meter', 3: 'meter', 4: 'meter', 5: 'meter', 6: 'meter', 7: 'meter', 10: 'meter', 14: 'meter', 21: 'meter' })[parseInt(pv[hi + 1], 10)]; // v274 (Main 15:02): every recognised unit is CONVERTED to metres on import (dxfexpand.js wrapper), so the drawing is in metres, declared 'meter'; an unrecognised unit stays '' as before // v274 (Main 12:59): 6 = metres is a DECLARED unit too (the PDF footer said 'UNITS NOT DECLARED' on a metre file)
+        const hi = pairs.findIndex(q => q.code === 9 && q.value === '$INSUNITS');
+        if (hi >= 0 && pairs[hi + 1] && pairs[hi + 1].code === 70 && !entities.length) {
+            const u = ({ 1: 'meter', 2: 'meter', 3: 'meter', 4: 'meter', 5: 'meter', 6: 'meter', 7: 'meter', 10: 'meter', 14: 'meter', 21: 'meter' })[parseInt(pairs[hi + 1].value, 10)]; // v274 (Main 15:02): every recognised unit is CONVERTED to metres on import (dxfexpand.js wrapper), so the drawing is in metres, declared 'meter'; an unrecognised unit stays '' as before // v274 (Main 12:59): 6 = metres is a DECLARED unit too (the PDF footer said 'UNITS NOT DECLARED' on a metre file)
             window.SC_dwgUnit = u || '';
         }
     }
@@ -1324,14 +1014,8 @@ async function parseDXF(raw) {
     let closed = false, lwElev = null;
     const num = v => { if (v === undefined || v === '') return 0; const x = parseFloat(v); return isNaN(x) ? NaN : x; };
     const layerTbl0 = {}; // v274 (Main 14:26): colours from the LAYER table (true colour 420 wins over ACI 62)
-    /* v3182 (Main 13:31): the layer table of a DXF arrives in the file's own case while entities are keyed upper-case,
-       so this created a second layer for every mixed-case name ("Tavolo" next to "TAVOLO") and the export wrote both.
-       The key is always upper-case; the file's own spelling is remembered for display. */
     const ensureLayer = name => {
-        const raw = String(name == null || name === '' ? '0' : name);
-        const k = raw.toUpperCase();
-        try { const LC = (window.SC_layerCase = window.SC_layerCase || {}); if (raw !== k && !LC[k]) LC[k] = raw; } catch (_) { }
-        if (!layers.has(k)) { const L0 = { color: layerTbl[k] || '#8b949e', visible: true, locked: false }; if (layerLt[k]) L0.ltype = layerLt[k]; if (layerLw[k] !== undefined) L0.lw = layerLw[k]; layers.set(k, L0); }
+        if (!layers.has(name)) { const L0 = { color: layerTbl[name] || '#8b949e', visible: true, locked: false }; if (layerLt[name]) L0.ltype = layerLt[name]; if (layerLw[name] !== undefined) L0.lw = layerLw[name]; layers.set(name, L0); }
     };
     /* v274: full AutoCAD ACI table (1..255): 1-9 fixed, 10-249 = 24 hues x (S 100/50 x V 100/80/60/50/30), 250-255 greys */
     window.SC_ACITBL = window.SC_ACITBL || (function () {
@@ -1353,9 +1037,9 @@ async function parseDXF(raw) {
     try { // v274: LAYER table (62 ACI, 420 true colour, 6 linetype, 370 lineweight) and LTYPE table (name, description, dash pattern)
         let tbl = '', rec = null, kind = ''; const lts = {}; const tblNames = [];
         const done = () => { if (!rec) return; if (kind === 'LAYER' && rec.name) { tblNames.push(rec.name); const col = colOf(rec.c); if (col) layerTbl[rec.name] = col; if (rec.lt) layerLt[rec.name] = rec.lt; if (rec.lw !== undefined) layerLw[rec.name] = rec.lw; } else if (kind === 'LTYPE' && rec.name) lts[rec.name] = { desc: rec.desc || '', items: rec.items }; rec = null; };
-        for (let i = 0; i < np; i++) { const q = { code: pc[i], value: pv[i] };
+        for (let i = 0; i < pairs.length; i++) { const q = pairs[i];
             if (q.code === 0) { done(); if (q.value === 'ENDSEC' || q.value === 'ENDTAB') tbl = ''; if ((q.value === 'LAYER' || q.value === 'LTYPE') && tbl === q.value) { rec = { name: '', c: {}, items: [] }; kind = q.value; } continue; }
-            if (q.code === 2 && i > 0 && pc[i - 1] === 0 && pv[i - 1] === 'TABLE') { tbl = q.value; continue; }
+            if (q.code === 2 && pairs[i - 1] && pairs[i - 1].code === 0 && pairs[i - 1].value === 'TABLE') { tbl = q.value; continue; }
             if (!rec) continue;
             if (q.code === 2 && !rec.name) rec.name = q.value;
             else if (kind === 'LAYER') { if (q.code === 62) rec.c['62'] = String(Math.abs(parseInt(q.value, 10))); else if (q.code === 420) rec.c['420'] = q.value; else if (q.code === 6) rec.lt = q.value; else if (q.code === 370) { const w = parseInt(q.value, 10); if (isFinite(w) && w >= 0) rec.lw = w; } }
@@ -1385,20 +1069,15 @@ async function parseDXF(raw) {
         } else if ((kind === 'LWPOLYLINE' || kind === 'POLYLINE') && verts && verts.length >= 2) {
             added++;
             entities.push(scDxfPline(verts, closed, layer));
-        } else if ((kind === 'LEADER' || kind === 'MULTILEADER') && verts && verts.length >= 2) {
-            added++;
-            entities.push(scDxfPline(verts, false, layer));
         }
     };
-    for (let _pi = 0; _pi < np; _pi++) {
-        if (((++window.SC__tc) & 511) === 0 && performance.now() - _t > SC_TICK) { await SC_yield(); _t = performance.now(); }
-        const _pc = pc[_pi], _pv = pv[_pi];
+    for (const pr of pairs) {
         if (!inEntities) {
-            if (_pc === 2 && _pv === 'ENTITIES') inEntities = true;
+            if (pr.code === 2 && pr.value === 'ENTITIES') inEntities = true;
             continue;
         }
-        if (_pc === 0) {
-            const tag = _pv;
+        if (pr.code === 0) {
+            const tag = pr.value;
             if (tag === 'VERTEX') { if (kind === 'VERTEX' && cur) { if (!verts) verts = new Array(); verts.push({ e: num(cur['10']), n: num(cur['20']), z: num(cur['30']), b: num(cur['42']) || undefined }); } kind = 'VERTEX'; cur = {}; continue; }
             if (tag === 'SEQEND') {
                 if (kind === 'VERTEX' && cur) { if (!verts) verts = new Array(); verts.push({ e: num(cur['10']), n: num(cur['20']), z: num(cur['30']), b: num(cur['42']) || undefined }); }
@@ -1417,27 +1096,20 @@ async function parseDXF(raw) {
             continue;
         }
         if (kind === 'VERTEX' && cur) {
-            if (_pc === 10 || _pc === 20 || _pc === 30 || _pc === 42) cur[String(_pc)] = _pv;
+            if (pr.code === 10 || pr.code === 20 || pr.code === 30 || pr.code === 42) cur[String(pr.code)] = pr.value;
             continue;
         }
         if (!kind) continue;
-        if (_pc === 8) { layer = _pv.toUpperCase(); continue; }
-        if (_pc === 70 && (kind === 'LWPOLYLINE' || kind === 'POLYLINE')) { closed = (parseInt(_pv, 10) & 1) === 1; continue; }
+        if (pr.code === 8) { layer = pr.value.toUpperCase(); continue; }
+        if (pr.code === 70 && (kind === 'LWPOLYLINE' || kind === 'POLYLINE')) { closed = (parseInt(pr.value, 10) & 1) === 1; continue; }
         if (kind === 'LWPOLYLINE') {
-            if (_pc === 38) { lwElev = num(_pv); continue; } // v311 (Main 14:05): LWPOLYLINE elevation, used by vertices that carry no 30
-            if (_pc === 10) { if (!verts) verts = new Array(); verts.push({ e: num(_pv), n: 0, z: (lwElev != null ? lwElev : 0) }); continue; }
-            if (_pc === 20 && verts && verts.length > 0) { verts[verts.length - 1].n = num(_pv); continue; }
-            if (_pc === 30 && verts && verts.length > 0) { verts[verts.length - 1].z = num(_pv); continue; }
-            if (_pc === 42 && verts && verts.length > 0) { verts[verts.length - 1].b = num(_pv); continue; }
+            if (pr.code === 38) { lwElev = num(pr.value); continue; } // v311 (Main 14:05): LWPOLYLINE elevation, used by vertices that carry no 30
+            if (pr.code === 10) { if (!verts) verts = new Array(); verts.push({ e: num(pr.value), n: 0, z: (lwElev != null ? lwElev : 0) }); continue; }
+            if (pr.code === 20 && verts && verts.length > 0) { verts[verts.length - 1].n = num(pr.value); continue; }
+            if (pr.code === 30 && verts && verts.length > 0) { verts[verts.length - 1].z = num(pr.value); continue; }
+            if (pr.code === 42 && verts && verts.length > 0) { verts[verts.length - 1].b = num(pr.value); continue; }
         }
-        if (kind === 'LEADER' || kind === 'MULTILEADER') {
-            // v3011 (Main 16:16): a LEADER / MULTILEADER is read as an ordinary polyline through its vertices,
-            // elevation included, instead of being refused with "NOT IMPORTED".
-            if (_pc === 10) { if (!verts) verts = new Array(); verts.push({ e: num(_pv), n: 0, z: 0 }); continue; }
-            if (_pc === 20 && verts && verts.length) { verts[verts.length - 1].n = num(_pv); continue; }
-            if (_pc === 30 && verts && verts.length) { verts[verts.length - 1].z = num(_pv); continue; }
-        }
-        if (cur) cur[String(_pc)] = _pv;
+        if (cur) cur[String(pr.code)] = pr.value;
     }
     if (kind === 'VERTEX') {
         if (!verts) verts = new Array();
@@ -1448,21 +1120,8 @@ async function parseDXF(raw) {
     closeModal();
     zoomExtents();
     { const _u = (window.SC_unitOf ? window.SC_unitOf() : ''); const _un = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[_u] || _u || 'not declared';
-        const _zwOut = scZoneOutWarn(entities.slice(_e0), entities.slice(0, _e0));
-        /* v3016 (Main 16:49): the import line is written in Arabic at the source in Arabic mode, not left English for a translator. */
-        let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) {}
-        if (_ar) { const _um = { 'not declared': 'غير معلنة', 'metres': 'متر', 'meters': 'متر', 'feet': 'قدم', 'inches': 'بوصة', 'millimetres': 'مليمتر', 'centimetres': 'سنتيمتر' };
-            const _nu = _um[String(_un).trim()] || String(_un).trim();
-            const _arD = d => String(d).replace(/(\d)\s*km\b/, '$1 كيلومتر').replace(/(\d)\s*m\b/, '$1 متر');
-            const _zwAr = _zwOut ? String(_zwOut)
-                .replace(/WARNING: coordinates look like UTM ([^,]+), drawing is UTM (\S+) - about ([^-]+) away - check before saving/, function (m, a1, a2, a3) { return 'تحذير: الإحداثيات تبدو UTM ' + a1 + '، والرسم UTM ' + a2 + ' - المسافة حوالي ' + _arD(a3) + ' - راجع قبل الحفظ'; })
-                .replace(/WARNING: coordinates look like UTM ([^,]+), drawing is UTM (\S+) - check before saving/, function (m, a1, a2) { return 'تحذير: الإحداثيات تبدو UTM ' + a1 + '، والرسم UTM ' + a2 + ' - راجع قبل الحفظ'; })
-                .replace(/WARNING: the file is about (\d+) (km|m) from the nearest point in this drawing - check before saving/g, function (m, a1, u) { return 'تحذير: الملف بعيد عن أقرب نقطة في هذا الرسم بحوالي ' + a1 + ' ' + (u === 'km' ? 'كيلومتر' : 'متر') + ' - راجع قبل الحفظ'; })
-                : '';
-            cmdPrompt.innerText = `تم استيراد DXF: ${added} ${added === 1 ? 'عنصر' : added === 2 ? 'عنصران' : (added >= 3 && added <= 10) ? 'عناصر' : 'عنصر'} (الوحدات: ${_nu})` + (_zwAr ? ' | ' + _zwAr : '');
-        } else {
-            cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '');
-        } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
+        const _zwOut = scZoneOutWarn(entities.slice(_e0));
+        cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
 async function newProject() {
@@ -1566,10 +1225,6 @@ function sc_kmlBuild() {
             for (let i = 0; i <= N; i++) { const a = a0 + dd * i / N; const q = C(ent.center.e + R * Math.cos(a), ent.center.n - R * Math.sin(a), ent.center.z || 0); if (q) cs2.push(q); }
             if (cs2.length > 1) pm += '<Placemark><name>' + (ent.type === 'circle' ? 'Circle' : 'Arc') + '</name><description>' + (ent.type === 'circle' ? 'Circle' : 'Arc') + ' R ' + R.toFixed(3) + ' (' + activeCoordSys + ')</description><LineString><tessellate>1</tessellate><coordinates>' + cs2.join(' ') + '</coordinates></LineString></Placemark>\n';
             else skipped[ent.type + ' outside the projection'] = (skipped[ent.type + ' outside the projection'] || 0) + 1;
-        } else if (ent.type === 'text' && ent.text) {
-            const q = C(ent.e, ent.n, ent.z || 0);
-            if (q) pm += '<Placemark><name>' + X(String(ent.text).slice(0, 60)) + '</name><description>Text</description><Point><coordinates>' + q + '</coordinates></Point></Placemark>';
-            else skipped['text outside the projection'] = (skipped['text outside the projection'] || 0) + 1;
         } else if ((ent.type === 'pline' || ent.type === 'rect') && ent.pts && ent.pts.length > 1) {
             const cs = ent.pts.map(p => C(p.e, p.n, p.z || 0)).filter(Boolean); if ((ent.closed || ent.type === 'rect') && cs.length) cs.push(cs[0]);
             if (cs.length > 1) pm += '<Placemark><name>' + (ent.type === 'rect' ? 'Rectangle' : 'Polyline') + '</name><description>' + (ent.type === 'rect' ? 'Rectangle' : 'Polyline') + '</description><LineString><tessellate>1</tessellate><coordinates>' + cs.join(' ') + '</coordinates></LineString></Placemark>\n';
@@ -1597,168 +1252,40 @@ function exportKML() {
     closeModal();
 }
 
-/* v3076 (Main 05:29): GSI and SDR are ASCII files. A survey instrument (Leica, Sokkia) rejects or misreads a
-   non-ASCII byte, and an Arabic code went into both files as raw Arabic letters. Every code is now written as
-   deterministic Latin ASCII (same input, same output) and the codes that changed are named in one short line. */
-function SC_asciiCode(s) {
-    s = String(s == null ? '' : s);
-    const M = { '\u0627':'A','\u0623':'A','\u0625':'A','\u0622':'A','\u0628':'B','\u062A':'T','\u062B':'TH','\u062C':'J','\u062D':'H','\u062E':'KH','\u062F':'D','\u0630':'DH','\u0631':'R','\u0632':'Z','\u0633':'S','\u0634':'SH','\u0635':'S','\u0636':'D','\u0637':'T','\u0638':'Z','\u0639':'A','\u063A':'GH','\u0641':'F','\u0642':'Q','\u0643':'K','\u0644':'L','\u0645':'M','\u0646':'N','\u0647':'H','\u0648':'W','\u064A':'Y','\u0649':'Y','\u0629':'H','\u0621':'','\u0626':'Y','\u0624':'W','\u0640':'-',
-        '\u0660':'0','\u0661':'1','\u0662':'2','\u0663':'3','\u0664':'4','\u0665':'5','\u0666':'6','\u0667':'7','\u0668':'8','\u0669':'9','\u06F0':'0','\u06F1':'1','\u06F2':'2','\u06F3':'3','\u06F4':'4','\u06F5':'5','\u06F6':'6','\u06F7':'7','\u06F8':'8','\u06F9':'9' };
-    let o = '';
-    for (const ch of s) {
-        if (ch.charCodeAt(0) < 128) { o += ch; continue; }
-        if (Object.prototype.hasOwnProperty.call(M, ch)) { o += M[ch]; continue; }
-        if (/[\u064B-\u0652\u0670\u06D6-\u06ED]/.test(ch)) continue;   /* vowel marks: dropped, not written */
-        o += '_';
-    }
-    return o;
-}
-/* one short warning line, English then Arabic, naming up to three codes that were changed */
-function SC_asciiCodeNote(fmt, changed) {
-    if (!changed.length) return;
-    const n = changed.length;
-    const ex = changed.slice(0, 3).map(c => c[0] + ' -> ' + c[1]).join(', ');
-    /* v3079: in the Arabic line the arrow showed reversed (bidi), so each pair is isolated as left-to-right. */
-    const exAr = changed.slice(0, 3).map(c => '\u2066' + c[0] + ' -> ' + c[1] + '\u2069').join(', ');
-    /* v3081 (Main 05:42): same fact, shorter text - the long form wrapped to three visual lines in the narrow bar. */
-    window.SC_asciiNote = { en: n + ' ASCII codes', ar: n + ' \u0643\u0648\u062f ASCII' };
-    const en = fmt + ': ' + n + ' Arabic code(s) written as ASCII: ' + ex;
-    const ar = fmt + ': ' + n + ' كود عربي اتكتب ASCII: ' + exAr;
-    /* v3076 (Main 05:29): one language per status line - English line, Arabic line under it, never inside one sentence. */
-    try { if (window.SC_toast) window.SC_toast(en, 6000, ar); } catch (_) { }
-    /* v3079: the bar carries one language (the UI's); the toast shows the English line with the Arabic line under it. */
-    try { cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ar : en; } catch (_) { }
-}
-/* v3120 (FAIL 14, Main 08:09): the export warnings were toasts, and the save confirmation lands milliseconds after
-   them and replaces the toast - the user ended with "downloaded" and no warning at all. A warning about lost data has to
-   stay readable after the export, so it is written into its own fixed banner that no toast and no modal touches, and the
-   status bar line is written again after the download has finished. Tapping the banner closes it; it also clears itself. */
-function SC_exportWarnBanner(lines) {
-    try {
-        const arr = (lines || []).filter(x => x && String(x).trim());
-        if (!arr.length) return '';
-        let d = document.getElementById('scExportWarn');
-        if (d) d.remove();
-        d = document.createElement('div');
-        d.id = 'scExportWarn';
-        d.setAttribute('dir', 'auto');
-        /* v3121 (Main 08:13): the banner must never sit on a button. It starts near the top of the drawing and is moved
-           down until its rectangle touches no button, so every dock button stays tappable at its own coordinates. */
-        d.style.cssText = 'position:fixed;left:8px;right:8px;top:56px;z-index:10070;background:#161b22;border:1px solid #d29922;border-radius:12px;padding:10px 12px;color:#e6edf3;font-size:12.5px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:pre-line;overflow-wrap:anywhere;';
-        d.textContent = arr.join('\n');
-        d.onclick = () => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); };
-        document.body.appendChild(d);
-        try {
-            const hits = () => {
-                const br = d.getBoundingClientRect();
-                const obs = [...document.querySelectorAll('#scDock .sc-dk, .fab-container .fab-btn, #scDock button, #scToast, [id*="oast"], .sc-toast')];
-                return obs.filter(e => {
-                    if (e === d || d.contains(e)) return false;
-                    const r = e.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0 && !(r.right <= br.left || r.left >= br.right || r.bottom <= br.top || r.top >= br.bottom);
-                }).length;
-            };
-            const place = () => { for (let y = 56; y <= 520 && hits() > 0; y += 40) d.style.setProperty('top', y + 'px', 'important'); };
-            place();
-            [300, 800, 1600, 2600, 4000].forEach(t => setTimeout(() => { if (document.getElementById('scExportWarn')) place(); }, t));
-        } catch (_) { }
-        setTimeout(() => { const x = document.getElementById('scExportWarn'); if (x) x.remove(); }, 30000);
-        return d.textContent;
-    } catch (_) { return ''; }
-}
-function SC_exportWarnStatus(txt) {
-    if (!txt) return;
-    const parts = String(txt).split(' | ').map(x => x.trim()).filter(Boolean);
-    const oneLine = () => { try { cmdPrompt.style.setProperty('white-space', 'nowrap', 'important'); cmdPrompt.style.setProperty('overflow', 'hidden', 'important'); cmdPrompt.style.setProperty('text-overflow', 'ellipsis', 'important'); cmdPrompt.style.setProperty('max-height', (parseFloat(getComputedStyle(cmdPrompt).lineHeight) || 16) + 'px', 'important'); } catch (_) { } };
-    const put = () => { try { const cur = String((cmdPrompt && cmdPrompt.innerText) || ''); const add = parts.filter(x => !cur.includes(x)); if (add.length) cmdPrompt.innerText = add.join(' | ') + ' | ' + cur.trim(); oneLine(); } catch (_) { } };
-    put(); setTimeout(put, 1500); setTimeout(put, 3000);
-}
-/* v3123 (Main 08:18 item 4): the warning cut the source code at 16 characters, so two codes sharing that prefix were
-   indistinguishable. A code that fits is shown whole; a longer one shows its start, an ellipsis and its end. */
-function SC_warnCode(t) {
-    const s = String(t == null ? '' : t).trim();
-    if (s.length <= 24) return s;
-    return s.slice(0, 12) + '\u2026' + s.slice(-8);
-}
 function exportLeicaGSI() {
     const list = getExportEntities().filter(x => x.type === 'point');
-    let out = ''; const _chg = [];
+    let out = '';
     list.forEach((p, idx) => {
         const num = String(idx + 1).padStart(4, '0');
-        /* v3077 (Main 05:31): the rule is every text written into a GSI file goes through the ASCII conversion, not the
-           code alone - an Arabic point id was still written raw and broke the fixed 16-byte field. */
-        const _rawId = String(p.id == null ? '' : p.id);
-        const _ascId = SC_asciiCode(_rawId);
-        if (_ascId !== _rawId) _chg.push([_rawId.slice(0, 16), _ascId.slice(0, 16)]);
-        const idStr = _ascId.slice(0, 16).padStart(16, '0'); // v274: GSI16 word is 16 chars; longer ids are cut (toast below)
+        const idStr = String(p.id).slice(0, 16).padStart(16, '0'); // v274: GSI16 word is 16 chars; longer ids are cut (toast below)
         const eVal = Math.round(p.e * 1000);
         const nVal = Math.round(p.n * 1000);
         const zVal = Math.round((p.z || 0) * 1000);
         const eStr = (eVal >= 0 ? '+' : '-') + String(Math.abs(eVal)).padStart(16, '0');
         const nStr = (nVal >= 0 ? '+' : '-') + String(Math.abs(nVal)).padStart(16, '0');
         const zStr = (zVal >= 0 ? '+' : '-') + String(Math.abs(zVal)).padStart(16, '0');
-        const _rawCd = String(p.code || '').replace(/\s+/g, '_');
-        const cdStr = SC_asciiCode(_rawCd).slice(0, 16);
-        if (cdStr !== _rawCd.slice(0, 16)) _chg.push([_rawCd.slice(0, 16), cdStr]);
+        const cdStr = String(p.code || '').replace(/\s+/g, '_').slice(0, 16);
         out += `11${num}+${idStr} 81..00${eStr} 82..00${nStr} 83..00${zStr}` + (cdStr ? ` 71....+${cdStr.padStart(16, '0')}` : '') + `\r\n`; // code word 71 (remark 1); 16 characters is the GSI16 limit
     });
-    /* v3117 (FAIL 14, Main 07:37): the warnings were shown before the file was handed over and the dialog closed, so the
-       save confirmation that follows replaced the toast on screen - the user saw "saved" and never saw the warning. The
-       notes are written to the status bar at once and shown as a toast a moment later, after any confirmation toast. */
-    const _lg = list.filter(p => String(p.id).length > 16).length;
-    const _lc = list.filter(p => SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')).length > 16).length;
-    SC_asciiCodeNote('GSI', _chg);
-    const _gsiNotes = () => {
-        if (_lg && window.SC_toast) SC_toast('GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
-        if (_lc && window.SC_toast) SC_toast('GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _lc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
-    };
-    const _codeChg = list.filter(p => String(p.code || '').trim() && SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')) !== String(p.code || '').replace(/\s+/g, '_')).map(p => String(p.code || ''));
-    const _gsiWarn = []
-        .concat(_codeChg.length ? ['GSI: ' + _codeChg.length + ' Arabic code(s) written as ASCII: ' + _codeChg.slice(0, 3).map(c => SC_warnCode(c) + ' -> ' + SC_asciiCode(c).slice(0, 16)).join(', ')] : [])
-        .concat(_lg ? ['GSI: ' + _lg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
-        .concat(_lc ? ['GSI: ' + _lc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
-    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_gsiWarn);
+    { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('GSI: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
     triggerDownload(out, 'JannahCAD_Leica.gsi');
     closeModal();
-    SC_exportWarnBanner(_gsiWarn); SC_exportWarnStatus(_gsiWarn.join(' | '));
-    try { setTimeout(_gsiNotes, 1200); } catch (_) { _gsiNotes(); }
 }
 
 function exportSokkiaSDR() {
     const list = getExportEntities().filter(x => x.type === 'point');
-    let out = '00NMSDR33 V04-04.01\r\n'; const _chg = [];
+    let out = '00NMSDR33 V04-04.01\r\n';
     list.forEach(p => {
-        const _rawId = String(p.id == null ? '' : p.id);
-        const _ascId = SC_asciiCode(_rawId);
-        if (_ascId !== _rawId) _chg.push([_rawId.slice(0, 16), _ascId.slice(0, 16)]);
-        const id = _ascId.padEnd(16, ' ').substring(0, 16);
+        const id = p.id.padEnd(16, ' ').substring(0, 16);
         const n = p.n.toFixed(3).padStart(16, ' ');
         const e = p.e.toFixed(3).padStart(16, ' ');
         const z = (p.z || 0).toFixed(3).padStart(16, ' ');
-        const _rawCd = String(p.code || '');
-        const _ascCd = SC_asciiCode(_rawCd);
-        if (_ascCd !== _rawCd) _chg.push([_rawCd.slice(0, 16), _ascCd.slice(0, 16)]);
-        const cd = _ascCd.padEnd(16, ' ').substring(0, 16);
+        const cd = (p.code || '').padEnd(16, ' ').substring(0, 16);
         out += `08KI${id}${n}${e}${z}${cd}\r\n`;
     });
-    /* v3117 (FAIL 14): same as the GSI export - the warning must outlive the save confirmation. */
-    const _slg = list.filter(p => String(p.id).length > 16).length;
-    const _slc = list.filter(p => SC_asciiCode(String(p.code || '')).length > 16).length;
-    SC_asciiCodeNote('SDR', _chg);
-    const _sdrNotes = () => {
-        if (_slg && window.SC_toast) SC_toast('SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + _slg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000);
-        if (_slc && window.SC_toast) SC_toast('SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit) / ' + _slc + ' \u0643\u0648\u062f \u0623\u0637\u0648\u0644 \u0645\u0646 16 \u062d\u0631\u0641 \u062a\u0645 \u0627\u062e\u062a\u0635\u0627\u0631\u0647 (\u062d\u062f \u0627\u0644\u0635\u064a\u063a\u0629)', 9000);
-    };
-    const _codeChg = list.filter(p => String(p.code || '').trim() && SC_asciiCode(String(p.code || '').replace(/\s+/g, '_')) !== String(p.code || '').replace(/\s+/g, '_')).map(p => String(p.code || ''));
-    const _sdrWarn = []
-        .concat(_codeChg.length ? ['SDR: ' + _codeChg.length + ' Arabic code(s) written as ASCII: ' + _codeChg.slice(0, 3).map(c => SC_warnCode(c) + ' -> ' + SC_asciiCode(c).slice(0, 16)).join(', ')] : [])
-        .concat(_slg ? ['SDR: ' + _slg + ' point id(s) longer than 16 characters were shortened (format limit)'] : [])
-        .concat(_slc ? ['SDR: ' + _slc + ' code(s) longer than 16 characters were shortened (format limit)'] : []);
-    window.SC_exportWarn = (window.SC_exportWarn || []).concat(_sdrWarn);
+    { const lg = list.filter(p => String(p.id).length > 16).length; if (lg && window.SC_toast) SC_toast('SDR: ' + lg + ' point id(s) longer than 16 characters were shortened (format limit) / ' + lg + ' معرّف أطول من 16 حرفًا تم اختصاره (حد الصيغة)', 9000); }
     triggerDownload(out, 'JannahCAD_Sokkia.sdr');
     closeModal();
-    SC_exportWarnBanner(_sdrWarn); SC_exportWarnStatus(_sdrWarn.join(' | '));
-    try { setTimeout(_sdrNotes, 1200); } catch (_) { _sdrNotes(); }
 }
 
 function SC_nothingToExport() {
@@ -1806,109 +1333,17 @@ window.addEventListener('load', () => {
         let obj = null;
         try { const st = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); if (st && st.current && st.list && st.list[st.current]) obj = st.list[st.current]; } catch (e) {}
         const raw = localStorage.getItem('SurveyCAD_Backup');
-        let slotObj = null; try { slotObj = raw ? JSON.parse(raw) : null; } catch (_) {}
-        /* v3154 (Main 11:18): the slot wins only when it is NEWER than the list copy. It used to win whenever it held more
-           items, which made every delete undo itself on the next reload: the slot kept the pre-delete count and the list
-           copy could never catch up. A slot with no stamp (written by an older build) is treated as old, so the list wins. */
-        /* v3156 (Main 11:28): read the stamp whatever shape it is in - milliseconds, seconds, or a date string - so a slot
-           written by any build is compared by time, never silently treated as zero and thrown away. */
-        const _ts = v => { if (v == null) return 0; if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
-            const n = Number(v); if (isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n;
-            const d = Date.parse(String(v)); return isFinite(d) ? d : 0; };
-        const _slotAt = _ts(slotObj && slotObj.at);
-        const _listAt = _ts(obj && obj.updatedAt);
-        if (!obj && slotObj) obj = slotObj;
-        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt && (slotObj.entities.length >= obj.entities.length || slotObj.edit === true)) {
-            obj = slotObj;
-            /* v3268 (Main 22:25): the slot being NEWER than the list copy means the newest edits are on the device; it does
-               not mean the drawing is missing from the list. The autosave writes the slot on every change, so the slot is
-               almost always newer, and this line raised the red badge on every restore of a board that IS in the list.
-               The badge keeps its real case: b4.js raises it when a save did not land in the list. */
-            window.SC_notInList = false;
-        }
-        /* v3277 (dev 01:55): an empty saved board restored nothing at boot - the block below was skipped whenever
-           entities.length was 0, so the saved layer visibility never came back. Measured on v3276: hide POINTS, save a
-           0-item board, reload -> record and device slot both held POINTS:false while the live layer read true. */
-        function _bootApply(o) {
-            if (!o || !Array.isArray(o.entities)) return;
-            /* v3340 (Main 05:15): the record this applies is read straight out of SC_Drawings, so the count a save wrote is
-               enforced here too, at the point the board is accepted - not only where the list is read. */
-            if (window.SC_recFix && typeof o.items === 'number') o = window.SC_recFix(o);
-            if (o.entities.length === 0) {
-                if (window.SC_restoreLayers) SC_restoreLayers(o.layers);
-                try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {}
-                window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
-                return;
-            }
-            entities = o.entities;
-            idTags = o.idTags || new Array();
+        if (!obj && raw) obj = JSON.parse(raw);
+        if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
+            entities = obj.entities;
+            idTags = obj.idTags || new Array();
             if (window.SC_resetHistory) SC_resetHistory();
-            if (o.sys && COORD_SYSTEMS.has(o.sys)) activeCoordSys = o.sys;
-            if (typeof o.unit === 'string') window.SC_dwgUnit = o.unit;
-            if (window.SC_restoreLayers) SC_restoreLayers(o.layers); try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {} window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
+            if (obj.sys && COORD_SYSTEMS.has(obj.sys)) activeCoordSys = obj.sys;
+            if (typeof obj.unit === 'string') window.SC_dwgUnit = obj.unit;
+            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
             zoomExtents();
-            try { if (o.view && window.SC_viewSet) window.SC_viewSet(o.view); } catch (_) { }
-            /* v3341 (Main 05:51, item 1): the boot line is Arabic MSA in every language mode - no English status text on the
-               board. The count sits in the same place, inside the same parentheses, with ASCII digits and the existing Arabic
-               count rule; no size, position, colour or format changes. */
-            cmdPrompt.innerText = '\u062a\u0645\u062a \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u0645\u0634\u0631\u0648\u0639 (' +
-                (window.SC_arCount ? window.SC_arCount(entities.length, 'item') : (entities.length + ' \u0639\u0646\u0635\u0631')) + ')';
-            try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
+            cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
         }
-        _bootApply(obj);
-        /* v3334 (Main 03:22): a hard kill (SIGKILL of the browser) can lose the localStorage write before Chrome flushes it
-           while IndexedDB keeps it, so the saved record survived only on the device copy and the board came back empty with
-           no recovery offer (measured on v3332 and again on v3334: LS 0, IDB 611 bytes with 1 item, board 0 items). The boot
-           now reads the durable copies and adopts the LARGEST valid record when the live board is smaller and the user has
-           not edited in this session. */
-        /* v3339 (Main 03:47): after a hard kill the IndexedDB open can take longer than the first read, and the adoption
-           then never ran (measured on v3337: the drawing came back under the default name 'My Survey' because the device
-           copy with its real name was never read). Each read is now time-limited and the whole step is retried. */
-        function _getT(k) {
-            return Promise.race([
-                Promise.resolve().then(function () { return window.SC_durable.get(k); }).catch(function () { return null; }),
-                new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
-            ]).catch(function () { return null; });
-        }
-        var _adoptTries = 0;
-        (function _adopt() {
-            _adoptTries++;
-            try {
-                if (!(window.SC_durable && window.SC_durable.get)) { if (_adoptTries < 8) setTimeout(_adopt, 800); return; }
-                Promise.all(['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'].map(_getT)).then(function (vals) {
-                    try {
-                        if (window.SC_dirty === true) return;
-                        /* the device copy keeps the drawing name and the list the kill erased from localStorage */
-                        try {
-                            var _oL = vals[0] ? JSON.parse(vals[0]) : null;
-                            if (_oL && _oL.list && _oL.current && _oL.list[_oL.current]) window.SC_storeSeed = { current: _oL.current, list: _oL.list };
-                        } catch (_) { }
-                        var best = null, bestN = -1, bestSrc = null, bestName = null;
-                        (vals || []).forEach(function (raw, i) {
-                            if (!raw) return;
-                            var o = null; try { o = JSON.parse(raw); } catch (e) { return; }
-                            var e2 = (o && o.list && o.current && o.list[o.current]) ? o.list[o.current] : (o && Array.isArray(o.entities) ? o : null);
-                            if (!e2 || !Array.isArray(e2.entities) || !e2.entities.length) return;
-                            if (window.SC_recFix) e2 = window.SC_recFix(e2);
-                            if (!e2.entities.length) return;
-                            if (e2.entities.length > bestN) { bestN = e2.entities.length; best = e2; bestName = (o && o.list && o.current) ? o.current : null; bestSrc = ['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'][i]; }
-                        });
-                        window.SC_bootAccepted = { name: bestName, rec: best, n: (best && best.entities) ? best.entities.length : 0, src: bestSrc };
-                        if (bestName) window.SC_bootName = bestName;
-                        var liveN = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
-                        if (best && bestN > liveN) {
-                            window.SC_bootAdopted = bestSrc + ':' + bestN;
-                            _bootApply(best);
-                            try { if (bestName && window.SC_dwg && window.SC_dwg.store) { var st2 = window.SC_dwg.store(); if (st2 && !st2.list[bestName]) st2.list[bestName] = best; if (st2) st2.current = bestName; } } catch (e) { }
-                            try { if (window.SC_render) window.SC_render(); else render(); } catch (e) { }
-                            try { window.SC_dirty = false; } catch (e) { }
-                        }
-                    } catch (e) { }
-                    if (!window.SC_bootAccepted && _adoptTries < 6) setTimeout(_adopt, 1200);
-                }).catch(function () { if (_adoptTries < 6) setTimeout(_adopt, 1200); });
-            } catch (e) { if (_adoptTries < 6) setTimeout(_adopt, 1200); }
-        })();
-        try { } catch (e) { }
     } catch (err) { /* corrupted backup: start empty */ }
     window.SC_restored = true;
 });
@@ -1926,7 +1361,7 @@ window.addEventListener('load', () => {
 // All builders are pure functions exposed on window.SC_fmt for testing.
 // ============================================================================
 (function () {
-    function ptsOf(list) { return list.filter(e => e.type === 'point' || (e.type === 'text' && isFinite(Number(e.e)) && isFinite(Number(e.n)))); } // v300.9: text joins the points layer
+    function ptsOf(list) { return list.filter(e => e.type === 'point'); }
     function fnum(v, d) { return Number(v).toFixed(d); }
     function fexact(v) { v = Number(v); if (!isFinite(v)) return '0'; const t = String(v); return /e/i.test(t) ? v.toFixed(15).replace(/0+$/, '').replace(/\.$/, '') : t; }
     function escXml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -1950,16 +1385,16 @@ window.addEventListener('load', () => {
         const need = v.indexOf('"') >= 0 || /[\r\n]/.test(v) || v.indexOf(delim) >= 0 || (delim === ' ' && /\s/.test(v));
         return need ? '"' + v.replace(/"/g, '""').replace(/[\r\n]+/g, ' ') + '"' : v;
     }
-    function splitFields(line, delim, keepEmpty) {
+    function splitFields(line, delim) {
         const l = String(line);
         const out = []; let cur = '', q = false, has = false;
         for (let i = 0; i < l.length; i++) {
             const ch = l[i];
             if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else { q = !q; has = true; } continue; }
-            if (!q && (delim === ' ' ? /\s/.test(ch) : ch === delim)) { if (cur !== '' || has || keepEmpty) { out.push(cur); cur = ''; has = false; } continue; }
+            if (!q && (delim === ' ' ? /\s/.test(ch) : ch === delim)) { if (cur !== '' || has) { out.push(cur); cur = ''; has = false; } continue; }
             cur += ch;
         }
-        if (cur !== '' || has || keepEmpty) out.push(cur);
+        if (cur !== '' || has) out.push(cur);
         return out.map(x => x.trim());
     }
 
@@ -1970,21 +1405,16 @@ window.addEventListener('load', () => {
         const order = ORDERS[opts.order || 'PENZC'];
         let out = '';
         if (opts.header) out += order.map(c => HEADERS[c]).join(delim) + '\n';
-        /* v3076 (Main 05:31): TXT / XYZ / PTS are exchange formats read by other survey programs, so an Arabic code is
-           written as the same deterministic ASCII as GSI and SDR (CSV keeps UTF-8 with its BOM, for Excel). */
-        const _chg = [];
-        const codeOut = v => { const raw = String(v == null ? '' : v); if (!opts.asciiCode) return raw; const a = SC_asciiCode(raw); if (a !== raw) _chg.push([raw, a]); return a; };
         const fdec = (opts.prec == null) ? fexact : (v => (v == null || v === '' || !isFinite(v)) ? '' : Number(v).toFixed(d)); // v306 (Main 13:06, defect 7): the chosen decimals land in the file; with no choice the exact writer is unchanged
         ptsOf(list).forEach(p => {
             const clean = v => qField(v, delim); // v266: every delimiter quotes instead of rewriting the value
-            const V = { id: clean(opts.asciiCode ? SC_asciiCode(String(p.id == null ? '' : p.id)) : p.id), e: fdec(p.e), n: fdec(p.n), z: fdec(p.z || 0), code: clean(codeOut(p.code || '')), lat: '', lon: '' };
+            const V = { id: clean(p.id), e: fdec(p.e), n: fdec(p.n), z: fdec(p.z || 0), code: clean(p.code || ''), lat: '', lon: '' };
             if (order.indexOf('lat') >= 0) {
                 const ll = gridToLatLon(p.e, p.n, opts.sys || activeCoordSys);
                 V.lat = ll.lat.toFixed(8); V.lon = ll.lon.toFixed(8);
             }
             out += order.map(c => V[c]).join(delim) + '\n';
         });
-        try { window.SC_asciiChanged = _chg; } catch (_) { }
         return out;
     }
 
@@ -1995,50 +1425,28 @@ window.addEventListener('load', () => {
         const skip = opts.skip || 0;
         const lines = raw.split(/\r?\n/).slice(skip);
         let added = 0;
-        /* v3111 (FAIL 13): a short row used to shift the columns silently - a missing Northing made the height
-           the northing and the point landed kilometres away - and a non-numeric row was dropped without a word.
-           Now every rejected row is counted and reported to the user, and a numeric field that does not parse
-           rejects the row instead of being read as the next column. */
-        /* v3340 (Main 05:45): a field that carries a comma decimal is a number, not a truncated one. With any separator
-           other than the comma itself, "12,75" reached parseFloat as 12 and the row was reported as imported, so the paste
-           path and the file path disagreed on identical data. Every numeric field now goes through one reader: a comma is
-           the decimal separator (and dots are grouping) when the separator is not the comma. A field that still does not
-           parse rejects the row and is counted, so no wrong coordinate is ever imported silently. */
-        const numField = v => {
-            let t = String(v == null ? '' : v).trim();
-            if (!t) return NaN;
-            if (delimKey !== 'comma' && t.indexOf(',') >= 0) {
-                if (t.indexOf('.') >= 0) t = t.replace(/\./g, '');
-                t = t.replace(/,/g, '.');
-            }
-            return parseFloat(t);
-        };
-        let skipped = 0, shortRows = 0;
         const out = [];
-        const minCols = order.length - (order.indexOf('code') >= 0 ? 1 : 0);
         lines.forEach(line => {
             const l = line.trim();
             if (!l) return;
-            const cols = splitFields(l, DELIMS[delimKey], delimKey !== 'space');
-            if (cols.length < minCols) { shortRows++; return; }
+            const cols = splitFields(l, DELIMS[delimKey]);
+            if (cols.length < order.length - (order.indexOf('code') >= 0 ? 1 : 0)) return;
             const rec = {};
             order.forEach((c, i) => { rec[c] = cols[i]; });
             let e, n, z = 0, id = rec.id || '', code = rec.code || '';
             if (order.indexOf('lat') >= 0) {
-                const lat = numField(rec.lat), lon = numField(rec.lon);
+                const lat = parseFloat(rec.lat), lon = parseFloat(rec.lon);
                 if (isNaN(lat) || isNaN(lon)) return;
                 const g = latLonToGrid(lat, lon, opts.sys || activeCoordSys);
                 e = g.e; n = g.n;
             } else {
-                e = numField(rec.e); n = numField(rec.n);
-                if (!isFinite(e) || !isFinite(n)) { skipped++; return; }
-                if (rec.z !== undefined && rec.z !== '' && !isFinite(numField(rec.z))) { skipped++; return; }
+                e = parseFloat(rec.e); n = parseFloat(rec.n);
+                if (isNaN(e) || isNaN(n)) return;
             }
-            if (rec.z !== undefined && rec.z !== '') z = numField(rec.z) || 0;
+            if (rec.z !== undefined && rec.z !== '') z = parseFloat(rec.z) || 0;
             out.push({ type: 'point', id: id || ('PT' + (out.length + 1)), e: e, n: n, z: z, code: code, layer: 'POINTS' });
             added++;
         });
-        out.skipped = skipped; out.shortRows = shortRows;
         return out;
     }
 
@@ -2049,8 +1457,7 @@ window.addEventListener('load', () => {
         let a0 = ent.ccw ? -ent.startAngle : -ent.endAngle, a1 = ent.ccw ? -ent.endAngle : -ent.startAngle;
         while (a1 <= a0) a1 += Math.PI * 2;
         const out = [];
-        const _az = Number.isFinite(Number(ent.center.z)) ? Number(ent.center.z) : (Number.isFinite(Number(ent.z)) ? Number(ent.z) : null);
-        for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N; const q = { e: ent.center.e + ent.radius * Math.cos(t), n: ent.center.n + ent.radius * Math.sin(t) }; if (_az !== null) q.z = _az; out.push(q); }
+        for (let i = 0; i <= N; i++) { const t = a0 + (a1 - a0) * i / N; out.push({ e: ent.center.e + ent.radius * Math.cos(t), n: ent.center.n + ent.radius * Math.sin(t) }); }
         return out;
     }
 
@@ -2077,14 +1484,14 @@ window.addEventListener('load', () => {
             } else if (ent.type === 'arc' && ent.center && ent.radius > 0) {
                 // v258 (item 1): GeoJSON (RFC 7946) has no arc, so the arc is written as a LineString sampled over its own
                 // span - the same 49 points SVG and DXF use. Before this the arc was not written at all.
-                const cs = arcSamplePts(ent, 48).map(p => { const ll = gridToLatLon(p.e, p.n, activeCoordSys); return [+ll.lon.toFixed(8), +ll.lat.toFixed(8)].concat(Number.isFinite(Number(p.z)) && Number(p.z) !== 0 ? [+Number(p.z)] : []); }); // v300.9: arc elevation
+                const cs = arcSamplePts(ent, 48).map(p => { const ll = gridToLatLon(p.e, p.n, activeCoordSys); return [+ll.lon.toFixed(8), +ll.lat.toFixed(8)]; });
                 feats.push({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: cs } });
             } else if (ent.type === 'circle') {
                 const ll = gridToLatLon(ent.center.e, ent.center.n, activeCoordSys);
-                feats.push({ type: 'Feature', properties: Object.assign({ radius_m: ent.radius }, props), geometry: { type: 'Point', coordinates: [+ll.lon.toFixed(8), +ll.lat.toFixed(8)].concat(Number.isFinite(Number(ent.center.z)) && Number(ent.center.z) !== 0 ? [+Number(ent.center.z)] : []) } });
+                feats.push({ type: 'Feature', properties: Object.assign({ radius_m: ent.radius }, props), geometry: { type: 'Point', coordinates: [+ll.lon.toFixed(8), +ll.lat.toFixed(8)] } });
             } else if (ent.type === 'text' && ent.text) {
                 const ll = gridToLatLon(ent.e, ent.n, activeCoordSys);
-                feats.push({ type: 'Feature', properties: Object.assign({ text: ent.text }, props), geometry: { type: 'Point', coordinates: [+ll.lon.toFixed(8), +ll.lat.toFixed(8)].concat(Number.isFinite(Number(ent.z)) && Number(ent.z) !== 0 ? [+Number(ent.z)] : []) } });
+                feats.push({ type: 'Feature', properties: Object.assign({ text: ent.text }, props), geometry: { type: 'Point', coordinates: [+ll.lon.toFixed(8), +ll.lat.toFixed(8)] } });
             }
         });
         return JSON.stringify({ type: 'FeatureCollection', generator: 'JannahCAD', crs_zone: activeCoordSys, features: feats }, null, feats.length > 3000 ? 0 : 2);
@@ -2094,71 +1501,24 @@ window.addEventListener('load', () => {
         const gj = JSON.parse(raw);
         const feats = gj.type === 'FeatureCollection' ? gj.features : (gj.type === 'Feature' ? [gj] : []);
         const out = []; let nProj = 0, nBad = 0;
-        /* v3113 (FAIL 15): a file that declares EPSG:3857 (Web Mercator) was read as if its metres were UTM,
-           so every point landed in the wrong place with no warning. The declaration is now honoured: metres are
-           converted back to longitude/latitude and then into the drawing system. */
-        const _crsName = String((gj.crs && gj.crs.properties && gj.crs.properties.name) || '');
-        const _merc = /3857|900913|web.?mercator/i.test(_crsName);
-        let nMerc = 0;
-        const _R = 6378137;
-        const _mercToLL = (x, y) => ({ lon: x / _R * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / _R)) - Math.PI / 2) * 180 / Math.PI });
         // v263 (Main 20:11 item 16): coordinates outside lon/lat range are projected E,N (read as they are), never turned into null
-        const toGrid = c => {
-            if (_merc) {
-                if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null;
-                const ll0 = _mercToLL(+c[0], +c[1]);
-                if (!isFinite(ll0.lat) || !isFinite(ll0.lon)) return null;
-                const g0 = latLonToGrid(ll0.lat, ll0.lon, activeCoordSys);
-                nMerc++;
-                return g0;
-            } if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null; const x = +c[0], y = +c[1]; if (!isFinite(x) || !isFinite(y)) return null; if (Math.abs(x) <= 180 && Math.abs(y) <= 90) { const r = latLonToGrid(y, x, activeCoordSys); return (r && isFinite(r.e) && isFinite(r.n)) ? r : null; } nProj++; return { e: x, n: y }; };
-        /* v3115 (FAIL 10): a feature whose geometry was a Multi* type or a GeometryCollection, or had no geometry at all,
-           was dropped in silence - the file imported and the features simply were not there. Every geometry is now read
-           (a Multi* is expanded, a collection is walked), and anything that still cannot be read is counted and reported. */
-        let nSkip = 0, nHoles = 0;
-        const addGeom = (g, p, lay) => {
-            if (!g || !g.type) { nSkip++; return; }
-            const t = g.type;
-            if (t === 'GeometryCollection') { const gs = Array.isArray(g.geometries) ? g.geometries : []; if (!gs.length) { nSkip++; return; } gs.forEach(x => addGeom(x, p, lay)); return; }
-            if (t === 'MultiPoint' || t === 'MultiLineString' || t === 'MultiPolygon') {
-                const cs = Array.isArray(g.coordinates) ? g.coordinates : [];
-                if (!cs.length) { nSkip++; return; }
-                const inner = t === 'MultiPoint' ? 'Point' : (t === 'MultiLineString' ? 'LineString' : 'Polygon');
-                cs.forEach(c => addGeom({ type: inner, coordinates: c }, p, lay));
-                return;
-            }
-            if (t === 'Point' && g.coordinates) {
+        const toGrid = c => { if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null; const x = +c[0], y = +c[1]; if (!isFinite(x) || !isFinite(y)) return null; if (Math.abs(x) <= 180 && Math.abs(y) <= 90) { const r = latLonToGrid(y, x, activeCoordSys); return (r && isFinite(r.e) && isFinite(r.n)) ? r : null; } nProj++; return { e: x, n: y }; };
+        feats.forEach(f => {
+            const g = f.geometry || {}, p = f.properties || {};
+            const lay = p.layer || 'IMPORT';
+            if (g.type === 'Point' && g.coordinates) {
                 const gr = toGrid(g.coordinates); if (!gr) { nBad++; return; }
                 if (p.radius_m) out.push({ type: 'circle', center: { e: gr.e, n: gr.n }, radius: p.radius_m, layer: lay });
                 else if (p.text) out.push({ type: 'text', e: gr.e, n: gr.n, text: p.text, layer: lay });
                 else out.push({ type: 'point', id: p.id || p.name || ('GJ' + (out.length + 1)), e: gr.e, n: gr.n, z: g.coordinates[2] || 0, code: p.code || '', layer: 'POINTS' });
-                return;
+            } else if ((g.type === 'LineString' || g.type === 'Polygon') && g.coordinates) {
+                const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates;
+                const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean); /* v310 (Main 13:54): a third coordinate is the vertex z, none stays 0 */ if (pts.length < ring.length) { nBad++; return; }
+                if (g.type === 'Polygon' && pts.length > 1) pts.pop();
+                out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
             }
-            if ((t === 'LineString' || t === 'Polygon') && g.coordinates) {
-                /* v3118 (FAIL 16): a Polygon was read from its outer ring only, so every interior ring (a courtyard, an
-                   excluded area) was dropped without a word and the plot imported as a solid block. Each interior ring is
-                   now imported as its own closed line - the same thing the KML reader does with the same shape - and the
-                   number of them is reported, because the drawing has no polygon-with-hole object to put them in. */
-                const rings = t === 'Polygon' ? g.coordinates : [g.coordinates];
-                if (!Array.isArray(rings) || !rings.length) { nSkip++; return; }
-                let drew = 0;
-                for (let ri = 0; ri < rings.length; ri++) {
-                    const ring = rings[ri];
-                    if (!Array.isArray(ring)) { nSkip++; continue; }
-                    const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean);
-                    if (pts.length < ring.length) { nBad++; continue; }
-                    if (t === 'Polygon' && pts.length > 1) pts.pop();
-                    out.push({ type: 'pline', pts: pts, closed: t === 'Polygon', layer: lay });
-                    drew++; if (ri > 0) nHoles++;
-                }
-                if (!drew) return;
-                return;
-            }
-            nSkip++;
-        };
-        feats.forEach(f => { const g = f.geometry || {}, p = f.properties || {}; addGeom(g, p, p.layer || 'IMPORT'); });
-        try { if (window.SC_toast && nMerc) window.SC_toast('GeoJSON: ' + nMerc + ' coordinate(s) were Web Mercator (EPSG:3857) and were converted to the drawing system. / ' + nMerc + ' \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a EPSG:3857 \u062a\u0645 \u062a\u062d\u0648\u064a\u0644\u0647\u0627 \u0625\u0644\u0649 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u0633\u0645.', 9000); } catch (_) { }
-        try { if (window.SC_toast && (nProj || nBad || nSkip)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported. ' : '') + (nSkip ? nSkip + ' feature(s) had a geometry type this app cannot read and were not imported. ' : '') + (nHoles ? nHoles + ' interior ring(s) (holes) were imported as separate closed lines.' : ''), 9000); } catch (_) { }
+        });
+        try { if (window.SC_toast && (nProj || nBad)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported.' : ''), 9000); } catch (_) { }
         return out;
     }
 
@@ -2294,7 +1654,7 @@ window.addEventListener('load', () => {
     function noteTint(n) {
         window.SC_fmtNotes = { tint: n };
         if (!(n > 0)) return;
-        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u0631\u0633\u0645 \u0628\u0647\u0630\u0627 \u0627\u0644\u062d\u062c\u0645\u060c \u0641\u062a\u0645\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0642\u0634 (\u0644\u0627 \u064a\u0638\u0647\u0631 \u0634\u064a\u0621 \u0641\u0627\u0631\u063a\u0627)';
+        const m = n + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank) / ' + n + ' \u062a\u0639\u0628\u0626\u0629 \u0646\u0642\u0634\u0647\u0627 \u0623\u0643\u062b\u0641 \u0645\u0646 \u0623\u0646 \u062a\u062a\u0631\u0633\u0645 \u0628\u0627\u0644\u062d\u062c\u0645 \u062f\u0647\u060c \u0627\u062a\u0639\u0645\u0644\u062a \u062a\u0639\u0628\u0626\u0629 \u0645\u0635\u0645\u062a\u0629 \u0645\u0643\u0627\u0646 \u0627\u0644\u0646\u0642\u0634 (\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0628\u062a\u0637\u0644\u0639 \u0641\u0627\u0636\u064a\u0629)';
         try { if (window.SC_toast) SC_toast(m, 9000); } catch (_) { }
         try { cmdPrompt.innerText = m; } catch (_) { }
     }
@@ -2849,12 +2209,7 @@ window.addEventListener('load', () => {
     function buildShpPoints(points) {
         // SHP main file (shape type 1) + SHX index + DBF (NAME field)
         const n = points.length;
-        // v300.9 (Main 16:08): a real elevation makes points.shp a PointZ (type 11, X/Y/Z/M = 36 bytes = 18 words)
-        // instead of a 2D Point with Z only in the DBF. Flat points stay type 1, byte for byte.
-        let _zLo = Infinity, _zHi = -Infinity, _zSeen = false;
-        points.forEach(p => { const z = Number(p && p.z); if (isFinite(z)) { _zSeen = true; _zLo = Math.min(_zLo, z); _zHi = Math.max(_zHi, z); } });
-        const useZ = _zSeen && (Math.abs(_zHi) > 1e-12 || Math.abs(_zLo) > 1e-12);
-        const contentWords = useZ ? 18 : 10; // shape type (4B) + X/Y (+Z/M)
+        const contentWords = 10; // shape type (4B) + X (8B) + Y (8B) = 20 bytes = 10 words
         const recWords = 4 + contentWords; // + 8-byte record header
         const shpLen = 50 + n * recWords; // words
         const shp = new DataView(new ArrayBuffer(shpLen * 2));
@@ -2863,18 +2218,16 @@ window.addEventListener('load', () => {
         points.forEach(p => { x0 = Math.min(x0, p.e); y0 = Math.min(y0, p.n); x1 = Math.max(x1, p.e); y1 = Math.max(y1, p.n); });
         if (!n) { x0 = y0 = 0; x1 = y1 = 0; }
         function header(dv, totalWords, nrec, withIndex) {
-            dv.setInt32(0, 9994); dv.setInt32(24, totalWords); dv.setInt32(28, 1000, true); dv.setInt32(32, useZ ? 11 : 1, true);
+            dv.setInt32(0, 9994); dv.setInt32(24, totalWords); dv.setInt32(28, 1000, true); dv.setInt32(32, 1, true);
             dv.setFloat64(36, x0, true); dv.setFloat64(44, y0, true); dv.setFloat64(52, x1, true); dv.setFloat64(60, y1, true);
         }
         header(shp, shpLen);
         header(shx, 50 + n * 4);
-        if (useZ) { shp.setFloat64(68, _zLo, true); shp.setFloat64(76, _zHi, true); shp.setFloat64(84, 0, true); shp.setFloat64(92, 0, true); }
         let off = 50;
         points.forEach((p, i) => {
             shp.setInt32(off * 2, i + 1); shp.setInt32(off * 2 + 4, contentWords);
-            shp.setInt32(off * 2 + 8, useZ ? 11 : 1, true);
+            shp.setInt32(off * 2 + 8, 1, true);
             shp.setFloat64(off * 2 + 12, p.e, true); shp.setFloat64(off * 2 + 20, p.n, true);
-            if (useZ) { shp.setFloat64(off * 2 + 28, isFinite(Number(p.z)) ? Number(p.z) : 0, true); shp.setFloat64(off * 2 + 36, 0, true); }
             shx.setInt32(100 + i * 8, off); shx.setInt32(100 + i * 8 + 4, contentWords);
             off += recWords;
         });
@@ -2906,20 +2259,7 @@ window.addEventListener('load', () => {
     function buildShpLines(lines, shapeType) {
         // shape type 3 (polyline) or 5 (polygon); one part per entity.
         // Polygons always get their ring closed (spec requirement).
-        let stype = shapeType || 3;
-        // v300.8 (Main 16:02): real elevations make the layer 3D - shape type 13 (PolyLineZ) / 15 (PolygonZ)
-        // with a Z range in the header, a Z range and Z array per record, and .shx lengths that match.
-        // Flat data (no Z, or every Z zero) keeps type 3 / 5 so nothing changes for 2D exports; a constant
-        // non-zero Z is real data (an arc's elevation is constant by nature) and still gets the Z type.
-        let zLo = Infinity, zHi = -Infinity, zSeen = false;
-        lines.forEach(ent => {
-            const pts = ent.type === 'line' ? [ent.p1, ent.p2] : (ent.pts || []);
-            pts.forEach(p => { const z = Number(p && p.z); if (isFinite(z)) { zSeen = true; zLo = Math.min(zLo, z); zHi = Math.max(zHi, z); } });
-        });
-        const useZ = zSeen && (Math.abs(zHi) > 1e-12 || Math.abs(zLo) > 1e-12);
-        if (useZ) { stype = (stype === 5) ? 15 : 13; }
-        else { zLo = zHi = 0; }
-
+        const stype = shapeType || 3;
         const n = lines.length;
         let totalWords = 50;
         const recs = [];
@@ -2927,7 +2267,7 @@ window.addEventListener('load', () => {
             const pts = ent.type === 'line' ? [ent.p1, ent.p2] : ent.pts;
             const close = (stype === 5) || (ent.closed && ent.type !== 'line');
             const npt = pts.length + (close ? 1 : 0);
-            const recordWords = 4 + 24 + npt * 8 + (useZ ? (8 + npt * 4) : 0); // hdr + content (48B=24w) + pts + Z range/array
+            const recordWords = 4 + 24 + npt * 8; // hdr + fixed content (48B=24w) + pts (16B each)
             recs.push({ npt });
             totalWords += recordWords;
         });
@@ -2944,14 +2284,13 @@ window.addEventListener('load', () => {
             dv.setFloat64(36, x0, true); dv.setFloat64(44, y0, true); dv.setFloat64(52, x1, true); dv.setFloat64(60, y1, true);
         }
         header(shp, totalWords, stype); header(shx, 50 + n * 4, stype);
-        if (useZ) { shp.setFloat64(68, zLo, true); shp.setFloat64(76, zHi, true); shp.setFloat64(84, 0, true); shp.setFloat64(92, 0, true); }
         let off = 50;
         lines.forEach((ent, i) => {
             let pts = ent.type === 'line' ? [ent.p1, ent.p2] : ent.pts.slice();
             const close = (stype === 5) || (ent.closed && ent.type !== 'line');
             if (close && pts.length) pts = pts.concat([pts[0]]);
             const npt = pts.length;
-            const contentWords = 24 + npt * 8 + (useZ ? (8 + npt * 4) : 0);
+            const contentWords = 24 + npt * 8;
             shp.setInt32(off * 2, i + 1); shp.setInt32(off * 2 + 4, contentWords);
             let p = off * 2 + 8;
             shp.setInt32(p, stype, true);
@@ -2960,13 +2299,6 @@ window.addEventListener('load', () => {
             shp.setFloat64(p + 4, rx0, true); shp.setFloat64(p + 12, ry0, true); shp.setFloat64(p + 20, rx1, true); shp.setFloat64(p + 28, ry1, true);
             shp.setInt32(p + 36, 1, true); shp.setInt32(p + 40, npt, true); shp.setInt32(p + 44, 0, true);
             pts.forEach((pt, j) => { shp.setFloat64(p + 48 + j * 16, pt.e, true); shp.setFloat64(p + 48 + j * 16 + 8, pt.n, true); });
-            if (useZ) {
-                const zBase = p + 48 + npt * 16;
-                let rl = Infinity, rh = -Infinity;
-                pts.forEach(pt => { const z = Number(pt && pt.z); const v = isFinite(z) ? z : 0; rl = Math.min(rl, v); rh = Math.max(rh, v); });
-                shp.setFloat64(zBase, rl, true); shp.setFloat64(zBase + 8, rh, true);
-                pts.forEach((pt, j) => { const z = Number(pt && pt.z); shp.setFloat64(zBase + 16 + j * 8, isFinite(z) ? z : 0, true); });
-            }
             shx.setInt32(100 + i * 8, off); shx.setInt32(100 + i * 8 + 4, contentWords);
             off += 4 + contentWords;
         });
@@ -3025,22 +2357,13 @@ window.addEventListener('load', () => {
         return zip;
     }
 
-    // v300.9 (Main 16:10): a circle had no shapefile at all. It is written as a closed ring (polygon),
-    // sampled like KML (72 points), carrying the centre elevation on every vertex.
-    function circleRingPts(ent, N) {
-        N = N || 72; const R = +ent.radius, z = Number(ent.center.z), out = [];
-        for (let i = 0; i < N; i++) { const a = Math.PI * 2 * i / N; const q = { e: ent.center.e + R * Math.cos(a), n: ent.center.n - R * Math.sin(a) }; if (isFinite(z)) q.z = z; out.push(q); }
-        return out;
-    }
-
     function buildShapefileZip(list) {
         const points = ptsOf(list);
         // v258 (item 1b): an arc is written as an open polyline part (shape type 3), sampled exactly like SVG/GeoJSON/DXF.
         // Before this an arc was in none of the three lists and every curve was dropped from the shapefile without a word.
         const openLines = list.filter(e => e.type === 'line' || ((e.type === 'pline' || e.type === 'rect') && !e.closed && e.pts && e.pts.length > 1))
             .concat(list.filter(e => e.type === 'arc' && e.center && e.radius > 0).map(e => ({ type: 'pline', pts: arcSamplePts(e, 48), closed: false })));
-        const polygons = list.filter(e => (e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length > 2)
-            .concat(list.filter(e => e.type === 'circle' && e.center && +e.radius > 0).map(e => ({ type: 'pline', pts: circleRingPts(e, 72), closed: true })));
+        const polygons = list.filter(e => (e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length > 2);
         const files = [];
         const enc = new TextEncoder();
         if (points.length) {
@@ -3106,35 +2429,19 @@ window.addEventListener('load', () => {
         let lab = /1256/.test(c) ? 'windows-1256' : /1251/.test(c) ? 'windows-1251' : /1250/.test(c) ? 'windows-1250' : /1252/.test(c) ? 'windows-1252' : /gb|936/.test(c) ? 'gbk' : /8859-?6/.test(c) ? 'iso-8859-6' : (LD[u8[29]] || 'windows-1252');
         try { return new TextDecoder(lab).decode(bytes); } catch (_) { return new TextDecoder('windows-1252').decode(bytes); }
     }
-    function readDbfNames(u8, cpg, rx, firstText) {
-        /* v3122 (FAIL 11): the code field was read only when its name was CODE/DESC/DESCRIPTION or similar, so a
-           shapefile whose code column is called anything else (TYPE, MATERIAL, CLASS...) imported every point with an
-           empty code and said nothing. With firstText set, the first text field that is not an id field is used when no
-           named code field exists. */
+    function readDbfNames(u8, cpg, rx) {
         const NM = rx || /^(NAME|POINT_?ID|PT_?ID|POINT|PNT|LABEL|ID|NO|NUMBER|NUM)$/i;
-        /* v3125 (Main 08:24 item 5): the fallback must never take the point id as the code. A field is only used when its
-           name is not an id-style name (POINT_IDEN, CODE_DESCR, ELEV_VALUE are all handled), and a field whose name
-           mentions code/description/type/class/material is preferred over a plain text field. */
-        const IDN = /(^|_)(NAME|ID|IDEN|IDENT|IDENTIFIER|PT|POINT|PNT|LABEL|NO|NUM|NUMBER)(_|$)|^(Z|E|N|X|Y|EASTING|NORTHING|ELEV|ELEVATION|ELEV_VALUE|HEIGHT)$/i;
-        const CODISH = /CODE|DESC|DESCRIPT|FEATURE|REMARK|TYPE|CLASS|MATERIAL/i;
         const names = [];
         try {
             const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
             const nrec = dv.getUint32(4, true), hLen = dv.getUint16(8, true), rLen = dv.getUint16(10, true);
             let nameOff = -1, nameLen = 0, off = 32, nameKey = '';
-            let altOff = -1, altLen = 0, altKey = '';
-            let alt2 = null;
             while (off + 32 <= hLen && dv.getUint8(off) !== 0x0D) {
                 const fname = new TextDecoder().decode(u8.subarray(off, off + 11)).replace(/\0.*$/, '');
                 const flen = dv.getUint8(off + 16);
                 if (NM.test(fname) && (nameOff < 0 || /^(NAME|CODE)$/i.test(fname))) { nameOff = off - 32; nameLen = flen; nameKey = fname.toUpperCase(); }
-                else if (firstText && String.fromCharCode(dv.getUint8(off + 11)).toUpperCase() === 'C' && flen >= 1 && !IDN.test(fname)) {
-                    const cand = { o: off - 32, l: flen, k: fname.toUpperCase(), good: CODISH.test(fname) };
-                    if (!alt2 || (cand.good && !alt2.good)) alt2 = cand;
-                }
                 off += 32;
             }
-            if (nameOff < 0 && alt2) { nameOff = alt2.o; nameLen = alt2.l; nameKey = alt2.k; }
             if (nameOff < 0) return names;
             // field offsets are cumulative from byte 1 of each record
             let cum = 1, off2 = 32;
@@ -3180,19 +2487,13 @@ window.addEventListener('load', () => {
             const base = off + 8;
             if (base + clen > u8.length) break;
             const rt = dv.getInt32(base, true);
-            /* v3090 (Mando via Main): the app writes a PointZ (type 11) as soon as the points carry an elevation, and this
-               reader only knew 1 / 3 / 5, so a Shapefile the app exported itself came back as "NOTHING FOUND ... Items: 0".
-               11 / 13 / 15 (the Z variants) are read now, and the elevation is taken from the geometry itself. */
-            if (rt === 1 || rt === 11) {
-                const p = { type: 1, e: dv.getFloat64(base + 4, true), n: dv.getFloat64(base + 12, true) };
-                if (rt === 11 && clen >= 28) { const zz = dv.getFloat64(base + 20, true); if (isFinite(zz)) p.z = zz; }
-                recs.push(p);
-            } else if (rt === 3 || rt === 5 || rt === 13 || rt === 15) {
+            if (rt === 1) {
+                recs.push({ type: 1, e: dv.getFloat64(base + 4, true), n: dv.getFloat64(base + 12, true) });
+            } else if (rt === 3 || rt === 5) {
                 const nParts = dv.getInt32(base + 36, true), nPts = dv.getInt32(base + 40, true);
                 const pts = [];
                 for (let j = 0; j < nPts; j++) pts.push({ e: dv.getFloat64(base + 48 + j * 16, true), n: dv.getFloat64(base + 48 + j * 16 + 8, true), z: 0 });
-                if (rt === 13 || rt === 15) { const zOff = base + 44 + 4 * nParts + 16 * nPts + 16; if (zOff + 8 * nPts <= base + clen) for (let j = 0; j < nPts; j++) { const zz = dv.getFloat64(zOff + j * 8, true); if (isFinite(zz)) pts[j].z = zz; } }
-                recs.push({ type: (rt === 15 ? 5 : (rt === 13 ? 3 : rt)), pts: pts });
+                recs.push({ type: rt, pts: pts });
             }
             off = base + clen;
         }
@@ -3213,27 +2514,17 @@ window.addEventListener('load', () => {
                 try { cmdPrompt.innerText += ' | ' + kmls.length + ' KML FILES READ (' + kmls.map(n => n.split('/').pop()).join(', ') + ')'; } catch (_) { }
                 return;
             }
-            if (!shpNames.length) {
-                /* v3028 (Main 20:24): a zip with nothing usable inside answered with a prompt line hidden behind the
-                   open import dialog. It now says what the zip holds, as a toast, and the dialog stays open. */
-                const _ext = {}; Object.keys(entries).forEach(n => { if (/(^|\/)__MACOSX\//.test(n) || /\/$/.test(n)) return; const m = /\.([a-z0-9]+)$/i.exec(n); if (m) _ext[m[1].toLowerCase()] = 1; });
-                const _found = Object.keys(_ext).sort().join(', ') || '-';
-                const _en = 'ZIP: the format inside is not supported - a zip must hold a Shapefile (.shp) or a KML (.kml). Found: ' + _found;
-                const _arM = '\u0627\u0644\u0635\u064a\u063a\u0629 \u062f\u0627\u062e\u0644 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0645\u0636\u063a\u0648\u0637 \u063a\u064a\u0631 \u0645\u062f\u0639\u0648\u0645\u0629 - \u0627\u0644\u0645\u0644\u0641 \u0644\u0627\u0632\u0645 \u064a\u062d\u062a\u0648\u064a Shapefile (.shp) \u0623\u0648 KML (.kml). \u0627\u0644\u0645\u0648\u062c\u0648\u062f: ' + _found;
-                try { cmdPrompt.innerText = _en; } catch (e) {}
-                try { if (window.SC_toast) SC_toast(_en, 9000, _arM); } catch (e) {}
-                return;
-            }
+            if (!shpNames.length) { cmdPrompt.innerText = 'ZIP: NO SHAPEFILE (.shp) INSIDE'; return; }
             const out = [];
             shpNames.forEach(sn => {
                 const { recs } = parseShp(entries[sn]);
                 const dbfName = sn.replace(/\.shp$/i, '.dbf');
                 const cpgE = entries[dbfName.replace(/\.dbf$/i, '.cpg')]; const names = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '') : [];
-                const codesAll = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '', /^(CODE|DESC|DESCRIPT|DESCRIPTION|FEATURE|FEATURECODE|FC|REMARK|REMARKS)$/i, true) : [];
+                const codesAll = entries[dbfName] ? readDbfNames(entries[dbfName], cpgE ? new TextDecoder().decode(cpgE) : '', /^(CODE|DESC|DESCRIPT|DESCRIPTION|FEATURE|FEATURECODE|FC|REMARK|REMARKS)$/i) : [];
                 const zsAll = entries[dbfName] ? readDbfZ(entries[dbfName]) : [];
                 recs.forEach((r, i) => {
                     const nm = names[i] || '';
-                    if (r.type === 1) out.push({ type: 'point', id: nm || '', fromFile: !nm, e: r.e, n: r.n, z: (r.z !== undefined && isFinite(r.z)) ? r.z : (zsAll[i] || 0), code: codesAll[i] || '', layer: 'POINTS' });
+                    if (r.type === 1) out.push({ type: 'point', id: nm || '', fromFile: !nm, e: r.e, n: r.n, z: zsAll[i] || 0, code: codesAll[i] || '', layer: 'POINTS' });
                     else if (r.type === 3 || r.type === 5) {
                         let pts = r.pts;
                         const closed = r.type === 5;
@@ -3264,7 +2555,7 @@ window.addEventListener('load', () => {
     // ---------------- testable surface ----------------
     window.SC_fmt = {
         viewCount: viewCount,
-        parseDXF, buildDelimited, parseDelimited, detectOrder, splitFields, qField, buildGeoJSON, parseGeoJSON, buildGPX, parseGPX,
+        buildDelimited, parseDelimited, detectOrder, splitFields, qField, buildGeoJSON, parseGeoJSON, buildGPX, parseGPX,
         buildJSON, buildLandXML, buildSVG, buildPNGDataURL, pngFrame, dataURLtoBytes, buildPDF,
         buildShpPoints, buildShpLines, buildZip, buildShapefileZip, shpWKT, ORDERS,
         printList: printList, printVisible: printVisible,
@@ -3392,12 +2683,12 @@ window.addEventListener('load', () => {
               txtImpOpts.order = k || 'CUSTOM';
           } }
         const html =
-            '<div class="sc-set-section"><div class="sc-set-title">الفاصل (تلقائي)</div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">Delimiter (auto-detected)</div>' +
             '<div class="sc-chips" id="scTiDelim">' + Object.keys(DELIMS).map(k => '<button class="sc-chip' + (txtImpOpts.delim === k ? ' on' : '') + '" data-v="' + k + '">' + ({ comma: 'Comma ,', space: 'Space', tab: 'Tab', semi: 'Semicolon ;' })[k] + '</button>').join('') + '</div></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">ترتيب الأعمدة</div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">Column order</div>' +
             '<div class="sc-chips" id="scTiOrder">' + (txtImpOpts.order === 'CUSTOM' && Array.isArray(txtImpOpts.orderArr) ? '<button class="sc-chip on" data-v="CUSTOM">Read from the file: ' + txtImpOpts.orderArr.join(', ') + '</button>' : '') + Object.keys(ORDERS).map(k => '<button class="sc-chip' + (txtImpOpts.order === k ? ' on' : '') + '" data-v="' + k + '">' + ({ PENZC: 'ID, E, N, Z, Code', PNEZC: 'ID, N, E, Z, Code', ENZPC: 'E, N, Z, ID, Code', XYZ: 'E, N, Z only', LL: 'Lat, Lon, Z, ID' })[k] + '</button>').join('') + '</div>' +
-            '<div class="sc-note">اختر ترتيب Lat/Lon إذا كان الملف إحداثيات جغرافية، فتحول إلى النطاق النشط.</div></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">تخطي أول أسطر (headers)</div>' +
+            '<div class="sc-note">Choose Lat/Lon order if the file holds geographic coordinates; they are converted with the active zone.</div></div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">Skip first lines (headers)</div>' +
             '<div class="sc-chips" id="scTiSkip">' + [0, 1, 2, 3].map(n => '<button class="sc-chip' + (txtImpOpts.skip === n ? ' on' : '') + '" data-v="' + n + '">' + n + '</button>').join('') + '</div></div>' +
             '<div class="m-row"><button class="m-btn ok" id="scTiGo">IMPORT</button>' +
             '<button class="m-btn red" onclick="openImportModal()">Back</button></div>';
@@ -3414,17 +2705,8 @@ window.addEventListener('load', () => {
                 const dl = DELIMS[txtImpOpts.delim] || ',', ord = Array.isArray(txtImpOpts.orderArr) ? txtImpOpts.orderArr : ORDERS[txtImpOpts.order || 'PENZC'];
                 const rows = content.split(/\r?\n/).slice(txtImpOpts.skip || 0).filter(l => l.trim());
                 const nf = rows.length ? splitFields(rows[0].trim(), dl).length : 0;
-                /* v3175 (Main 12:25): Arabic only, no diacritics on screen, and the field count through the count rule. */
-                const _nfAr = (nf === 1 ? 'حقل واحد' : (nf === 2 ? 'حقلان' : nf + ' حقول'));
-                const msg = 'لم يتم قراءة أي نقطة: الصف الأول فيه ' + _nfAr + '، وترتيب الأعمدة يحتاج ' + ord.length + '. غير الفاصل أو ترتيب الأعمدة أو الأسطر المتخطاة، ثم اضغط استيراد مرة أخرى.';
+                const msg = 'IMPORT: 0 points read. Row 1 has ' + nf + ' field(s) with delimiter "' + txtImpOpts.delim + '"; the column order needs ' + ord.length + '. Change the delimiter, the column order or the skipped lines, then press IMPORT again. / لم تُقرأ أي نقطة: الصف الأول فيه ' + nf + ' حقل؛ غيّر الفاصل أو ترتيب الأعمدة أو الأسطر المتخطاة';
                 cmdPrompt.innerText = msg; if (window.SC_toast) SC_toast(msg); return;
-            }
-            const _bad = (list.skipped || 0) + (list.shortRows || 0);
-            if (_bad) {
-                const msg = 'IMPORT: ' + _bad + ' row(s) skipped - a required number was missing, was not a number, or the row was short. ' +
-                    '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: ' + _bad + ' \u0635\u0641\u0648\u0641 \u0645\u062a\u062e\u0637\u0627\u0629 - \u0631\u0642\u0645 \u0645\u0637\u0644\u0648\u0628 \u0646\u0627\u0642\u0635 \u0623\u0648 \u063a\u064a\u0631 \u0635\u0627\u0644\u062d\u060c \u0623\u0648 \u0627\u0644\u0635\u0641 \u0623\u0642\u0635\u0631 \u0645\u0646 \u0627\u0644\u0645\u0637\u0644\u0648\u0628.';
-                try { cmdPrompt.innerText = msg; } catch (_) { }
-                if (window.SC_toast) SC_toast(msg, 9000);
             }
             window.SC_importEntities(list, 'TEXT');
         };
@@ -3515,14 +2797,9 @@ window.addEventListener('load', () => {
 
     // ---------------- update banner ----------------
     function showUpdateBar(info, force) {
-        if (window.SCAndroid) return; // v3099
         const bar = document.createElement('div');
         bar.className = 'sc-update-bar';
-        /* v3268 (Main 22:25): the bar used to append config/updates.json's releaseNotes after the version, and that field
-           carries development prose ("blocks taps on the controls unless it; ..."), which showed as a wall of English
-           inside the Arabic UI. The bar now shows the version and its two buttons only. The field stays in the config as
-           a record; it is never painted. */
-        const note = '';
+        const note = info.releaseNotes ? (' - ' + info.releaseNotes) : '';
         // v259 (Main, 06:45): every word on this bar goes through the language pack (SC_t), like the rest of the UI.
         const T = x => (window.SC_t ? window.SC_t(x) : x);
         bar.innerHTML = '<span>' + T('UPDATE') + ' ' + (/^v/i.test(String(info.latestVersion)) ? info.latestVersion : ('v' + info.latestVersion)) + note + '</span>'; // v259: latestVersion already carries the v
@@ -3846,8 +3123,7 @@ window.SC_pickLayout = function (v) {
         sec3.querySelectorAll('.sc-chip').forEach(b => {
             b.onclick = () => {
                 const k = b.getAttribute('data-v');
-                if (window.SC_snapToggle) window.SC_snapToggle(k);
-                else if (k === 'enabled') { snapConfig.enabled = snapConfig.enabled === false ? true : false; }
+                if (k === 'enabled') { snapConfig.enabled = snapConfig.enabled === false ? true : false; }
                 else { snapConfig.enabled = true; snapConfig[k] = snapConfig[k] === false ? true : false; }
                 if (typeof populateSnapMenu === 'function') populateSnapMenu();
                 const st = document.getElementById('snapStatus');
@@ -4165,8 +3441,7 @@ window.SC_pickLayout = function (v) {
         else if (k === 'txtH') { txtHeightM = parseFloat(v); setPref('txtH', txtHeightM); render(); }
         else if (k === 'decl') { txtDeclutter = !txtDeclutter; setPref('txtDeclutter', txtDeclutter); render(); }
         else if (k === 'snap') {
-            if (window.SC_snapToggle) window.SC_snapToggle(v);
-            else if (v === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
+            if (v === 'enabled') snapConfig.enabled = snapConfig.enabled === false ? true : false;
             else { snapConfig.enabled = true; snapConfig[v] = snapConfig[v] === false ? true : false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
             const st = document.getElementById('snapStatus');
@@ -4327,7 +3602,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 // ============================================================================
 (function () {
     const FMTS = [
-        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
+        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
         { v: 'csv', t: 'Excel (.csv)', gen: () => capture(exportCSV), mime: 'text/csv' },
         // v273 (Main, 10:39): exportDXF writes the whole drawing and takes no list, so the chosen layers are swapped into
         // the global entities array for the length of the call and restored straight after (synchronous, nothing else runs).
@@ -4337,9 +3612,9 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         { v: 'gsi', t: 'Leica (.gsi)', gen: () => capture(exportLeicaGSI), mime: 'text/plain' },
         { v: 'sdr', t: 'Sokkia (.sdr)', gen: () => capture(exportSokkiaSDR), mime: 'text/plain' },
         // --- Phase 3: advanced formats (builders live in js/formats.js) ---
-        { v: 'txt', t: 'Text (.txt)', gen: () => { const t = SC_fmt.buildDelimited(getScoped(), txtOpts); return t; }, mime: 'text/plain' },
-        { v: 'xyz', t: 'XYZ (.xyz)', gen: () => { const t = SC_fmt.buildDelimited(getScoped(), Object.assign({}, txtOpts, { delim: 'space', order: 'XYZ', header: false })); return t; }, mime: 'text/plain' },
-        { v: 'pts', t: 'Points (.pts)', gen: () => { const t = SC_fmt.buildDelimited(getScoped(), Object.assign({}, txtOpts, { delim: 'space', order: 'PENZC', header: false })); return t; }, mime: 'text/plain' },
+        { v: 'txt', t: 'Text (.txt)', gen: () => SC_fmt.buildDelimited(getScoped(), txtOpts), mime: 'text/plain' },
+        { v: 'xyz', t: 'XYZ (.xyz)', gen: () => SC_fmt.buildDelimited(getScoped(), Object.assign({}, txtOpts, { delim: 'space', order: 'XYZ', header: false })), mime: 'text/plain' },
+        { v: 'pts', t: 'Points (.pts)', gen: () => SC_fmt.buildDelimited(getScoped(), Object.assign({}, txtOpts, { delim: 'space', order: 'PENZC', header: false })), mime: 'text/plain' },
         { v: 'geojson', t: 'GeoJSON (.geojson)', gen: () => SC_fmt.buildGeoJSON(getScoped()), mime: 'application/geo+json' },
         { v: 'gpx', t: 'GPS (.gpx)', gen: () => SC_fmt.buildGPX(getScoped()), mime: 'application/gpx+xml' },
         { v: 'json', t: 'JSON (.json)', gen: () => SC_fmt.buildJSON(getScoped()), mime: 'application/json' },
@@ -4455,17 +3730,6 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             '<button class="sc-chip' + (cur === d.v ? ' on' : '') + '" data-v="' + d.v + '">' + d.t + '</button>').join('') + '</div>';
     }
 
-    /* v3029 (Main 21:59): the Export dialog's file name follows the open project, the same way Save As does.
-       It used to default to the fixed JannahCAD_Project for every drawing, so exports of different projects
-       landed on each other in the Downloads folder. An unsaved drawing gets Untitled. The field stays editable. */
-    function curProjName() {
-        try {
-            const s = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
-            if (s && s.current && s.list && s.list[s.current]) return String(s.current);
-        } catch (e) {}
-        return 'Untitled';
-    }
-
     function openSaveAsModal() {
         closeDropdowns();
         if (window.SC_saPreset) { const pr = window.SC_saPreset; window.SC_saPreset = null; if (pr.scope) scope = pr.scope; if (pr.fmt) fmt = pr.fmt; if (pr.name) window.SC_saNameHint = pr.name; }
@@ -4477,7 +3741,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         try { entities.forEach(e => { const k = (e && e.layer) || '0'; if (layRows.indexOf(k) < 0) layRows.push(k); }); } catch (_) {}
         const _bf = FMTS.find(x => x.v === fmt), _bs = SCOPES.find(x => x.v === scope);
         const html =
-            ((function(){const _bAr=(document.documentElement.getAttribute('data-sc-lang')==='ar')||!!(window.SC_lang&&SC_lang()==='ar');const _fmt=_bf?_bf.t:fmt,_sc=_bs?_bs.t:scope;return _bAr?('<div id="scSaBanner" style="background:#0d2a17;border:1px solid #238636;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.5;color:#e6edf3">اخترت الصيغة <b>'+_fmt+'</b> &middot; <b>'+_sc+'</b><br>اضغط <b>SAVE</b> بالأسفل للمراجعة ثم الحفظ.</div>'):('<div id="scSaBanner" style="background:#0d2a17;border:1px solid #238636;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.5;color:#e6edf3">You chose: <b>'+_fmt+'</b> &middot; <b>'+_sc+'</b><br>Next: press <b>SAVE</b> at the bottom to review and save.</div>');})()) +
+            '<div id="scSaBanner" style="background:#0d2a17;border:1px solid #238636;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.5;color:#e6edf3">You chose: <b>' + (_bf ? _bf.t : fmt) + '</b> &middot; <b>' + (_bs ? _bs.t : scope) + '</b><br>Next: press <b>SAVE</b> at the bottom to review and save.<span class="sc-ar-only" dir="rtl" style="display:block;font-size:.9em">\u0627\u062e\u062a\u0631\u062a \u0627\u0644\u0635\u064a\u063a\u0629 \u0648\u0627\u0644\u0646\u0637\u0627\u0642. \u0627\u0636\u063a\u0637 <b>SAVE</b> \u0628\u0627\u0644\u0623\u0633\u0641\u0644 \u0644\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u062b\u0645 \u0627\u0644\u062d\u0641\u0638.</span></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">1 - What to save</div>' +
             chips('scSaScope', SCOPES, scope) +
             '<div id="scSaLayPick" style="display:' + (scope === 'lay' ? 'block' : 'none') + ';margin-top:6px;">' +
@@ -4491,7 +3755,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             (fmt === 'txt' ?
                 '<div class="sc-set-section"><div class="sc-set-title">Text options</div>' +
                 '<div class="sc-note">Delimiter</div>' + chips('scSaDelim', DELIM_CHIPS, txtOpts.delim) +
-                '<div class="sc-note">ترتيب الأعمدة</div>' + chips('scSaOrder', ORDER_CHIPS, txtOpts.order) +
+                '<div class="sc-note">Column order</div>' + chips('scSaOrder', ORDER_CHIPS, txtOpts.order) +
                 '<div class="sc-note">Header</div>' + chips('scSaHdr', HDR_CHIPS, txtOpts.header ? 'on' : 'off') +
                 '<div class="sc-note">Decimals</div>' + chips('scSaPrec', PREC_CHIPS, String(txtOpts.prec)) +
                 '</div>' : '') +
@@ -4535,7 +3799,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 '</div>' : '') +
 
             '<div class="sc-set-section"><div class="sc-set-title">3 - File name</div>' +
-            '<input id="scSaName" type="text" style="width:100%;padding:9px;" value="' + (window.SC_saNameHint || curProjName()) + '">' +
+            '<input id="scSaName" type="text" style="width:100%;padding:9px;" value="' + (window.SC_saNameHint || 'JannahCAD_Project') + '">' +
             '<div class="sc-note">The extension is added automatically: <b id="scSaExt">.scad</b></div></div>' +
 
             '<div class="sc-set-section"><div class="sc-set-title">4 - Save location</div>' +
@@ -4557,11 +3821,8 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             if (['csv', 'kml', 'kmz', 'gsi', 'sdr'].indexOf(fmt) >= 0) { const _v = e => { try { const L = layers.get(e.layer); return !(L && L.visible === false); } catch (_) { return true; } }; const _all = _cntList.length; _cntList = _cntList.filter(_v); _hidN = _all - _cntList.length; }
             if (PT_ONLY.indexOf(fmt) >= 0) _cntList = _cntList.filter(e => e.type === 'point'); // v274 (Main 19:50): these formats hold points only, so the count is the points
             let n = _cntList.length; if (fmt === 'pdf' && pdfOpts.area === 'view') { try { n = SC_fmt.viewCount(_cntList); } catch (e) {} }
-            /* v3046 (Main 00:11): with Selected Only and nothing selected the sheet said '3 item(s) will be saved (nothing selected - nothing will be saved)'.
-               The number now follows the state: nothing selected means nothing will be saved. */
-            if (scope === 'sel' && selectedIndices.size === 0) n = 0;
             document.getElementById('scSaCount').innerText =
-                n + ' item(s) will be saved' + (_hidN ? ' (' + _hidN + ' on hidden layers not included in this format)' : '') + (scope === 'sel' && selectedIndices.size === 0 ? ' (nothing selected - nothing will be saved)' : '');
+                n + ' item(s) will be saved' + (_hidN ? ' (' + _hidN + ' on hidden layers not included in this format)' : '') + (scope === 'sel' && selectedIndices.size === 0 ? ' (nothing selected - will save everything)' : '');
             document.getElementById('scSaExt').innerText = '.' + fmt;
             // v259 (20d): the same numbers the sheet prints, so the screen cannot promise a scale the paper does not keep.
             try {
@@ -4592,7 +3853,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 picker: 'Pick the exact folder (supported browsers only - falls back honestly).',
                 share: 'Send straight to WhatsApp, Drive, email... (supported browsers only).',
                 dl: 'Classic download to the Downloads folder. / تنزيل عادي إلى مجلد التنزيلات.' }[loc];
-            const nmv = ((document.getElementById('scSaName') || {}).value || curProjName()).trim().replace(/[\\/:*?"<>|]/g, '_');
+            const nmv = ((document.getElementById('scSaName') || {}).value || 'JannahCAD_Project').trim().replace(/[\\/:*?"<>|]/g, '_');
             document.getElementById('scSaLocNote').innerText = PICK() ? (loc === 'share' ? 'The Android share sheet opens: send to WhatsApp, Drive, email...' : 'The phone Save screen opens: you choose the folder and the name. The exact saved path is shown after saving.') : (window.SCAndroid && SCAndroid.saveFile) ? ('Will be saved to: Internal storage > Download > ' + nmv + '.' + fmt + ' (Files app > Downloads). If the name exists, the phone adds a number. This old app version has no place chooser: install the new JannahCAD APK to choose the folder.') : (note + ' Browser Downloads folder: the exact folder is chosen by the browser.');
         };
         updCount();
@@ -4633,17 +3894,8 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         window.SC_saNameHint = null; document.getElementById('scSaName').oninput = e => { updCount(); };
 
         document.getElementById('scSaGo').onclick = () => {
-            const name = (document.getElementById('scSaName').value || curProjName()).trim().replace(/[\\/:*?"<>|]/g, '_');
+            const name = (document.getElementById('scSaName').value || 'JannahCAD_Project').trim().replace(/[\\/:*?"<>|]/g, '_');
             const f = FMTS.find(x => x.v === fmt);
-            /* v3028 (Main 20:24): Selected Only with nothing selected used to export the whole drawing silently.
-               It now refuses, says why, and leaves this sheet open. */
-            if (scope === 'sel' && selectedIndices.size === 0) {
-                const _m = 'SELECTED ONLY: nothing is selected - select the objects first, or choose another scope.';
-                const _a = '\u0645\u062d\u062f\u062f \u0641\u0642\u0637: \u0644\u0627 \u064a\u0648\u062c\u062f \u0623\u064a \u0639\u0646\u0635\u0631 \u0645\u062d\u062f\u062f - \u062d\u062f\u062f \u0627\u0644\u0639\u0646\u0627\u0635\u0631 \u0623\u0648\u0644\u0627 \u0623\u0648 \u0627\u062e\u062a\u0631 \u0646\u0637\u0627\u0642\u0627 \u0622\u062e\u0631.';
-                try { cmdPrompt.innerText = _m; } catch (_) {}
-                try { if (window.SC_toast) SC_toast(_m, 8000, _a); } catch (_) {}
-                return;
-            }
             if (PT_ONLY.indexOf(fmt) >= 0 && !getScoped().some(e => e.type === 'point')) { // v274: no points = no file and a clear message, never silence or a header-only file
                 cmdPrompt.innerText = NOPTS_MSG; try { if (window.SC_toast) SC_toast(NOPTS_MSG, 6000); } catch (_) { } return;
             }
@@ -4736,55 +3988,21 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             a.href = URL.createObjectURL(blob);
             a.download = filename;
             a.click();
-            const _enS = (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
-            /* v3295: in the Arabic UI the status line is Arabic, but the status box must keep the exact size and place the
-               English line gives it (measured 167.1x36.3 at (186.9,718.4)); the Arabic line is shorter, so the box is pinned
-               to the height the English line needs and the Arabic text is centred inside it. */
-            if (window.SC_lang && SC_lang() === 'ar') {
-                const _arS = (window.SCAndroid && SCAndroid.saveFile) ? ('تم التنزيل: ' + filename + ' -> الذاكرة الداخلية > Download > ' + filename) : ('تم التنزيل: ' + filename + ' -> مجلد التنزيلات في هذا المتصفح');
-                setTimeout(() => { try {
-                    const pr = document.querySelector('#scCmdBar .pr');
-                    if (pr && !pr.dataset.scPin) {
-                        const keep = pr.innerText; pr.innerText = _enS; const h = pr.getBoundingClientRect().height; pr.innerText = keep;
-                        if (h > 0) { pr.style.minHeight = h.toFixed(1) + 'px'; pr.style.display = 'flex'; pr.style.alignItems = 'center'; pr.dataset.scPin = '1'; }
-                    }
-                } catch (e) { } }, 0);
-                return _arS;
-            }
-            return _enS;
+            return (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
         }
 
-        let route = 'dl';
         try {
             if (where === 'picker' || (where === 'auto' && canPicker)) {
                 if (!canPicker) return viaDownload() + ' - note: folder picker not supported on this browser';
-                route = 'picker';
                 return await viaPicker();
             }
-            /* v3269 (Main 22:28): Share must produce a file like Save copy. It used to call navigator.share() and, when the
-               sheet did not open (AbortError, or a browser whose canShare() says yes but share() refuses), the outer catch
-               returned the English 'SAVE CANCELLED' and NOTHING was written - two taps, no sheet, no file. Any failure on
-               this path now falls through to the same download Save copy uses, and the sentence is Arabic in the Arabic UI. */
             if (where === 'share' || (where === 'auto' && !canPicker && canShare)) {
-                const _arS = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-                if (!canShare) return viaDownload() + (_arS ? ' — قائمة المشاركة غير مدعومة في هذا المتصفح، وحُفظ الملف في التنزيلات' : ' - note: share sheet not supported on this browser');
-                route = 'share';
-                try { return await viaShare(); }
-                catch (e) {
-                    const why = (e && e.name) ? e.name : 'error';
-                    return viaDownload() + (_arS ? ' — لم تُفتح قائمة المشاركة (' + why + ')، وحُفظ الملف في التنزيلات' : ' - note: share sheet did not open (' + why + '); the file was downloaded instead');
-                }
+                if (!canShare) return viaDownload() + ' - note: share sheet not supported on this browser';
+                return await viaShare();
             }
             return viaDownload();
         } catch (e) {
-            if (e && e.name === 'AbortError') {
-                const _arS2 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-                /* v3274 fix (dev 01:23): AbortError comes from the folder picker as well as from the share sheet, and the
-                   line used to say "share cancelled" even when no share sheet was ever opened - a path that did not
-                   happen. One sentence now states only where the file actually went. */
-                if (route === 'picker') return viaDownload();
-                return viaDownload() + (_arS2 ? ' — لم تُفتح قائمة المشاركة، وحُفظ الملف في التنزيلات' : ' - note: the share sheet did not open; the file was saved to Downloads');
-            }
+            if (e && e.name === 'AbortError') return 'SAVE CANCELLED';
             return viaDownload() + ' - note: ' + (e && e.message ? e.message : 'chosen method failed');
         }
     };
@@ -5073,27 +4291,24 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
     // ============================ 3. GRID VOLUMES ============================
     function openGridVol() {
         closeDropdowns();
-        /* v3260 (بند 103): the labels, the section titles and the button were English inside the Arabic UI. */
-        const _A103 = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar');
-        const L = (en, ar) => _A103 ? ar : en;
         const html =
-            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> وبين القيم مسافة أو فاصلة.</div>' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">' + L('Cell dX (m)', 'طول الخلية dX (م)') + '</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="' + L('Cell dX (m)', 'طول الخلية dX (م)') + '" value="10">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">' + L('Cell dY (m)', 'عرض الخلية dY (م)') + '</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="' + L('Cell dY (m)', 'عرض الخلية dY (م)') + '" value="10">' + '</div></div>' +
-            '<label class="sc-fm-lbl" for="fmGvGrid">' + L('Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)', 'المناسيب الحالية: صف واحد لكل سطر، والقيم مفصولة بمسافة أو فاصلة (عدد الصفوف + 1 في عدد الأعمدة + 1 نقطة ركن)') + '</label>' +
+            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع Shrink لتقليل الردم و Swell لانتفاخ الحفر.</div>' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="Cell dX (m)" value="10">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="Cell dY (m)" value="10">' + '</div></div>' +
+            '<label class="sc-fm-lbl" for="fmGvGrid">Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)</label>' +
             '<textarea id="fmGvGrid" rows="3" placeholder="100 100 100\n100 100 100\n100 100 100"></textarea></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">' + L('Formation', 'منسوب التشطيب') + '</div>' +
-            '<label class="sc-fm-lbl" for="fmGvForm">' + L('Formation level (m)', 'منسوب التشطيب (م)') + '</label>' +
-            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="' + L('Fixed formation level (e.g. 98.000)', 'منسوب تشطيب ثابت (مثال 98.000)') + '" value="98">' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">' + L('Shrink % (fill)', 'نسبة الانكماش % (ردم)') + '</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="' + L('Shrink % (fill)', 'نسبة الانكماش % (ردم)') + '" value="0">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">' + L('Swell % (cut)', 'نسبة الانتفاش % (حفر)') + '</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="' + L('Swell % (cut)', 'نسبة الانتفاش % (حفر)') + '" value="0">' + '</div></div></div>' +
-            '<div class="m-row"><button class="m-btn ok" id="fmGvCalc">' + L('CALCULATE', 'احسب') + '</button></div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">Formation</div>' +
+            '<label class="sc-fm-lbl" for="fmGvForm">Formation level (m)</label>' +
+            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="Fixed formation level (e.g. 98.000)" value="98">' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">Shrink % (fill)</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="Shrink % (fill)" value="0">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">Swell % (cut)</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="Swell % (cut)" value="0">' + '</div></div></div>' +
+            '<div class="m-row"><button class="m-btn ok" id="fmGvCalc">CALCULATE</button></div>' +
             '<div id="fmGvRes"></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">' + L('Plot origin (optional, for PLOT)', 'أصل الرسم (اختياري، لأمر الرسم)') + '</div>' +
-            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="' + L('Origin E', 'أصل E') + '">' +
-            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="' + L('Origin N', 'أصل N') + '"></div>' + '</div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">Plot origin (optional, for PLOT)</div>' +
+            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="Origin E">' +
+            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="Origin N"></div>' + '</div>' +
             '</div>';
-        showModal(L('Grid Volumes - Cut & Fill', 'حجوم الشبكة - حفر وردم'), html);
+        showModal('Grid Volumes - Cut & Fill', html);
         ['fmGvDx','fmGvDy','fmGvGrid','fmGvForm','fmGvSh','fmGvSw'].forEach(id => document.getElementById(id).addEventListener('input', () => { document.getElementById('fmGvRes').innerHTML = ''; }));
         document.getElementById('fmGvCalc').onclick = async () => {
             document.getElementById('fmGvRes').innerHTML = '';
@@ -5361,7 +4576,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
 // ===== js/calc_ar.js =====
 // generated by i18n-build/build.py: Arabic text shown next to English labels in commands
-window.SC_AR={"Type a command": "اكتب أمرًا", "Search": "بحث", "No match": "لا توجد نتائج", "No favorites yet": "لا توجد مفضلات بعد", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +", "No drawing is open": "لا يوجد رسم مفتوح", "Apply": "تطبيق", "Cancel": "إلغاء", "Close": "إغلاق", "OK": "موافق", "Save": "حفظ", "Point Size": "حجم النقطة", "Point Color": "لون النقطة", "Point Style (PDMODE)": "نمط النقطة (PDMODE)", "Like AutoCAD PDMODE / PDSIZE. The point size stored in a DWG is not read.": "مثل PDMODE / PDSIZE في أوتوكاد. لا يتم قراءة حجم النقطة المخزّن في ملف DWG.", "Set Size Relative to Screen": "الحجم نسبةً للشاشة", "fixed size, does not change when you zoom": "حجم ثابت، لا يتغير عند التكبير", "Set Size in Absolute Units": "الحجم بوحدات مطلقة", "size in meters, grows and shrinks with zoom": "الحجم بالأمتار، يكبر ويصغر مع التكبير", "Point size in meters (Absolute Units)": "حجم النقطة بالأمتار (وحدات مطلقة)", "Point size must be more than 0": "يجب أن يكون حجم النقطة أكبر من 0", "Hide or show the quick tools row": "إخفاء أو إظهار صف الأدوات السريعة", "Tap to change display precision": "اضغط لتغيير دقة العرض", "Input language: English or Arabic": "لغة الإدخال والواجهة", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Precision (decimals)": "الدقة (منازل عشرية)", "Appearance": "المظهر", "Brightness": "السطوع", "Background": "الخلفية", "Grid color": "لون الشبكة", "Line weight": "سماكة الخط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Permissions & Notifications": "الأذونات والإشعارات", "Select an element first": "حدد عنصرًا أولًا", "Select something first": "حدد شيئًا أولًا", "Select at least one item first": "حدد عنصرًا واحدًا على الأقل أولًا", "No item found at tap": "لا يوجد عنصر عند اللمس", "No point found at tap": "لا توجد نقطة عند اللمس", "No closed boundary found at tap": "لا توجد حدود مغلقة عند اللمس", "Lines are parallel (No intersection)": "الخطان متوازيان (لا يوجد تقاطع)", "Invalid Arc (Collinear points)": "قوس غير صالح (نقاط على استقامة واحدة)", "This is the last open drawing": "هذا آخر رسم مفتوح", "Pick 1st Point": "حدد النقطة الأولى", "Pick 2nd Point": "حدد النقطة الثانية", "Pick Vertex (Corner)": "حدد الرأس (الزاوية)", "Pick End Leg Point": "حدد نقطة نهاية الضلع", "Pick Line End": "حدد نهاية الخط", "Pick Target Point": "حدد النقطة المطلوبة", "Pick END point or Snap": "حدد نقطة النهاية أو التقاط", "Pick OPPOSITE corner": "حدد الزاوية المقابلة", "Pick RADIUS point": "حدد نقطة نصف القطر", "Pick Mid Point on Arc": "حدد نقطة وسطى على القوس", "Pick End Point": "حدد نقطة النهاية", "Pick Text Location": "حدد موضع النص", "Pick Base Point (Snap)": "حدد نقطة الأساس (التقاط)", "Pick Destination Point (Snap)": "حدد نقطة الوجهة (التقاط)", "Tap closer to a Line": "اضغط أقرب إلى الخط", "Tap closer to an item": "اضغط أقرب إلى العنصر", "UNDO DONE": "تم التراجع", "REDO DONE": "تمت الإعادة", "SELECTION CLEARED": "تم مسح التحديد", "ITEM DELETED": "تم حذف العنصر", "ITEM MOVED": "تم نقل العنصر", "TEXT ADDED": "تمت إضافة النص", "LEADER ADDED": "تمت إضافة خط الإشارة", "RECTANGLE CREATED": "تم إنشاء المستطيل", "POLYLINE CLOSED": "تم إغلاق الخط المتعدد", "POLYLINE SAVED": "تم حفظ الخط المتعدد", "PROJECT SAVED TO DEVICE": "تم حفظ المشروع على الجهاز", "PROJECT LOADED": "تم تحميل المشروع", "NEW PROJECT": "مشروع جديد", "READOUT CLEARED": "تم مسح القراءة", "RESULT COPIED": "تم نسخ النتيجة", "REPORT COPIED": "تم نسخ التقرير", "POINT STYLE APPLIED": "تم تطبيق نمط النقطة", "POINT STYLE SAVED": "تم حفظ نمط النقطة", "IMPORT CANCELLED": "تم إلغاء الاستيراد", "SAVE FAILED (storage full?)": "فشل الحفظ (التخزين ممتلئ؟)", "PASTE TEXT OR CHOOSE A FILE FIRST": "الصق نصًا أو اختر ملفًا أولًا", "GPS NOT SUPPORTED ON THIS DEVICE": "نظام GPS غير مدعوم على هذا الجهاز", "WAITING FOR GPS FIX... (check Location permission)": "بانتظار تحديد موقع GPS... (تحقق من إذن الموقع)", "OFFLINE GPS STOPPED": "تم إيقاف GPS دون اتصال", "GPS UNAVAILABLE: turn on Location on the phone": "GPS غير متاح: شغّل الموقع في الهاتف", "GPS PERMISSION DENIED: allow Location for this app in phone settings": "تم رفض إذن GPS: اسمح بالموقع لهذا التطبيق من إعدادات الهاتف", "GPS: still trying... go to open sky": "GPS: لا تزال المحاولة... انتقل إلى مكان مفتوح", "GPS ON: waiting for a fix": "GPS يعمل: بانتظار تحديد الموقع", "GPS already ON": "GPS يعمل بالفعل", "GPS already OFF": "GPS متوقف بالفعل", "GPS is OFF: choose ON first": "GPS متوقف: اختر ON أولًا", "GO: view centered on your GPS position": "GO: تم تمركز العرض على موقعك", "Unknown command": "أمر غير معروف", "NO PREVIOUS COMMAND": "لا يوجد أمر سابق", "Red": "أحمر", "Yellow": "أصفر", "Green": "أخضر", "Cyan": "سماوي", "Blue": "أزرق", "Magenta": "أرجواني", "White": "أبيض", "Gray": "رمادي", "Light gray": "رمادي فاتح", "Orange": "برتقالي", "Amber": "كهرماني", "Lime": "ليموني", "Spring": "أخضر ربيعي", "Sky": "سماوي فاتح", "Azure": "لازوردي", "Violet": "بنفسجي", "Rose": "وردي", "Brown": "بني", "Saddle": "بني سرج", "Dark green": "أخضر داكن", "Teal": "أزرق مخضر", "Navy": "كحلي", "Purple": "أرجواني داكن", "Maroon": "عنابي", "Gold": "ذهبي", "Salmon": "سلموني", "Mint": "نعناعي", "Pale blue": "أزرق باهت", "Plum": "برقوقي", "Wheat": "قمحي", "Turquoise": "فيروزي", "Light blue": "أزرق فاتح", "Black": "أسود", "ByLayer (use the layer color)": "حسب الطبقة (لون الطبقة)", "More colors": "ألوان أخرى", "Custom": "مخصص", "Use custom color": "استخدم اللون المخصص", "Color of selection": "لون العناصر المحددة", "Coordinate Converter": "محوّل الإحداثيات", "DATA": "البيانات", "FORMAT": "الصيغة", "CONVERT": "تحويل", "Choose file": "اختر ملفًا", "Template": "نموذج", "Swap the two columns": "بدّل العمودين", "The file does not say which column is which. Both orders are possible. Choose:": "الملف لا يحدد ترتيب الأعمدة. الترتيبان ممكنان. اختر:", "Lat, Lon": "خط العرض، خط الطول", "Lon, Lat": "خط الطول، خط العرض", "Lat/Lon to UTM": "من خط العرض/الطول إلى UTM", "UTM to Lat/Lon": "من UTM إلى خط العرض/الطول", "Plot on drawing": "ارسم على اللوحة", "Save CSV": "حفظ CSV", "Save KML": "حفظ KML", "Save GeoJSON": "حفظ GeoJSON", "Open in app (Earth, Maps.me)": "فتح في تطبيق (Earth, Maps.me)", "Paste points: ID, E, N, Z, Code": "الصق النقاط: الرقم، E، N، Z، الكود", "أو اختر ملفا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):": "أو اختر ملفًا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):", "Options hidden. The command is still running. Esc or Cancel ends it.": "تم إخفاء الخيارات. الأمر ما زال يعمل. Esc أو إلغاء ينهيه.", "Step": "الخطوة", "Input": "الإدخال", "Review": "المراجعة", "Check": "الفحص", "Result": "النتيجة", "Paste": "لصق", "Import file": "استيراد ملف", "Back": "رجوع", "Next: review": "التالي: مراجعة", "Review the data": "راجع البيانات", "Looks right, check closure": "صحيح، افحص الإقفال", "Accept and adjust": "قبول وتعديل", "Reject, edit data": "رفض، تعديل البيانات", "Copy results": "نسخ النتائج", "Save DXF": "حفظ DXF", "Copied": "تم النسخ", "Nothing to copy": "لا يوجد ما يُنسخ", "Decimals": "المنازل العشرية", "Adjustment": "التعديل", "Misclosure": "خطأ الإقفال", "Traverse": "مضلع (المضلع)", "Start point (known)": "نقطة البداية (معلومة)", "Easting": "الإحداثي الشرقي", "Northing": "الإحداثي الشمالي", "Pick from drawing": "اختر من الرسم", "Legs": "الأضلاع", "Length (m)": "الطول (م)", "Azimuth": "السمت", "Bearing": "الاتجاه الربعي", "Angle right": "الزاوية يمينًا", "Backsight azimuth": "سمت الرؤية الخلفية", "Bowditch (compass)": "باودتش (البوصلة)", "Transit": "الترانزيت", "Closed loop back to start": "مضلع مغلق يعود للبداية", "Lines: length, azimuth": "الأسطر: الطول، السمت", "Lines: length, bearing (N45-30-00E)": "الأسطر: الطول، الاتجاه (N45-30-00E)", "Lines: length, angle right (last line: closing angle only)": "الأسطر: الطول، الزاوية يمينًا (آخر سطر: زاوية الإقفال فقط)", "Closure before adjustment": "الإقفال قبل التعديل", "Linear misclosure": "خطأ الإقفال الخطي", "Precision": "الدقة", "Angular misclosure": "خطأ الإقفال الزاوي", "Perimeter": "المحيط", "Adjusted result": "النتيجة بعد التعديل", "Corrections per leg": "التصحيحات لكل ضلع", "Adjusted coordinates": "الإحداثيات بعد التعديل", "Check after adjustment": "الفحص بعد التعديل", "Area": "المساحة", "Plot to drawing": "ارسم على اللوحة", "Open traverse: no adjustment": "مضلع مفتوح: بلا تعديل", "Within tolerance (1:5000 or better)": "ضمن السماح (1:5000 أو أفضل)", "Outside tolerance (worse than 1:5000)": "خارج السماح (أسوأ من 1:5000)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Start RL": "المنسوب الابتدائي", "Known closing RL (optional)": "منسوب الإقفال المعلوم (اختياري)", "Method": "الطريقة", "Rise and Fall": "الصعود والهبوط", "Height of Collimation": "ارتفاع خط النظر", "Route length K (km, optional)": "طول المسار K (كم، اختياري)", "Booking: ID, BS, IS, FS": "السجل: الرقم، BS، IS، FS", "Arithmetic check": "الفحص الحسابي", "Allowable misclosure 12√K mm": "الخطأ المسموح 12√K مم", "Adjusted RL": "المنسوب بعد التعديل", "Correction": "التصحيح", "Checks agree": "الفحوص متطابقة", "Checks disagree: re-check the booking": "الفحوص غير متطابقة: راجع السجل"};
+window.SC_AR={"Type a command": "اكتب أمرًا", "Search": "بحث", "No match": "لا توجد نتائج", "No favorites yet": "لا توجد مفضلات بعد", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +", "No drawing is open": "لا يوجد رسم مفتوح", "Apply": "تطبيق", "Cancel": "إلغاء", "Close": "إغلاق", "OK": "موافق", "Save": "حفظ", "Point Size": "حجم النقطة", "Point Color": "لون النقطة", "Point Style (PDMODE)": "نمط النقطة (PDMODE)", "Like AutoCAD PDMODE / PDSIZE. The point size stored in a DWG is not read.": "مثل PDMODE / PDSIZE في أوتوكاد. لا يتم قراءة حجم النقطة المخزّن في ملف DWG.", "Set Size Relative to Screen": "الحجم نسبةً للشاشة", "fixed size, does not change when you zoom": "حجم ثابت، لا يتغير عند التكبير", "Set Size in Absolute Units": "الحجم بوحدات مطلقة", "size in meters, grows and shrinks with zoom": "الحجم بالأمتار، يكبر ويصغر مع التكبير", "Point size in meters (Absolute Units)": "حجم النقطة بالأمتار (وحدات مطلقة)", "Point size must be more than 0": "يجب أن يكون حجم النقطة أكبر من 0", "Hide or show the quick tools row": "إخفاء أو إظهار صف الأدوات السريعة", "Tap to change display precision": "اضغط لتغيير دقة العرض", "Input language: English or Arabic": "لغة الإدخال والواجهة", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Precision (decimals)": "الدقة (منازل عشرية)", "Appearance": "المظهر", "Brightness": "السطوع", "Background": "الخلفية", "Grid color": "لون الشبكة", "Line weight": "سماكة الخط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Permissions & Notifications": "الأذونات والإشعارات", "Select an element first": "حدّد عنصرًا أولًا", "Select something first": "حدّد شيئًا أولًا", "Select at least one item first": "حدّد عنصرًا واحدًا على الأقل أولًا", "No item found at tap": "لا يوجد عنصر عند اللمس", "No point found at tap": "لا توجد نقطة عند اللمس", "No closed boundary found at tap": "لا توجد حدود مغلقة عند اللمس", "Lines are parallel (No intersection)": "الخطان متوازيان (لا يوجد تقاطع)", "Invalid Arc (Collinear points)": "قوس غير صالح (نقاط على استقامة واحدة)", "This is the last open drawing": "هذا آخر رسم مفتوح", "Pick 1st Point": "حدّد النقطة الأولى", "Pick 2nd Point": "حدّد النقطة الثانية", "Pick Vertex (Corner)": "حدّد الرأس (الزاوية)", "Pick End Leg Point": "حدّد نقطة نهاية الضلع", "Pick Line End": "حدّد نهاية الخط", "Pick Target Point": "حدّد النقطة المطلوبة", "Pick END point or Snap": "حدّد نقطة النهاية أو التقاط", "Pick OPPOSITE corner": "حدّد الزاوية المقابلة", "Pick RADIUS point": "حدّد نقطة نصف القطر", "Pick Mid Point on Arc": "حدّد نقطة وسطى على القوس", "Pick End Point": "حدّد نقطة النهاية", "Pick Text Location": "حدّد موضع النص", "Pick Base Point (Snap)": "حدّد نقطة الأساس (التقاط)", "Pick Destination Point (Snap)": "حدّد نقطة الوجهة (التقاط)", "Tap closer to a Line": "المس أقرب إلى الخط", "Tap closer to an item": "المس أقرب إلى العنصر", "UNDO DONE": "تم التراجع", "REDO DONE": "تمت الإعادة", "SELECTION CLEARED": "تم مسح التحديد", "ITEM DELETED": "تم حذف العنصر", "ITEM MOVED": "تم نقل العنصر", "TEXT ADDED": "تمت إضافة النص", "LEADER ADDED": "تمت إضافة خط الإشارة", "RECTANGLE CREATED": "تم إنشاء المستطيل", "POLYLINE CLOSED": "تم إغلاق الخط المتعدد", "POLYLINE SAVED": "تم حفظ الخط المتعدد", "PROJECT SAVED TO DEVICE": "تم حفظ المشروع على الجهاز", "PROJECT LOADED": "تم تحميل المشروع", "NEW PROJECT": "مشروع جديد", "READOUT CLEARED": "تم مسح القراءة", "RESULT COPIED": "تم نسخ النتيجة", "REPORT COPIED": "تم نسخ التقرير", "POINT STYLE APPLIED": "تم تطبيق نمط النقطة", "POINT STYLE SAVED": "تم حفظ نمط النقطة", "IMPORT CANCELLED": "تم إلغاء الاستيراد", "SAVE FAILED (storage full?)": "فشل الحفظ (التخزين ممتلئ؟)", "PASTE TEXT OR CHOOSE A FILE FIRST": "الصق نصًا أو اختر ملفًا أولًا", "GPS NOT SUPPORTED ON THIS DEVICE": "نظام GPS غير مدعوم على هذا الجهاز", "WAITING FOR GPS FIX... (check Location permission)": "بانتظار تحديد موقع GPS... (تحقق من إذن الموقع)", "OFFLINE GPS STOPPED": "تم إيقاف GPS دون اتصال", "GPS UNAVAILABLE: turn on Location on the phone": "GPS غير متاح: شغّل الموقع في الهاتف", "GPS PERMISSION DENIED: allow Location for this app in phone settings": "تم رفض إذن GPS: اسمح بالموقع لهذا التطبيق من إعدادات الهاتف", "GPS: still trying... go to open sky": "GPS: لا تزال المحاولة... انتقل إلى مكان مفتوح", "GPS ON: waiting for a fix": "GPS يعمل: بانتظار تحديد الموقع", "GPS already ON": "GPS يعمل بالفعل", "GPS already OFF": "GPS متوقف بالفعل", "GPS is OFF: choose ON first": "GPS متوقف: اختر ON أولًا", "GO: view centered on your GPS position": "GO: تم تمركز العرض على موقعك", "Unknown command": "أمر غير معروف", "NO PREVIOUS COMMAND": "لا يوجد أمر سابق", "Red": "أحمر", "Yellow": "أصفر", "Green": "أخضر", "Cyan": "سماوي", "Blue": "أزرق", "Magenta": "أرجواني", "White": "أبيض", "Gray": "رمادي", "Light gray": "رمادي فاتح", "Orange": "برتقالي", "Amber": "كهرماني", "Lime": "ليموني", "Spring": "أخضر ربيعي", "Sky": "سماوي فاتح", "Azure": "لازوردي", "Violet": "بنفسجي", "Rose": "وردي", "Brown": "بني", "Saddle": "بني سرج", "Dark green": "أخضر داكن", "Teal": "أزرق مخضر", "Navy": "كحلي", "Purple": "أرجواني داكن", "Maroon": "عنابي", "Gold": "ذهبي", "Salmon": "سلموني", "Mint": "نعناعي", "Pale blue": "أزرق باهت", "Plum": "برقوقي", "Wheat": "قمحي", "Turquoise": "فيروزي", "Light blue": "أزرق فاتح", "Black": "أسود", "ByLayer (use the layer color)": "حسب الطبقة (لون الطبقة)", "More colors": "ألوان أخرى", "Custom": "مخصص", "Use custom color": "استخدم اللون المخصص", "Color of selection": "لون العناصر المحددة", "Coordinate Converter": "محوّل الإحداثيات", "DATA": "البيانات", "FORMAT": "الصيغة", "CONVERT": "تحويل", "Choose file": "اختر ملفًا", "Template": "نموذج", "Swap the two columns": "بدّل العمودين", "The file does not say which column is which. Both orders are possible. Choose:": "الملف لا يحدد ترتيب الأعمدة. الترتيبان ممكنان. اختر:", "Lat, Lon": "خط العرض، خط الطول", "Lon, Lat": "خط الطول، خط العرض", "Lat/Lon to UTM": "من خط العرض/الطول إلى UTM", "UTM to Lat/Lon": "من UTM إلى خط العرض/الطول", "Plot on drawing": "ارسم على اللوحة", "Save CSV": "حفظ CSV", "Save KML": "حفظ KML", "Save GeoJSON": "حفظ GeoJSON", "Open in app (Earth, Maps.me)": "فتح في تطبيق (Earth, Maps.me)", "Paste points: ID, E, N, Z, Code": "الصق النقاط: الرقم، E، N، Z، الكود", "Or choose a file (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):": "أو اختر ملفًا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):", "Options hidden. The command is still running. Esc or Cancel ends it.": "تم إخفاء الخيارات. الأمر ما زال يعمل. Esc أو إلغاء ينهيه.", "Step": "الخطوة", "Input": "الإدخال", "Review": "المراجعة", "Check": "الفحص", "Result": "النتيجة", "Paste": "لصق", "Import file": "استيراد ملف", "Back": "رجوع", "Next: review": "التالي: مراجعة", "Review the data": "راجع البيانات", "Looks right, check closure": "صحيح، افحص الإقفال", "Accept and adjust": "قبول وتعديل", "Reject, edit data": "رفض، تعديل البيانات", "Copy results": "نسخ النتائج", "Save DXF": "حفظ DXF", "Copied": "تم النسخ", "Nothing to copy": "لا يوجد ما يُنسخ", "Decimals": "المنازل العشرية", "Adjustment": "التعديل", "Misclosure": "خطأ الإقفال", "Traverse": "مضلع (بوليجون)", "Start point (known)": "نقطة البداية (معلومة)", "Easting": "الإحداثي الشرقي", "Northing": "الإحداثي الشمالي", "Pick from drawing": "اختر من الرسم", "Legs": "الأضلاع", "Length (m)": "الطول (م)", "Azimuth": "السمت", "Bearing": "الاتجاه الربعي", "Angle right": "الزاوية يمينًا", "Backsight azimuth": "سمت الرؤية الخلفية", "Bowditch (compass)": "باودتش (البوصلة)", "Transit": "الترانزيت", "Closed loop back to start": "مضلع مغلق يعود للبداية", "Lines: length, azimuth": "الأسطر: الطول، السمت", "Lines: length, bearing (N45-30-00E)": "الأسطر: الطول، الاتجاه (N45-30-00E)", "Lines: length, angle right (last line: closing angle only)": "الأسطر: الطول، الزاوية يمينًا (آخر سطر: زاوية الإقفال فقط)", "Closure before adjustment": "الإقفال قبل التعديل", "Linear misclosure": "خطأ الإقفال الخطي", "Precision": "الدقة", "Angular misclosure": "خطأ الإقفال الزاوي", "Perimeter": "المحيط", "Adjusted result": "النتيجة بعد التعديل", "Corrections per leg": "التصحيحات لكل ضلع", "Adjusted coordinates": "الإحداثيات بعد التعديل", "Check after adjustment": "الفحص بعد التعديل", "Area": "المساحة", "Plot to drawing": "ارسم على اللوحة", "Open traverse: no adjustment": "مضلع مفتوح: بلا تعديل", "Within tolerance (1:5000 or better)": "ضمن السماح (1:5000 أو أفضل)", "Outside tolerance (worse than 1:5000)": "خارج السماح (أسوأ من 1:5000)", "Leveling": "ميزانية", "Start RL": "المنسوب الابتدائي", "Known closing RL (optional)": "منسوب الإقفال المعلوم (اختياري)", "Method": "الطريقة", "Rise and Fall": "الصعود والهبوط", "Height of Collimation": "ارتفاع خط النظر", "Route length K (km, optional)": "طول المسار K (كم، اختياري)", "Booking: ID, BS, IS, FS": "السجل: الرقم، BS، IS، FS", "Arithmetic check": "الفحص الحسابي", "Allowable misclosure 12√K mm": "الخطأ المسموح 12√K مم", "Adjusted RL": "المنسوب بعد التعديل", "Correction": "التصحيح", "Checks agree": "الفحوص متطابقة", "Checks disagree: re-check the booking": "الفحوص غير متطابقة: راجع السجل"};
 
 // ===== js/calc_core.js =====
 // StakeCAD Survey - CALC CORE (v171): pure functions for Traverse and Leveling (no DOM). Tested against an independent calculation.
