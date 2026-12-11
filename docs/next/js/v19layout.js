@@ -151,8 +151,9 @@
       }
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      /* v3366: the quick row is placed by quickRow() on its own low-frequency timer, never here: no scrollWidth
-         read happens inside run(), so no forced synchronous layout per frame. */
+      /* v3367: applyRow() writes the cached quick-row geometry every pass (writes only, no reads), so the app's own
+         tap-target pass can never inflate the row to 44 px. Measurement stays in quickRow(), on a 250 ms timer. */
+      applyRow();
       /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
          and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
          button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
@@ -226,10 +227,27 @@
   /* v3366 (user order): the quick-tools row fits its own English labels. Widths are measured ONCE per width or
      language change, cached, and written only when a value differs; nothing here runs per animation frame. */
   var _qrKey = '', _qrW = 0, _qrX = [];
+  var _qrTop = 0;
+  function applyRow() {
+    var els = snapEls(), i, e;
+    for (i = 0; i < els.length; i++) {
+      e = els[i]; if (!e) continue;
+      var L = _qrX[i] + 'px', Wd = _qrW + 'px', T = _qrTop + 'px', Hh = SNAP_H + 'px';
+      try {
+        if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
+        if (e.style.getPropertyValue('width') !== Wd) e.style.setProperty('width', Wd, 'important');
+        if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
+        if (e.style.getPropertyValue('height') !== Hh) e.style.setProperty('height', Hh, 'important');
+        if (e.style.getPropertyValue('min-height') !== Hh) e.style.setProperty('min-height', Hh, 'important');
+        if (e.style.getPropertyValue('max-height') !== Hh) e.style.setProperty('max-height', Hh, 'important');
+      } catch (_e2) { }
+    }
+  }
   function quickRow() {
     var els = snapEls(), i, e;
     var r3 = document.querySelector('.ribbon-row3');
     var qTop = r3 ? Math.round(r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
+    _qrTop = qTop;
     var lang = (document.documentElement.getAttribute('data-sc-lang') || 'en');
     var key = innerWidth + '|' + lang;
     if (key !== _qrKey) {
@@ -245,16 +263,7 @@
       _qrX = []; var x = 2;
       for (i = 0; i < els.length; i++) { _qrX.push(x); x += w + 4; }
     }
-    for (i = 0; i < els.length; i++) {
-      e = els[i]; if (!e) continue;
-      var L = _qrX[i] + 'px', Wd = _qrW + 'px', T = qTop + 'px', Hh = SNAP_H + 'px';
-      try {
-        if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
-        if (e.style.getPropertyValue('width') !== Wd) e.style.setProperty('width', Wd, 'important');
-        if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
-        if (e.style.getPropertyValue('height') !== Hh) e.style.setProperty('height', Hh, 'important');
-      } catch (_e2) { }
-    }
+    applyRow();
   }
   window.SC_v19quickRow = quickRow;
   if (!window.__sc3366) { window.__sc3366 = setInterval(quickRow, 250); }
