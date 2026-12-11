@@ -468,36 +468,54 @@
   /* v3372 (owner order): while the home screen is on, the home is z-index 90000 and it covered the board's quick row:
      elementFromPoint in the band 60..115 returned .sc-hm-tab. The row is lifted above the home (paint order only, no
      size, position or font change) so the board's own buttons are the topmost thing in that band. */
+  /* v3375 (owner order, option B): the start screen is made opaque and put above the board's rows, so nothing of the
+     board shows through it. No board element is hidden and nothing is resized; with a project open the home is hidden
+     by the app and the row keeps its normal z-index, exactly as in v3374. */
   function rowTop() {
     try {
       var h = document.getElementById('scHome');
-      var homeOn = !!(h && getComputedStyle(h).display !== 'none');
-      var i, e, list = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+      if (!h) return;
+      var homeOn = getComputedStyle(h).display !== 'none';
+      var i, e;
+      var list = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+      var carriers = ['#scTopbar', '.top-ribbon'];
+      if (homeOn) {
+        var cs = getComputedStyle(h), bg = cs.backgroundColor || '', m = bg.match(/[\d.]+/g);
+        var col = bg;
+        if (m && m.length === 4 && parseFloat(m[3]) < 1) {
+          var a = parseFloat(m[3]);
+          var r = Math.round(parseFloat(m[0]) * a + 13 * (1 - a));
+          var g2 = Math.round(parseFloat(m[1]) * a + 17 * (1 - a));
+          var b2 = Math.round(parseFloat(m[2]) * a + 23 * (1 - a));
+          col = 'rgb(' + r + ',' + g2 + ',' + b2 + ')';
+        }
+        _sx(h.style, 'background-color', col);
+        _sx(h.style, 'background-image', 'none');
+        _sx(h.style, 'z-index', '90003');
+      } else {
+        if (h.style.getPropertyValue('z-index') === '90003') {
+          h.style.removeProperty('z-index');
+          h.style.removeProperty('background-color');
+          h.style.removeProperty('background-image');
+        }
+      }
       for (i = 0; i < list.length; i++) {
         e = document.getElementById(list[i]); if (!e) continue;
-        if (homeOn) _sx(e.style, 'z-index', '90002');
-        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+        if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
       }
-      /* the row lives inside #scTopbar (z 45) inside .top-ribbon (z 20): a child's z-index cannot beat an ancestor's
-         stacking context, so those two carriers are lifted as well. Paint order only. */
-      var carriers = ['#scTopbar', '.top-ribbon'];
       for (i = 0; i < carriers.length; i++) {
         e = document.querySelector(carriers[i]); if (!e) continue;
-        if (homeOn) _sx(e.style, 'z-index', '90002');
-        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+        if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
       }
       var dks = document.querySelectorAll('#scDock .sc-dk');
       for (i = 0; i < dks.length; i++) {
         e = dks[i];
-        if (e.dataset.i !== '4' && e.dataset.i !== '6') continue;
-        if (homeOn) _sx(e.style, 'z-index', '90002');
-        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+        if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
       }
     } catch (_e) { }
   }
-  /* v3374 (owner order): the six quick buttons carried an icon span and a label span on the same rectangle, so the
-     text was written over the icon. The icon is hidden and the label is the face; the label is already centred inside
-     the button by the per-frame pass, so nothing else changes. Written on the 250 ms tick, not every frame. */
+  /* v3374: the quick buttons carry an icon span and a label span on the same rectangle, so the text was written over
+     the icon. The icon is hidden and the label is the face; the label is centred by the per-frame pass. */
   function iconOff() {
     var i, e, ic;
     for (i = 0; i < (QT_HIDE || []).length; i++) {
