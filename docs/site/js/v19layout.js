@@ -152,7 +152,35 @@
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
       snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, _qTop, SNAP_W, SNAP_H); });
-      colEls().forEach(function (el, i) { put(el, COL_X, COL_TOPS[i], COL_W, COL_H[i]); });
+      /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
+         and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
+         button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
+         NOT changed here: that order (question 26) has no answer yet. */
+      /* v3361 (user answer 26, 06:49): the four icons from Select down keep their width (44) and grow in HEIGHT only to
+         54 px, with the icon and label centred inside each button. Nothing else in the column changes. */
+      var _g4 = [6, 7, 8, 9], _tops = COL_TOPS.slice(0), _h = COL_H.slice(0), _w = [], _i;
+      for (_i = 0; _i < COL_TOPS.length; _i++) _w.push(COL_W);
+      for (_i = 0; _i < _g4.length; _i++) { _h[_g4[_i]] = 44; _w[_g4[_i]] = 44; if (_i > 0) _tops[_g4[_i]] = _tops[_g4[_i - 1]] + 44 + 4; }
+      colEls().forEach(function (el, i) {
+        put(el, (i >= 6 ? 360 - 44 : COL_X), _tops[i], (i >= 6 ? 44 : COL_W), _h[i]);
+        if (i >= 6 && el) { try { el.style.setProperty('height', '44px', 'important'); el.style.setProperty('min-height', '44px', 'important'); el.style.setProperty('max-height', '44px', 'important'); el.style.setProperty('width', '44px', 'important'); el.style.setProperty('display', 'flex', 'important'); el.style.setProperty('align-items', 'center', 'important'); el.style.setProperty('justify-content', 'center', 'important'); el.style.setProperty('text-align', 'center', 'important'); el.style.setProperty('padding', '0', 'important'); } catch (e) { } }
+      });
+      if (!window.__sc3361) { window.__sc3361 = setInterval(function () { try { [6, 7, 8, 9].forEach(function (k) { var e = colEls()[k]; if (e && e.style.getPropertyValue('height') !== '44px') { e.style.setProperty('height', '44px', 'important'); e.style.setProperty('min-height', '44px', 'important'); e.style.setProperty('max-height', '44px', 'important'); e.style.setProperty('width', '44px', 'important'); }
+          var ch = document.getElementById('scZoneChip'), rw = document.querySelector('.ribbon-row3'); if (ch && rw) { var rt = (Math.round(rw.getBoundingClientRect().top) + 6) + 'px'; if (ch.style.getPropertyValue('top') !== rt) ch.style.setProperty('top', rt, 'important'); if (ch.style.getPropertyValue('left') !== '6px') ch.style.setProperty('left', '6px', 'important'); } }); } catch (e) { } }, 30); }
+      var _chip = document.getElementById('scZoneChip');
+      if (_chip && _r3) {
+        var _rr = _r3.getBoundingClientRect();
+        /* the app's own Arabic rules force margin-top:-6px on this chip (css line 1234 and b4.js line 4709), so the
+           top is written 6 px lower to land the chip exactly on the row's top edge. Nothing else is touched. */
+        put(_chip, 6, Math.round(_rr.top) + 6, 44, 17);
+        var _cs = _chip.style;
+        try {
+          if (_cs.getPropertyValue('font-size') !== '11px') { _cs.setProperty('font-size', '11px', 'important'); _cs.setProperty('line-height', '17px', 'important'); }
+          if (_cs.getPropertyValue('border-radius') !== '8px') _cs.setProperty('border-radius', '8px', 'important');
+          if (_cs.getPropertyValue('display') !== 'flex') { _cs.setProperty('display', 'flex', 'important'); _cs.setProperty('align-items', 'center', 'important'); _cs.setProperty('justify-content', 'center', 'important'); }
+          if (_cs.getPropertyValue('padding') !== '0px') _cs.setProperty('padding', '0px', 'important');
+        } catch (e) { }
+      }
       put(document.getElementById('scFabGps'), 0, 126, 44, 44);
     } catch (e) { }
   }

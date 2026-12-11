@@ -1650,6 +1650,14 @@ function drawGrid() {
            320), so they covered it and were cut off. They are now drawn below that row, same font, size and colour. */
         window.SC_hudTop = _hudBase;
         const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : _hudBase + px * 1.3;
+        /* v3361 (owner 06:56): the GRID/ZOOM line sits directly under the quick-tools row, small gap. */
+        const _qtB = (function () {
+            let b = 0;
+            try { const e = document.querySelector('.ribbon-row3'); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e1) { }
+            ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'].forEach(function (id) { try { const e = document.getElementById(id); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e2) { } });
+            return b || 97;
+        })();
+        const _arY = _qtB + 3 + Math.max(8, px);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         let y0 = 0;
         // v283 (Main 01:55): in Arabic mode ONE line is drawn - the Arabic line replaces GRID/ZOOM, so two lines can
@@ -1659,9 +1667,9 @@ function drawGrid() {
         // v283 (Main 02:04): each run is drawn on its own with its own direction, right to left, so the numbers
         // and the unit never jump to the wrong side of the Arabic word.
         const _arP = [
-            { t: '\u0627\u0644\u0634\u0628\u0643\u0629:', d: 'rtl' },
+            { t: 'GRID:', d: 'ltr' },
             { t: gt.replace(/^GRID: /, ''), d: 'ltr' },
-            { t: '\u0627\u0644\u062a\u0643\u0628\u064a\u0631', d: 'rtl' },
+            { t: 'ZOOM', d: 'ltr' },
             { t: '\u00d7' + zt.replace(/^ZOOM x/, ''), d: 'ltr' }
         ];
         const _arGap = [4, 14, 4];
@@ -1670,12 +1678,12 @@ function drawGrid() {
             const w = _arP.map(q => { ctx.direction = q.d; const v = ctx.measureText(q.t).width; return v; });
             let tot = 0; w.forEach((v, i) => { tot += v + (_arGap[i] || 0); });
             let xx = x;
-            for (let i = _arP.length - 1; i >= 0; i--) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
+            for (let i = 0; i < _arP.length; i++) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
             ctx.direction = 'inherit';
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { ctx.textBaseline = 'alphabetic'; _arDraw(6, _arY); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); ctx.textBaseline = 'alphabetic'; _arDraw(cx - _tw / 2, _arY); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
