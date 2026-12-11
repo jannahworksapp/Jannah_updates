@@ -461,8 +461,39 @@
       if (!open && getComputedStyle(h).display !== 'none') h.style.setProperty('display', 'none', 'important');
     } catch (e) { }
   }
+  /* v3372 (owner order): while the home screen is on, the home is z-index 90000 and it covered the board's quick row:
+     elementFromPoint in the band 60..115 returned .sc-hm-tab. The row is lifted above the home (paint order only, no
+     size, position or font change) so the board's own buttons are the topmost thing in that band. */
+  function rowTop() {
+    try {
+      var h = document.getElementById('scHome');
+      var homeOn = !!(h && getComputedStyle(h).display !== 'none');
+      var i, e, list = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scOrthoPill'];
+      for (i = 0; i < list.length; i++) {
+        e = document.getElementById(list[i]); if (!e) continue;
+        if (homeOn) _sx(e.style, 'z-index', '90002');
+        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+      }
+      /* the row lives inside #scTopbar (z 45) inside .top-ribbon (z 20): a child's z-index cannot beat an ancestor's
+         stacking context, so those two carriers are lifted as well. Paint order only. */
+      var carriers = ['#scTopbar', '.top-ribbon'];
+      for (i = 0; i < carriers.length; i++) {
+        e = document.querySelector(carriers[i]); if (!e) continue;
+        if (homeOn) _sx(e.style, 'z-index', '90002');
+        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+      }
+      var dks = document.querySelectorAll('#scDock .sc-dk');
+      for (i = 0; i < dks.length; i++) {
+        e = dks[i];
+        if (e.dataset.i !== '4' && e.dataset.i !== '6') continue;
+        if (homeOn) _sx(e.style, 'z-index', '90002');
+        else if (e.style.getPropertyValue('z-index') === '90002') e.style.removeProperty('z-index');
+      }
+    } catch (_e) { }
+  }
   function colTick() {
     homeGuard();
+    rowTop();
     _TG_QR = mkTog('scQrTog', '▤', 'إخفاء أو إظهار الصف السريع');
     _TG_COL = mkTog('scColTog', '▥', 'إخفاء أو إظهار الصف الجانبي');
     var sel = document.getElementById('tbSelect');
