@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3378';
+window.SC_VERSION = 'v3379';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4111,6 +4111,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (isLight(e)) continue; /* the light row has its own size, set below */
+      if (geo.top && geo.top.indexOf(e) >= 0) continue; /* the top tabs are 39 x 41 */
       var st = e.style;
       if (st.getPropertyValue('width') !== '40px') { st.setProperty('width', '40px', 'important'); st.setProperty('min-width', '40px', 'important'); st.setProperty('max-width', '40px', 'important'); }
       if (st.getPropertyValue('height') !== '40px') { st.setProperty('height', '40px', 'important'); st.setProperty('min-height', '40px', 'important'); st.setProperty('max-height', '40px', 'important'); }
@@ -4135,7 +4136,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       e = row[i]; if (!e) continue;
       var L = (i * 36) + 'px'; /* 35 px button + 1 px gap */
       if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
-      if (e.style.getPropertyValue('top') !== '82px') e.style.setProperty('top', '82px', 'important');
+      if (e.style.getPropertyValue('top') !== '67px') e.style.setProperty('top', '67px', 'important');
       if (e.style.getPropertyValue('width') !== '35px') { e.style.setProperty('width', '35px', 'important'); e.style.setProperty('min-width', '35px', 'important'); e.style.setProperty('max-width', '35px', 'important'); }
       if (e.style.getPropertyValue('height') !== '35px') { e.style.setProperty('height', '35px', 'important'); e.style.setProperty('min-height', '35px', 'important'); e.style.setProperty('max-height', '35px', 'important'); }
       if (e.style.getPropertyValue('visibility') === 'hidden') e.style.removeProperty('visibility');
@@ -4150,7 +4151,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (dk.style.getPropertyValue('overflow') !== 'visible') dk.style.setProperty('overflow', 'visible', 'important');
       }
     } catch (e) { }
-    try { colFix(); } catch (e) { }
+    try { placeAll(); } catch (e) { }
     /* the coordinates row sits 7 px lower than its own buttons: the row box moves up to meet them, and the row is
        exactly 40 tall so zone / readout / snap are centred in it (0 above, 0 below). */
     try {
@@ -4159,12 +4160,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* the row is a flow element, so it is offset with a relative shift, not with top on a static box */
         if (r3.style.getPropertyValue('position') !== 'relative') r3.style.setProperty('position', 'relative', 'important');
         if (r3.style.getPropertyValue('top') !== '-7px') r3.style.setProperty('top', '-7px', 'important');
-        if (r3.style.getPropertyValue('height') !== '40px') r3.style.setProperty('height', '40px', 'important');
+        if (r3.style.getPropertyValue('height') !== '25px') r3.style.setProperty('height', '25px', 'important');
+        if (r3.style.getPropertyValue('min-height') !== '25px') r3.style.setProperty('min-height', '25px', 'important');
+        if (r3.style.getPropertyValue('max-height') !== '25px') r3.style.setProperty('max-height', '25px', 'important');
       }
     } catch (e) { }
     /* coordinates row: zone, then the readout tight against it, then Snap tight after the readout */
     var z = document.getElementById('scZoneChip'), cd = document.getElementById('coordDisplay'), sn = document.getElementById('snapStatus');
     if (z && cd && sn) {
+      [z, cd, sn].forEach(function (e) {
+        if (e.style.getPropertyValue('height') !== '25px') { e.style.setProperty('height', '25px', 'important'); e.style.setProperty('min-height', '25px', 'important'); e.style.setProperty('max-height', '25px', 'important'); }
+      });
       if (cd.style.getPropertyValue('left') !== '41px') cd.style.setProperty('left', '41px', 'important');
       var cw = Math.round(cd.getBoundingClientRect().width);
       var sxp = (41 + cw + 1) + 'px';
@@ -4194,73 +4200,51 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* the WHOLE right column is one continuous run, 1 px apart, top to bottom:
      Color, Size, Text, Select, Pan, Draw, Edit, Measure, DIST, ID POINT, GPS Options */
   var COLX = 320, COLY = 167, colCache = [];
-  function colList() {
-    /* the order the owner gave, top to bottom. Elements are found by their label, not by their current position. */
-    var want = ['Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Edit', 'Measure', 'DIST', 'ID POINT', 'GPS Options'];
+  /* ---- placement, one order at a time -------------------------------------------------
+     top row : Home, Data, Area, COGO, Points, Layers, Edit, GPS Options, Field  (39 x 41, 1 px gaps)
+     column  : DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure       (40 x 40, 1 px gaps) */
+  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Options', 'Field'];
+  var COL = ['DIST', 'ID POINT', 'Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Measure'];
+  var geo = { top: [], col: [], off: {} };
+  function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function pool() {
+    return [].slice.call(document.querySelectorAll('#scDock .sc-dk, #scDock .fab-btn, .fab-btn, #tbSelect, #tbPan'))
+      .filter(function (e) { var r = e.getBoundingClientRect(), st = getComputedStyle(e); return st.display !== 'none' && st.visibility !== 'hidden' && r.height > 5; });
+  }
+  function find(list, name) {
     var ids = { Color: 'scBtnColor', Size: 'scBtnSize', Text: 'scBtnText', Select: 'tbSelect', Pan: 'tbPan' };
-    var cand = [].slice.call(document.querySelectorAll('#scDock .sc-dk, #scDock .fab-btn, .fab-btn, #tbSelect, #tbPan')).filter(function (e) {
-      var r = e.getBoundingClientRect(), st = getComputedStyle(e);
-      if (st.display === 'none' || st.visibility === 'hidden' || r.height < 5) return false;
-      return e.id !== 'scFabGps' && e.id !== 'scOrthoPill';
+    if (ids[name]) { var byId = document.getElementById(ids[name]); if (byId) return byId; }
+    var i;
+    for (i = 0; i < list.length; i++) if (txt(list[i]) === name) return list[i];
+    for (i = 0; i < list.length; i++) if (txt(list[i]).indexOf(name) === 0) return list[i];
+    for (i = 0; i < list.length; i++) if (txt(list[i]).indexOf(name) >= 0) return list[i];
+    return null;
+  }
+  function key(e) { return e.id || txt(e); }
+  function measureGeo() {
+    var p = pool();
+    geo.top = TOP.map(function (n) { return find(p, n); }).filter(Boolean);
+    geo.col = COL.map(function (n) { return find(p, n); }).filter(Boolean);
+    geo.off = {};
+    geo.top.concat(geo.col).forEach(function (e) {
+      var op = e.offsetParent, o = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
+      geo.off[key(e)] = { dx: o.left, dy: o.top };
     });
-    var out = [];
-    for (var i = 0; i < want.length; i++) {
-      var el = ids[want[i]] ? document.getElementById(ids[want[i]]) : null;
-      if (!el) {
-        for (var j = 0; j < cand.length; j++) {
-          var t = (cand[j].textContent || '').replace(/\s+/g, ' ').trim();
-          if (t === want[i]) { el = cand[j]; break; }
-        }
-      }
-      if (el && out.indexOf(el) < 0) out.push(el);
-    }
-    return out;
   }
-  function colBase() {
-    var l = colList(), out = [];
-    for (var i = 0; i < l.length; i++) {
-      var e = l[i], op = e.offsetParent, o = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
-      out.push({ e: e, dx: o.left, dy: o.top });
-    }
-    colCache = out;
+  function place(e, x, y, w, h) {
+    var o = geo.off[key(e)]; if (!o) return;
+    var st = e.style;
+    var L = Math.round(x - o.dx) + 'px', T = Math.round(y - o.dy) + 'px';
+    var W = w + 'px', H = h + 'px';
+    if (st.getPropertyValue('position') !== 'absolute') st.setProperty('position', 'absolute', 'important');
+    if (st.getPropertyValue('left') !== L) st.setProperty('left', L, 'important');
+    if (st.getPropertyValue('top') !== T) st.setProperty('top', T, 'important');
+    if (st.getPropertyValue('width') !== W) { st.setProperty('width', W, 'important'); st.setProperty('min-width', W, 'important'); st.setProperty('max-width', W, 'important'); }
+    if (st.getPropertyValue('height') !== H) { st.setProperty('height', H, 'important'); st.setProperty('min-height', H, 'important'); st.setProperty('max-height', H, 'important'); }
   }
-  function colFix() {
-    for (var i = 0; i < colCache.length; i++) {
-      var c = colCache[i], e = c.e;
-      var L = Math.round(COLX - c.dx) + 'px', T = Math.round(COLY + i * 41 - c.dy) + 'px';
-      if (e.style.getPropertyValue('position') !== 'absolute') e.style.setProperty('position', 'absolute', 'important');
-      if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
-      if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
-      if (e.style.getPropertyValue('width') !== '40px') { e.style.setProperty('width', '40px', 'important'); e.style.setProperty('min-width', '40px', 'important'); e.style.setProperty('max-width', '40px', 'important'); }
-      if (e.style.getPropertyValue('height') !== '40px') { e.style.setProperty('height', '40px', 'important'); e.style.setProperty('min-height', '40px', 'important'); e.style.setProperty('max-height', '40px', 'important'); }
-    }
-  }
-  function orthoFit() {
-    var pill = document.getElementById('scOrthoPill'); if (!pill) return;
-    var kids = pill.querySelectorAll('*'); var nodes = kids.length ? kids : [pill];
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i]; if (getComputedStyle(n).display === 'none') continue;
-      n.style.setProperty('white-space', 'normal', 'important');
-      n.style.setProperty('line-height', '1', 'important');
-      n.style.setProperty('max-width', '38px', 'important');
-      n.style.setProperty('overflow', 'hidden', 'important');
-      n.style.setProperty('font-size', '8px', 'important');
-    }
-  }
-  /* the bottom row label: find the node that actually renders the drawing name and keep it on one line */
-  function dwgOneLine() {
-    var hit = null, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), n;
-    while ((n = w.nextNode())) {
-      var v = (n.nodeValue || '').trim();
-      if (v.indexOf('NEW DRAWING') === 0 || v.indexOf('رسم جديد') === 0) hit = n.parentElement;
-    }
-    if (!hit) return;
-    hit.style.setProperty('white-space', 'nowrap', 'important');
-    hit.style.setProperty('line-height', '1.1', 'important');
-    hit.style.setProperty('overflow', 'hidden', 'important');
-    var f = parseFloat(getComputedStyle(hit).fontSize) || 12;
-    var w = hit.parentElement ? hit.parentElement.getBoundingClientRect().width : 0;
-    while (f > 7 && w && hit.scrollWidth > w) { f -= 0.5; hit.style.setProperty('font-size', f + 'px', 'important'); }
+  function placeAll() {
+    geo.top.forEach(function (e, i) { place(e, i * 40, 0, 39, 41); });
+    geo.col.forEach(function (e, i) { place(e, 320, 167 + i * 41, 40, 40); });
   }
   /* the command line at the bottom keeps its text on one line */
   function cmdOneLine() {
@@ -4280,7 +4264,24 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (getComputedStyle(d[i]).display !== 'none') d[i].style.setProperty('display', 'none', 'important');
     }
   }
+  /* the two bottom rows float as one unit: whatever moves one moves the other by the same delta, and every child
+     travels with its row because the rows are fixed containers and the children stay in their flow. */
+  var BOTROWS = [{ id: 'scDwgTabs', bottom: 52 }, { id: 'scCmdBar', bottom: 0 }];
+  window.SC_bottomRowsShift = function (dy) {
+    dy = Number(dy) || 0;
+    window.SC_bottomShift = dy;
+    for (var i = 0; i < BOTROWS.length; i++) {
+      var r = document.getElementById(BOTROWS[i].id); if (!r) continue;
+      var st = r.style;
+      if (st.getPropertyValue('position') !== 'fixed') st.setProperty('position', 'fixed', 'important');
+      if (st.getPropertyValue('left') !== '0px') st.setProperty('left', '0px', 'important');
+      if (st.getPropertyValue('right') !== '0px') st.setProperty('right', '0px', 'important');
+      /* dy is a screen delta: negative moves the rows up, so the distance from the bottom edge grows */
+      var bv = (BOTROWS[i].bottom - dy) + 'px';
+      if (st.getPropertyValue('bottom') !== bv) st.setProperty('bottom', bv, 'important');
+    }
+  };
   window._scNotesBL = 1; /* ORTHO now lives where the GRID/ZOOM note used to be: the note moves to its own cell */
-  setInterval(function () { try { fitDock(); fix(); colBase(); cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
+  setInterval(function () { try { fitDock(); fix(); measureGeo(); cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
   (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
 })();

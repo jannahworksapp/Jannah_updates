@@ -1,5 +1,5 @@
 {
- "version": "v3378",
+ "version": "v3379",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -143,5 +143,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3378: light icons row 35x35 with 1px gaps gathered to the top of the row; ORTHO button removed (the control lives inside the Snap panel)."
+ "releaseNotes": "v3379: nine top tabs 39x41 (Edit and GPS Options moved into the top row), right column reordered DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure and flush to the right edge, bottom rows float as one unit, coordinates row 25 high."
 }
