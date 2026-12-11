@@ -1,0 +1,11 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/athkar/Athkar-vc1.apk",
+  "sha256": "3dad2592128e8c98dd741564c99cac387950a56c5859929d76e9f0e6e349ac30",
+  "apkBytes": 58432,
+  "notes": {
+    "ar": "الإصدار الأول: ثمانية أقسام و٥٥ ذكرًا، كل ذكر بتخريجه من كتب الحديث الأصلية. تذكير تلقائي يتبع الفجر والمغرب لا ساعة ثابتة. مواقيت الصلاة لست صلوات مع أذان وتنبيه قبله. واجهة إنجليزية كاملة كلغة ثانية. عدّاد وتقدّم يبقيان على الجهاز.",
+    "en": "First release: eight sections and 55 athkar, each with its reference to the original hadith books. Automatic reminders that follow Fajr and Maghrib, not a fixed clock. Prayer times, six times, with adhan and a pre-adhan alert. Full English interface as a second language. Counter and progress stay on the phone."
+  }
+}
