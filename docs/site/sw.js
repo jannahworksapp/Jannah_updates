@@ -78,23 +78,16 @@ async function installVersion(m) {
   try {
     const c = await caches.open(cname(m.version));
     const base = baseOf(m);
-    /* v3368-fix: every file gets a 20 s deadline, and the download runs in chunks of 8 instead of firing all
-       148 at once. A stalled download can no longer hold the install event open (which left the worker
-       'installing' and made the next navigation never commit), and a phone network can finish the install. */
-    const oneFile = f => fetch(base + f, { cache: 'no-store', mode: 'cors', signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined }).then(async r => {
-      if (!r || !r.ok) throw new Error(f);
-      // rebuild the response so it carries no channel URL: a stored cross-origin response makes the
-      // page resolve its relative URLs against the channel origin, which the app's own CSP blocks
-      const body = await r.blob();
-      const h = new Headers();
-      r.headers.forEach((v, k) => { if (k !== 'content-encoding' && k !== 'content-length') h.set(k, v); });
-      return c.put(f, new Response(body, { status: 200, statusText: 'OK', headers: h }));
-    });
-    const res = [];
-    for (let fi = 0; fi < m.files.length; fi += 8) {
-      const batch = await Promise.allSettled(m.files.slice(fi, fi + 8).map(oneFile));
-      for (let bi = 0; bi < batch.length; bi++) res.push(batch[bi]);
-    }
+    const res = await Promise.allSettled(m.files.map(f =>
+      fetch(base + f, { cache: 'no-store', mode: 'cors' }).then(async r => {
+        if (!r || !r.ok) throw new Error(f);
+        // rebuild the response so it carries no channel URL: a stored cross-origin response makes the
+        // page resolve its relative URLs against the channel origin, which the app's own CSP blocks
+        const body = await r.blob();
+        const h = new Headers();
+        r.headers.forEach((v, k) => { if (k !== 'content-encoding' && k !== 'content-length') h.set(k, v); });
+        return c.put(f, new Response(body, { status: 200, statusText: 'OK', headers: h }));
+      })));
     if (res.some(x => x.status === 'rejected')) { await caches.delete(cname(m.version)); return false; }
     const idx = m.files.filter(f => /(^|\/)index\.html$/.test(f))[0];
     if (idx) { const r = await c.match(idx); if (r) await c.put('./', r.clone()); }
