@@ -1,11 +1,11 @@
 {
-  "versionCode": 319,
-  "versionName": "1.0.319",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc319.apk",
-  "sha256": "b771123bd873888ef047ba77dd698cc04e8e9f5d363e163187e55c6c611996e2",
-  "apkBytes": 8555276,
+  "versionCode": 1234,
+  "versionName": "1202",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc1234.apk",
+  "sha256": "88d5dd44beda3b7e7ba433fe490f9fec1bba2b7289a4db1b56856ea42d899906",
+  "apkBytes": 12582824,
   "notes": {
-    "ar": "مراجعة تنسيق وترتيب: أزرار الأذكار الأربعة في شبكة واحدة متساوية ٢×٢ بدل صف كامل وصفين نصفيين، وعنوان صفحة بحث الأحاديث صار سطرا واحدا «بحث الأحاديث» بدل سطرين يزاحمان الشعار، وأزيلت فقرة الشرح أعلى قائمة الكتب. لا تغيير في الوظائف.",
-    "en": "Formatting and order review: the four azkar buttons sit in one uniform 2x2 grid instead of two full rows and a split row, the hadith search title is one line (Hadith search) instead of two crowding the logo, and the explanatory paragraph above the book list was removed. No functional changes."
+    "ar": "صوت الأذان بقى شغال (كان الصوت مقفول على صفر)، وإصلاح كراش بدء الأذان، واسم السورة في صف التحميل المكتمل، وقسم التحديث بقى إنجليزي بالكامل، وسطر جديد «شارك التطبيق» بصفحة مشاركة لكل المواقع.",
+    "en": "Adhan sound fixed (volume was stuck at zero), crash at adhan start fixed, surah name in the completed download row, the update section is fully English, and a new Share the app row with a per-site share page."
   }
 }
