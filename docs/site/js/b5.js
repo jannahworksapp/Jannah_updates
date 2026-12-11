@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v300';
+window.SC_VERSION = 'v3377';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4093,4 +4093,185 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
     } catch (_) { }
     window.addEventListener('load', () => setTimeout(offer, 1200));
+})();
+
+/* ===== local build, NOT published: uniform grid =====
+   One size (40x40) and one gap (1 px). The layout module places the rows; the app's own passes then rewrite width and
+   height, so the size is re-asserted here every frame (writes only, no layout reads). Nothing is added or removed. */
+(function () {
+  var SEL = '#scDock .sc-dk,.fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scBtnColor,#scBtnSize,#scBtnText,#scZoneChip,#snapStatus';
+  var QROW = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'];
+  function fix() {
+    var list = document.querySelectorAll(SEL), i, e;
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      var st = e.style;
+      if (st.getPropertyValue('width') !== '40px') { st.setProperty('width', '40px', 'important'); st.setProperty('min-width', '40px', 'important'); st.setProperty('max-width', '40px', 'important'); }
+      if (st.getPropertyValue('height') !== '40px') { st.setProperty('height', '40px', 'important'); st.setProperty('min-height', '40px', 'important'); st.setProperty('max-height', '40px', 'important'); }
+    }
+    /* the dock labels were sized for a 44 px box; in the 40 px box the icon and the label are fitted to it */
+    var ics = document.querySelectorAll('#scDock .sc-dk-ic');
+    for (i = 0; i < ics.length; i++) if (ics[i].style.getPropertyValue('font-size') !== '15px') ics[i].style.setProperty('font-size', '15px', 'important');
+    var lbs = document.querySelectorAll('#scDock .sc-dk-lb');
+    for (i = 0; i < lbs.length; i++) {
+      if (lbs[i].style.getPropertyValue('font-size') !== '8px') { lbs[i].style.setProperty('font-size', '8px', 'important'); lbs[i].style.setProperty('line-height', '1', 'important'); }
+    }
+    /* the light icons row, in this order, 40x40 and 1 px apart: Zoom All, Undo, Redo, Redraw, Snap, GPS, ORTHO */
+    var row = [document.getElementById('tbFit'), document.getElementById('tbUndo'), document.getElementById('tbRedo'),
+               document.getElementById('tbRedraw'),
+               document.querySelector('#scDock .sc-dk[data-i="4"]'),
+               document.getElementById('scFabGps'),
+               document.getElementById('scOrthoPill')];
+    for (i = 0; i < row.length; i++) {
+      e = row[i]; if (!e) continue;
+      var L = (i * 41) + 'px';
+      if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
+      if (e.style.getPropertyValue('top') !== '82px') e.style.setProperty('top', '82px', 'important');
+      if (e.style.getPropertyValue('width') !== '40px') { e.style.setProperty('width', '40px', 'important'); e.style.setProperty('min-width', '40px', 'important'); e.style.setProperty('max-width', '40px', 'important'); }
+      if (e.style.getPropertyValue('height') !== '40px') { e.style.setProperty('height', '40px', 'important'); e.style.setProperty('min-height', '40px', 'important'); e.style.setProperty('max-height', '40px', 'important'); }
+      if (e.style.getPropertyValue('visibility') === 'hidden') e.style.removeProperty('visibility');
+      if (e.style.getPropertyValue('display') === 'none') e.style.removeProperty('display');
+    }
+    /* the dock container clips its own content (overflow: auto hidden) and its box is only as tall as the first row,
+       so every button in the column below that line painted nothing and took no taps. Only the clip is removed here;
+       the box itself is left exactly as the app sizes it, because a taller dock would cover the board and swallow taps. */
+    try {
+      var dk = document.getElementById('scDock');
+      if (dk) {
+        if (dk.style.getPropertyValue('overflow') !== 'visible') dk.style.setProperty('overflow', 'visible', 'important');
+      }
+    } catch (e) { }
+    try { colFix(); } catch (e) { }
+    /* the coordinates row sits 7 px lower than its own buttons: the row box moves up to meet them, and the row is
+       exactly 40 tall so zone / readout / snap are centred in it (0 above, 0 below). */
+    try {
+      var r3 = document.querySelector('.ribbon-row3');
+      if (r3) {
+        /* the row is a flow element, so it is offset with a relative shift, not with top on a static box */
+        if (r3.style.getPropertyValue('position') !== 'relative') r3.style.setProperty('position', 'relative', 'important');
+        if (r3.style.getPropertyValue('top') !== '-7px') r3.style.setProperty('top', '-7px', 'important');
+        if (r3.style.getPropertyValue('height') !== '40px') r3.style.setProperty('height', '40px', 'important');
+      }
+    } catch (e) { }
+    /* coordinates row: zone, then the readout tight against it, then Snap tight after the readout */
+    var z = document.getElementById('scZoneChip'), cd = document.getElementById('coordDisplay'), sn = document.getElementById('snapStatus');
+    if (z && cd && sn) {
+      if (cd.style.getPropertyValue('left') !== '41px') cd.style.setProperty('left', '41px', 'important');
+      var cw = Math.round(cd.getBoundingClientRect().width);
+      var sxp = (41 + cw + 1) + 'px';
+      if (sn.style.getPropertyValue('left') !== sxp) sn.style.setProperty('left', sxp, 'important');
+    }
+  }
+  /* every dock label must sit on one line inside its own 40 px button: the font is fitted by measuring, and the box is
+     clipped so nothing can paint over the next button even if a name is still too long. Runs on the timer only (it
+     reads), never in the animation frame. */
+  function fitDock() {
+    var lbs = document.querySelectorAll('#scDock .sc-dk-lb, #scDock .sc-dk-ar');
+    for (var i = 0; i < lbs.length; i++) {
+      var n = lbs[i];
+      if (getComputedStyle(n).display === 'none') continue;
+      n.style.setProperty('white-space', 'normal', 'important');
+      n.style.setProperty('line-height', '1', 'important');
+      n.style.setProperty('max-width', '38px', 'important');
+      n.style.setProperty('overflow', 'hidden', 'important');
+      var f = 8;
+      n.style.setProperty('font-size', f + 'px', 'important');
+      while (f > 6 && n.getBoundingClientRect().height > 24) { f -= 0.5; n.style.setProperty('font-size', f + 'px', 'important'); }
+    }
+    var ics = document.querySelectorAll('#scDock .sc-dk-ic');
+    for (var j = 0; j < ics.length; j++) ics[j].style.setProperty('font-size', '14px', 'important');
+  }
+
+  /* the WHOLE right column is one continuous run, 1 px apart, top to bottom:
+     Color, Size, Text, Select, Pan, Draw, Edit, Measure, DIST, ID POINT, GPS Options */
+  var COLX = 320, COLY = 167, colCache = [];
+  function colList() {
+    /* the order the owner gave, top to bottom. Elements are found by their label, not by their current position. */
+    var want = ['Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Edit', 'Measure', 'DIST', 'ID POINT', 'GPS Options'];
+    var ids = { Color: 'scBtnColor', Size: 'scBtnSize', Text: 'scBtnText', Select: 'tbSelect', Pan: 'tbPan' };
+    var cand = [].slice.call(document.querySelectorAll('#scDock .sc-dk, #scDock .fab-btn, .fab-btn, #tbSelect, #tbPan')).filter(function (e) {
+      var r = e.getBoundingClientRect(), st = getComputedStyle(e);
+      if (st.display === 'none' || st.visibility === 'hidden' || r.height < 5) return false;
+      return e.id !== 'scFabGps' && e.id !== 'scOrthoPill';
+    });
+    var out = [];
+    for (var i = 0; i < want.length; i++) {
+      var el = ids[want[i]] ? document.getElementById(ids[want[i]]) : null;
+      if (!el) {
+        for (var j = 0; j < cand.length; j++) {
+          var t = (cand[j].textContent || '').replace(/\s+/g, ' ').trim();
+          if (t === want[i]) { el = cand[j]; break; }
+        }
+      }
+      if (el && out.indexOf(el) < 0) out.push(el);
+    }
+    return out;
+  }
+  function colBase() {
+    var l = colList(), out = [];
+    for (var i = 0; i < l.length; i++) {
+      var e = l[i], op = e.offsetParent, o = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
+      out.push({ e: e, dx: o.left, dy: o.top });
+    }
+    colCache = out;
+  }
+  function colFix() {
+    for (var i = 0; i < colCache.length; i++) {
+      var c = colCache[i], e = c.e;
+      var L = Math.round(COLX - c.dx) + 'px', T = Math.round(COLY + i * 41 - c.dy) + 'px';
+      if (e.style.getPropertyValue('position') !== 'absolute') e.style.setProperty('position', 'absolute', 'important');
+      if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
+      if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
+      if (e.style.getPropertyValue('width') !== '40px') { e.style.setProperty('width', '40px', 'important'); e.style.setProperty('min-width', '40px', 'important'); e.style.setProperty('max-width', '40px', 'important'); }
+      if (e.style.getPropertyValue('height') !== '40px') { e.style.setProperty('height', '40px', 'important'); e.style.setProperty('min-height', '40px', 'important'); e.style.setProperty('max-height', '40px', 'important'); }
+    }
+  }
+  function orthoFit() {
+    var pill = document.getElementById('scOrthoPill'); if (!pill) return;
+    var kids = pill.querySelectorAll('*'); var nodes = kids.length ? kids : [pill];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i]; if (getComputedStyle(n).display === 'none') continue;
+      n.style.setProperty('white-space', 'normal', 'important');
+      n.style.setProperty('line-height', '1', 'important');
+      n.style.setProperty('max-width', '38px', 'important');
+      n.style.setProperty('overflow', 'hidden', 'important');
+      n.style.setProperty('font-size', '8px', 'important');
+    }
+  }
+  /* the bottom row label: find the node that actually renders the drawing name and keep it on one line */
+  function dwgOneLine() {
+    var hit = null, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), n;
+    while ((n = w.nextNode())) {
+      var v = (n.nodeValue || '').trim();
+      if (v.indexOf('NEW DRAWING') === 0 || v.indexOf('رسم جديد') === 0) hit = n.parentElement;
+    }
+    if (!hit) return;
+    hit.style.setProperty('white-space', 'nowrap', 'important');
+    hit.style.setProperty('line-height', '1.1', 'important');
+    hit.style.setProperty('overflow', 'hidden', 'important');
+    var f = parseFloat(getComputedStyle(hit).fontSize) || 12;
+    var w = hit.parentElement ? hit.parentElement.getBoundingClientRect().width : 0;
+    while (f > 7 && w && hit.scrollWidth > w) { f -= 0.5; hit.style.setProperty('font-size', f + 'px', 'important'); }
+  }
+  /* the command line at the bottom keeps its text on one line */
+  function cmdOneLine() {
+    var cp = document.getElementById('cmdPrompt'); if (!cp) return;
+    if (cp.style.getPropertyValue('white-space') !== 'nowrap') {
+      cp.style.setProperty('white-space', 'nowrap', 'important');
+      cp.style.setProperty('overflow', 'hidden', 'important');
+      cp.style.setProperty('text-overflow', 'ellipsis', 'important');
+    }
+  }
+  /* the dock draws Select/Pan twice (data-i 0 and 1 sit on top of Draw/Edit). The duplicate rendering is hidden;
+     the command itself stays reachable through #tbSelect / #tbPan, which are the first rendering. */
+  function hideDupes() {
+    var d = document.querySelectorAll('#scDock .sc-dk[data-i="0"], #scDock .sc-dk[data-i="1"]');
+    for (var i = 0; i < d.length; i++) {
+      if (d[i].id === 'tbSelect' || d[i].id === 'tbPan') continue;
+      if (getComputedStyle(d[i]).display !== 'none') d[i].style.setProperty('display', 'none', 'important');
+    }
+  }
+  window._scNotesBL = 1; /* ORTHO now lives where the GRID/ZOOM note used to be: the note moves to its own cell */
+  setInterval(function () { try { fitDock(); fix(); colBase(); cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
+  (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
 })();
