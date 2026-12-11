@@ -151,7 +151,9 @@
       }
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, _qTop, SNAP_W, SNAP_H); });
+      /* v3367: applyRow() writes the cached quick-row geometry every pass (writes only, no reads), so the app's own
+         tap-target pass can never inflate the row to 44 px. Measurement stays in quickRow(), on a 250 ms timer. */
+      applyRow();
       /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
          and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
          button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
@@ -222,6 +224,65 @@
     var b = bar.querySelector('button'); if (!b) return;
     try { if (b.style.getPropertyValue('height') !== '34px') { b.style.setProperty('height', '34px', 'important'); b.style.setProperty('min-height', '34px', 'important'); b.style.setProperty('max-height', '34px', 'important'); } } catch (_) { }
   }
+  /* v3366 (user order): the quick-tools row fits its own English labels. Widths are measured ONCE per width or
+     language change, cached, and written only when a value differs; nothing here runs per animation frame. */
+  var _qrKey = '', _qrW = 0, _qrX = [], _qrLab = [];
+  var _qrTop = 0;
+  function _sx(st, p, v) { try { if (st.getPropertyValue(p) !== v) st.setProperty(p, v, 'important'); } catch (_e) { } }
+  function _labOf(e) {
+    try {
+      var c = e.querySelector('.sc-tb-lb') || e.querySelector('.sc-dk-lb');
+      if (c) return c;
+      var ns = e.querySelectorAll('span'), best = null;
+      for (var i = 0; i < ns.length; i++) { if ((ns[i].textContent || '').trim()) best = ns[i]; }
+      return best;
+    } catch (_e0) { return null; }
+  }
+  /* v3368: the row's geometry is the owner's numbers, not a measurement: 44 wide, 4 gap (next left = previous + 48),
+     start 2, height 28. The app's own pass writes 44x44 min/max on these ids, so min/max-width are written here too;
+     the measurement pass had computed 42 wide, the app clamped the box to 44 and the gap read as 2. */
+  function applyRow() {
+    var els = snapEls(), i, e;
+    for (i = 0; i < els.length; i++) {
+      e = els[i]; if (!e) continue;
+      var st = e.style, L = (2 + i * 48) + 'px', Wd = '44px', T = _qrTop + 'px', Hh = SNAP_H + 'px';
+      _sx(st, 'left', L); _sx(st, 'top', T);
+      _sx(st, 'width', Wd); _sx(st, 'min-width', Wd); _sx(st, 'max-width', Wd);
+      _sx(st, 'height', Hh); _sx(st, 'min-height', Hh); _sx(st, 'max-height', Hh);
+      /* v3368: the label is moved inside the button, not the button. The label box sits 4 px below the button's top
+         edge and is 20 px tall, so its box is 73-93 inside a button at 69-97: 4 px clear of both edges. */
+      var lb = _qrLab[i];
+      if (lb && lb !== e) {
+        var ls = lb.style;
+        _sx(ls, 'position', 'absolute'); _sx(ls, 'left', '0px'); _sx(ls, 'right', '0px');
+        _sx(ls, 'top', '4px'); _sx(ls, 'height', '20px');
+        _sx(ls, 'display', 'flex'); _sx(ls, 'align-items', 'center'); _sx(ls, 'justify-content', 'center');
+        _sx(ls, 'margin', '0px'); _sx(ls, 'transform', 'none');
+      }
+    }
+  }
+  function quickRow() {
+    var els = snapEls(), i, e;
+    var r3 = document.querySelector('.ribbon-row3');
+    var qTop = r3 ? Math.round(r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
+    _qrTop = qTop;
+    var lang = (document.documentElement.getAttribute('data-sc-lang') || 'en');
+    var key = innerWidth + '|' + lang;
+    if (key !== _qrKey) {
+      _qrKey = key;
+      for (i = 0; i < els.length; i++) {
+        e = els[i]; if (!e) continue;
+        try { e.style.setProperty('white-space', 'nowrap', 'important'); } catch (_e1) { }
+        _qrLab[i] = _labOf(e);
+      }
+      _qrW = 44;
+    }
+    applyRow();
+  }
+  window.SC_v19quickRow = quickRow;
+  if (!window.__sc3366) { window.__sc3366 = setInterval(quickRow, 250); }
+  window.addEventListener('resize', function () { setTimeout(quickRow, 60); });
+  setTimeout(quickRow, 800);
   window.SC_v19top = topRow;
   window.SC_v19run = run;
   run();
