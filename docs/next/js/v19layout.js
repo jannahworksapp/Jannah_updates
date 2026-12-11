@@ -226,21 +226,39 @@
   }
   /* v3366 (user order): the quick-tools row fits its own English labels. Widths are measured ONCE per width or
      language change, cached, and written only when a value differs; nothing here runs per animation frame. */
-  var _qrKey = '', _qrW = 0, _qrX = [];
+  var _qrKey = '', _qrW = 0, _qrX = [], _qrLab = [];
   var _qrTop = 0;
+  function _sx(st, p, v) { try { if (st.getPropertyValue(p) !== v) st.setProperty(p, v, 'important'); } catch (_e) { } }
+  function _labOf(e) {
+    try {
+      var c = e.querySelector('.sc-tb-lb') || e.querySelector('.sc-dk-lb');
+      if (c) return c;
+      var ns = e.querySelectorAll('span'), best = null;
+      for (var i = 0; i < ns.length; i++) { if ((ns[i].textContent || '').trim()) best = ns[i]; }
+      return best;
+    } catch (_e0) { return null; }
+  }
+  /* v3368: the row's geometry is the owner's numbers, not a measurement: 44 wide, 4 gap (next left = previous + 48),
+     start 2, height 28. The app's own pass writes 44x44 min/max on these ids, so min/max-width are written here too;
+     the measurement pass had computed 42 wide, the app clamped the box to 44 and the gap read as 2. */
   function applyRow() {
     var els = snapEls(), i, e;
     for (i = 0; i < els.length; i++) {
       e = els[i]; if (!e) continue;
-      var L = _qrX[i] + 'px', Wd = _qrW + 'px', T = _qrTop + 'px', Hh = SNAP_H + 'px';
-      try {
-        if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
-        if (e.style.getPropertyValue('width') !== Wd) e.style.setProperty('width', Wd, 'important');
-        if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
-        if (e.style.getPropertyValue('height') !== Hh) e.style.setProperty('height', Hh, 'important');
-        if (e.style.getPropertyValue('min-height') !== Hh) e.style.setProperty('min-height', Hh, 'important');
-        if (e.style.getPropertyValue('max-height') !== Hh) e.style.setProperty('max-height', Hh, 'important');
-      } catch (_e2) { }
+      var st = e.style, L = (2 + i * 48) + 'px', Wd = '44px', T = _qrTop + 'px', Hh = SNAP_H + 'px';
+      _sx(st, 'left', L); _sx(st, 'top', T);
+      _sx(st, 'width', Wd); _sx(st, 'min-width', Wd); _sx(st, 'max-width', Wd);
+      _sx(st, 'height', Hh); _sx(st, 'min-height', Hh); _sx(st, 'max-height', Hh);
+      /* v3368: the label is moved inside the button, not the button. The label box sits 4 px below the button's top
+         edge and is 20 px tall, so its box is 73-93 inside a button at 69-97: 4 px clear of both edges. */
+      var lb = _qrLab[i];
+      if (lb && lb !== e) {
+        var ls = lb.style;
+        _sx(ls, 'position', 'absolute'); _sx(ls, 'left', '0px'); _sx(ls, 'right', '0px');
+        _sx(ls, 'top', '4px'); _sx(ls, 'height', '20px');
+        _sx(ls, 'display', 'flex'); _sx(ls, 'align-items', 'center'); _sx(ls, 'justify-content', 'center');
+        _sx(ls, 'margin', '0px'); _sx(ls, 'transform', 'none');
+      }
     }
   }
   function quickRow() {
@@ -252,16 +270,12 @@
     var key = innerWidth + '|' + lang;
     if (key !== _qrKey) {
       _qrKey = key;
-      var w = SNAP_W, n = 0;
       for (i = 0; i < els.length; i++) {
-        e = els[i]; if (!e) continue; n++;
-        try { e.style.setProperty('white-space', 'nowrap', 'important'); var need = (e.scrollWidth || 0) + 8; if (need > w) w = need; } catch (_e1) { }
+        e = els[i]; if (!e) continue;
+        try { e.style.setProperty('white-space', 'nowrap', 'important'); } catch (_e1) { }
+        _qrLab[i] = _labOf(e);
       }
-      var avail = (innerWidth - 42) - 2 * Math.max(0, n - 1) * 2;
-      if (n) { w = Math.min(w, Math.floor(avail / n)); if (w < SNAP_W) w = SNAP_W; }
-      _qrW = w;
-      _qrX = []; var x = 2;
-      for (i = 0; i < els.length; i++) { _qrX.push(x); x += w + 4; }
+      _qrW = 44;
     }
     applyRow();
   }
