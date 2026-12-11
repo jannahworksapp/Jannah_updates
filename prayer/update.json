@@ -1,11 +1,11 @@
 {
-  "versionCode": 1234,
+  "versionCode": 1220,
   "versionName": "1202",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc1234.apk",
-  "sha256": "88d5dd44beda3b7e7ba433fe490f9fec1bba2b7289a4db1b56856ea42d899906",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/prayer/prayer-vc1220.apk",
+  "sha256": "25b866461542ca6fc2f8452181ba5434dad83d977cdfce69e0af40cdd51c9e13",
   "apkBytes": 12582824,
   "notes": {
-    "ar": "صوت الأذان بقى شغال (كان الصوت مقفول على صفر)، وإصلاح كراش بدء الأذان، واسم السورة في صف التحميل المكتمل، وقسم التحديث بقى إنجليزي بالكامل، وسطر جديد «شارك التطبيق» بصفحة مشاركة لكل المواقع.",
-    "en": "Adhan sound fixed (volume was stuck at zero), crash at adhan start fixed, surah name in the completed download row, the update section is fully English, and a new Share the app row with a per-site share page."
+    "ar": "نسخة ١٢٢٠: صوت الأذان شغال، وإصلاح كراش شاشة الصلاة.",
+    "en": "Build 1220: adhan sound works, prayer page crash fixed."
   }
 }
