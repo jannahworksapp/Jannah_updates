@@ -392,6 +392,7 @@
   /* called from the layout pass in the block above, once per frame: writes only, never a layout read */
   window.SC_v3369frame = function () {
     applyHide();
+    try { textFit(); } catch (_et) { }
     var tgs = [_TG_QR, _TG_COL], _t, _g, _gs;
     for (_t = 0; _t < 2; _t++) {
       _g = tgs[_t]; if (!_g) continue;
@@ -524,10 +525,37 @@
       if (ic) _sx(ic.style, 'display', 'none');
     }
   }
+  /* v3376 (owner order): a label that sticks out of its button by a pixel or two. The font is fitted to the box it
+     already has - no button is resized and nothing moves. Written on the 250 ms tick. */
+  function textFit() {
+    var i, e, ns, n;
+    var boxes = document.querySelectorAll('.fab-container .fab-btn, #scQrTog, #scColTog');
+    for (i = 0; i < boxes.length; i++) {
+      e = boxes[i]; if (!e) continue;
+      var isTog = (e.id === 'scQrTog' || e.id === 'scColTog');
+      /* the icon sits above the label inside the same 38 px box; it is the icon that pushes the label out, so the icon
+         is fitted, not the label. */
+      var sv = e.querySelectorAll('svg');
+      for (var k = 0; k < sv.length; k++) {
+        _sx(sv[k].style, 'height', isTog ? '8px' : '14px');
+        _sx(sv[k].style, 'width', isTog ? '8px' : '14px');
+      }
+      ns = e.querySelectorAll('span,small,.lb');
+      for (var j = 0; j < ns.length; j++) {
+        n = ns[j];
+        _sx(n.style, 'line-height', '1');
+        _sx(n.style, 'font-size', isTog ? '8px' : '9px');
+        _sx(n.style, 'margin', '0px');
+        _sx(n.style, 'padding', '0px');
+      }
+      if (isTog) { _sx(e.style, 'font-size', '8px'); _sx(e.style, 'line-height', '1'); }
+    }
+  }
   function colTick() {
     homeGuard();
     rowTop();
     iconOff();
+    textFit();
     _TG_QR = mkTog('scQrTog', '▤', 'إخفاء أو إظهار الصف السريع');
     _TG_COL = mkTog('scColTog', '▥', 'إخفاء أو إظهار الصف الجانبي');
     var sel = document.getElementById('tbSelect');
