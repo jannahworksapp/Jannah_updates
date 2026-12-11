@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3379';
+window.SC_VERSION = 'v3380';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4282,6 +4282,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
   };
   window._scNotesBL = 1; /* ORTHO now lives where the GRID/ZOOM note used to be: the note moves to its own cell */
+  /* the drawing label is drawn by #scCmdBar .pr (not by cmdPrompt): one line, shrunk only as far as it must to stay
+     inside the row, never below 8 px. */
+  function dwgOneLine() {
+    var pr = null, all = document.querySelectorAll('#scCmdBar .pr');
+    for (var i = 0; i < all.length; i++) {
+      var t = (all[i].textContent || '');
+      if (t.indexOf('NEW DRAWING') >= 0 || t.indexOf('\u0631\u0633\u0645 \u062c\u062f\u064a\u062f') >= 0) { pr = all[i]; }
+    }
+    if (!pr) return;
+    var st = pr.style;
+    if (st.getPropertyValue('white-space') !== 'nowrap') st.setProperty('white-space', 'nowrap', 'important');
+    if (st.getPropertyValue('line-height') !== '1.1') st.setProperty('line-height', '1.1', 'important');
+    if (st.getPropertyValue('overflow') !== 'hidden') st.setProperty('overflow', 'hidden', 'important');
+    var sib = pr.nextElementSibling;
+    var limit = sib ? (sib.getBoundingClientRect().left - pr.getBoundingClientRect().left - 4) : 0;
+    if (limit > 20) {
+      var f = parseFloat(getComputedStyle(pr).fontSize) || 11;
+      while (f > 8 && pr.scrollWidth > limit) { f -= 0.5; st.setProperty('font-size', f + 'px', 'important'); }
+    }
+  }
   setInterval(function () { try { fitDock(); fix(); measureGeo(); cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
+  /* its own timer, so a throw in any other pass can never stop the label from being fitted */
+  setInterval(function () { try { dwgOneLine(); } catch (e) { } }, 300);
   (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
 })();

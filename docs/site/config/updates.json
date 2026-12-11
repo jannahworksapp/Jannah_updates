@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3379",
- "releaseNotes": "v3379: nine top tabs 39x41 (Edit and GPS Options moved into the top row), right column reordered DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure and flush to the right edge, bottom rows float as one unit, coordinates row 25 high.",
+ "latestVersion": "v3380",
+ "releaseNotes": "v3380: the drawing label at the bottom sits on one line inside its row.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
