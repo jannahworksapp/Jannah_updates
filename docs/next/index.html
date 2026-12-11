@@ -5,7 +5,7 @@
 <title>JannahCAD | Survey</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0c1f2b">
-<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}#scFrame{position:fixed;left:0;top:0;width:360px;height:820px;border:0;transform-origin:0 0;background:#000}#scAdBand{position:fixed;left:0;right:0;bottom:0;height:50.5px;margin:0;padding:0;border:0;background:#000}</style>
+<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}#scFrame{position:fixed;left:0;top:0;width:360px;height:820px;border:0;transform-origin:0 0;background:#000}#scAdBand{position:fixed;left:0;right:0;bottom:0;height:var(--sc-ad,50.5px);margin:0;padding:0;border:0;background:#000}</style>
 </head><body>
 <div id="scAdBand"></div>
 <iframe id="scFrame" allow="geolocation; camera; microphone; clipboard-read; clipboard-write; fullscreen"></iframe>
@@ -21,7 +21,16 @@ var f=document.getElementById('scFrame'),lw=0,hm=0;
 var cur={x:0,y:0,s:1};
 function vis(){var H=window.innerHeight;try{if(window.visualViewport)H=Math.min(H,window.visualViewport.height);}catch(e){}return H;}
 function fit(){var W=window.innerWidth,H=window.innerHeight;if(W!==lw){lw=W;hm=H;}else if(H>hm){hm=H;}
-var ADB=(window.SC_AD_BAND?50.5:0);var AH=hm-ADB,s=Math.min(W/360,AH/820),x=(W-360*s)/2,y=(AH-820*s)/2;cur={x:x,y:y,s:s};
+/* v3355 (Main 11:10): the board fills the width. The scale is exactly W/360 (no side bands), and the canvas
+   height is no longer a fixed 820: the frame gets AH/s CSS px, so the app's bottom-anchored bars stay on the
+   screen's bottom edge and only the drawing area between them changes height. Icon sizes, row order, gaps and the
+   right column's right edge are untouched - the whole frame is scaled uniformly. */
+/* v3358 (Mando 13:08): the ad band is the one flexible band. Its real height is read from #scAdBand (CSS var
+   --sc-ad, min 50.5) and the app frame takes exactly the rest of the screen, so board + ad = screen with zero gap in
+   any direction. The two bottom bars inside the app stay bottom-anchored and move up/down with the ad band; nothing
+   else moves and everything scales with W/360 exactly as before. */
+var adb=document.getElementById('scAdBand'),ADB=Math.max(50.5,adb?(adb.offsetHeight||50.5):50.5);var AH=Math.max(240,hm-ADB),s=W/360,fh=AH/s,x=0,y=0;cur={x:x,y:y,s:s,fh:fh};
+f.style.height=fh+'px';
 var sh=0,V=vis();
 if(V<hm-120){ /* keyboard is open: keep the focused input above it */
   try{var d=f.contentDocument,e=d&&d.activeElement;if(e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)){var r=e.getBoundingClientRect(),bot=y+r.bottom*s;sh=Math.max(0,bot-(V-6));sh=Math.min(sh,y+820*s);}}catch(er){}

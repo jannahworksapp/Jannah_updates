@@ -1330,3 +1330,13 @@ html[data-sc-dir=rtl] #scIoDlg, html[data-sc-dir=rtl] #scIoDlg * { unicode-bidi:
    its corner and elementFromPoint there returned DIV.cat-tab, so a tap never reached the key and auto-snap could not be
    turned on at all. The dock keys now stack above the tabs row. No key is moved or resized. */
 #scDock .sc-dk, #scDock .sc-dk * { position: relative; z-index: 7; }
+
+/* v3280 (dev 02:46): a Latin label inside the Arabic page was drawn in RTL order, so the algorithm moved the leading digit
+   of "2-Point Resection" to the end and the COGO list read "Point Resection-2". plaintext makes each label follow its own
+   first strong character: Latin labels render left to right, Arabic labels right to left. No text is changed. */
+html[dir="rtl"] #scDock .sc-dk-lb, html[dir="rtl"] #scTopbar .sc-tb-lb, html[dir="rtl"] .sc-hm-opt,
+html[dir="rtl"] #modalBody button, html[dir="rtl"] #modalBody .sc-chip, html[dir="rtl"] #modalBody .drop-btn,
+html[dir="rtl"] #scStrip button, html[dir="rtl"] #scStrip .sc-k, html[dir="rtl"] .sc-set-title,
+html[dir="rtl"] #cmdPrompt, html[dir="rtl"] .sc-note, html[dir="rtl"] #scToast, html[dir="rtl"] .sc-hm-btn {
+  unicode-bidi: plaintext;
+}

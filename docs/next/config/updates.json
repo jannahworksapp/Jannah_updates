@@ -1,8 +1,11 @@
 {
-  "latestVersion": "v3279",
-  "releaseNotes": "v3279: the dock keys now stack above the tabs row, so a tap on the Snap tab reaches it and opens the snap strip (the snap master key inside it turns auto-snap on); the snap default is off again as in v3272; the ⋮ list on a board card is Arabic",
-  "force": false,
-  "downloadUrl": "/get/JannahCAD.apk",
-  "versionCode": 203,
-  "base": "https://jannahworksapp.github.io/Jannah_updates/preview3274/"
+ "latestVersion": "v3362",
+ "releaseNotes": "v3354: layout guard (zero jump on open) + no downgrade to an older build.",
+ "force": false,
+ "downloadUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/cad/JannahCAD-v3099-vc40.apk",
+ "versionCode": 40,
+ "apkVersionName": "1.25",
+ "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+ "apkBytes": 8385354,
+ "base": "https://jannahworksapp.github.io/Jannah_updates/next/"
 }

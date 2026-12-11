@@ -643,8 +643,8 @@
         document.body.classList.add('sc-shell');
         document.querySelectorAll('.sys-group .sys-btn').forEach(b => { const o = b.getAttribute('onclick') || ''; if (/openDynamicModal|SC_openFile/.test(o)) b.classList.add('sc-hide'); });
         const bar = el('<div id="scAppBar">' +
-            '<button id="scbFile"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
-            '<button id="scbHelp"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
+            '<button id="scbFile" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('folder')+'</b>ملف<br>File</button><button id="scbSet" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('gear')+'</b>إعدادات<br>Settings</button>' +
+            '<button id="scbHelp" data-no-i18n="1"><b>'+(window.SC_ico||(()=>''))('book')+'</b>ملاحظات<br>Notes</button></div>');
         const grp = rib.querySelector('.sys-group');
         const tt = { scbFile: 'ملف / File', scbSet: 'إعدادات / Settings', scbHelp: 'ملاحظات / Notes' };
         ['scbFile','scbHelp','scbSet'].forEach(id => { const b0 = bar.querySelector('#' + id); if (b0) bar.appendChild(b0); });
@@ -717,7 +717,7 @@
     const b=document.createElement('button');b.className='fab-btn';b.id='scFabGps';b.innerHTML='<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g stroke="#3fb950"><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g><circle cx="12" cy="12" r="1.6" fill="#3fb950" stroke="none"/></svg></span><span class="lb">GPS POINT</span>';
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
-    const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');if(lb){var _ar=document.documentElement.getAttribute('data-sc-lang')==='ar';/* v3122 (Main 08:16): the floating GPS button carries its state word only - the button already says GPS - so the label fits its 45 px box at the dock's 10 px like every other label. */ lb.textContent=_ar?(!on?'GPS: متوقف':(fix?'GPS: يعمل':'GPS: انتظار')):(!on?'OFF':(fix?'ON':'WAIT'));if(_ar)lb.setAttribute('data-ar4','solo');}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
+    const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');if(lb){var _ar=document.documentElement.getAttribute('data-sc-lang')==='ar';/* v3122 (Main 08:16): the floating GPS button carries its state word only - the button already says GPS - so the label fits its 45 px box at the dock's 10 px like every other label. */ var _v=_ar?(!on?'متوقف':(fix?'يعمل':'انتظار')):(!on?'OFF':(fix?'ON':'WAIT'));if(lb.textContent!==_v)lb.textContent=_v; /* v3287 (dev 04:40, Main 04:36): the state word only, as this pass's own comment always said - the «GPS: » prefix made the label wider than its box, so the dock fit pass shortened it and this pass put it back every 500 ms (24 writes in 6 s). */if(_ar)lb.setAttribute('data-ar4','solo');}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
     const ic=b.querySelector('.ic');if(ic&&ic.dataset.t!=='1'){ic.dataset.t='1';ic.style.setProperty('line-height','0','important');ic.style.setProperty('margin-bottom','2px','important');const sv=ic.querySelector('svg');if(sv){sv.setAttribute('width','18');sv.setAttribute('height','18');}}
     if(lb&&lb.dataset.t!=='1'){lb.dataset.t='1';lb.style.setProperty('font-size','9.5px','important');lb.style.setProperty('letter-spacing','-0.2px','important');lb.style.setProperty('white-space','nowrap','important');lb.style.setProperty('line-height','1.1','important');lb.style.setProperty('font-weight','700','important');lb.style.setProperty('letter-spacing','0','important');}};
     setInterval(upd,500);
@@ -728,7 +728,11 @@
       OFF:()=>{if(isOn())toggleOfflineGPS();else say2('GPS already OFF');},
       GO:()=>{if(!isOn()){say2('GPS is OFF: choose ON first');return;}if(!hasFix()){say2('GPS ON: waiting for a fix, nothing to go to yet');return;}centerOnPoint(liveGpsPos.e,liveGpsPos.n,2);render();say2('GO: view centered on your GPS position');}
     };
-    b.onclick=ev=>{ev.stopPropagation();if(menu){closeMenu();return;}
+    /* v3355 (Main 11:03): a real tap on the floating GPS button must start the watch, not only open the menu.
+       Measured defect: tap left gpsWatchId null and the location permission unrequested. The tap now runs the
+       menu's own ON action (the same toggleOfflineGPS, same permission request) before the menu opens, so the
+       ON/OFF/GO commands are all still there. No size, position or label change. */
+    b.onclick=ev=>{ev.stopPropagation();try{if(!isOn())act.ON();}catch(_){}if(menu){closeMenu();return;}
       const r=b.getBoundingClientRect();menu=document.createElement('div');menu.id='scGpsMenu';
       menu.style.cssText='position:fixed;left:8px;top:'+(r.bottom+6)+'px;z-index:95;display:flex;flex-direction:column;gap:4px;padding:4px;background:#161b22;border:1px solid #3fb950;border-radius:8px;max-width:calc(100vw - 66px);box-sizing:border-box';
       [['ON','#4caf68','\u062A\u0634\u063A\u064A\u0644','<circle cx="12" cy="12" r="5"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/><circle cx="12" cy="12" r="2.3" fill="#fff" stroke="none"/>'],['OFF','#d9605f','\u0625\u064A\u0642\u0627\u0641','<circle cx="12" cy="12" r="5"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/>'],['GO','#5b9cf0','\u0627\u0630\u0647\u0628','<circle cx="10" cy="12" r="4.2"/><path d="M10 4.6v3M10 16.4v3M2.6 12h3"/><path d="M12.8 12h8M17.6 8.8 20.8 12l-3.2 3.2"/>']].forEach(([k,c,ar,ic])=>{const m=document.createElement('button');m.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 1px">'+ic+'</svg><span style="display:block;font:700 8.5px/1.1 system-ui">'+k+'</span><span class="sc-ar-only" style="display:block;font:600 7px/1.1 system-ui">'+ar+'</span>';m.setAttribute('aria-label',k);m.title=k;m.dataset.k=k;m.style.cssText='width:53px;min-height:40px;padding:3px 1px;border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fff;text-align:center;background:'+c;m.onclick=e2=>{e2.stopPropagation();closeMenu();act[k]();upd();};menu.appendChild(m);});
@@ -849,7 +853,7 @@
     };
     const N = [{"g":"Draw","en":"Point (Pick / E,N,Z)","hard":false,"dk":"pt","p":[["الوظيفة","يضيف Point إلى اللوحة."],["الخطوات","اختر طريقة الإدخال: بالضغط على الشاشة (Pick) أو بكتابة Easting (E) و Northing (N) و Elevation (Z). كل نقطة تأخذ ID تلقائيا مثل P1 و P2."],["ملاحظة","الإحداثيات بالمتر (meters) في النطاق المختار (Zone). اضغط قرب نقطة لاحقا لتعديلها بأمر Modify Point."]]},{"g":"Draw","en":"Line (2-Pts / Snap)","hard":false,"dk":"line","p":[["الوظيفة","يرسم Line مستقيما بين نقطتين."],["الخطوات","1) اضغط نقطة Start (أو الالتقاط بـ Snap). 2) اضغط نقطة End. يُنشأ الخط ويطلب التطبيق Start جديدة لخط آخر."],["ملاحظة","فعّل Snap لتلتقط النقطة على Endpoint أو Node بدقة بدل الضغط الحر. للتوقف اضغط Pan."]]},{"g":"Draw","en":"Polyline","hard":false,"dk":"poly","p":[["الوظيفة","يرسم سلسلة Segments متصلة في عنصر واحد."],["الخطوات","اضغط النقاط واحدة بعد الأخرى، ثم اضغط FINISH لحفظ الـ Polyline. يعرض التطبيق عدد النقاط أثناء الرسم."],["ملاحظة","يستخدم عادة لرسم Boundary أو Road centerline."]]},{"g":"Draw","en":"Rectangle (2-Pts)","hard":false,"dk":"rect","p":[["الوظيفة","يرسم Rectangle أضلاعه موازية للمحاور."],["الخطوات","1) اضغط أول Corner. 2) اضغط Corner المقابل. يُنشأ المستطيل مباشرة."],["ملاحظة","للمستطيل المائل استخدم Rotated Rect (3-Pts)."]]},{"g":"Draw","en":"Rotated Rect (3-Pts)","hard":false,"dk":"rrect","p":[["الوظيفة","يرسم Rectangle مائلا."],["الخطوات","1) اضغط Base Start. 2) اضغط Base End، فيتحدد اتجاه الضلع. 3) اضغط Width Point، فيتحدد العرض (Width) في الاتجاه العمودي على الضلع."]]},{"g":"Draw","en":"Circle (Center+R)","hard":false,"dk":"circ","p":[["الوظيفة","يرسم Circle من Center ونقطة على المحيط."],["الخطوات","1) اضغط CENTER. 2) اضغط نقطة RADIUS على المحيط. يظهر نصف القطر بالمتر في الرسالة بعد الإنشاء."],["ملاحظة","الأمر يأخذ نقطة على المحيط ولا يطلب كتابة نصف القطر."]]},{"g":"Draw","en":"Circle (2-Pts Dia)","hard":false,"dk":"circ2","p":[["الوظيفة","يرسم Circle من نقطتين تمثلان طرفي Diameter."],["الخطوات","اضغط النقطة الأولى ثم الثانية على القطر. Center = منتصف النقطتين و Radius = نصف المسافة بينهما، ويظهر القطر بالمتر في الرسالة."]]},{"g":"Draw","en":"Arc (3-Pts)","hard":false,"dk":"arc","p":[["الوظيفة","يرسم Arc يمر بثلاث نقاط."],["الخطوات","اضغط Start، ثم نقطة على القوس (Mid Point)، ثم End. يحسب التطبيق Center و Radius تلقائيا."],["ملاحظة","إذا وقعت النقاط الثلاث على استقامة واحدة (Collinear) تظهر رسالة Invalid Arc ولا يُرسم قوس."]]},{"g":"Draw","en":"Offset (Parallel)","hard":false,"dk":"off","p":[["الوظيفة","ينشئ نسخة Parallel من خط على مسافة Offset."],["الخطوات","1) اضغط قرب الخط. 2) أدخل Offset Distance بالمتر. القيمة الموجبة (+) يمين الخط والسالبة (−) يساره، والاتجاه يتبع ترتيب نقطتي الخط."]]},{"g":"Draw","en":"Leader Note","hard":false,"dk":"lead","p":[["الوظيفة","يرسم سهما (Leader) إلى نص توضيحي (Note)."],["الخطوات","1) اضغط Arrow Tip Point (طرف السهم). 2) اضغط مكان النص. 3) اكتب نص الملاحظة. الافتراضي BM / Note."]]},{"g":"Draw","en":"Text / Note","hard":false,"dk":"text","p":[["الوظيفة","يضيف نصا في مكان تحدده على اللوحة."],["الخطوات","اضغط المكان على الشاشة، ثم اكتب النص (مثل Axis A) واضغط موافق."]]},{"g":"Draw","en":"Text Along Line (2-Pts)","hard":false,"dk":"textline","p":[["الوظيفة","يكتب النص بمحاذاة اتجاه خط تحدده بنقطتين."],["الخطوات","1) اضغط بداية خط الكتابة (Baseline). 2) اضغط نقطة الاتجاه (Direction). 3) اكتب النص. ينقلب النص بزاوية الخط (Rotation)."]]},{"g":"Edit","en":"Pan / Move View","hard":false,"dk":"pan","p":[["الوظيفة","يعيدك إلى وضع التنقل: تحريك العرض فقط دون تغيير أي عنصر."],["الاستخدام","اضغطه لإلغاء أي أمر رسم أو قياس شغال. التحريك بإصبعين (Pan) والتقريب بالقرص (Pinch zoom)."]]},{"g":"Edit","en":"Move Item","hard":false,"dk":"move","p":[["الوظيفة","ينقل عنصرا من Base point إلى Destination point."],["الخطوات","1) اضغط قرب العنصر. 2) اضغط Base Point. 3) اضغط Destination Point. الإزاحة = الفرق بين النقطتين (dE, dN)."],["ملاحظة","فعّل Snap لدقة التقاط النقطتين. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Copy","hard":false,"dk":"move","p":[["الوظيفة","ينسخ العناصر المحددة (Selection) من Base point إلى Destination point، وتبقى الأصلية في مكانها."],["الخطوات","1) حدد العناصر بالضغط عليها أو بسحب نافذة (Window). 2) اضغط Copy. 3) اضغط Base Point. 4) اضغط Destination Point. تُنسخ العناصر بالإزاحة (dE, dN) بين النقطتين."],["ملاحظة","إذا لم يكن هناك تحديد، يطلب الأمر تحديد العناصر أولا ثم اضغط Copy مرة أخرى. فعّل Snap لدقة النقاط. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Rotate","hard":false,"dk":"rrect","p":[["الوظيفة","يدير العناصر المحددة حول Base point بزاوية (Angle) تحددها."],["الخطوات","1) حدد العناصر. 2) اضغط Rotate. 3) اضغط Base Point (مركز الدوران). 4) اضغط نقطة تحدد الاتجاه المرجعي (Reference direction). 5) اضغط نقطة تحدد الاتجاه الجديد (New direction). زاوية الدوران = الفرق بين الاتجاهين."],["ملاحظة","إذا لم يكن هناك تحديد، يطلب الأمر تحديد العناصر أولا. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Mirror","hard":false,"dk":"move","p":[["الوظيفة","يعكس العناصر المحددة حول Mirror line، أي خط تمثله نقطتان."],["الخطوات","1) حدد العناصر. 2) اضغط Mirror. 3) اضغط النقطة الأولى لخط الانعكاس (Mirror line). 4) اضغط النقطة الثانية. تُنشأ نسخة معكوسة وتبقى العناصر الأصلية كما هي."],["ملاحظة","إذا لم يكن هناك تحديد، يطلب الأمر تحديد العناصر أولا. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Scale","hard":false,"dk":"move","p":[["الوظيفة","يكبّر أو يصغّر العناصر المحددة حول Base point بمعامل (Scale factor)."],["الخطوات","1) حدد العناصر. 2) اضغط Scale. 3) اضغط Base Point. 4) اضغط نقطة تحدد الطول المرجعي (Reference length). 5) اضغط نقطة تحدد الطول الجديد (New length). المعامل (Scale factor) = الطول الجديد ÷ الطول المرجعي."],["ملاحظة","إذا لم يكن هناك تحديد، يطلب الأمر تحديد العناصر أولا. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Modify Point (E,N,Z)","hard":false,"dk":"pt","p":[["الوظيفة","يعدل بيانات Point موجودة."],["الخطوات","اضغط قرب النقطة فتفتح نافذة بالحقول: ID و E و N و Z و Code. غيّر ما تريد ثم Save Changes."],["ملاحظة","E و N يجب أن يكونا رقمين وإلا لا يحفظ التعديل. يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Trim Line","hard":false,"dk":"trim","p":[["الوظيفة","يقص جزءا من Line عند تقاطعه مع خطوط أخرى."],["الخطوات","اضغط على الجزء المراد حذفه من الخط. يُحذف الجزء الذي ضغطت عليه ويبقى الباقي."],["ملاحظة","يعمل على Line فقط. إذا لم يتقاطع الخط مع أي خط آخر تظهر رسالة No intersecting line found."]]},{"g":"Edit","en":"Extend Line","hard":false,"dk":"ext","p":[["الوظيفة","يمد Line حتى يلاقي خطا آخر."],["الخطوات","اضغط قرب طرف الخط المراد مده. الطرف الأقرب لضغطتك هو الذي يمتد حتى أول خط يعترضه في اتجاهه."],["ملاحظة","إذا لا يوجد خط في الطريق تظهر رسالة No boundary line in path."]]},{"g":"Edit","en":"Delete Item / ID Tag","hard":false,"dk":"del","p":[["الوظيفة","يحذف عنصرا أو ID Tag."],["الخطوات","اضغط قرب العنصر أو العلامة. إذا لم يوجد شيء تظهر رسالة No item found at tap."],["ملاحظة","يمكن التراجع بـ Undo."]]},{"g":"Edit","en":"Toggle Labels","hard":false,"dk":"text","p":[["الوظيفة","يظهر أو يخفي أسماء النقاط (Point Labels) على الرسم. عناصر النص (Text) لا تتأثر وتظهر كما هي."],["الاستخدام","اضغطه مرة للإخفاء ومرة للإظهار. لا يغير بيانات النقاط."]]},{"g":"Edit","en":"Undo","hard":false,"dk":"undo","p":[["الوظيفة","يتراجع عن آخر عملية على اللوحة."],["الاستخدام","اضغطه عدة مرات للرجوع خطوات أكثر. العملية المتراجع عنها يمكن إعادتها بـ Redo."]]},{"g":"Edit","en":"Redo","hard":false,"dk":"undo","p":[["الوظيفة","يعيد آخر عملية تم التراجع عنها بـ Undo."],["ملاحظة","لا تتوفر إعادة بعد رسم عنصر جديد."]]},{"g":"Measure","en":"2D Dist & Azimuth","hard":true,"dk":"az","p":[["الوظيفة","يقيس بين نقطتين Horizontal Distance (المسافة الأفقية) و Azimuth (السمت)."],["المصطلحات","Azimuth هو الزاوية المقيسة من اتجاه North مع عقارب الساعة (clockwise) من 0° إلى 360°. فمثلا East = 90° و South = 180° و West = 270°."],["المعادلات","ΔE = E2 − E1 ، ΔN = N2 − N1 ، Distance = √(ΔE² + ΔN²) ، Azimuth = atan2(ΔE, ΔN) ثم نضيف 360° إذا كانت النتيجة سالبة."],["مثال","ΔE = 70.71 و ΔN = 70.71 يعطي Distance = 100 m و Azimuth = 45°."],["خطأ شائع","الخلط بين Azimuth و Bearing. Azimuth يبدأ من North ويدور clockwise، أما Bearing فيكتب مثل N45°E. ومن A إلى B غير من B إلى A: الفرق 180° بالضبط (Back azimuth)."]]},{"g":"Measure","en":"3D Slope Dist & %","hard":true,"dk":"slope","p":[["الوظيفة","يقيس Slope Distance (المسافة المائلة) و Slope % (نسبة الميل) بين نقطتين لهما Elevation."],["المعادلات","Horizontal = √(ΔE² + ΔN²) ، ΔZ = Z2 − Z1 ، Slope Distance = √(H² + ΔZ²) ، Slope % = ΔZ ÷ H × 100."],["مثال","H = 100 m و ΔZ = 5 m يعطي Slope Distance = 100.12 m و Slope = 5%."],["ملحوظة","Slope % تكون موجبة للصعود (uphill) وسالبة للنزول (downhill)."]]},{"g":"Measure","en":"Chainage (Cumul)","hard":true,"dk":"chain","p":[["الوظيفة","يحسب Chainage (Station) تراكميا: المسافة المقيسة على امتداد الخط من نقطة البداية."],["المعادلة","Chainage عند Vertex رقم i = مجموع أطوال كل Segments السابقة حتى هذا الـ Vertex."],["مثال","Segments أطوالها 40 و 60 و 25 m تعطي: Seg 1: 40.000m | Cum: 40.000m، ثم Seg 2: 60.000m | Cum: 100.000m، ثم Seg 3: 25.000m | Cum: 125.000m. الأرقام بالأمتار وليست بصيغة المحطات 0+000."],["ملحوظة","المسافة تراكمية على طول المسار وليست خطا مستقيما من البداية."]]},{"g":"Measure","en":"Angle (3-Pts DMS)","hard":true,"dk":"angle","p":[["الوظيفة","يقيس الزاوية عند Vertex بين ضلعين، ويعرضها بالـ DMS (Degrees, Minutes, Seconds)."],["الترتيب","النقطة الأولى: نهاية الضلع الأول. الثانية: Vertex (رأس الزاوية). الثالثة: نهاية الضلع الثاني."],["المعادلة","Angle = |Azimuth(Vertex→P3) − Azimuth(Vertex→P1)| ، وإذا زادت عن 180° يمكن أن تكون الزاوية المقابلة 360° − Angle."],["DMS","الدرجة = 60 دقيقة (minutes) والدقيقة = 60 ثانية (seconds). 45.5° = 45°30′00″."],["خطأ شائع","وضع نقطة الرأس في ترتيب غير الأوسط يعطي زاوية عند نقطة أخرى."]]},{"g":"Measure","en":"Perp Dist to Line","hard":true,"dk":"perp","p":[["الوظيفة","يقيس Perpendicular Distance: أقصر مسافة من Point إلى Line، وتكون عمودية (90°) على الخط."],["المعادلة","Distance = |ΔE₁·ΔN₂ − ΔN₁·ΔE₂| ÷ Line length ، حيث ΔE₁,ΔN₁ للخط و ΔE₂,ΔN₂ من بداية الخط إلى النقطة."],["ملحوظة","الخط هنا يعتبر Line محدودا بنقطتين، لكن الحسبة نفسها تقيس إلى امتداده."]]},{"g":"Area & Volume","en":"Area","hard":true,"dk":"area","p":[["الوظيفة","يحسب Area و Perimeter لقطعة أرض. الطرق الآن داخل تبويب Area & Volume: Pick Points و Boundary و Multiple Parcels، مع Height / Depth اختياري لحساب Volume."],["المعادلة","Area بطريقة Shoelace: A = ½ |Σ (Ei × Ni+1 − Ei+1 × Ni)|. Perimeter = مجموع أطوال الأضلاع. Volume = Area × Height."],["الوحدات","1 feddan = 4200.83 m² و 1 qirat = 175.035 m² و 1 feddan = 24 qirat."],["Multiple Parcels","كل قطعة (Parcel) لها Area و Perimeter منفصلان، وفي النهاية Summary بمجموع المساحات (Total)."],["ملحوظة","ترتيب النقاط يجب أن يتبع محيط القطعة (Boundary) بالتتابع، وليس بالقفز بين الأركان وإلا تظهر Area خطأ."],["مكان الأمر","تبويب Area في شريط التبويبات العلوي (بجوار Measure). العمود الأيمن فيه Select و Pan و Draw و Edit و Measure فقط."]]},{"g":"Area & Volume","en":"Area of Selected","hard":false,"dk":"asel","p":[["الوظيفة","يحسب مجموع Area و Perimeter للأشكال المغلقة المحددة (Polygon و Rectangle و Circle)."],["الخطوات","حدد الأشكال أولا (بالضغط أو بنافذة سحب)، ثم اضغط Area of Selected. لو لا يوجد تحديد يدخل وضع SELECT ويطلب منك التحديد."],["النتيجة","Area و Perimeter لكل Parcel ثم TOTAL، والوحدات بالمتر المربع و Feddan / Kirat / Sahm، و Volume لو Height / Depth مفعل."]]},{"g":"Area & Volume","en":"Subtract Areas","hard":false,"dk":"asub","p":[["الوظيفة","يحسب صافي المساحة: Outer parcel ناقص Parcels داخلية (Holes)."],["الخطوات","اضغط القطعة الخارجية، ثم كل قطعة تريد طرحها، ثم FINISH."],["النتيجة","NET = Outer − Σ Holes، مع Perimeter للخارجي والداخلي، و Net Volume لو Height / Depth مفعل."]]},{"g":"Area & Volume","en":"Area by Coordinates","hard":false,"dk":"acoord","p":[["الوظيفة","يحسب Area و Perimeter من إحداثيات تكتبها أو تلصقها، بدون رسم."],["الخطوات","اكتب ركن في كل سطر: E N (يمكن وضع اسم قبلها، والرقم الثالث يهمل). ثم Calculate. اختياريا ارسم الشكل على Layer اسمه AREA."],["المعادلة","Shoelace: A = ½ |Σ (Ei × Ni+1 − Ei+1 × Ni)|. الترتيب يجب أن يتبع المحيط."]]},{"g":"Area & Volume","en":"Parcel Table","hard":false,"dk":"ptab","p":[["الوظيفة","جدول بكل الأشكال المغلقة في الرسم: No و Type و Layer و Area و Perimeter، مع TOTAL."],["الخطوات","اضغط Parcel Table. استخدم Save CSV لحفظ الجدول."],["ملاحظة","يشمل Polyline المغلق و Rectangle و Circle فقط."]]},{"g":"Area & Volume","en":"Height / Depth","hard":false,"dk":"ahd","p":[["الوظيفة","قيمة اختيارية بالمتر تضيف Volume = Area × Height إلى نتائج Area."],["الخطوات","اضغط الأمر وأدخل القيمة. صفر يعني OFF. العنوان يعرض القيمة الحالية."],["ملاحظة","تنطبق على Pick Points و Boundary و Multiple Parcels و Area of Selected و Subtract Areas."]]},{"g":"Area & Volume","en":"Grid Volumes","hard":true,"dk":"grid","p":[["الوظيفة","يحسب Cut و Fill volumes من شبكة مناسيب (Grid) بالنسبة لمنسوب تصميمي ثابت Formation level."],["الإدخال","Cell dX و dY بالمتر، ثم مناسيب الأرض Existing levels: كل سطر من الشبكة في سطر، والقيم مفصولة بمسافة أو فاصلة (الشبكة تحتاج صفوفا وأعمدة من نقاط الأركان). ثم Formation level واحد لكل الشبكة، واختياريا Shrink % و Swell %."],["الطريقة","لكل خلية Cell: متوسط مناسيب الأركان الأربعة (Average of 4 corners) − Formation. إذا كان الفرق موجبا فهو Cut وإذا كان سالبا فهو Fill."],["المعادلة","Volume (cell) = (Average − Formation) × dX × dY\nNet = Cut − Fill\nFill بعد Shrink = Fill × (1 + Shrink%)\nCut بعد Swell = Cut × (1 + Swell%)"],["حدود الأمر","المنسوب التصميمي رقم واحد ثابت لكل الشبكة، ولا يقبل سطحا تصميميا مائلا."]]},{"g":"Area & Volume","en":"End Area Volumes","hard":false,"dk":"aend","p":[["الوظيفة","يحسب الكميات بين المقاطع العرضية بطريقة Average End Area."],["الخطوات","اكتب في كل سطر: Station ثم Area (م²) للمقطع. Calculate."],["المعادلة","V = (A1 + A2) / 2 × L، حيث L المسافة بين المقطعين. النتيجة لكل مسافة ثم TOTAL بالمتر المكعب."]]},{"g":"COGO","en":"Stakeout (Az & Dist)","hard":true,"dk":"az","p":[["الوظيفة","يحسب إحداثيات نقطة جديدة من نقطة معلومة بإدخال Azimuth و Distance، لتوقيعها (Stakeout) على الأرض."],["المعادلات","E2 = E1 + D × sin(Az) ، N2 = N1 + D × cos(Az)."],["مثال","من (1000, 2000) بـ Az = 90° و D = 50 m نحصل على (1050, 2000)."],["ملحوظة","sin مع E و cos مع N لأن Azimuth يقاس من North."]]},{"g":"COGO","en":"Stakeout (Angle & Dist)","hard":true,"dk":"angle","p":[["الوظيفة","يحدد نقطة جديدة (Stakeout) بزاوية Angle ومسافة Distance انطلاقا من نقطة Station ومرجع Backsight."],["الخطوات","1) اضغط نقطة Station (مكان الجهاز). 2) اضغط نقطة Backsight (الاتجاه المرجعي). 3) أدخل Turn Angle Right from BS بالدرجات العشرية (Decimal Degrees). 4) أدخل Horizontal Distance بالمتر. فتظهر نقطة جديدة بكود SO_ANG."],["المعادلة","Azimuth الجديد = Azimuth (Station → Backsight) + Angle\nE = E0 + D × sin(Az)\nN = N0 + D × cos(Az)"],["اصطلاح الزاوية","الزاوية تُقاس مع عقارب الساعة (Clockwise) من اتجاه Backsight، أي إلى اليمين. هذا هو سلوك التطبيق كما في الكود."],["مثال","Backsight في اتجاه الشمال و Angle = 90° و Distance = 10 m: النقطة تقع 10 m شرق Station."]]},{"g":"COGO","en":"Stakeout (Delta dE,dN)","hard":false,"dk":"delta","p":[["الوظيفة","يحسب نقطة جديدة بإضافة فرق Delta E و Delta N إلى نقطة معلومة."],["الخطوات","أدخل الإحداثيات المعلومة ثم قيمتي dE و dN بالمتر، فتُنشأ النقطة الجديدة."],["المعادلة","E2 = E1 + dE\nN2 = N1 + dN"],["ملاحظة","dE موجب = شرقا و dN موجب = شمالا."]]},{"g":"COGO","en":"Stakeout (Offset 2-Pts)","hard":true,"dk":"off","p":[["الوظيفة","يحدد نقطة على مسافة Along من P1 باتجاه P2 ثم يزيحها Offset عموديا على الخط."],["الخطوات","1) اضغط Reference P1. 2) اضغط Direction Point P2. 3) أدخل Dist from P1 toward P2 (الافتراضي = طول الخط كله). 4) أدخل Perp Offset بالمتر. فتظهر نقطة بكود SO_OFF."],["اصطلاح الإشارة","Offset موجب (+) = يمين الخط، وسالب (−) = يسار الخط، واليمين يُحسب بالنظر من P1 نحو P2."],["المعادلة","u = (P2 − P1) ÷ |P2 − P1|\nنقطة الناتج = P1 + u × Along + (يمين u) × Offset"]]},{"g":"COGO","en":"Stakeout (Line Sta/Off)","hard":true,"dk":"staoff","p":[["الوظيفة","يحسب نقطة على خط بمعلومية Station (المسافة على امتداد الخط) و Offset (المسافة العمودية جانب الخط)."],["المعادلات","Point = Start + Station × u + Offset × n ، حيث u = اتجاه الخط (unit vector) و n = العمودي عليه."],["ملحوظة","Offset موجب = جانب واحد، سالب = الجانب الآخر (راجع اصطلاح التطبيق)."]]},{"g":"COGO","en":"Offset by Interval (Sta)","hard":true,"dk":"intv","p":[["الوظيفة","ينشئ نقاطا على مسافات Interval متساوية على خط، ويزيحها Offset جانبيا عند الحاجة."],["الخطوات","1) اضغط قرب الخط المطلوب. 2) أدخل Station Interval بالمتر. 3) أدخل Offset (+ يمين / − يسار). تُنشأ النقاط بكود INTV على طبقة POINTS."],["السلوك","تبدأ النقاط من Station 0 وكل Interval حتى نهاية الخط. إذا لم يقسم طول الخط على Interval بالتساوي تُضاف نقطة إضافية عند نهاية الخط تماما، فتكون آخر مسافة أقصر من Interval."],["مثال","Interval = 20 m على خط 100 m يعطي نقاطا عند Station 0 و 20 و 40 و 60 و 80 و 100. وعلى خط 90 m يعطي 0 و 20 و 40 و 60 و 80 ثم نقطة النهاية عند 90."]]},{"g":"COGO","en":"Offset by Target Area","hard":true,"dk":"tarea","p":[["الوظيفة","ينشئ مستطيلا مساحته Target Area مطلوبة، ضلعه الأول هو خط Base Line الذي تختاره."],["الخطوات","1) اضغط قرب Base Line. 2) أدخل Required Area بالمتر المربع. 3) اكتب R لليمين أو L لليسار. يُرسم مستطيل على طبقة DESIGN وتُنشأ نقطتا الركن الجديدتان بكود AREA_COR."],["المعادلة","Width = Required Area ÷ Base Length"],["حدود الأمر","الناتج مستطيل فقط (Line موازٍ بنفس الطول). لا يحسب قطعة غير مستطيلة، فإذا كانت حدود الأرض غير متعامدة فالمساحة الفعلية بين الخطين لن تساوي المطلوب."]]},{"g":"COGO","en":"Perp Drop Pt on Line","hard":true,"dk":"perp","p":[["الوظيفة","ينشئ Foot point: النقطة على الخط التي يسقط عليها العمود من نقطة أخرى."],["الخطوات","1) اضغط Line Start. 2) اضغط Line End. 3) اضغط النقطة المراد إسقاطها. تُنشأ النقطة بكود PERP وتظهر مسافة العمود (Offset) في الرسالة."],["المعادلة","t = ((P − A) · (B − A)) ÷ |B − A|²\nFoot = A + t × (B − A)"],["ملاحظة","الإسقاط على امتداد الخط (Infinite line)، فقد تقع النقطة خارج طرفيه."]]},{"g":"COGO","en":"Station & Offset Query","hard":true,"dk":"staoff","p":[["الوظيفة","لنقطة تضغطها يعطي Station على الخط و Offset العمودي عنه."],["الخطوات","1) اضغط Line Start. 2) اضغط Line End. 3) اضغط نقطة الاستعلام. تظهر نافذة بالقيمتين."],["المبدأ","Station = المسافة من بداية الخط إلى Foot point. Offset = المسافة من النقطة إلى Foot point، وتُكتب Right أو Left بالنظر من Start إلى End."]]},{"g":"COGO","en":"Divide Line (Equal)","hard":false,"dk":"divide","p":[["الوظيفة","يقسم Line إلى n أجزاء متساوية ويضع Point عند كل تقسيم."],["الخطوات","اضغط قرب الخط، ثم أدخل Number of equal segments (2 فأكثر). تُنشأ النقاط بكود DIV وتأخذ Elevation مستوفى بين طرفي الخط."],["مثال","100 m مقسوم إلى 4 أجزاء يعطي نقاطا عند 25 و 50 و 75 m."]]},{"g":"COGO","en":"Line-Line Intersect","hard":true,"dk":"inter","p":[["الوظيفة","يحسب Intersection: نقطة تقاطع خطين ويرسمها بكود INT."],["الخطوات","اضغط أربع نقاط بالترتيب: Line 1 Start ثم Line 1 End ثم Line 2 Start ثم Line 2 End. تظهر إحداثيات E و N للنقطة."],["المبدأ","كل خط يُحسب كخط مستقيم لا نهائي (Extended)، فيعطي التطبيق نقطة التقاطع حتى لو وقعت خارج حدود الضلعين على امتدادهما."],["حالة التوازي","إذا كان الخطان Parallel تظهر رسالة Lines are parallel (No intersection) ولا تُنشأ نقطة."]]},{"g":"COGO","en":"2-Point Resection","hard":true,"dk":"res","p":[["الوظيفة","يحدد موقع Instrument station مجهول من نقطتين معلومتين A و B وبقياس المسافة D1 إلى A و D2 إلى B."],["الخطوات","أدخل E و N للنقطتين، ثم المسافتين D1 و D2، ثم اضغط Solve & Plot. يعطي حلين ويرسمهما: STN_A و STN_B."],["المبدأ","نقطة الجهاز هي تقاطع دائرتين (Circle-Circle intersection): مركز الأولى A ونصف قطرها D1، ومركز الثانية B ونصف قطرها D2. لذلك يوجد حلان متماثلان على جانبي الخط AB."],["أي حل","STN_A يقع على يسار الاتجاه A → B، و STN_B على يمينه. اختر الحل الذي يطابق موقع الجهاز الفعلي في الموقع."],["حدود الأمر","التطبيق يستخدم المسافات فقط (لا زوايا). إذا كانت المسافتان لا تسمحان بتقاطع الدائرتين تظهر رسالة Invalid distances."]]},{"g":"COGO","en":"Z-Interpolate","hard":false,"dk":"zint","p":[["الوظيفة","يحسب Elevation (Z) نقطة تقع على الخط بين نقطتين معلومتي Z."],["الخطوات","1) اضغط النقطة المعلومة الأولى (1st Known Z). 2) اضغط الثانية. 3) اضغط النقطة المراد معرفة منسوبها."],["المعادلة","Z = Z1 + (Z2 − Z1) × (d ÷ D)\nd المسافة من النقطة الأولى، و D الطول الكلي بين النقطتين."]]},{"g":"Field","en":"Traverse","hard":true,"dk":"trav","p":[["الوظيفة","يحسب إحداثيات نقاط Traverse من نقطة بداية ومن Length و Azimuth لكل ضلع، ويوزع Misclosure بطريقة Bowditch."],["المصطلحات","Traverse هو سلسلة نقاط متصلة تقاس أضلاعها. Closed traverse يعود إلى نقطة البداية. Misclosure هو الفرق بين النقطة الأخيرة المحسوبة والنقطة المعلومة."],["الخطوات","1) أدخل E و N لنقطة البداية. 2) أدخل كل ضلع: Length و Azimuth (التطبيق يأخذ Azimuth مباشرة، لا يحسبه من زوايا). 3) فعّل Closed إذا كان المضلع مقفلا. 4) النتيجة: Raw و Adjusted coordinates وMisclosure وPrecision والمساحة."],["المعادلة","ΔE = L × sin(Az) ، ΔN = L × cos(Az)\nLinear misclosure = √(fE² + fN²)\nPrecision = 1 : (Perimeter ÷ Misclosure)"],["Bowditch","تصحيح كل نقطة = Misclosure × (الطول التراكمي حتى النقطة ÷ المحيط Perimeter)، أي يتناسب مع الطول (Proportional to length). هذا ما يطبقه التطبيق في الكود."],["المساحة","تُحسب من الإحداثيات المعدلة بطريقة Shoelace وتُعرض بالمتر المربع وبالفدان (Feddan)."]]},{"g":"Field","en":"Leveling","hard":true,"dk":"level","p":[["الوظيفة","يحسب مناسيب (Elevations) النقاط من قراءات جهاز Level."],["المصطلحات","Backsight (BS) هي القراءة على نقطة معلومة المنسوب. Foresight (FS) هي القراءة على النقطة المطلوبة. HI تعني Height of Instrument."],["المعادلات","HI = Elevation(BM) + BS ، Elevation(new) = HI − FS."],["مثال","BM = 100.000 و BS = 1.500 فيكون HI = 101.500. إذا FS = 0.800 فمنسوب النقطة = 100.700."],["Closing check","في الـ Loop الراجع إلى BM: مجموع BS − مجموع FS = فرق المناسيب، والفرق عن الصفر هو Misclosure."]]},{"g":"Field","en":"Coord Converter","hard":true,"dk":"conv","p":[["الوظيفة","يحول بين Geographic (Latitude, Longitude بالدرجات العشرية) وبين إحداثيات شبكية (Easting, Northing) في نظام تختاره."],["الخطوات","اختر الاتجاه: Lat/Lon → UTM أو UTM → Lat/Lon. اختر نظام الإحداثيات Zone. مع تفعيل AUTO zone يُحسب الـ Zone من خط الطول: Zone = INT((Lon + 180) ÷ 6) + 1. ثم CONVERT. في الاتجاه الأول يمكن PLOT POINT على اللوحة وفتح الموقع في Google Maps."],["المصطلحات","Zone نطاق عرضه 6° (مصر تقع في Zone 35N و 36N). التطبيق يحتوي أيضا أنظمة Egypt Red Belt و Purple Belt (ETM)."],["تنبيه","معاملات Egypt Belts (Ellipsoid و Central meridian و False Easting/Northing) هي القيم المخزنة في التطبيق. لم أتحقق منها من مرجع رسمي، فراجعها مع جهة الرفع المصرية قبل العمل الرسمي."]]},{"g":"Points","en":"Import Points","hard":false,"dk":"imp","p":[["الوظيفة","يستورد نقاطا من ملف (CSV, TXT, ...) ويمنع تكرار النقاط."]]},{"g":"Points","en":"Export Points","hard":false,"dk":"exp","p":[["الوظيفة","يصدر النقاط (المحددة أو الكل) بصيغة تختارها."]]},{"g":"Points","en":"Point Table","hard":false,"dk":"table","p":[["الوظيفة","جدول بكل النقاط في اللوحة داخل نافذة Project Data (N Points): اختيار النطاق، ثم Save و Save As (.scad) و New و Check Dup و Import file و Export CSV، والجدول بأعمدة ID و E و N و Z و Code. لا يوجد مربع بحث ولا تعديل صف داخل الجدول."]]},{"g":"Points","en":"Paste","hard":false,"dk":"imp","p":[["الوظيفة","يلصق نقاطا من نص منسوخ (Paste) ويمنع تكرار النقاط."]]},{"g":"Points","en":"Check Duplicates","hard":false,"dk":"dup","p":[["الوظيفة","يعد النقاط المتكررة (Duplicates) في اللوحة."],["الاستخدام","اضغطه فتظهر رسالة بعدد النقاط المتكررة. النقطتان تُعدّان مكررتين إذا كانت المسافة بينهما أقل من 5 mm."],["ملاحظة","الفحص بالموضع فقط، وليس بالـ ID. الأمر يعد ولا يحذف شيئا."]]},{"g":"Points","en":"Save Points","hard":false,"dk":"exp","p":[["الوظيفة","يحفظ النقاط المحددة أو الكل في ملف على الجهاز."]]},{"g":"Snap","en":"Auto-Snap","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط نقاط العناصر عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","اضغطه لتشغيل أو إيقاف Snap كله. عند إيقافه لا يلتقط شيئا مهما كانت بقية الخيارات مفعلة."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Node","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط Point موجودة عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Node ثم اقترب من نقطة موجودة أثناء الرسم، فيلتقطها بدقة."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Endpoint","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط طرف Line أو Arc عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Endpoint ثم اقترب من طرف خط أو قوس."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Midpoint","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط منتصف Line عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Midpoint ثم اقترب من منتصف الخط."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Center","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط مركز Circle أو Arc عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Center ثم اقترب من الدائرة أو القوس."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Intersection","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط تقاطع عنصرين عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Intersection ثم اقترب من نقطة تلاقي خطين."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Quadrant","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط النقاط الأربع على محيط Circle عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Quadrant ثم اقترب من محيط الدائرة: يلتقط 0° و 90° و 180° و 270°."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Perpendicular","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط النقطة على عنصر التي تصنع زاوية 90° مع الاتجاه عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Perpendicular ثم اقترب من العنصر أثناء رسم خط."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Tangent","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط نقطة المماس على Circle أو Arc عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Tangent ثم اقترب من الدائرة أو القوس أثناء رسم خط."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"Snap","en":"Nearest","hard":false,"dk":"snap","p":[["الوظيفة","Snap يلتقط أقرب نقطة على أي عنصر عند الاقتراب منها أثناء رسم أو قياس."],["الاستخدام","فعّل Nearest ثم اضغط قرب أي عنصر، فتقع نقطتك عليه تماما."],["ملاحظة","يظهر مؤشر أخضر عند وجود Snap. فعّل الخيارات من قائمة Snap، وعطّل Auto-Snap لإيقافها كلها."]]},{"g":"GPS","en":"GPS On/Off","hard":false,"dk":"gps","p":[["الوظيفة","يشغل أو يوقف GPS الجهاز."],["الاستخدام","بعد التشغيل انتظر أول قراءة: تظهر في الرسالة الدقة ±m ونظام الإحداثيات. يحاول التطبيق High accuracy أولا ثم يهبط تلقائيا إلى Low accuracy إذا فشل."],["ملاحظة","دقة GPS الهاتف عادة 1 إلى 5 متر وليست Survey-grade. للدقة العالية يلزم RTK receiver."]]},{"g":"GPS","en":"Save GPS Point","hard":false,"dk":"gps","p":[["الوظيفة","يسجل موقع GPS الحالي كـ Point."],["الخطوات","شغّل GPS وانتظر القراءة، ثم اضغط Save GPS Point. تُنشأ نقطة باسم GPS متبوعا برقم = عدد نقاط اللوحة + 1، فإذا كانت اللوحة فيها 5 نقاط تصبح أول نقطة GPS هي GPS6."],["مع Readings","إذا ضبطت عدد Readings أكبر من 1 فالتطبيق يأخذ عدة قراءات ويسجل متوسطها (Average)، ويكتب الكود GPS xN."],["مع Min Accuracy","إذا كانت الدقة الحالية أسوأ من الحد المضبوط لا تُسجل النقطة وتظهر رسالة بذلك."]]},{"g":"GPS","en":"Go to My Location","hard":false,"dk":"gps","p":[["الوظيفة","ينقل العرض إلى موقعك الحالي على اللوحة."],["ملاحظة","يحتاج GPS شغالا وإذنا بالموقع."]]},{"g":"GPS","en":"Min Accuracy","hard":false,"dk":"gps","p":[["الوظيفة","حد أقصى للخطأ (بالمتر) لقبول نقطة GPS."],["الاستخدام","كل ضغطة تنقل القيمة إلى التالية: OFF ثم 2 ثم 5 ثم 10 ثم 20 m ثم OFF. القراءة الأسوأ من الحد المختار لا تُسجل."]]},{"g":"GPS","en":"Auto-Record","hard":false,"dk":"gps","p":[["الوظيفة","يسجل Points تلقائيا كل فترة زمنية أثناء حركتك."],["الاستخدام","كل ضغطة تنقل الفترة إلى التالية: OFF ثم 5 ثم 10 ثم 30 ثم 60 ثانية ثم OFF."],["ملاحظة","مع تفعيل Min Accuracy تُتجاوز القراءات الضعيفة."]]},{"g":"GPS","en":"GPS Test","hard":false,"dk":"gps","p":[["الوظيفة","يفحص GPS: حالة الإذن (Permission) ورمز الخطأ وآخر قراءة."],["الاستخدام","افتحه واضغط اختبار High أو Low accuracy لترى النتيجة، ويمكن نسخ التقرير (Copy) لإرساله عند وجود مشكلة."]]},{"g":"Save / Files / Layers","en":"Save Project","hard":false,"dk":"save","p":[["الوظيفة","يحفظ اللوحة داخل جهازك (في ذاكرة المتصفح) لتُستعاد في المرة القادمة."],["الاستخدام","اضغطه فتظهر رسالة QSAVE: <الاسم> saved at hh:mm:ss، مع تنبيه SAVED / تم الحفظ: <الاسم>، N items (n points) at hh:mm:ss, Where: this device."],["ملاحظة","هذه نسخة داخل التطبيق فقط. لإرسال المشروع أو أخذ نسخة احتياطية خارج التطبيق استخدم Save Project File (.scad)."]]},{"g":"Save / Files / Layers","en":"Save Project File (.scad)","hard":false,"dk":"save","p":[["الوظيفة","يحفظ اللوحة كاملة كملف .scad على الجهاز."],["الخطوات","اكتب اسم الملف ثم OK. يُنزّل الملف إلى Downloads أو تظهر نافذة المشاركة بحسب جهازك."],["ملاحظة","افتح الملف لاحقا من Open File أو Import ليعود المشروع كما كان بنفس العناصر."]]},{"g":"Save / Files / Layers","en":"Import Board (DXF / .scad)","hard":false,"dk":"imp","p":[["الوظيفة","يفتح لوحة من ملف DXF أو .scad."]]},{"g":"Save / Files / Layers","en":"Export Board DXF (AutoCAD)","hard":false,"dk":"exp","p":[["الوظيفة","يصدر اللوحة بصيغة DXF لفتحها في AutoCAD."]]},{"g":"Save / Files / Layers","en":"Export Board PDF","hard":false,"dk":"exp","p":[["الوظيفة","يصدر اللوحة كملف PDF للطباعة."]]},{"g":"Save / Files / Layers","en":"Board Info","hard":false,"dk":"table","p":[["الوظيفة","نافذة للقراءة فقط بملخص اللوحة."],["المحتوى","اسم المشروع (Name) وعدد النقاط (Points) وعدد العناصر (Items) والنطاق الحالي (Zone)."]]},{"g":"Save / Files / Layers","en":"Layers & Selection","hard":false,"dk":"layers","p":[["الوظيفة","يدير Layers: إظهار أو إخفاء مجموعات العناصر، وألوانها."],["الاستخدام","افتح الأمر واختر Layer للتحكم فيه. العناصر الجديدة تذهب لطبقاتها: نقاط في POINTS ومستطيل المساحة في DESIGN مثلا."]]},{"g":"Save / Files / Layers","en":"Labels","hard":false,"dk":"text","p":[["الوظيفة","يظهر أو يخفي Labels النقاط."],["الاستخدام","مثل Toggle Labels. لا يحذف شيئا، فقط يغير ما يُعرض على الشاشة."]]}];
     // Arabic meaning shown beside each command name (Notes only) and beside each technical term in the explanations
-    const AR = {"Point (Pick / E,N,Z)":"نقطة","Line (2-Pts / Snap)":"خط","Polyline":"خط متعدد القطاعات","Rectangle (2-Pts)":"مستطيل","Rotated Rect (3-Pts)":"مستطيل مائل","Circle (Center+R)":"دائرة بالمركز ونصف القطر","Circle (2-Pts Dia)":"دائرة بالقطر","Arc (3-Pts)":"قوس","Offset (Parallel)":"إزاحة موازية","Leader Note":"ملاحظة بسهم","Text / Note":"نص / ملاحظة","Text Along Line (2-Pts)":"نص على امتداد خط","Pan / Move View":"تحريك العرض","Move Item":"نقل عنصر","Modify Point (E,N,Z)":"تعديل نقطة","Trim Line":"قص خط","Extend Line":"مد خط","Delete Item / ID Tag":"حذف عنصر / علامة","Toggle Labels":"إظهار أو إخفاء النصوص","Undo":"تراجع","Redo":"إعادة","2D Dist & Azimuth":"مسافة أفقية وسمت","3D Slope Dist & %":"المسافة المائلة والميل","Chainage (Cumul)":"المسافة التراكمية","Angle (3-Pts DMS)":"زاوية بثلاث نقاط","Area":"مساحة","Perp Dist to Line":"المسافة العمودية على خط","Stakeout (Az & Dist)":"توقيع بالسمت والمسافة","Stakeout (Angle & Dist)":"توقيع بالزاوية والمسافة","Stakeout (Delta dE,dN)":"توقيع بفروق الإحداثيات","Stakeout (Offset 2-Pts)":"توقيع بإزاحة عن خط","Stakeout (Line Sta/Off)":"توقيع بمحطة وإزاحة على خط","Offset by Interval (Sta)":"إزاحة بفترات محطات","Offset by Target Area":"إزاحة لمساحة مطلوبة","Perp Drop Pt on Line":"إسقاط نقطة عموديا على خط","Station & Offset Query":"استعلام محطة وإزاحة","Divide Line (Equal)":"تقسيم خط إلى أجزاء متساوية","Line-Line Intersect":"تقاطع خطين","2-Point Resection":"تقاطع عكسي بنقطتين","Z-Interpolate":"استيفاء المنسوب","Traverse":"مضلع (ترافرس)","Leveling":"ميزانية","Grid Volumes":"كميات بالشبكة","Coord Converter":"محول إحداثيات","Import Points":"استيراد نقاط","Export Points":"تصدير نقاط","Point Table":"جدول النقاط","Paste":"لصق","Check Duplicates":"فحص النقاط المكررة","Save Points":"حفظ النقاط","Auto-Snap":"الالتقاط التلقائي","Node":"عقدة","Endpoint":"نقطة نهاية","Midpoint":"نقطة المنتصف","Center":"المركز","Intersection":"التقاطع","Quadrant":"ربع الدائرة","Perpendicular":"عمودي","Tangent":"مماس","Nearest":"الأقرب","GPS On/Off":"تشغيل أو إيقاف GPS","Save GPS Point":"تسجيل نقطة","Go to My Location":"الذهاب إلى موقعي","Min Accuracy":"أدنى دقة","Auto-Record":"تسجيل تلقائي","GPS Test":"اختبار GPS","Save Project":"حفظ المشروع","Save Project File (.scad)":"حفظ ملف المشروع","Import Board (DXF / .scad)":"استيراد لوحة","Export Board DXF (AutoCAD)":"تصدير لوحة DXF","Export Board PDF":"تصدير لوحة PDF","Board Info":"معلومات اللوحة","Layers & Selection":"الطبقات والتحديد","Labels":"النصوص التوضيحية","Copy":"نسخ","Rotate":"تدوير","Mirror":"انعكاس","Scale":"تغيير المقياس","Area of Selected":"مساحة المحدد","Subtract Areas":"طرح المساحات","Area by Coordinates":"مساحة بالإحداثيات","Parcel Table":"جدول القطع","Height / Depth":"الارتفاع / العمق","End Area Volumes":"كميات المقاطع (متوسط المساحتين)","Pick Points":"اختيار نقاط","Boundary":"حدود","Multiple Parcels":"قطع متعددة"};
+    const AR = {"Point (Pick / E,N,Z)":"نقطة","Line (2-Pts / Snap)":"خط","Polyline":"خط متعدد القطاعات","Rectangle (2-Pts)":"مستطيل","Rotated Rect (3-Pts)":"مستطيل مائل","Circle (Center+R)":"دائرة بالمركز ونصف القطر","Circle (2-Pts Dia)":"دائرة بالقطر","Arc (3-Pts)":"قوس","Offset (Parallel)":"إزاحة موازية","Leader Note":"ملاحظة بسهم","Text / Note":"نص / ملاحظة","Text Along Line (2-Pts)":"نص على امتداد خط","Pan / Move View":"تحريك العرض","Move Item":"نقل عنصر","Modify Point (E,N,Z)":"تعديل نقطة","Trim Line":"قص خط","Extend Line":"مد خط","Delete Item / ID Tag":"حذف عنصر / علامة","Toggle Labels":"إظهار أو إخفاء النصوص","Undo":"تراجع","Redo":"إعادة","2D Dist & Azimuth":"مسافة أفقية وسمت","3D Slope Dist & %":"المسافة المائلة والميل","Chainage (Cumul)":"المسافة التراكمية","Angle (3-Pts DMS)":"زاوية بثلاث نقاط","Area":"مساحة","Perp Dist to Line":"المسافة العمودية على خط","Stakeout (Az & Dist)":"توقيع بالسمت والمسافة","Stakeout (Angle & Dist)":"توقيع بالزاوية والمسافة","Stakeout (Delta dE,dN)":"توقيع بفروق الإحداثيات","Stakeout (Offset 2-Pts)":"توقيع بإزاحة عن خط","Stakeout (Line Sta/Off)":"توقيع بمحطة وإزاحة على خط","Offset by Interval (Sta)":"إزاحة بفترات محطات","Offset by Target Area":"إزاحة لمساحة مطلوبة","Perp Drop Pt on Line":"إسقاط نقطة عموديا على خط","Station & Offset Query":"استعلام محطة وإزاحة","Divide Line (Equal)":"تقسيم خط إلى أجزاء متساوية","Line-Line Intersect":"تقاطع خطين","2-Point Resection":"تقاطع عكسي بنقطتين","Z-Interpolate":"استيفاء المنسوب","Traverse":"مضلع (ترافرس)","Leveling":"المناسيب","Grid Volumes":"كميات بالشبكة","Coord Converter":"محول إحداثيات","Import Points":"استيراد نقاط","Export Points":"تصدير نقاط","Point Table":"جدول النقاط","Paste":"لصق","Check Duplicates":"فحص النقاط المكررة","Save Points":"حفظ النقاط","Auto-Snap":"الالتقاط التلقائي","Node":"عقدة","Endpoint":"نقطة نهاية","Midpoint":"نقطة المنتصف","Center":"المركز","Intersection":"التقاطع","Quadrant":"ربع الدائرة","Perpendicular":"عمودي","Tangent":"مماس","Nearest":"الأقرب","GPS On/Off":"تشغيل أو إيقاف GPS","Save GPS Point":"تسجيل نقطة","Go to My Location":"الذهاب إلى موقعي","Min Accuracy":"أدنى دقة","Auto-Record":"تسجيل تلقائي","GPS Test":"اختبار GPS","Save Project":"حفظ المشروع","Save Project File (.scad)":"حفظ ملف المشروع","Import Board (DXF / .scad)":"استيراد لوحة","Export Board DXF (AutoCAD)":"تصدير لوحة DXF","Export Board PDF":"تصدير لوحة PDF","Board Info":"معلومات اللوحة","Layers & Selection":"الطبقات والتحديد","Labels":"النصوص التوضيحية","Copy":"نسخ","Rotate":"تدوير","Mirror":"انعكاس","Scale":"تغيير المقياس","Area of Selected":"مساحة المحدد","Subtract Areas":"طرح المساحات","Area by Coordinates":"مساحة بالإحداثيات","Parcel Table":"جدول القطع","Height / Depth":"الارتفاع / العمق","End Area Volumes":"كميات المقاطع (متوسط المساحتين)","Pick Points":"اختيار نقاط","Boundary":"حدود","Multiple Parcels":"قطع متعددة"};
     const GL = [['Closed traverse', 'مضلع مقفل'], ['Instrument station', 'محطة الجهاز'], ['Formation level', 'المنسوب التصميمي'], ['Existing levels', 'المناسيب الحالية'], ['Central meridian', 'خط الطول المركزي'], ['Slope Distance', 'المسافة المائلة'], ['Base Line', 'خط الأساس'], ['Backsight', 'نقطة المرجع الخلفية'], ['Foresight', 'القراءة الأمامية'], ['Azimuth', 'السمت'], ['Bearing', 'الاتجاه الزاوي'], ['Offset', 'الإزاحة'], ['Station', 'المحطة'], ['Misclosure', 'خطأ القفل'], ['Traverse', 'المضلع'], ['Bowditch', 'طريقة بودتش'], ['Intersection', 'التقاطع'], ['Resection', 'التقاطع العكسي'], ['Stakeout', 'التوقيع على الأرض'], ['Perimeter', 'المحيط'], ['Precision', 'الدقة النسبية'], ['Cut', 'الحفر'], ['Fill', 'الردم'], ['Shrink', 'الانكماش'], ['Swell', 'الانتفاخ'], ['Grid', 'الشبكة'], ['Zone', 'النطاق'], ['Easting', 'الإحداثي الشرقي'], ['Northing', 'الإحداثي الشمالي'], ['Latitude', 'خط العرض'], ['Longitude', 'خط الطول'], ['Ellipsoid', 'المجسم الإهليلجي'], ['Datum', 'النظام المرجعي'], ['Parallel', 'متوازي'], ['Chainage', 'المسافة التراكمية'], ['Elevation', 'المنسوب'], ['Snap', 'الالتقاط'], ['Interval', 'الفترة'], ['Boundary', 'حدود القطعة'], ['Vertex', 'الرأس'], ['Radius', 'نصف القطر'], ['Diameter', 'القطر'], ['Perpendicular', 'العمودي'], ['Tangent', 'المماس'], ['Clockwise', 'مع عقارب الساعة'], ['Cell', 'الخلية'], ['Feddan', 'الفدان'], ['Selection', 'التحديد'], ['Slope', 'الميل']];
     function gloss(text, seen) {
         GL.forEach(g => {
@@ -1931,7 +1935,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3279';
+window.SC_VERSION = 'v3362';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -2219,11 +2223,62 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
     const LS = 'SC_Drawings';
 
-    function store() {
-        try { const o = JSON.parse(localStorage.getItem(LS)); return (o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list)) ? o : { current: null, list: {} }; }
-        catch (_) { return { current: null, list: {} }; }
+    /* v3350: every internal reader of the list - the manager, the background writers and the recovery module - goes through
+       the tombstone filter too, so nothing can carry a deleted name back into storage. */
+    function store() { const r = storeRaw(); return (window.SC_dropMarked ? window.SC_dropMarked(r) : r); }
+    function storeRaw() {
+        try {
+            let o = JSON.parse(localStorage.getItem(LS));
+            if (!(o && typeof o === 'object' && !Array.isArray(o) && o.list && typeof o.list === 'object' && !Array.isArray(o.list))) o = { current: null, list: {} };
+            /* v3340 (Main 05:15): the count a save wrote is the truth for every record read out of SC_Drawings, applied
+               here - the one place every reader of the list passes through - so no load path can take a longer array over
+               the count a save wrote. SC_recFix cuts a self-contradicting record to its count and leaves big records alone. */
+            try { if (window.SC_recFix && o && o.list) Object.keys(o.list).forEach(function (k) { o.list[k] = window.SC_recFix(o.list[k]); }); } catch (_) { }
+            /* v3334 (Main 03:22): a hard kill can lose the localStorage copy while the device copy survives. The boot seeds
+               the store from the device record, so the drawing keeps its name and the next save lands in the same record. */
+            try {
+                /* v3340 (Main 05:13): the boot seed is a copy from before the session. Once a real edit has happened it may
+                   not feed store(), or openDrawingCore (b5.js:2550) writes the older list straight back over the save. */
+                const sd = (window.SC_bootCopyAllowed && !window.SC_bootCopyAllowed()) ? null : window.SC_storeSeed;
+                if (sd && sd.list && typeof sd.list === 'object') {
+                    Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                        if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                    if (!o.current || !o.list[o.current]) o.current = sd.current || o.current;
+                }
+            } catch (_) { }
+            return o;
+        } catch (_) { return { current: null, list: {} }; }
     }
-    function saveStore(s) {
+    function saveStore(s, authoritative) {
+        /* v3340 (Main 05:15): a record whose count and its array disagree cannot be written. The count is taken from the
+           array in the same call, for every drawing in the list, so no caller - a timer, a merge, a stale list - can
+           store a record that says one number and holds another. Big records keep their count in items with an empty
+           array, so they are left as they are. */
+        try {
+            if (s && s.list && typeof s.list === 'object') {
+                Object.keys(s.list).forEach(function (k) {
+                    var r = s.list[k];
+                    if (!r || r.big || !Array.isArray(r.entities)) return;
+                    if (typeof r.items === 'number' && r.items !== r.entities.length) { r.items = r.entities.length; window.SC_cntFixed = (window.SC_cntFixed || 0) + 1; }
+                });
+            }
+        } catch (_) { }
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && !authoritative && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem(LS) || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
         try { localStorage.setItem(LS, JSON.stringify(s)); return true; }
         catch (e) {
             // v3084 (Main 06:51): one language, no raw exception in the toast - the browser string goes to the console only.
@@ -2396,6 +2451,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const s = store();
         const nm = name || s.current;
         if (!nm) return null;
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nm); } catch (_) { } /* v3349: this name is being written again, so its delete marker goes */
+        /* v3332 (Main 02:46): a write never stores FEWER items than the record already stored for the same name unless the
+           board carries a real edit after the last save (SC_dirty true). The home screen re-saves the board it loaded at
+           start-up, so a smaller board loaded from an older slot replaced a newer saved record (measured on v3331: 2 -> 1
+           at boot while the recovery record still held 2). A real delete sets SC_dirty, so a delete still shrinks. */
+        const _edited = (window.SC_dirty === true);
+        if (_edited && window.SC_bootUnlock) { try { window.SC_bootUnlock('save-edited'); } catch (_) { } }
+        if (!_edited) {
+            try {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                const _r = _o && _o.list && _o.list[nm];
+                if (_r && !_r.big && Array.isArray(_r.entities) && Array.isArray(entities) && entities.length < _r.entities.length) {
+                    window.SC_bootShrinkBlocked = (_r.entities.length + '->' + entities.length);
+                    /* v3339 (Main 04:48): the refusal names itself so the save path can tell a shrink refusal from a
+                       storage failure. The words and the guard itself are unchanged. */
+                    window.SC_saveRefused = 'shrink';
+                    return nm;
+                }
+                /* v3338 (Main 04:18): the guard is the item count and nothing else. A save writes when the board holds at
+                   least as many items as the stored record and is refused only when it holds fewer. The byte-length test is
+                   removed: measured on v3337, a save after a silent restore was refused because the live payload serialised
+                   shorter (643 -> 564) with the same item count, so the save never landed. */
+            } catch (_) { }
+        }
         s.list[nm] = snapshot();
         s.current = nm;
         window.SC_cntMismatch = null;
@@ -2404,18 +2483,40 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         let okStore; window.SC_saveQuiet = true;
         try { okStore = saveStore(s); } finally { window.SC_saveQuiet = false; }
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
-        if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
+        /* v3340 (Main 05:27): on the Save route the dirty flag is cleared by the caller only after the durable write is
+           confirmed; every other route (open, home re-save, boot) clears it here as before. */
+        if (okStore) { if (!window.SC_saveDeferDirty) window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
         /* v3277 (dev 01:59): a successful save left the crash draft and the 30-second recovery snapshot behind, so the next
            start-up raised 'Recover unsaved board' for a board that was already saved (measured on v3276: A saved with 2
            items, reload, the recovery prompt appeared). Both are cleared here, the one point every save route passes. */
-        if (okStore) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} try { localStorage.removeItem('SC_Recovery'); } catch (_) {} }
+        /* v3324 (/chan/, measured 01:16 with the removal counter): this line cleared BOTH slots on every successful
+           save, and the home screen re-saves the drawing that was loaded at start-up (b5.js:3774 -> saveCurrent). On the
+           crash path it removed SC_DraftV1 and SC_Recovery at 859 ms after the open and again at 186 ms after the durable
+           reload, both holding 2 entities, before offer() could read them. Now a slot is cleared only when it holds
+           nothing or holds exactly the board being saved; a slot with work this save does not contain is kept. */
+        if (okStore) {
+            const _slotRedundant = raw => { try { const o = JSON.parse(raw || 'null');
+                if (!o || !Array.isArray(o.entities) || !o.entities.length) return true;
+                return JSON.stringify(o.entities) === JSON.stringify(entities); } catch (_) { return true; } };
+            let _sDr = null, _sRc = null;
+            try { _sDr = localStorage.getItem('SC_DraftV1'); _sRc = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            /* v3328 (Main 02:12 item 3): a save never clears a slot while a recovery offer is still waiting for the
+               user's answer. The home screen re-saves the board it loaded at start-up (b5.js:3787 -> saveCurrent), and
+               that save was erasing the record before the prompt could read it. After the answer the equality rule is
+               the only thing that clears a slot, and it compares the slot with the live board. */
+            /* v3332 (Main 02:47, defect 7): a record identical to the board being saved is not work in progress - it is the
+               same board - so it goes even while an offer waits. Measured on v3331: an explicit save left SC_Recovery=708
+               behind and the next open offered it again. A record with different work is still kept by the equality test. */
+            if (_slotRedundant(_sDr)) { try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} }
+            if (_slotRedundant(_sRc)) { try { localStorage.removeItem('SC_Recovery'); try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', ''); } catch (_) {} } catch (_) {} }
+        }
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, layCase: window.SC_layerCase || {}, view: (window.SC_viewGet ? window.SC_viewGet() : null) }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
-        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }) !== false); } catch (_) { okBk = false; }
+        let okBk = true; try { okBk = (window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, edit: _edited }) !== false); } catch (_) { okBk = false; }
         /* v3133 (Main 09:21): the recovery slot is read back on the next open (measured with the SC_Drawings write stubbed), so the
            drawing is not lost - but it is NOT in the drawings list. SC_saveOK stays false so quick save takes the SAVE CURRENT
            failure branch and says exactly that, and SC_dirty stays set so the next save retries the list copy. */
@@ -2462,11 +2563,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
     }
     function openDrawingCore(name) {
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('open'); } catch (_) { } }
         const s = store();
         const d = s.list[name];
         if (!d) return false;
         if (s.current !== name && window.SC_dirty && !window.SC_gateOK) { window.SC_askSave(() => { window.SC_gateOK = true; try { openDrawing(name); } finally { window.SC_gateOK = false; } }); return true; }
         const apply = dd => {
+            if (window.SC_recFix && dd && dd.entities && typeof dd.items === 'number') dd = window.SC_recFix(dd);
             window.SC_dwgUnit = unitFor(dd, d);
             entities = dd.entities || [];
             idTags = dd.idTags || new Array();
@@ -2507,6 +2610,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 
     function openManager() {
         migrate();
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { openManager(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
         const s = store();
         const esc = t => String(t).replace(/</g, '&lt;');
         const buildRows = () => {
@@ -2620,7 +2724,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
             const old = b.getAttribute('data-del');
             if (!(await SC_confirm('Delete drawing "' + old + '" from this device?'))) return;
-            await deleteDrawing(old); closeModal(); openManager();
+            const _r = await deleteDrawing(old);
+            if (!_r || !_r.ok) { /* v3344: a delete the device did not confirm keeps this dialog open and says so in the app's own save-failure wording */
+                try { if (window.SC_toast) { const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; window.SC_toast(_ar ? '\u274c \u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u2014 \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 \u0623\u0648 \u0645\u062d\u0638\u0648\u0631\u0629' : '\u274c NOT SAVED \u2014 device storage is full or blocked', 9000); } } catch (_) { }
+                return; }
+            closeModal(); openManager();
         });
         };
         wireRows();
@@ -2635,7 +2743,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        window.saveProjectLocal = function () { window.SC_bigNow = true; try { if (window.SC_durableSave) window.SC_durableSave(store().current || 'My Survey', origSave); else { saveCurrent(store().current || 'My Survey'); origSave(); } } finally { window.SC_bigNow = false; } };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {
@@ -2694,7 +2802,24 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
         const s2 = store(); if (!s2.list[old]) { if (d.big) await bigDel(nn); return { ok: false, err: 'Drawing changed meanwhile' }; }
         s2.list[nn] = s2.list[old]; delete s2.list[old]; if (s2.current === old) s2.current = nn;
-        if (!saveStore(s2)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        if (!saveStore(s2, true)) { if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        /* v3344 (Main 07:03): rename writes the same list, so it carries the same gap - the list is written to the
+           durable store and read back before the rename reports success. A mismatch is a real failure. */
+        try {
+            if (window.SC_durable && window.SC_durable.put && window.SC_durable.get) {
+                const _raw2 = localStorage.getItem('SC_Drawings');
+                let _want2 = '';
+                try { _want2 = Object.keys((JSON.parse(_raw2 || '{}').list) || {}).sort().join('|'); } catch (_) { _want2 = ''; }
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw2 || '');
+                const _back2 = await window.SC_durable.get('SC_Drawings');
+                let _got2 = null;
+                try { _got2 = Object.keys((JSON.parse(_back2 || '{}').list) || {}).sort().join('|'); } catch (_) { _got2 = null; }
+                if (_got2 !== _want2) { window.SC_commitWhy = 'rename:readback'; if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+                window.SC_durableAt = Date.now();
+            }
+        } catch (_e2) { window.SC_commitWhy = 'rename:' + ((_e2 && _e2.message) || _e2); if (d.big) await bigDel(nn); return { ok: false, err: 'Could not save the list (storage full?). Nothing was changed.' }; }
+        try { if (window.SC_delMark) window.SC_delMark(old); } catch (_) { } /* v3345: the old name is gone, so a boot must not recreate it from an older copy */
+        try { if (window.SC_delUnmark) window.SC_delUnmark(nn); } catch (_) { } /* v3349: the new name is written, so it carries no marker */
         if (d.big) { clearTimeout(bigTimers[old]); delete bigTimers[old]; BigMem[nn] = dd; delete BigMem[old]; await bigDel(old); }
         metaMove(old, nn); openListMove(old, nn);
         return { ok: true, name: nn };
@@ -2719,12 +2844,34 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
              SurveyCAD_Boards - the legacy {current} pointer
              SurveyCAD_Backup - the single autosave slot (no name inside, so it goes once nothing is open)
              sc_big/__draft   - the same draft for a heavy board, in IndexedDB */
-        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !d.nm || d.nm === name) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
-        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (d && (!d.nm || d.nm === name)) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
+        /* v3323 (/chan/, measured 01:03): these two lines removed any record whose name was missing or equal to the
+           board being opened - and on this tree the record carries cur/sid, not nm - so a crash record with entities was
+           erased at the next open and the recovery prompt found nothing. A record that holds entities is now kept until
+           the recovery is accepted or discarded; only an empty record is cleaned up here. */
+        try { const raw = localStorage.getItem('SC_DraftV1'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_DraftV1'); } } catch (_) { }
+        try { const raw = localStorage.getItem('SC_Recovery'); if (raw) { const d = JSON.parse(raw); if (!d || !Array.isArray(d.entities) || !d.entities.length) localStorage.removeItem('SC_Recovery'); } } catch (_) { }
         try { const raw = localStorage.getItem('SurveyCAD_Boards'); if (raw) { const d = JSON.parse(raw) || {}; if (d.current === name) { d.current = ''; localStorage.setItem('SurveyCAD_Boards', JSON.stringify(d)); } } } catch (_) { }
         try { if (!s.current) localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { }
         try { if (window.SC_dwgBig && SC_dwgBig.get && SC_dwgBig.del) { SC_dwgBig.get('__draft').then(function (dd) { if (dd && (!dd.nm || dd.nm === name)) SC_dwgBig.del('__draft'); }).catch(function () { }); } } catch (_) { }
-        if (!saveStore(s)) return { ok: false, err: 'Could not save the list' };
+        try { if (window.SC_delMark) window.SC_delMark(name); } catch (_) { } /* v3345: the marker goes first, so an older copy of the list cannot bring the name back */
+        if (!saveStore(s, true)) return { ok: false, err: 'Could not save the list' };
+        /* v3344 (Main 07:03): the delete used to live in memory and in localStorage only, so a kill a second or two later
+           lost it and the next boot replayed an older state. The list is now written to the durable store and read back
+           before the delete reports success - the same store the save path commits to. A mismatch is a real failure, and
+           the caller keeps the dialog open. */
+        try {
+            if (window.SC_durable && window.SC_durable.put && window.SC_durable.get) {
+                const _raw = localStorage.getItem('SC_Drawings');
+                let _want = '';
+                try { _want = Object.keys((JSON.parse(_raw || '{}').list) || {}).sort().join('|'); } catch (_) { _want = ''; }
+                await (window.SC_durable.putStrict || window.SC_durable.put).call(window.SC_durable, 'SC_Drawings', _raw || '');
+                const _back = await window.SC_durable.get('SC_Drawings');
+                let _got = null;
+                try { _got = Object.keys((JSON.parse(_back || '{}').list) || {}).sort().join('|'); } catch (_) { _got = null; }
+                if (_got !== _want) { window.SC_commitWhy = 'delete:readback'; return { ok: false, err: 'Could not save the list' }; }
+                window.SC_durableAt = Date.now();
+            }
+        } catch (_e) { window.SC_commitWhy = 'delete:' + ((_e && _e.message) || _e); return { ok: false, err: 'Could not save the list' }; }
         clearTimeout(bigTimers[name]); delete bigTimers[name]; delete BigMem[name]; if (big) await bigDel(name);
         metaMove(name, null); openListMove(name, null);
         return { ok: true };
@@ -2773,8 +2920,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         box.style.position = 'relative'; box.append(x, t, bar); d.appendChild(box); document.body.appendChild(d);
     };
     window.SC_dwg = {
-        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
+        payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: function () { return (window.SC_dropMarked ? window.SC_dropMarked(store()) : store()); }, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('new'); } catch (_) { } }
             /* v3275 fix (dev 01:45): creating a board cleared the open board's unsaved work with no word - measured on v3275:
                A saved with one line plus a second unsaved line, a new board B created and edited, and A's second line was
                gone from the record and from the draft together. A board with unsaved work now gets the same
@@ -2823,7 +2971,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const st = store(), cd = st.current && st.list[st.current];
             if (cd && cd.big && !entities.length) {
                 const nm = st.current;
-                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = unitFor(dd, cd); try { window.SC_layerCase = Object.assign({}, dd.layCase || {}); } catch (_) {} entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { zoomExtents(); render(); } catch (_) {} try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {} cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
+                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = unitFor(dd, cd); try { window.SC_layerCase = Object.assign({}, dd.layCase || {}); } catch (_) {} entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { zoomExtents(); render(); } catch (_) {} try { if (dd.view && window.SC_viewSet) window.SC_viewSet(dd.view); } catch (_) {} cmdPrompt.innerText = '\u062a\u0645\u062a \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u0645\u0634\u0631\u0648\u0639 (' + (window.SC_arCount ? window.SC_arCount(entities.length, 'item') : (entities.length + ' \u0639\u0646\u0635\u0631')) + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
             }
         } catch (_) {} };
         recoverOrphans().then(restoreCur, restoreCur);
@@ -3234,7 +3382,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
-        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
+        const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)', areaSub: 'SUBTRACT [1/2]: tap the OUTER parcel' }[m];
         activateTool(m, pr);
     };
     window.SC_areaSelected = function () {
@@ -3363,7 +3511,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     };
     window.SC_parcelTable = function () {
         const l = shapesList(null);
-        if (!l.length) { cmdPrompt.innerText = 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
+        if (!l.length) { cmdPrompt.innerText = (window.SC_lang && SC_lang() === 'ar') ? 'لا توجد أشكال مغلقة على اللوحة (مضلع، مستطيل، دائرة)' : 'No closed shapes on the board (Polygon, Rectangle, Circle)'; return; }
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let tot = 0, totP = 0, tr = '', csv = 'No,Type,Layer,Area_m2,Perimeter_m' + (H ? ',Volume_m3' : '') + '\n';
         l.forEach((x, k) => {
@@ -3408,7 +3556,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const v = parseFloat(String(d.querySelector('#arH').value).replace(',', '.'));
             const m = b.dataset.m; d.remove(); if (m === 'x') return;
             window.SC_areaH = (isFinite(v) && v !== 0) ? v : null; parcels = []; // signed: a negative depth is a cut and gives a negative volume
-            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH' }[m];
+            const pr = { areaPts: 'AREA: Pick corners then tap FINISH', areaBound: 'AREA: Tap closed Polygon or Circle', areaMulti: 'AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)' }[m];
             if (window.SC_launch) window.SC_launch('Area', () => activateTool(m, pr), 'once'); else activateTool(m, pr);
         });
     };
@@ -3526,7 +3674,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { if (isCur && typeof entities !== 'undefined' && entities) return entities; } catch (_) { }
         return null;
     }
-    function info(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' pts · ' + n + (n === 1 ? ' item' : ' items') + ''; }
+    function info(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return (document.documentElement.getAttribute('data-sc-lang')==='ar') ? (np + ' نقطة · ' + n + (n === 1 ? ' عنصر' : ' عناصر')) : (np + ' pts · ' + n + (n === 1 ? ' item' : ' items')); }
     function infoAr(d, isCur) { const lv = liveEnts(isCur); const n = lv ? lv.length : (d.big ? d.items : (d.entities || []).length), np = lv ? lv.filter(e => e.type === 'point').length : (d.big ? d.pts : (d.entities || []).filter(e => e.type === 'point').length); return np + ' \u0646\u0642\u0637\u0629 \u00b7 ' + n + (n === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631'); }
 
     // ---- actions ----
@@ -3550,7 +3698,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function cardMenu(b) {
         const d = dlg(esc(b.name), '<div class="sc-hm-opts">' +
-            ['open|فتح', 'fav|' + (b.fav ? 'إزالة من المفضلة' : 'مفضلة'), 'ren|تغيير الاسم', 'dup|نسخ', 'mv|نقل إلى مجلد', 'loc|الموقع', 'shr|مشاركة', 'del|حذف'].map(x => { const p = x.split('|'); const _a = (window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_a ? ' data-ar="' + esc(_a) + '" data-no-i18n="1"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
+            ['open|Open|فتح', 'fav|' + (b.fav ? 'Remove favorite|إزالة من المفضلة' : 'Favorite|مفضلة'), 'ren|Rename|تغيير الاسم', 'dup|Copy|نسخ', 'mv|Move to folder|نقل إلى مجلد', 'loc|Location|الموقع', 'shr|Share|مشاركة', 'del|Delete|حذف'].map(x => { const p = x.split('|'); const _isAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar'); const _en = p[1], _ar = p[2] || ((window.SC_arLabel ? SC_arLabel(p[1]) : '') || (window.SC_AR && SC_AR[p[1]]) || ''); const _t = _isAr ? (_ar || _en) : _en; return '<button class="sc-hm-opt' + (p[0] === 'del' ? ' red' : '') + '" data-a="' + p[0] + '"' + (_isAr && _ar ? ' data-ar="' + esc(_ar) + '" data-no-i18n="1"' : ' data-no-i18n="1"') + '>' + _t + '</button>'; }).join('') + '</div>', [{ t: 'Close' }]);
         d.querySelectorAll('.sc-hm-opt').forEach(o => o.onclick = () => {
             const a = o.dataset.a; d.remove(); const m = meta(), s = window.SC_dwg.store();
             if (a === 'open') enter(b.name);
@@ -3586,7 +3734,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             else if (a === 'ren') askName('Rename', b.name, v => {
                 if (v === b.name) return; const s2 = window.SC_dwg.store(); if (s2.list[v]) return 'Name exists';
                 window.SC_dwg.rename(b.name, v).then(r => { if (!r.ok && window.SC_toast) SC_toast('\u2716 ' + r.err, 7000); render(); }); });
-            else if (a === 'del') confirmDlg('Delete "' + b.name + '"?', () => { window.SC_dwg.remove(b.name).then(() => render()); });
+            else if (a === 'del') confirmDlg((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('حذف «' + b.name + '»؟') : ('Delete "' + b.name + '"?'), () => { window.SC_dwg.remove(b.name).then(() => render()); });
         });
     }
     // v150: ONE place for file actions, each with the exact place it reads from / writes to
@@ -3697,6 +3845,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         });
     }
     function render() {
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { render(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
         if (!root) return;
         const m = meta(), items = list();
         // v273 (Main 09:49): a new folder was written to SC_BoardMeta but never drawn on the home screen, because folder
@@ -3704,7 +3853,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const folders = (!inFolder && (tab === 'all' || tab === 'recent') && !q) ? m.folders : [];
         let h = ((window.SC_FLAGS && window.SC_FLAGS.trialLabel) ? '<div id="scTrialTag" data-no-i18n="1" style="text-align:center;font:700 11px system-ui,sans-serif;color:#7a5200;background:#ffe8a3;padding:3px 8px;white-space:nowrap">Trial version / نسخة تجريبية</div>' : '') + '<div class="sc-hm-top">' +
             (inFolder ? '<button class="sc-hm-ic" id="hmBack">◀</button><div class="sc-hm-title">📁 ' + esc(inFolder) + '</div>' : '<div class="sc-hm-title" style="display:flex;align-items:center;gap:8px;min-width:0"><img src="icons/logo.svg" alt="" width="34" height="34" style="flex:none;border-radius:9px"><div style="min-width:0;line-height:1.15"><div style="font-size:15px;white-space:nowrap;font-weight:800">JannahCAD</div><div style="font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:.5px"><span data-ar="مساحة" data-no-i18n="1">Survey</span> <span style="font-size:14px;font-weight:800;color:#d9480f;margin:0 0 0 4px">' + esc(String(window.SC_VERSION || '')) + '</span></div>' + '</div></div>') +
-            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
+            '<button class="sc-hm-ic" id="hmUpd" title="Update" style="font-size:12px;width:auto;padding:0 8px;position:relative"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">Update<span class="sc-ar-only" style="font-size:8px;opacity:.8">تحديث</span></span>' + (window.SC_updAvail ? '<span style="position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#f85149"></span>' : '') + '</button>' + '<button class="sc-hm-ic" id="hmFile" title="File" style="font-size:12px;width:auto;padding:0 8px"><span data-no-i18n="1" style="display:flex;flex-direction:column;align-items:center;line-height:1.1">File<span class="sc-ar-only" style="font-size:8px;opacity:.8">ملف</span></span></button>' + '<button class="sc-hm-ic" id="hmView">' + (view === 'list' ? '▦' : '☰') + '</button><button class="sc-hm-ic" id="hmSet" title="Settings">⚙</button></div>';
         h += '<div class="sc-hm-tabs">' + [['recent', 'Recent'], ['fav', 'Favorites'], ['all', 'All']].map(t => '<button class="sc-hm-tab' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
         h += '<div class="sc-hm-search" style="display:flex;gap:8px;align-items:center"><input id="hmQ" placeholder="Search" value="' + esc(q) + '" style="flex:1;min-width:0"><button id="hmLang" title="Input language: English or Arabic" style="flex:none;width:52px;min-height:42px;border-radius:10px;border:1px solid #5f788f;background:transparent;color:inherit;font-size:14px;font-weight:700">' + (String((window.SC_lang && window.SC_lang()) || 'en').toUpperCase()) + '</button></div>' + ((window.SC_lang ? SC_lang() : 'en') === 'ar' ? '<div data-no-i18n="1" style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35;direction:rtl">⏻ نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط علي طاقة الجهاز وبطئ العمل</div>' : '<div style="flex:none;font:10px system-ui,sans-serif;color:#5a6b7d;text-align:center;padding:0 14px 2px;opacity:.85;white-space:normal;line-height:1.35">⏻ We recommend turning GPS off when not in use, to save battery and avoid slowing the app.</div>') + '<div class="sc-hm-body ' + view + '">';
         // v273 (Main 10:04): Files opens the device picker, so the screen says so and lists the files opened this
@@ -3767,7 +3916,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function show() {
         if (!ok()) return; build();
-        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
+        try { const st = window.SC_dwg.store(), cd = st.current && st.list[st.current]; if (window.SC_bootSaveAllowed === true && st.current && !(window.SC_cntMismatch === st.current && !window.SC_dirty) && !(cd && ((cd.entities || []).length || cd.big) && !(typeof entities !== 'undefined' && entities.length))) window.SC_dwg.saveCurrent(st.current); } catch (e) {}
         if (window.SC_dockClose) window.SC_dockClose();
         menuOpen = false; render(); root.style.display = 'flex'; document.body.classList.add('sc-home-on'); try { if (window.SC_applyHomeLook) window.SC_applyHomeLook(); } catch (e) {}
     }
@@ -3780,6 +3929,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const b = document.createElement('button'); b.className = 'sc-dk sc-dk-home';
         b.innerHTML = '<span class="sc-dk-ic">🏠</span><span class="sc-dk-lb">Home</span><span class="sc-dk-ar">الرئيسية</span>';
         b.onclick = show; d.insertBefore(b, d.firstChild);
+        /* v3283 (Main 03:45): in Arabic the label pass translates .sc-dk-lb to «الرئيسية» while .sc-dk-ar already
+           carries the same word, so the key read «الرئيسيةالرئيسية». The second copy is hidden; no size changes. */
+        try {
+            var _hid = function () {
+                if ((document.documentElement.getAttribute('data-sc-lang') || '') !== 'ar') return;
+                var lb = b.querySelector('.sc-dk-lb'), ar = b.querySelector('.sc-dk-ar');
+                if (!lb || !ar) return;
+                var txt = (lb.textContent || '').trim();
+                if (/[\u0600-\u06FF]/.test(txt)) { ar.style.display = 'none'; } else { ar.style.display = ''; }
+            };
+            setTimeout(_hid, 120); setTimeout(_hid, 900); setTimeout(_hid, 2500);
+        } catch (_) { }
     }
     const saveView = () => { try { sessionStorage.setItem('sc_view', root && root.style.display === 'flex' ? 'home' : 'board'); } catch (e) { } };
     window.addEventListener('pagehide', saveView); document.addEventListener('visibilitychange', saveView);
@@ -3989,15 +4150,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function num(v) { return String(v == null ? '' : v).trim().replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
     async function check() {
-        // v3099: inside the APK build the update prompt never appears; the worker upgrades the files by itself.
-        if (window.SCAndroid) { window.SC_updCheck = 'ok'; return 'ok'; }
         // v286 (Main 04:06): the check now REPORTS its outcome. Before, a failed or offline check returned silently and the
         // Home Update button then said "You have the latest version" - a claim nothing had verified.
         if (busy) return 'busy';
         if (!navigator.onLine) { window.SC_updCheck = 'offline'; return 'offline'; }
         busy = true;
         try {
-            const t = await (window.SC_verText ? window.SC_verText() : (await fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' })).text());
+            /* v3300 (Main 17:25): inside the APK the check must be real too. The version is read from the absolute
+               channel URL, never from a relative path and never from SC_verText (a local copy), so an APK that runs
+               from packaged assets still sees the published version. */
+            const _vu = 'https://jannahworksapp.github.io/Jannah_updates/site/js/version.js'; /* v3298 (Main 18:43): absolute in every case, so no service worker or local asset can answer the version read */
+            const t = await ((window.SC_verText && !window.SCAndroid) ? window.SC_verText() : (await fetch(_vu + '?_=' + Date.now(), { cache: 'no-store' })).text());
             const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (!m) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
             if (!(num(m[1]) > num(window.SC_VERSION))) {
@@ -4007,7 +4170,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 // untouched: nothing is applied or downloaded from here either way.
                 let feedOk = true;
                 try {
-                    let r = await fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' });
+                    let r = await fetch('https://jannahworksapp.github.io/Jannah_updates/site/config/updates.json?_=' + Date.now(), { cache: 'no-store' });
                     if (!r || !r.ok) { const r2 = await fetch('updates.json?_=' + Date.now(), { cache: 'no-store' }); feedOk = !!(r2 && r2.ok); }
                 } catch (_) { feedOk = false; }
                 if (!feedOk) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
@@ -4585,6 +4748,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var nar = true;
         var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         var word = function (t) { t = String(t || '').trim(); if (t.indexOf(':') > -1) t = t.slice(t.lastIndexOf(':') + 1).trim(); var p = t.split(/\s+/); return p.length > 1 ? p[p.length - 1] : t; };
+        /* v3287 (dev 04:18, Main 04:17 item 1): the full-vs-short decision is measured with one fixed font, not with the
+           font of the moment: the label's ::after font exists only while data-ar is set, so the same string measured 41.7 px
+           on one tick and 40.9 px on the next and the label flipped. Same family as the Arabic line in theme.css. */
+        var twAr = function (txt) { var pr = document.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:400;font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
         var tw = function (txt, ref, arabic) { var pr = document.createElement('span'), cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null; pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + (af ? af.fontWeight : cs.fontWeight) + ';font-family:' + (af ? af.fontFamily : cs.fontFamily) + ';font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn,#scTopbar .sc-tb').forEach(function (b) {
             try {
@@ -4615,16 +4782,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); b.style.removeProperty('--sc-fit-dock');
                     return;
                 }
+                /* v3280 (dev 02:37, item 6): a label that owns its size (data-sc-own-size, the Measure label at 8.75 px,
+                   owned by b3's fit) is left alone here. This pass wrote 10 px over it on every tick and the two fought:
+                   40 changes in 301 frames on v3279. */
+                if (lb.dataset.scOwnSize) { lb.style.removeProperty('font-size'); lb.style.removeProperty('line-height'); return; }
                 var cs = getComputedStyle(b), room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                /* v3287 (dev 04:17): the room a dock label is measured against is frozen at its first value per viewport
+                   width. This pass writes --sc-fit-dock, the dock cell width follows the label, so reading clientWidth
+                   again on the next tick gave a different room and the label flipped between the full Arabic text and
+                   its last word (53 textContent writes in 301 frames on #tbFit). One room per viewport, no loop. */
+                if (b.dataset.fitVW !== String(window.innerWidth) || !b.dataset.fitRoom) { b.dataset.fitVW = String(window.innerWidth); b.dataset.fitRoom = String(room); }
+                if (b.dataset.fitRoom) room = parseFloat(b.dataset.fitRoom) || room;
                 b.dataset.n1 = '1'; b.dataset.ncFit = '1'; lb.dataset.fitN = '1';
                 if (arOnly) {
                     var a = gpsOpt ? 'خيارات' : arO;
-                    if (a && tw(a, lb, true) > room - 0.5) a = word(a);
+                    if (a && twAr(a) > room) a = word(a); /* v3287: compare with the real room, not room - 0.5 */
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
                     /* v3274 (Main 23:37): a label with no Arabic span of its own carries the Arabic as its OWN text, not as
                        a second ::after line - one source, one line, nothing left in the box to clip. The ::after is switched
                        off for these labels in the Arabic stylesheet. */
-                    try { if (a && lb.textContent !== a) lb.textContent = a; } catch (_) { }
+                    try { if (a && lb.textContent !== a) lb.textContent = a; if (a && b.closest && b.closest('.fab-container')) lb.dataset.fitShort = '1'; } catch (_) { }
                     lb.style.setProperty('font-size', '10px', 'important');
                     lb.style.setProperty('line-height', '11px', 'important');
                     lb.style.setProperty('line-height', '0', 'important');
@@ -4758,12 +4935,64 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) { }
     }, 2500);
     window.SC_recoveryClear = del;
+    /* v3324 (/chan/ measurement build): instrumentation only - the recovery prompt fixes are unchanged. */
+    /* v3322 (/chan/): the recovery prompt fixes ported from v3321, line by line. Nothing else in this file changes.
+       1) A record written by this session is never offered: its ts must be older than this page's load time.
+       2) The prompt never opens over a result box or an open dialog. */
+    const SC_BOOT_TS = Date.now();
+    function bootedBefore(ts) {
+        let t = +ts || 0; if (t && t < 1e12) t = t * 1000;
+        return t > 0 && t < SC_BOOT_TS;
+    }
+    function anyDialogOpen() {
+        const u = document.getElementById('universalModal');
+        if (u) { try { const cs = getComputedStyle(u); if (cs.display !== 'none' && cs.visibility !== 'hidden' && u.getBoundingClientRect().height > 2) return true; } catch (e) { } }
+        const r = document.getElementById('scResultBox') || document.querySelector('.sc-result,.sc-resbox');
+        if (r) { try { const b = r.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(r).display !== 'none') return true; } catch (e) { } }
+        return false;
+    }
     function offer() {
+        if (window.SC_markWait && !window.SC_markDone) { window.SC_markWait(function () { try { offer(); } catch (_) { } }); return; } /* v3350: not drawn before the tombstone is known */
+        /* v3332 (Main 02:53, defects 6/8): the splash layer only hides itself once the home screen is up, and the recovery
+           prompt takes over before that - so #scSplash stayed on top of the command bar and swallowed every tap there
+           (measured: elementFromPoint(328,744) = scSplash, SC_qsave calls = 0 after the Enter tap). The splash keeps its
+           look and its timing; it just stops taking taps while the recovery offer is on screen. */
+        try { var _sp = document.getElementById('scSplash'); if (_sp) { _sp.style.pointerEvents = 'none'; } } catch (_) { }
         /* v3262 (Main 16:53): once the user answered the recovery prompt in this session it never comes back, however
            many times the home screen or the app shell is rebuilt. The crash writer below keeps running untouched. */
         if (window.SC_recAnswered) return;
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        /* 4) the draft key always held the full record: when the recovery key has no entities, read it instead of
+           returning silently. */
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        /* v3336 (Main 03:42): the offer never asks to restore a record the open board already covers. Measured on v3334:
+           the window said '1 item' while the board itself loaded 2 items, so the offer pointed at an older, smaller record
+           than the one on screen. Equal or bigger on the board means nothing is missing, so no prompt. */
+        try {
+            if (typeof entities !== 'undefined' && Array.isArray(entities)) {
+                if (entities.length >= d.entities.length) return;
+                /* v3337 (Main 03:57/04:01): a recovery record that holds MORE than the board is loaded silently instead of
+                   asking, and the restored board is written into SC_Drawings at once, so the screen count and the durable
+                   record match and the extra item no longer lives only in SC_Recovery. */
+                entities = d.entities;
+                if (Array.isArray(d.idTags)) idTags = d.idTags;
+                if (d.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(d.sys)) activeCoordSys = d.sys;
+                if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
+                try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) { }
+                try { if (typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.clear) selectedIndices.clear(); } catch (_) { }
+                if (window.SC_resetHistory) window.SC_resetHistory();
+                try { render(); zoomExtents(); } catch (_) { }
+                window.SC_dirty = true; window.SC_recAnswered = 1; window.SC_recAdopted = 1;
+                try { if (window.SC_bootCommitBoard) window.SC_bootCommitBoard(); } catch (_) { }
+                return;
+            }
+        } catch (_) { }
+        if (!bootedBefore(d.ts)) return;
+        if (anyDialogOpen()) return;
         if (document.getElementById('scRecYes')) return;
         if (document.getElementById('scRecDlg')) return; /* v3261 (Main 16:21, item 6): the untranslated copy already asked */
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
@@ -4794,12 +5023,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3261 (Main 16:21, item 6b): this prompt covered the right dock buttons (its rect reaches x=342, the dock
            column starts at x=310) and swallowed their taps. Only the prompt's own controls capture the touch now;
            everything outside them reaches the tool underneath. Nothing is moved, resized or removed. */
+        /* 3) the permissions gate (z 100500) sat above this dialog (z 90600) and took the tap. Only this dialog's layer
+           rises while it is open; the layer goes back to exactly what it was the moment it closes. */
+        try {
+            const _umz = document.getElementById('universalModal');
+            if (_umz) {
+                const _pz = _umz.style.getPropertyValue('z-index'), _pp = _umz.style.getPropertyPriority('z-index');
+                _umz.style.setProperty('z-index', '100600', 'important');
+                const back = () => { try { if (_pz) _umz.style.setProperty('z-index', _pz, _pp || 'important'); else _umz.style.removeProperty('z-index'); } catch (e) { } };
+                const _mo = new MutationObserver(() => {
+                    let shown = false;
+                    try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { }
+                    if (!shown) { back(); try { _mo.disconnect(); } catch (e) { } }
+                });
+                try { _mo.observe(_umz, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) { }
+                setTimeout(() => { try { _mo.disconnect(); } catch (e) { } let shown = false; try { shown = getComputedStyle(_umz).display !== 'none' && _umz.getBoundingClientRect().height > 2; } catch (e) { } if (!shown) back(); }, 180000);
+            }
+        } catch (e) { }
         const _um = document.getElementById('universalModal');
         if (_um) {
             _um.style.pointerEvents = 'none';
             _um.querySelectorAll('button,.m-btn,input,select,textarea,#scModalX').forEach(b => { b.style.pointerEvents = 'auto'; });
         }
         document.getElementById('scRecYes').onclick = () => {
+            if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-yes'); } catch (_) { } }
             window.SC_recAnswered = 1;
             if (_um) _um.style.pointerEvents = '';
             try {
@@ -4808,7 +5055,17 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
                 try { window.SC_layerCase = Object.assign({}, d.layCase || {}); } catch (_) {}
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
-                window.SC_dirty = true; closeModal();
+                window.SC_dirty = true;
+                /* v3328 (Main 02:12 item 2): the tap reaches storage before anything can reload the page. It lived in
+                   memory only, so the durable restore's automatic reload erased it 233 ms later (measured on v3327:
+                   prompt 1737 ms, tap 1775 ms, unload 2008 ms, new document with the saved drawing and the prompt again).
+                   The record keeps its own name; no saved drawing is written or touched. */
+                try { window.SC_recRestored = 1;
+                      const _rr = JSON.parse(localStorage.getItem('SC_Recovery') || 'null');
+                      if (_rr && Array.isArray(_rr.entities)) { _rr.ts = Date.now(); const _raw = JSON.stringify(_rr);
+                          localStorage.setItem('SC_Recovery', _raw);
+                          if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', _raw).catch(() => {}); } } catch (_) {}
+                closeModal();
                 /* v3159 (Main 11:47): ONE recovery, ONE sentence. This path and the home-menu restore printed two different
                    lines for the same event. Both emit the same source string now, and the Arabic table turns it into one
                    sentence built with the count rule. */
@@ -4822,14 +5079,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { window.SC_sayUntil = Date.now() + 4000; } catch (_) { }
             } catch (_) {}
         };
-        document.getElementById('scRecNo').onclick = () => { window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
+        document.getElementById('scRecNo').onclick = () => { if (window.SC_bootUnlock) { try { window.SC_bootUnlock('rec-no'); } catch (_) { } } window.SC_recAnswered = 1; window.SC_recIgnored = 1; try { localStorage.setItem('scRecIgnored', '1'); } catch (_) { }
             /* v3266 (بند 11): the ignore time is recorded, and only the draft that existed at that moment is removed -
                a draft written later (a new crash) is not touched. The legacy single slot goes with it, so migrate()
                cannot bring the same work back as a drawing. */
             try { const _t = Date.now(); localStorage.setItem('scRecIgnoredAt', String(_t));
                   let _d = null; try { _d = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
                   if (!_d || !(Number(_d.ts) > _t)) localStorage.removeItem('SC_Recovery');
-                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal(); }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
+                  localStorage.removeItem('SurveyCAD_Backup'); } catch (_) { } if (_um) _um.style.pointerEvents = ''; del(); try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) { } closeModal();
+            /* v3332 (Main 03:00, defect 10): Discard threw the recovery work away and left an empty board on screen for 20 s
+               while the saved drawing was still on disk (measured on v3331: 2 items stored, 0 drawn in 40 samples). The
+               saved drawing is drawn again at once, so Discard returns the user to their saved board. */
+            try { const _D = window.SC_dwg; const _c = (_D && _D.store) ? ((_D.store() || {}).current) : null;
+                  if (_c && (typeof entities === 'undefined' || !entities || !entities.length)) { _D.openDrawing(_c); try { zoomExtents(); render(); } catch (_) { } } } catch (_) { } }; // v3263 (Main 17:26 item a): discard really discards - the IndexedDB draft is cleared too, so the prompt does not return
     }
     // Main 20:00: a page killed without pagehide lost up to 30 s of work. Now checked every 4 s, written only when the board changed.
     let sig = '';
@@ -4873,7 +5135,60 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             w.__overHome = true; window.showModal = w; try { showModal = w; } catch (_) { }
         }
     } catch (_) { }
-    window.addEventListener('load', () => setTimeout(offer, 1200));
+    /* v3327 (/chan/, measured 01:57): offer() was scheduled once at load + 1200 ms, so a dialog or a result box open in
+       that single instant cancelled the recovery for the whole session - measured with a decoy dialog: prompt=false, the
+       record still in storage (SC_Recovery 181, SC_DraftV1 181), and still false 5 s after the dialog closed. The check is
+       re-armed every 400 ms and stops only on: the user answered, no record, a record not older than this page's load, a
+       record with no entities, or the prompt actually shown. An open dialog now postpones the prompt, never cancels it. */
+    function recArmStop() {
+        if (window.SC_recAnswered) return true;
+        if (document.getElementById('scRecYes')) return true;
+        let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) {
+            try { const _dr = JSON.parse(localStorage.getItem('SC_DraftV1') || 'null');
+                if (_dr && Array.isArray(_dr.entities) && _dr.entities.length) d = _dr; } catch (_) { }
+        }
+        if (!d || !Array.isArray(d.entities) || !d.entities.length) return true;
+        /* v3345: a recovery record for a name the user deleted is discarded, not offered. */
+        if (d.nm) { try { var _dm2 = (window.SC_delMarkGet ? SC_delMarkGet() : {}); if (_dm2[d.nm]) { try { localStorage.removeItem('SC_Recovery'); if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Recovery', '').catch(function () { }); } catch (_) { } return true; } } catch (_) { } }
+        if (!bootedBefore(d.ts)) return true;
+        return false;
+    }
+    function offerLoop() {
+        try { if (recArmStop()) return; offer(); } catch (_) { }
+        setTimeout(offerLoop, 400);
+    }
+    /* v3330 (Main 02:18 item 1): the prompt read localStorage alone, so a record that lived only in the durable store
+       (sc_durable/SC_Recovery in IndexedDB) could never be offered - measured: 640 bytes in IndexedDB, no prompt, the
+       saved board's single item only. The durable record is now read too and handed to the same prompt when it is newer
+       than the local one, or holds different or more items than the saved board. */
+    function recPrime(cb) {
+        var done = false; var fin = function () { if (!done) { done = true; try { cb(); } catch (_) { } } };
+        setTimeout(fin, 900);
+        try {
+            if (!window.SC_durable || !window.SC_durable.get) return fin();
+            window.SC_durable.get('SC_Recovery').then(function (R) {
+                try {
+                    var D = R ? JSON.parse(R) : null;
+                    if (D && D.nm && window.SC_delMarkGet && SC_delMarkGet()[D.nm]) { try { localStorage.removeItem('SC_Recovery'); } catch (_) { } fin(); return; }
+                    if (D && Array.isArray(D.entities) && D.entities.length) {
+                        var L = null; try { L = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); } catch (_) { }
+                        var hasL = !!(L && Array.isArray(L.entities) && L.entities.length);
+                        var newer = !hasL || (+D.ts || 0) > (+L.ts || 0);
+                        if (newer) {
+                            var saved = null;
+                            try { var st = window.SC_dwg && SC_dwg.store && SC_dwg.store(); var cd = st && st.current && st.list[st.current]; saved = (cd && cd.entities) ? cd.entities : null; } catch (_) { }
+                            var same = false;
+                            try { same = !!saved && JSON.stringify(saved) === JSON.stringify(D.entities); } catch (_) { }
+                            if (!same) { localStorage.setItem('SC_Recovery', JSON.stringify(D)); window.SC_recPrimed = 1; }
+                        }
+                    }
+                } catch (_) { }
+                fin();
+            }).catch(fin);
+        } catch (_) { fin(); }
+    }
+    window.addEventListener('load', () => setTimeout(() => recPrime(() => { try { offer(); } catch (_) { } offerLoop(); }), 900));
 })();
 
 
@@ -4898,7 +5213,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3222 (Main 19:08): the stack was pinned at y=616.5, so the gap under it grew and shrank with the screen (64 px too
          much at 820, and at 520 the bar fell below the visible area). It is anchored to the bottom edge instead: the command
          bar's bottom sits 51 px above the viewport bottom, and the drawing tabs stand on top of the bar. */
-      var GAP = 51;
+      var GAP = 0;
       var y = Math.max(0, (window.innerHeight || document.documentElement.clientHeight || 820) - GAP - ch - th - 1.5);
       var nx =
         '#scDwgTabs{transform:none!important;z-index:59!important;top:' + y + 'px!important;bottom:auto!important;height:' + th + 'px!important}' +
@@ -5428,7 +5743,14 @@ S(                sp, 'text-align', 'center');
             const NAMES = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Field'];
             const pool = [...document.querySelectorAll('#scDock .sc-dk')];
             const row = [];
-            NAMES.forEach(nm => { const hit = pool.find(b => !row.includes(b) && new RegExp(nm, 'i').test(b.innerText || '')); if (hit) row.push(hit); });
+            /* v3284 (Main 03:49): the seven tabs are matched by NAME, but the Arabic labels are Arabic only (بيانات، مساحة، نقاط،
+               طبقات، ميداني), so the Latin names matched two tabs out of seven in Arabic mode and the row was never spread.
+               Each name now carries its Arabic label too, and Home is matched by class. No text and no size is changed. */
+            /* v3286 (Main 03:56): the seven tabs are matched by their identity, not by their text. Matching on text broke the
+               row once the labels were translated, and any later text change would break it again. Home carries the class
+               sc-dk-home; the other six carry their own data-i. No text and no size is touched. */
+            const IDX = { Home: 'home', Data: 8, Area: 11, COGO: 5, Points: 3, Layers: 10, Field: 7 };
+            NAMES.forEach(nm => { const hit = pool.find(b => !row.includes(b) && ((nm === 'Home') ? !!(b.classList && b.classList.contains('sc-dk-home')) : String(b.dataset ? b.dataset.i : '') === String(IDX[nm]))); if (hit) row.push(hit); });
             if (row.length < 3 || !W) return;
             /* v3212 (Main 16:50): the row stays on ONE line at every width - the cell shrinks instead of wrapping.
                At 360 the cell is 45 (the design size); below that it is whatever fits with a 4 px gap, down to a floor. */
@@ -5471,6 +5793,13 @@ S(                sp, 'text-align', 'center');
                     if (b.style.getPropertyValue('left') !== want) { b.style.setProperty('left', want, 'important'); b.style.setProperty('right', 'auto', 'important'); }
                     /* a button the app had already dropped to a second line is pulled back onto the row */
                     if (rects[i].top > minTop + 8) b.style.setProperty('top', minTop + 'px', 'important');
+                }
+                /* v3280 (dev 02:42): in RTL the Home key stayed a static flex child, so it flowed to the right edge
+                   (x 368 on a 412 screen) while Field's slot was written at x 367 - the two overlapped and a tap on Home
+                   landed on Field (measured: Home hit 0/301 frames, Field 301/301). The Home key now takes its own slot
+                   the same way the other six do, so its left is applied and no tab covers it. */
+                if (b.classList && b.classList.contains('sc-dk-home') && b.style.getPropertyValue('position') !== 'fixed') {
+                    b.style.setProperty('position', 'fixed', 'important');
                 }
                 const ww = '44px'; /* v3266 (Main 19:09): every top tab is one square 44 wide */
                 if (b.style.getPropertyValue('width') !== ww) { b.style.setProperty('width', ww, 'important'); b.style.setProperty('min-width', ww, 'important'); b.style.setProperty('max-width', ww, 'important'); }
@@ -5676,12 +6005,11 @@ S(                sp, 'text-align', 'center');
             void els; void W;
             /* v3217: Snap and ORTHO are positioned by the row owner in b4.js now; this pass adds no position and no lift. */
             if (ortho) {
-                if (ortho.style.getPropertyValue('background-color') !== 'rgb(43, 51, 64)') {
-                    ortho.style.setProperty('background', '#2b3340', 'important');
-                    ortho.style.setProperty('border', '1px solid #46505f', 'important');
-                    ortho.style.setProperty('border-radius', '6px', 'important');
-                    ortho.style.setProperty('color', '#e6edf3', 'important');
-                }
+                /* v3291 (defect fix): the colour block that used to sit here is gone. It rewrote the pill's surface
+                   every 250 ms with !important and fought the toggle's own colour write (b1.js, every 1500 ms), which
+                   is the 1.44 s two-colour flicker measured on v3289 (8 changes in 301 frames at 20 ms). The surface
+                   #2b3340 / #e6edf3 / border #46505f is now written once, when the pill is created, and this pass
+                   writes no colour. z-index and white-space below are not colour and stay. */
                 if (ortho.style.getPropertyValue('z-index') !== '75') ortho.style.setProperty('z-index', '75', 'important');
                 /* v3222 (Main 19:02): the word must sit inside the 31 px pill. Latin "ORTHO" at 8.2 px is wider than the box,
                    so it ran off the screen edge. The size steps down until the label measures inside the pill. */
@@ -5720,9 +6048,49 @@ S(                sp, 'text-align', 'center');
       held, even after a hard kill. Small boards keep the full payload.
    Nothing here touches an entity, a command, a position or a drawing: it only records what the board already holds. */
 (function () {
+    try { window.SC_bootT0 = Date.now(); } catch (_) { }   /* v3333: session age, used by the writer below */
     var KEY = 'SC_Recovery', lastN = -1, lastBig = false, lastWrite = 0;
-    function store() { try { return JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {}; } catch (e) { return {}; } }
-    function saveStore(s) { try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
+    function store() { const r = storeRaw(); return (window.SC_dropMarked ? window.SC_dropMarked(r) : r); }
+    function storeRaw() { try { const o = JSON.parse(localStorage.getItem('SC_Drawings') || '{}') || {};
+        /* v3340 (Main 05:13): the same rule as the manager's store(): after a real edit in this session the boot seed may
+           not feed any list, because the 200 ms recovery tick (b5.js:6059) saves this list straight back. */
+        try { const sd = (window.SC_bootCopyAllowed && !window.SC_bootCopyAllowed()) ? null : window.SC_storeSeed;
+            if (sd && sd.list && typeof sd.list === 'object') { if (!o.list) o.list = {};
+                Object.keys(sd.list).forEach(function (k) { const a = o.list[k], b = sd.list[k];
+                    if (!a || (((a.entities || []).length) < ((b.entities || []).length))) o.list[k] = b; });
+                if (!o.current || !o.list[o.current]) o.current = sd.current || o.current; } } catch (_) { }
+        return o; } catch (e) { return {}; } }
+    function saveStore(s) {
+        /* v3340 (Main 05:15): a record whose count and its array disagree cannot be written. The count is taken from the
+           array in the same call, for every drawing in the list, so no caller - a timer, a merge, a stale list - can
+           store a record that says one number and holds another. Big records keep their count in items with an empty
+           array, so they are left as they are. */
+        try {
+            if (s && s.list && typeof s.list === 'object') {
+                Object.keys(s.list).forEach(function (k) {
+                    var r = s.list[k];
+                    if (!r || r.big || !Array.isArray(r.entities)) return;
+                    if (typeof r.items === 'number' && r.items !== r.entities.length) { r.items = r.entities.length; window.SC_cntFixed = (window.SC_cntFixed || 0) + 1; }
+                });
+            }
+        } catch (_) { }
+        /* v3334 (Main 03:31): no caller of saveStore may lower a stored record. Whatever list arrives, every drawing that
+           is already stored keeps its stored copy when it holds more items, unless the board carries a real edit. */
+        try {
+            if (window.SC_dirty !== true && s && s.list && typeof s.list === 'object') {
+                const _o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                if (_o && _o.list && typeof _o.list === 'object') {
+                    Object.keys(_o.list).forEach(function (k) {
+                        const a = _o.list[k], b = s.list[k];
+                        if (!a) return;
+                        if (!b) { s.list[k] = a; window.SC_storeKept = k; return; }
+                        if (((a.entities || []).length) > ((b.entities || []).length)) { s.list[k] = a; window.SC_storeKept = k; }
+                    });
+                    if ((!s.current || !s.list[s.current]) && _o.current) s.current = _o.current;
+                }
+            }
+        } catch (_) { }
+        try { localStorage.setItem('SC_Drawings', JSON.stringify(s)); return true; } catch (e) { return false; } }
     function live() { try { return (typeof entities !== 'undefined' && entities && entities.length) ? entities : null; } catch (e) { return null; } }
     function bounds(ents) {
         var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, pts = 0, i, j, q, e;
@@ -5765,10 +6133,22 @@ S(                sp, 'text-align', 'center');
         try {
             if (cur && s.list && s.list[cur]) {
                 var rec = s.list[cur];
+                /* v3333 (Main 03:13, blocking defect): this writer runs at boot (tick(true)) and every 200 ms, and it wrote the
+                   LIVE board's count into the saved record. At boot the board can still be one item while the stored record
+                   holds two, so the saved record shrank to 1 item (and rec.ents=0) at ~305 ms, in localStorage and
+                   IndexedDB, while the recovery window was on screen (measured on v3332, 5/5). Two rules now hold here:
+                   nothing is written before the boot/recovery question is settled, and a stored count is never lowered
+                   unless this session carries a real edit (SC_dirty true). A real delete sets SC_dirty, so it still writes. */
+                var _settled = (window.SC_dirty === true) || window.SC_recAnswered || (Date.now() - (window.SC_bootT0 || 0) > 6000);
+                if (!_settled) return;
+                if (typeof rec.items === 'number' && rec.items > n && window.SC_dirty !== true) return;
                 if (rec.items !== n || rec.big !== isBig) {
+                    /* v3340 (Main 05:15): this timer writes the RECOVERY copy only. It used to call saveStore here, which
+                       saved the drawings list with the LIVE count on an unchanged entity array, so a record could say
+                       1 item and hold two, and it landed 100 ms after an Undo. The durable record is written by Save
+                       alone; the count and bounds below now serve only the big-store flush. */
                     rec.items = n; rec.big = isBig; rec.ents = 0; rec.ts = now;
                     rec.minE = b.minE; rec.maxE = b.maxE; rec.minN = b.minN; rec.maxN = b.maxN; rec.pts = b.pts;
-                    saveStore(s);
                     if (isBig && window.SC_dwg && window.SC_dwg.bigStore && window.SC_dwg.bigStore.flush) {
                         try { window.SC_dwg.bigStore.flush(); } catch (e) { }
                     }
@@ -5844,3 +6224,35 @@ S(                sp, 'text-align', 'center');
     function boot() { keep(); setInterval(function () { if (window.SC_saveBusy && window.SC_saveBusy()) return; keep(); }, 250); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* v3280 (dev 02:48): a Latin-only label inside the Arabic page was drawn in RTL order, so "2-Point Resection" read
+   "Point Resection-2" (measured on v3279: the digit sat at x 254, right of the word at 199). unicode-bidi:plaintext did
+   not settle it, so a Latin-only label is given dir="ltr" here - the label renders left to right while the row keeps its
+   RTL place and its right alignment. No text is changed and no size moves. */
+(function () {
+    function fixLatin() {
+        try {
+            if (document.documentElement.getAttribute('dir') !== 'rtl') return;
+            var sel = '#scStrip button, #scStrip .sc-k, .sc-hm-opt, #modalBody button, #modalBody .sc-chip, #modalBody .drop-btn, #scDock .sc-dk-lb, #scTopbar .sc-tb-lb, .sc-hm-btn, #cmdPrompt, #scTopbar button, #scTopbar span, button, .sc-chip, .sc-k';
+            var els = document.querySelectorAll(sel);
+            for (var i = 0; i < els.length; i++) {
+                var e = els[i], t = (e.textContent || '').trim();
+                if (!t || t.length > 80) continue;
+                var hasAr = /[\u0600-\u06FF]/.test(t), hasLa = /[A-Za-z]/.test(t);
+                if (hasLa && !hasAr) {
+                    if (e.getAttribute('dir') !== 'ltr') { e.setAttribute('dir', 'ltr'); e.style.textAlign = 'right'; }
+                } else if (e.getAttribute('dir') === 'ltr') { e.removeAttribute('dir'); e.style.textAlign = ''; }
+            }
+        } catch (_) { }
+    }
+    window.SC_fixLatinDir = fixLatin;
+    var t = null, later = function () { clearTimeout(t); t = setTimeout(fixLatin, 120); };
+    try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); } catch (_) { }
+    window.addEventListener('load', function () { setTimeout(fixLatin, 400); setTimeout(fixLatin, 1500); });
+    document.addEventListener('click', function () { setTimeout(fixLatin, 150); }, true);
+})();
+
+/* v3280 (dev 03:35): the isolate pass that wrote U+2066/U+2069 into every number was removed on the owner's order -
+   control characters must never sit inside a text node (they travel into copies and exports). Direction isolation is done
+   with CSS on the element that needs it, not with characters in the text. */
+

@@ -2,6 +2,268 @@
    in the UI language, with ASCII digits in Arabic. */
 /* v3155 (Main 11:25): ONE Arabic count rule for every save and delete line. Arabic agrees with the number, not with
    a plural suffix: 1 and 2 carry no numeral, 3-10 take the plural, 11 and up go back to the singular accusative. */
+/* v3334 (Main 03:18): nothing may write SC_Drawings or SurveyCAD_Backup before the user opens a board or before the
+   recovery question is answered. Measured on v3332: the home screen re-saved the board it loaded at start-up and the
+   stored record fell 775 -> 539 -> 433 bytes while the recovery prompt was still on screen. The gate below drops every
+   such write until one of the settle events happens (recovery answered, drawing opened or created, real edit, Save). */
+(function () {
+    try {
+        if (window.SC_bootGate) return;
+        window.SC_bootGate = 1;
+        window.SC_bootLocked = true;
+        window.SC_bootSaveAllowed = false;
+        window.SC_blockedWrites = 0;
+        var K = { SC_Drawings: 1, SurveyCAD_Backup: 1 };
+        var si = Storage.prototype.setItem;
+        /* v3338 (Main 03:47): while the boot is locked, a write is still allowed when it does not lower the record it
+           replaces. That lets the app's own durable copy be mirrored back into localStorage (the case where the kill lost
+           the localStorage write) and keeps blocking every write that would shrink the saved board. */
+        Storage.prototype.setItem = function (k, v) {
+            try {
+                if (window.SC_bootLocked && K[k]) {
+                    var allow = false;
+                    try {
+                        var nv = JSON.parse(String(v));
+                        var ov = null; try { ov = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { }
+                        var nn = (nv && nv.list && nv.current && nv.list[nv.current]) ? ((nv.list[nv.current].entities) || []).length
+                               : ((nv && nv.entities) ? nv.entities.length : 0);
+                        var oo = (ov && ov.list && ov.current && ov.list[ov.current]) ? ((ov.list[ov.current].entities) || []).length
+                               : ((ov && ov.entities) ? ov.entities.length : -1);
+                        var nmv = (nv && nv.current) ? String(nv.current) : null;
+                        if (nn > 0 && nn > oo && window.SC_bootName && nmv === window.SC_bootName) allow = true;
+                    } catch (_) { }
+                    if (!allow) {
+                        window.SC_blockedWrites++;
+                        window.SC_lastBlocked = { k: k, len: String(v).length, t: Date.now() };
+                        return;
+                    }
+                    window.SC_mirrorWrote = (window.SC_mirrorWrote || 'allowed@boot:' + String(v).length);
+                }
+            } catch (_) { }
+            return si.apply(this, arguments);
+        };
+        /* v3336 (Main 03:41): after a hard kill the localStorage copy can be gone while the device copy survived, and the
+           board was shown from IndexedDB alone. Once the recovery state is settled the mirror is written back from the
+           accepted record, so the saved drawing never lives in one store only. */
+        /* v3337 (Main 03:47): the mirror reads the device copy itself and writes it into localStorage, so it does not
+           depend on the async boot adoption. Measured on v3336: in the no-prompt path localStorage stayed null because the
+           adoption promise had not set the accepted record when the mirror ran. */
+        /* v3340 (Main 05:13): ONE rule for every copy captured at boot. Once the session has made a real edit (the same
+           signal a delete produces - saveHistory or an Undo/Redo), neither the record accepted at boot (SC_bootAccepted)
+           nor the boot seed (SC_storeSeed) may be used to write over the current record again. The rule lives here, in one
+           predicate, and every reader of a boot copy calls it: SC_bootMirror below and store() in b5.js. It is read at the
+           point the DATA is chosen, so a saved setItem reference or a merged store() cannot walk past it. */
+        window.SC_editSession = function () { try { window.SC_editedSession = 1; } catch (_) { } };
+        /* v3340 (Main 05:15): the COUNT a save wrote is authoritative, not the length of the array beside it. A record that
+           says 1 item and carries 2 is self-contradicting (the 200 ms tick used to write exactly that); on the way in, the
+           array is cut to the count, so neither the boot, nor the adoption that picks the largest record, nor an open can
+           take the longer array as the truth. Big records keep their count in items with an empty array and are untouched. */
+        window.SC_recFix = function (rec) {
+            try {
+                if (!rec || rec.big || !Array.isArray(rec.entities)) return rec;
+                if (typeof rec.items === 'number' && rec.entities.length > rec.items) {
+                    rec.entities = rec.entities.slice(0, rec.items);
+                    if (Array.isArray(rec.idTags) && rec.idTags.length > rec.items) rec.idTags = rec.idTags.slice(0, rec.items);
+                    window.SC_cntTrimmed = (window.SC_cntTrimmed || 0) + 1;
+                }
+            } catch (_) { }
+            return rec;
+        };
+        /* v3348 (Main 07:16): the delete marker survives a hard kill but the list write can be lost, so the profile can come
+           back holding a drawing the user deleted. The marker is the authority: at boot any record whose name carries the
+           marker and whose own updatedAt is not newer than it is dropped from the list, in both stores. A record saved
+           after the delete is newer than the marker and stays. */
+        /* v3350 (Main 07:40): nothing is built or shown before the durable tombstone has been read. The read starts as soon
+           as the durable module exists, every list-building entry waits for it with a 400 ms ceiling, then the purge runs
+           synchronously in both stores and the build proceeds. No spinner, no placeholder, no layout change: until it is
+           ready the list is simply not drawn. The measured wait is kept in SC_markWaitMs and the ceiling count in SC_markCapHit. */
+        window.SC_markDone = false; window.SC_markWaitMs = null; window.SC_markCapHit = 0; window.SC_markPromise = null; window.SC_markT0 = Date.now();
+        window.SC_markStart = function () {
+            if (window.SC_markPromise) return window.SC_markPromise;
+            try { if (window.SC_durable && SC_durable.get) { window.SC_markT0 = Date.now(); window.SC_markPromise = SC_durable.get('SC_Deleted'); } } catch (_) { }
+            return window.SC_markPromise;
+        };
+        try { window.SC_markStart(); } catch (_) { }
+        try { var _mkPoll = setInterval(function () { if (window.SC_markPromise || Date.now() - window.SC_markT0 > 400) clearInterval(_mkPoll); else window.SC_markStart(); }, 10); } catch (_) { }
+        window.SC_markWait = function (cb) {
+            var done = false;
+            function fin(hit) {
+                if (done) return; done = true;
+                if (hit) window.SC_markCapHit = (window.SC_markCapHit || 0) + 1;
+                try { window.SC_markWaitMs = Date.now() - window.SC_markT0; } catch (_) { }
+                try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { }
+                window.SC_markDone = true;
+                try { cb(); } catch (_) { }
+            }
+            setTimeout(function () { fin(true); }, 3000); /* v3350: the ceiling is 3000 ms per Main; the read measured 675 ms */
+            var pr = null; try { pr = window.SC_markStart(); } catch (_) { pr = null; }
+            if (pr && pr.then) {
+                pr.then(function (r) {
+                    try {
+                        var o = JSON.parse(r || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false;
+                        Object.keys(o).forEach(function (k) { if (!(+l[k] >= +o[k])) { l[k] = o[k]; ch = true; } });
+                        if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l));
+                    } catch (_) { }
+                    fin(false);
+                }).catch(function () { fin(true); });
+            } else fin(true);
+        };
+        window.SC_purgeDeleted = function () {
+            try {
+                var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                if (!dm || !Object.keys(dm).length) return false;
+                var o = null; try { o = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { o = null; }
+                if (!o || !o.list) return false;
+                var ch = false;
+                Object.keys(o.list).forEach(function (k) {
+                    var r = o.list[k] || {}, t = +(r.updatedAt || r.at || r.ts || 0);
+                    if (dm[k] && (!t || t <= +dm[k])) { try { delete o.list[k]; } catch (_) { } ch = true; }
+                });
+                if (!ch) return false;
+                if (o.current && !o.list[o.current]) { var ks = Object.keys(o.list); o.current = ks.length ? ks[0] : null; }
+                var js = JSON.stringify(o);
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Drawings', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js).catch(function () { }); } catch (_) { }
+                    window.SC_purgedDeleted = true;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        /* v3350 (Main 07:37): the timer landed at about 2.6 s, so the list held a deleted name for the first frames of every
+           open. The filter now runs synchronously here, while b1 is parsed and before b2..b5 and before the app renders, and
+           again on the timer and after the durable marker merge. */
+        try { window.SC_purgeDeleted(); } catch (_) { }
+        try { setTimeout(function () { try { window.SC_purgeDeleted(); } catch (_) { } }, 0); } catch (_) { }
+        window.SC_bootCopyAllowed = function () { return window.SC_editedSession !== 1; };
+        window.SC_bootMirror = function () {
+            try {
+                if (!window.SC_bootCopyAllowed()) return false;
+                var nm = null, want = 0, raw = null;
+                /* v3345 (Main 07:12): names the user deleted or renamed away are never restored from an older copy. */
+                var _dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                try { if (window.SC_durable && SC_durable.get) SC_durable.get('SC_Deleted').then(function (d2) { try { var o2 = JSON.parse(d2 || 'null') || {}, l = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}, ch = false; Object.keys(o2).forEach(function (k) { if (!(+l[k] >= +o2[k])) { l[k] = o2[k]; ch = true; } }); if (ch) localStorage.setItem('SC_Deleted', JSON.stringify(l)); try { if (window.SC_purgeDeleted) window.SC_purgeDeleted(); } catch (_) { } } catch (_) { } }).catch(function () { }); } catch (_) { }
+                if (window.SC_durable && SC_durable.get) {
+                    Promise.race([Promise.resolve().then(function () { return SC_durable.get('SC_Drawings'); }),
+                        new Promise(function (res) { setTimeout(function () { res(null); }, 2200); })]).then(function (r) {
+                        try {
+                            if (!r) return;
+                            var o = JSON.parse(r); var n = (o && o.current) ? o.current : null;
+                            var e2 = (o && n && o.list && o.list[n]) ? (o.list[n].entities || []) : [];
+                            if (!n || !e2.length) return;
+                            if (_dm[n]) return;
+                            var ls = null; try { ls = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                            var have = (ls && ls.list && ls.list[n] && ls.list[n].entities) ? ls.list[n].entities.length : -1;
+                            if (e2.length <= have) return;
+                            var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                            try {
+                                si.call(localStorage, 'SC_Drawings', r);
+                                window.SC_mirrorWrote = n + ':' + e2.length;
+                            } finally { window.SC_bootLocked = was; }
+                        } catch (_) { }
+                    }).catch(function () { });
+                }
+                var ac = window.SC_bootAccepted;
+                if (ac && ac.rec && ac.n && ac.name && !_dm[ac.name]) {
+                    var cur0 = null; try { cur0 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null'); } catch (_) { }
+                    if (!cur0 || typeof cur0 !== 'object' || !cur0.list || typeof cur0.list !== 'object') cur0 = { current: ac.name, list: {} };
+                    var have0 = (cur0.list[ac.name] && cur0.list[ac.name].entities) ? cur0.list[ac.name].entities.length : -1;
+                    if (ac.n > have0) {
+                        cur0.list[ac.name] = ac.rec; cur0.current = ac.name;
+                        var was2 = window.SC_bootLocked; window.SC_bootLocked = false;
+                        try { si.call(localStorage, 'SC_Drawings', JSON.stringify(cur0)); window.SC_mirrorWrote = ac.name + ':' + ac.n; }
+                        finally { window.SC_bootLocked = was2; }
+                    }
+                }
+                return true;
+            } catch (_) { return false; }
+        };
+        /* v3337 (Main 03:57): after a silent restore the board on screen must equal the durable record, without waiting
+           for the user to save. Measured on v3336: the screen held 2 items while SC_Drawings held 1 and the second item
+           lived only in SC_Recovery. This writes the live board into SC_Drawings in both stores when it holds more. */
+        window.SC_bootCommitBoard = function () {
+            try {
+                if (typeof entities === 'undefined' || !entities || !entities.length) return false;
+                if (!(window.SC_dwg && window.SC_dwg.store)) return false;
+                var st = window.SC_dwg.store(); var nm = st && st.current;
+                if (!nm) return false;
+                var rec = (st.list && st.list[nm]) ? st.list[nm] : null;
+                var have = (rec && rec.entities) ? rec.entities.length : -1;
+                if (entities.length <= have) return false;
+                var snap = {
+                    entities: entities.slice(),
+                    idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                    sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : null),
+                    unit: (window.SC_unitOf ? window.SC_unitOf() : 'meter'),
+                    layers: (typeof layers !== 'undefined' && layers ? Array.from(layers) : []),
+                    ltypes: window.SC_ltypes || {},
+                    layCase: window.SC_layerCase || {},
+                    view: (window.SC_viewGet ? window.SC_viewGet() : null),
+                    ts: Date.now(), updatedAt: Date.now()
+                };
+                if (!st.list) st.list = {};
+                st.list[nm] = snap; st.current = nm;
+                var js = JSON.stringify(st);
+                var was = window.SC_bootLocked; window.SC_bootLocked = false;
+                try {
+                    si.call(localStorage, 'SC_Drawings', js);
+                    try { if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Drawings', js); } catch (_) { }
+                    window.SC_committedBoard = nm + ':' + entities.length;
+                } finally { window.SC_bootLocked = was; }
+                return true;
+            } catch (_) { return false; }
+        };
+        window.SC_bootUnlock = function (why) {
+            try {
+                if (window.SC_bootLocked) { window.SC_bootLocked = false; window.SC_unlockWhy = why || ''; }
+                window.SC_bootSaveAllowed = true;
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 600);
+                setTimeout(function () { try { window.SC_bootMirror(); } catch (_) { } }, 1600);
+            } catch (_) { }
+        };
+        var _mirTries = 0;
+        var _mirTimer = setInterval(function () {
+            try {
+                _mirTries++;
+                if (_mirTries > 24) { clearInterval(_mirTimer); return; }
+                var y = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                var open = !!(y && um && getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2);
+                var have = -1;
+                try { var c2 = JSON.parse(localStorage.getItem('SC_Drawings') || 'null');
+                    if (c2 && c2.list && c2.current && c2.list[c2.current] && c2.list[c2.current].entities) have = c2.list[c2.current].entities.length; } catch (_) { }
+                var want2 = (window.SC_bootAccepted && window.SC_bootAccepted.n) || 0;
+                if (want2 && have >= want2) { clearInterval(_mirTimer); return; }
+                if (!open && (window.SC_recAnswered || want2 || _mirTries > 3)) {
+                    try { window.SC_bootMirror(); } catch (_) { }
+                    try { if (window.SC_bootCommitBoard && window.SC_bootCommitBoard()) { clearInterval(_mirTimer); } } catch (_) { }
+                }
+            } catch (_) { }
+        }, 500);
+        var iv = setInterval(function () {
+            try {
+                var d = window.SC_durable;
+                if (d && typeof d.put === 'function' && !d.__gate) {
+                    var p = d.put.bind(d);
+                    d.put = function (k, v) {
+                        try {
+                            if (window.SC_bootLocked && K[k]) { window.SC_blockedWrites++; return Promise.resolve(); }
+                        } catch (_) { }
+                        return p(k, v);
+                    };
+                    d.__gate = 1; clearInterval(iv);
+                }
+            } catch (_) { }
+        }, 10);
+        var acted = false;
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, function () { acted = true; window.SC_userActed = 1; }, true);
+        });
+        setInterval(function () {
+            try { if (acted && window.SC_dirty === true) window.SC_bootUnlock('edit'); } catch (_) { }
+        }, 250);
+    } catch (_) { }
+})();
 window.SC_arCount = function (n, kind) {
     n = Number(n) || 0;
     const item = (kind !== 'point');
@@ -1055,6 +1317,11 @@ function undo() {
     if (undoStack.length === 0) return;
     redoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
+    /* v3339 (Main 04:47): an Undo is a real edit and registers like one. It used to leave SC_dirty alone, so the save
+       guard read the smaller board as a boot-time shrink, refused the save and the undone element came back on the next
+       open. Setting the flag a delete already sets lets the smaller board be written; nothing else in the guard moves. */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Undo also clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
@@ -1064,6 +1331,9 @@ function redo() {
     if (redoStack.length === 0) return;
     undoStack.push(JSON.stringify({ __h: 1, e: entities, t: idTags })); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
+    /* v3339 (Main 04:47): a Redo is a real edit for the same reason an Undo is - see undo(). */
+    try { window.SC_dirty = true; } catch (_) { }
+    try { window.SC_editSession && window.SC_editSession(); } catch (_) { }
     try { window.SC_clearMarks && window.SC_clearMarks(); } catch (_) { } // v3263: Redo clears a DIST readout
     render();
     try { window.SC_rowSync && window.SC_rowSync(); } catch (_) { }
@@ -1380,6 +1650,14 @@ function drawGrid() {
            320), so they covered it and were cut off. They are now drawn below that row, same font, size and colour. */
         window.SC_hudTop = _hudBase;
         const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : _hudBase + px * 1.3;
+        /* v3361 (owner 06:56): the GRID/ZOOM line sits directly under the quick-tools row, small gap. */
+        const _qtB = (function () {
+            let b = 0;
+            try { const e = document.querySelector('.ribbon-row3'); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e1) { }
+            ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'].forEach(function (id) { try { const e = document.getElementById(id); if (e && e.getClientRects().length) { const r = e.getBoundingClientRect().bottom; if (r > b && r < 260) b = r; } } catch (_e2) { } });
+            return b || 97;
+        })();
+        const _arY = _qtB + 3 + Math.max(8, px);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         let y0 = 0;
         // v283 (Main 01:55): in Arabic mode ONE line is drawn - the Arabic line replaces GRID/ZOOM, so two lines can
@@ -1389,9 +1667,9 @@ function drawGrid() {
         // v283 (Main 02:04): each run is drawn on its own with its own direction, right to left, so the numbers
         // and the unit never jump to the wrong side of the Arabic word.
         const _arP = [
-            { t: '\u0627\u0644\u0634\u0628\u0643\u0629:', d: 'rtl' },
+            { t: 'GRID:', d: 'ltr' },
             { t: gt.replace(/^GRID: /, ''), d: 'ltr' },
-            { t: '\u0627\u0644\u062a\u0643\u0628\u064a\u0631', d: 'rtl' },
+            { t: 'ZOOM', d: 'ltr' },
             { t: '\u00d7' + zt.replace(/^ZOOM x/, ''), d: 'ltr' }
         ];
         const _arGap = [4, 14, 4];
@@ -1400,12 +1678,12 @@ function drawGrid() {
             const w = _arP.map(q => { ctx.direction = q.d; const v = ctx.measureText(q.t).width; return v; });
             let tot = 0; w.forEach((v, i) => { tot += v + (_arGap[i] || 0); });
             let xx = x;
-            for (let i = _arP.length - 1; i >= 0; i--) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
+            for (let i = 0; i < _arP.length; i++) { ctx.direction = _arP[i].d; ctx.textAlign = 'left'; ctx.fillText(_arP[i].t, xx, y); xx += w[i] + (_arGap[i] || 0); }
             ctx.direction = 'inherit';
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { ctx.textBaseline = 'alphabetic'; _arDraw(6, _arY); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); ctx.textBaseline = 'alphabetic'; _arDraw(cx - _tw / 2, _arY); } else { ctx.fillText(gt, cx, _arY + 4); ctx.fillText(zt, cx, _arY + 16); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
@@ -1757,7 +2035,11 @@ canvas.addEventListener('touchend', (ev) => {
         const tp = ev && ev.changedTouches && ev.changedTouches[0];
         /* v3275 fix (dev 01:40): keep the raw finger point beside the snapped one. TRIM picks the line the finger touched,
            and the snapped point can sit on a different line (the crossing), which split the wrong line. */
-        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY); } catch (_) { } }
+        if (tp) { try { window.SC_lastRawTap = screenToWorld(tp.clientX, tp.clientY - scFingerOff()); } catch (_) { } }
+        /* v3280 (dev 03:12): the raw tap point used the bare clientY while every other finger conversion subtracts the
+           42 px finger offset, so TRIM's pick sat 42 px (4.2 m at the default scale) below the finger and landed on the
+           crossing line instead of the line touched. Measured on v3279: a tap 3 px under the crossing trimmed the
+           vertical, and a tap on the horizontal far from the crossing answered "tap on a line". */
         if (tp && activeTool !== 'pan') {
             const sn = findAutoSnap(tp.clientX, tp.clientY, true);
             if (sn) { activeSnap = sn; cursorWorld = { e: sn.e, n: sn.n, z: sn.z }; }
@@ -2113,7 +2395,11 @@ function activateTool(toolName, promptText) {
     stepPoints = new Array();
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'inline-block';
-    cmdPrompt.innerText = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+    { const _t = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+      /* v3293: in Arabic the line is written in Arabic at creation, so no frame of the English prompt is ever shown. */
+      let _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && SC_lang() === 'ar'); } catch (e) { }
+      const _tr = (_ar && window.SC_arPrompt) ? (window.SC_arPrompt(_t) || '') : '';
+      cmdPrompt.innerText = _tr || _t; }
     render();
 }
 
@@ -2299,7 +2585,40 @@ function zoomExtents() {
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = height - 12;
+    const L = 66, R = width - 78;
+    let T = (window.SC_notesTop || 104) + 8;
+    /* v3286 (Main 03:58): the band ended 12 px above the window edge, so a drawing whose height/width ratio was over
+       about 2 was fitted into the strip behind the bottom bars and its lowest points landed under them (measured on
+       412x820: one point of fifteen at y=774 while the bars start at 667). B is now the top of whatever bar actually
+       sits at the bottom of the screen, measured from the DOM, not assumed. */
+    let _bb = 12;
+    try {
+        const _H = window.innerHeight || document.documentElement.clientHeight || height;
+        /* only the two bars that own the bottom of the screen, by id - a generic search could catch a toast or a popup */
+        ['scDwgTabs', 'scCmdBar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height < 4) return;
+            const cut = _H - r.top;
+            if (cut > _bb) _bb = cut;
+        });
+    } catch (_) { }
+    /* v3287 (dev 04:26, Main 04:24 item 3): the top of the free band is the bottom of the top bar, measured by id, not a
+       guessed 104 + 8. On 412x915 the tall case put the highest point at y=100 while the top bar reaches 170, so the drawing
+       started under the bar. The band never starts above the bar. */
+    /* v3287 (dev 04:33, Main 04:31): the top of the free band is the lowest bottom of the top-pinned rows, measured by id:
+       the top bar, the coordinate readout and the quick-tools row (undo/redo/fit/redraw/ortho). On 412x915 that row ends at
+       126, so the band starts at 132. The earlier fixed 170 was a guess and left 44 px of canvas unused. */
+    try {
+        ['scTopbar', 'coordDisplay', 'tbUndo', 'tbRedo', 'tbFit', 'tbRedraw', 'scOrthoPill'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.height > 4 && r.bottom + 6 > T) T = r.bottom + 6;
+        });
+    } catch (_) { }
+    const B = height - _bb - 6;
     const aw = Math.max(80, R - L), ah = Math.max(80, B - T);
     // v284 (Main): Zoom All fills the SCREEN, not the narrow strip between the side bars. Fitting to aw/ah
     // left a wide drawing at 38% (240) / 59% (390) of the canvas width, which reads as a tiny drawing.
@@ -2443,6 +2762,19 @@ function openUnifiedPointChoice() {
         `<button class="m-btn red" onclick="closeModal();">Cancel</button>` +
         `</div>`;
     showModal('Draw Point - Select Method', html);
+    /* v3294: this panel does not cover the screen, so a tap on the board left it standing with no command armed
+       (measured 324x269 at (18,276) after a board tap at (280,260)). A tap outside the panel now closes it; taps
+       inside it still go to its own buttons, which close it themselves. Nothing here changes a size or a position. */
+    setTimeout(() => {
+        const _out = (ev) => {
+            const m = document.getElementById('universalModal');
+            if (!(m && m.style.display === 'block')) { document.removeEventListener('pointerdown', _out, true); return; }
+            if (ev.target && m.contains(ev.target)) return;
+            document.removeEventListener('pointerdown', _out, true);
+            try { if (/Select Method|اختر الطريقة/.test(m.innerText || '')) closeModal(); } catch (e) { }
+        };
+        document.addEventListener('pointerdown', _out, true);
+    }, 400);
 }
 
 function openManualPointModal() {
@@ -2494,7 +2826,7 @@ function ptSay(en, ar) {
 function ptBad(field, err, raw) {
     const F = PT_FIELDS[field], v = String(raw == null ? '' : raw).trim();
     const en = { empty: F.en + ' is empty. Enter a number.', sign: F.en + ' is only a sign. Enter a number.', comma: F.en + ' has a comma in the wrong place: ' + v + '. Use 1234,56 or 1234.56.', letters: F.en + ' is not a number: ' + v + '. Enter digits only.', big: F.en + ' is too large to be a coordinate: ' + v + '.' }[err];
-    const ar = { empty: F.ar + ' فارغ. اكتب رقما.', sign: F.ar + ' إشارة وحدها. اكتب رقما.', comma: F.ar + ' فيه فاصلة في مكان غلط: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقما: ' + v + '. اكتب أرقام بس.', big: F.ar + ' أكبر من إنه يكون إحداثي: ' + v + '.' }[err];
+    const ar = { empty: F.ar + ' فارغ. اكتب رقما.', sign: F.ar + ' إشارة وحدها. اكتب رقما.', comma: F.ar + ' به فاصلة في موضع خاطئ: ' + v + '. اكتب 1234,56 أو 1234.56.', letters: F.ar + ' ليس رقما: ' + v + '. اكتب أرقاماً فقط.', big: F.ar + ' أكبر من أن يكون إحداثياً: ' + v + '.' }[err];
     ptSay('PLOT POINT: ' + en, 'رسم نقطة: ' + ar);
     try { const el = document.getElementById('mPt' + field.toUpperCase()); if (el) { el.style.borderColor = '#f85149'; el.focus(); } } catch (_) { }
 }
@@ -3278,7 +3610,7 @@ initDrawAndEditMenus();
       if (!document.body) return;
       b = document.createElement('button'); b.id = 'scOrthoPill'; b.type = 'button';
       b.innerHTML = '<span>ORTHO</span><small class="sc-ar-only">\u0639\u0645\u0648\u062F\u064A</small>';
-      b.style.cssText = 'position:fixed;left:0px;top:392px;width:45px;height:44px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+      b.style.cssText = 'position:fixed;left:0px;top:392px;width:45px;height:44px;z-index:31;margin:0;padding:0;border-radius:6px;font:700 10px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-sizing:border-box;background:#2b3340;color:#e6edf3;border:1px solid #46505f;';
       b.onclick = function (ev) { ev.stopPropagation(); window.SC_orthoToggle(); };
       document.body.appendChild(b);
       const sm = b.querySelector('small'); sm.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85';
@@ -3293,9 +3625,13 @@ initDrawAndEditMenus();
       sm2.style.cssText = 'font-size:8.5px;font-weight:600;opacity:.85'; b.appendChild(sm2);
     }
     const on = !!window.SC_ortho;
-    b.style.background = on ? '#ffd54f' : '#21262d'; b.style.color = on ? '#161b22' : '#8b949e'; b.style.border = '1px solid ' + (on ? '#ffd54f' : '#30363d');
-    b.setAttribute('aria-pressed', on ? 'true' : 'false'); var _sp0 = b.querySelector('span'); var _ar0 = (document.documentElement.getAttribute('data-sc-lang')==='ar'); if (_sp0) _sp0.textContent = _ar0 ? 'متعامد' : (on ? 'ORTHO ON' : 'ORTHO'); if (_ar0) { if (_sp0) { _sp0.setAttribute('data-ar4','solo'); _sp0.removeAttribute('data-ar'); } } else if (_sp0) _sp0.removeAttribute('data-ar4');
-    { const _sp = b.querySelector('span'); if (!(document.documentElement.getAttribute('data-sc-lang')==='ar')) { const _a = window.SC_arLabel ? SC_arLabel(on ? 'ORTHO ON' : 'ORTHO') : ''; if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } } else if (_sp) { _sp.removeAttribute('data-ar'); _sp.setAttribute('data-ar4','solo'); } }
+    /* v3291 (defect fix): this line was the second colour writer of the pill. row3 (b5.js) wrote
+       #2b3340/#e6edf3/#46505f with !important on a 250 ms tick and this one wrote #21262d/#8b949e/#30363d
+       on a 1500 ms tick, so the button flipped between two palettes 8 times in 301 frames (1.44 s cycle).
+       The surface is now written once, in the cssText above, with row3's values, and the toggle writes no
+       colour at all. Size, position and the colours themselves are unchanged. */
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); var _sp0 = b.querySelector('span'); var _ar0 = (document.documentElement.getAttribute('data-sc-lang')==='ar'); if (_sp0) _sp0.textContent = _ar0 ? 'متعامد' : 'ORTHO'; /* v3291: the English label is constant 'ORTHO' - 'ORTHO ON' at 10 px is ~54 px inside a 42 px box and spilled out of the pill. The state stays in aria-pressed and the command line, and v3290 showed 'ORTHO' in both states anyway. */ if (_ar0) { if (_sp0) { _sp0.setAttribute('data-ar4','solo'); _sp0.removeAttribute('data-ar'); } } else if (_sp0) _sp0.removeAttribute('data-ar4');
+    { const _sp = b.querySelector('span'); if (!(document.documentElement.getAttribute('data-sc-lang')==='ar')) { const _a = window.SC_arLabel ? SC_arLabel('ORTHO') : ''; if (_a && _sp) { _sp.setAttribute('data-ar', _a); _sp.setAttribute('data-no-i18n', '1'); } } else if (_sp) { _sp.removeAttribute('data-ar'); _sp.setAttribute('data-ar4','solo'); } }
     try { const st = document.getElementById('snapStatus'); if (st && !window.SC_row3Owned) { /* v3217 (Main 17:42): the pill's place in row 3 belongs to the row owner in b4.js apply(); this pass wrote 292 and beat it. Steps aside. */ const r = st.getBoundingClientRect(); if (r.width && r.width <= 100 && r.top >= 40) { var LW = Math.round(r.width), LL = Math.round(r.left); if (LL + LW > innerWidth - 4) LL = Math.max(4, innerWidth - 4 - LW); b.style.left = LL + 'px'; b.style.top = Math.round(r.bottom + 2) + 'px'; b.style.width = LW + 'px'; } else { b.style.left = (innerWidth - 68) + 'px'; b.style.top = '82px'; b.style.width = '64px'; } } } catch (_) { }
   }
   // v297: at 240 px the second top row (Zoom All..GPS) lay over the pill so ORTHO was unreachable. Only when the pill clashes with a visible button: look for the nearest free spot below/left of it.
@@ -3380,15 +3716,41 @@ initDrawAndEditMenus();
         try { if (window.ResizeObserver) new ResizeObserver(syncTabsBottom).observe(bar); } catch (_) { }
         window.addEventListener('resize', () => setTimeout(syncTabsBottom, 60)); setTimeout(syncTabsBottom, 300); setTimeout(syncTabsBottom, 2000);
         const go = () => { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } const v = inp.value.trim(); if (!v) { /* v3263 (Main 17:29 item d): an empty Enter used to be completely silent */
+                /* v3332 (Main 02:50, defects 6/8): the recovery line under the board says «not saved yet, press Save Enter».
+                   On an empty command line that Enter did nothing (it printed the hint), so a restored board was never
+                   written: measured on v3331, 4/4, SC_Drawings stayed 539 bytes before and after the tap. A restored,
+                   unsaved board now saves on that Enter, which is what the line asks for. Any other empty Enter is unchanged. */
+                try { if (window.SC_recRestored && window.SC_dirty !== false && window.SC_qsave) { window.SC_qsave(); return; } } catch (_) { }
                 /* v3274 fix (dev 01:23): Enter on an empty command line finishes the armed command - the same job as the on-screen FINISH button. With nothing armed the hint below still shows. */
-                try { if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
+                /* v3287 (dev 04:52, Main 04:45): unconditional - SC_pendingFinish() refuses by itself unless a collect command (JOIN)
+                   is armed with two or more selected, so an idle empty Enter is untouched. Before this, a JOIN armed from the select
+                   tool fell through here and the hint was printed with the two lines still unmerged. */
+                try { if (window.SC_pendingFinish && window.SC_pendingFinish()) return; } catch (_) { }
                 /* and otherwise press the FINISH button the user can see (chainage, join and every other armed command with a visible finish) */
                 try { const _f = document.getElementById('btnFinish'); if (_f) { const _q = _f.getBoundingClientRect(); if (getComputedStyle(_f).display !== 'none' && _q.width > 4) { _f.click(); return; } } } catch (_) { }
                 const _arD = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
                 try { cmdPrompt.innerText = _arD ? 'اكتب اسم أمر أو نقطة.' : 'Type a command name or a point.';
                       window.SC_sayUntil = Math.max(window.SC_sayUntil || 0, Date.now() + 4000); } catch (_) { }
                 return; } inp.value = ''; runTyped(v); };
-        bar.querySelector('button').onclick = go;
+        /* v3287 (dev 04:44, Main 04:43): the on-screen Enter ran go() only, while the keyboard's Enter also reaches enterKey()
+           (js/b3.js:808-816 -> js/b3.js:795-807), which is what calls finishActiveCommand() for JOIN and AREA. The button now
+           walks the same path first, under the listener's own guards (no modal, not the home screen, not the idle select/pan
+           tools), and falls back to go() exactly as before when nothing is armed. No size, text or place changes. */
+        bar.querySelector('button').onclick = () => {
+            try {
+                const _m = document.getElementById('universalModal');
+                const _modalOpen = !!(_m && _m.style.display === 'block');
+                const _home = document.body.classList.contains('sc-home-on');
+                if (_modalOpen || _home) { go(); return; }
+                /* JOIN lives in the select tool, where enterKey() declines; its finish hook is SC_pendingFinish(). It is tried
+                   first and refuses by itself when nothing is armed. Then the listener's own guards for enterKey(). */
+                if (window.SC_pendingFinish && window.SC_pendingFinish()) return;
+                /* only a command that already holds drawn points (POLYLINE, CHAINAGE, AREA pick points) goes to enterKey();
+                   MOVE and the other no-point commands keep the old empty-Enter behaviour exactly, which is go() below. */
+                if (typeof stepPoints !== 'undefined' && stepPoints.length > 0 && activeTool !== 'select' && activeTool !== 'pan' && window.SC_enterKey && window.SC_enterKey()) return;
+            } catch (e) { try { console.warn('scEnterBtn', e); } catch (_) { } }
+            go();
+        };
         inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); go(); } });
         inp.addEventListener('keyup', e => { if (e.key === 'Enter' || e.keyCode === 13) { const g = document.getElementById('scCmdSug'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } } });
         inp.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); go(); } });
@@ -4077,13 +4439,13 @@ function openStakeoutAzModal() {
     const html =
         `<input type="text" inputmode="decimal" id="soAzE" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a E \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Easting (E)') + `">` +
         `<input type="text" inputmode="decimal" id="soAzN" placeholder="` + (A ? '\u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a N \u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633' : 'Base Northing (N)') + `">` +
-        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="` + (A ? '\u0627\u0644\u0632\u0627\u0648\u064a\u0629 (45.5 \u0623\u0648 45-30-00)' : 'Azimuth (45.5 or 45-30-00)') + `">` +
+        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="` + (A ? '\u0627\u0644\u0633\u0645\u062a (45.5 \u0623\u0648 45-30-00)' : 'Azimuth (45.5 or 45-30-00)') + `">` +
         `<input type="text" inputmode="decimal" id="soAzDist" placeholder="` + (A ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0623\u0641\u0642\u064a\u0629 (\u0645)' : 'Horizontal Distance (m)') + `">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutAz()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal(A ? '\u062a\u0648\u0642\u064a\u0639 (\u0632\u0627\u0648\u064a\u0629 \u0648\u0645\u0633\u0627\u0641\u0629)' : 'Stakeout (Azimuth & Dist)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0633\u0645\u062a \u0648\u0645\u0633\u0627\u0641\u0629)' : 'Stakeout (Azimuth & Dist)', html);
 }
 
 function runStakeoutAz() {
@@ -4114,7 +4476,7 @@ function openStakeoutDeltaModal() {
         `<button class="m-btn ok" onclick="runStakeoutDelta()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal(A ? '\u062a\u0648\u0642\u064a\u0639 (\u0641\u0631\u0642 E \u0648 N)' : 'Stakeout (Delta dE, dN)', html);
+    showModal(A ? '\u0627\u0644\u062a\u0648\u0642\u064a\u0639 (\u0641\u0631\u0642 \u0634\u0631\u0642\u064a \u0648\u0634\u0645\u0627\u0644\u064a)' : 'Stakeout (Delta dE, dN)', html);
 }
 
 function runStakeoutDelta() {

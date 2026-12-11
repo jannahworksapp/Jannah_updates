@@ -10,7 +10,7 @@
         'Points': 'نقاط', 'Snap': 'التقاط', 'COGO': 'COGO', 'GPS Options': 'خيارات الموقع', 'Field': 'ميداني', 'Data': 'بيانات',
         'Layers': 'طبقات', 'Area': 'مساحة', 'Color': 'لون', 'Size': 'حجم', 'Text': 'نص', 'Enter': 'إدخال'
     };
-    Object.assign(AR, {"Open a file": "فتح ملف", "Save As...": "حفظ باسم...", "Import": "استيراد", "Export": "تصدير", "Save copy to Downloads": "حفظ نسخة في التنزيلات", "Notes": "الملاحظات", "Tools": "أدوات", "Untitled": "بدون عنوان", "Survey": "مساحة", "＋ New Board": "＋ لوحة جديدة", "Open File": "فتح ملف", "New Folder": "مجلد جديد", "Favorite": "إضافة للمفضلة", "Remove favorite": "إزالة من المفضلة", "Move to folder": "نقل إلى مجلد", "Share": "مشاركة", "Join": "دمج", "New": "جديد", "Open": "فتح", "Drawings": "الرسومات", "Save": "حفظ", "Save As": "حفظ باسم", "Rename Project": "إعادة تسمية المشروع", "Export Board PDF": "تصدير اللوحة PDF", "Close": "إغلاق", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Area of Selected": "مساحة المحدد", "Subtract Areas": "طرح المساحات", "Area by Coordinates": "مساحة بالإحداثيات", "Parcel Table": "جدول القطع", "Height / Depth: OFF": "الارتفاع / العمق: إيقاف", "Grid Volumes": "حجوم الشبكة", "End Area Volumes": "حجوم المقاطع", "Stakeout (Az & Dist)": "توقيع (سمت ومسافة)", "Stakeout (Angle & Dist)": "توقيع (زاوية ومسافة)", "Stakeout (Delta dE,dN)": "توقيع (فرق شرقي وشمالي)", "Stakeout (Offset 2-Pts)": "توقيع (إزاحة بنقطتين)", "Stakeout (Line Sta/Off)": "توقيع (محطة وإزاحة على خط)", "Offset by Interval (Sta)": "إزاحة بفترات (محطات)", "Offset by Target Area": "إزاحة بمساحة مطلوبة", "Perp Drop Pt on Line": "إسقاط عمودي على خط", "Station & Offset Query": "استعلام محطة وإزاحة", "Divide Line (Equal)": "تقسيم خط (متساوي)", "Line-Line Intersect": "تقاطع خطين", "2-Point Resection": "تقاطع خلفي بنقطتين", "Z-Interpolate": "استيفاء المنسوب", "Import Points": "استيراد نقاط", "Export Points": "تصدير نقاط", "Point Table": "جدول النقاط", "Paste": "لصق", "Check Duplicates": "فحص النقاط المكررة", "Point Size (PDSIZE)": "حجم النقطة (PDSIZE)", "Save Points": "حفظ النقاط", "Board Info": "معلومات اللوحة", "Layers & Selection": "الطبقات والتحديد", "Labels": "التسميات", "Label Fields": "حقول التسمية", "Traverse": "مضلع (المضلع)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Point (Pick / E,N,Z)": "نقطة (اختيار / E,N,Z)", "Line (2-Pts / Snap)": "خط (نقطتان / التقاط)", "Polyline": "خط متعدد", "Rectangle (2-Pts)": "مستطيل (نقطتان)", "Rotated Rect (3-Pts)": "مستطيل مائل (3 نقاط)", "Circle (Center+R)": "دائرة (مركز + نصف قطر)", "Circle (2-Pts Dia)": "دائرة (قطر بنقطتين)", "Arc (3-Pts)": "قوس (3 نقاط)", "Offset (Parallel)": "إزاحة (موازي)", "Leader Note": "ملاحظة بسهم", "Precision (decimals)": "الدقة (كسور عشرية)", "Move Item": "نقل عنصر", "Copy": "نسخ", "Rotate": "تدوير", "Mirror": "مرآة", "Scale": "تحجيم", "Modify Point (E,N,Z)": "تعديل نقطة (E,N,Z)", "Delete Item / ID Tag": "حذف عنصر / رقم النقطة", "Trim Line": "قص خط", "Extend Line": "مد خط", "2D Dist & Azimuth": "مسافة أفقية وسمت", "3D Slope Dist & %": "مسافة مائلة ونسبة %", "Chainage (Cumul)": "التراكمي (Chainage)", "Angle (3-Pts DMS)": "زاوية (3 نقاط د/ق/ث)", "Perp Dist to Line": "مسافة عمودية على خط", "Update": "تحديث", "File": "ملف", "Recent": "الأخيرة", "Favorites": "المفضلة", "All": "الكل", "Files": "الملفات", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +"});
+    Object.assign(AR, {"Open a file": "فتح ملف", "Save As...": "حفظ باسم...", "Import": "استيراد", "Export": "تصدير", "Save copy to Downloads": "حفظ نسخة في التنزيلات", "Notes": "الملاحظات", "Tools": "أدوات", "Untitled": "بدون عنوان", "Survey": "مساحة", "＋ New Board": "＋ لوحة جديدة", "Open File": "فتح ملف", "New Folder": "مجلد جديد", "Favorite": "إضافة للمفضلة", "Remove favorite": "إزالة من المفضلة", "Move to folder": "نقل إلى مجلد", "Share": "مشاركة", "Join": "دمج", "New": "جديد", "Open": "فتح", "Drawings": "الرسومات", "Save": "حفظ", "Save As": "حفظ باسم", "Rename Project": "إعادة تسمية المشروع", "Export Board PDF": "تصدير اللوحة PDF", "Close": "إغلاق", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Area of Selected": "مساحة المحدد", "Subtract Areas": "طرح المساحات", "Area by Coordinates": "مساحة بالإحداثيات", "Parcel Table": "جدول القطع", "Height / Depth: OFF": "الارتفاع / العمق: إيقاف", "Grid Volumes": "حجوم الشبكة", "End Area Volumes": "حجوم المقاطع", "Stakeout (Az & Dist)": "توقيع (سمت ومسافة)", "Stakeout (Angle & Dist)": "التوقيع (زاوية ومسافة)", "Stakeout (Delta dE,dN)": "التوقيع (فرق شرقي وشمالي)", "Stakeout (Offset 2-Pts)": "توقيع (إزاحة بنقطتين)", "Stakeout (Line Sta/Off)": "توقيع (محطة وإزاحة على خط)", "Offset by Interval (Sta)": "إزاحة بفترات (محطات)", "Offset by Target Area": "إزاحة بمساحة مطلوبة", "Perp Drop Pt on Line": "إسقاط عمودي على خط", "Station & Offset Query": "استعلام محطة وإزاحة", "Divide Line (Equal)": "تقسيم خط (متساوي)", "Line-Line Intersect": "تقاطع خطين", "2-Point Resection": "تقاطع خلفي بنقطتين", "Z-Interpolate": "استيفاء المنسوب", "Import Points": "استيراد نقاط", "Export Points": "تصدير نقاط", "Point Table": "جدول النقاط", "Paste": "لصق", "Check Duplicates": "فحص النقاط المكررة", "Point Size (PDSIZE)": "حجم النقطة (PDSIZE)", "Save Points": "حفظ النقاط", "Board Info": "معلومات اللوحة", "Layers & Selection": "الطبقات والتحديد", "Labels": "التسميات", "Label Fields": "حقول التسمية", "Traverse": "مضلع (المضلع)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Point (Pick / E,N,Z)": "نقطة (اختيار / E,N,Z)", "Line (2-Pts / Snap)": "خط (نقطتان / التقاط)", "Polyline": "خط متعدد", "Rectangle (2-Pts)": "مستطيل (نقطتان)", "Rotated Rect (3-Pts)": "مستطيل مائل (3 نقاط)", "Circle (Center+R)": "دائرة (مركز + نصف قطر)", "Circle (2-Pts Dia)": "دائرة (قطر بنقطتين)", "Arc (3-Pts)": "قوس (3 نقاط)", "Offset (Parallel)": "إزاحة (موازي)", "Leader Note": "ملاحظة بسهم", "Precision (decimals)": "الدقة (كسور عشرية)", "Move Item": "نقل عنصر", "Copy": "نسخ", "Rotate": "تدوير", "Mirror": "مرآة", "Scale": "تحجيم", "Modify Point (E,N,Z)": "تعديل نقطة (E,N,Z)", "Delete Item / ID Tag": "حذف عنصر / رقم النقطة", "Trim Line": "قص خط", "Extend Line": "مد خط", "2D Dist & Azimuth": "مسافة أفقية وسمت", "3D Slope Dist & %": "مسافة مائلة ونسبة %", "Chainage (Cumul)": "التراكمي (Chainage)", "Angle (3-Pts DMS)": "زاوية (3 نقاط د/ق/ث)", "Perp Dist to Line": "مسافة عمودية على خط", "Update": "تحديث", "File": "ملف", "Recent": "الأخيرة", "Favorites": "المفضلة", "All": "الكل", "Files": "الملفات", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +"});
     Object.assign(AR, {"Help": "مساعدة", "Reset layout": "إعادة ضبط التخطيط", "Auto (Arial + Arabic)": "تلقائي (Arial + عربي)", "Naskh (Arabic classic)": "نسخ (كلاسيكي)", "Kufi (Arabic modern)": "كوفي (حديث)", "Sans Arabic (clean)": "عربي بسيط", "Mono (CAD style)": "أحادي (نمط CAD)", "OK": "موافق", "Cancel": "إلغاء", "Area by Coordinates": "مساحة بالإحداثيات", "Calculate": "احسب", "Calculate and draw on board": "احسب وارسم على اللوحة", "End Area Volumes": "حجوم المقاطع", "Pick Points": "اختيار نقاط", "Boundary": "حدود", "Multiple Parcels": "قطع متعددة", "Map Zone (UTM)": "نطاق الخريطة (UTM)", "Home (no folder)": "الرئيسية (بدون مجلد)", "Delete": "حذف", "Rename": "إعادة تسمية", "Move to": "نقل إلى", "Location": "الموقع", "Default font": "الخط الافتراضي", "Cell dX (m)": "بعد الخلية dX (م)", "Cell dY (m)": "بعد الخلية dY (م)", "Formation level (m)": "منسوب التشكيل (م)", "Shrink % (fill)": "الانكماش % (ردم)", "Swell % (cut)": "الانتفاخ % (حفر)", "Point size in meters (Absolute Units)": "حجم النقطة بالمتر (وحدات مطلقة)", "Min accuracy to record (filter weak fixes)": "أقل دقة للتسجيل (تجاهل القراءات الضعيفة)", "Auto-record every (track mode)": "تسجيل تلقائي كل (وضع المسار)", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Target Map Zone (For Google Earth / Maps.me):": "نطاق الخريطة الهدف (Google Earth / Maps.me):", "Grid Volumes": "حجوم الشبكة", "Don't save": "لا تحفظ", "Save": "حفظ"});
 
     // Arabic second line for the running command's prompt (phrase table; unmatched parts such as numbers and IDs are kept).
@@ -232,7 +232,7 @@
         [/^NOTHING IMPORTED from (.+?)( \(refused\))?$/, (m, f, r) => 'لم يتم استيراد شيء من ' + f + (r ? ' (مرفوض)' : '')],
         [/^(\d+) items imported from (.+) \(not saved yet - tap Save\)$/, (m, n, f) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' من ' + _isoNm(f) + ' (لم يُحفظ بعد - اضغط حفظ)'],
         [/^OPENED (.+): (\d+) items(.*)$/, (m, nm, n, t) => 'تم الفتح ' + nm + ': ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + tailAr(t)],
-        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'POINT: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
+        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'نقطة: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
         [/^GSI: observations \(Hz\/V\/Distance\) or unsupported word layout - nothing imported$/, 'GSI: الملف مشاهدات (زوايا/مسافات) أو كلمات غير مدعومة - لم يُستورد شيء'],
         [/^COLUMN CHECK: cannot fix the column order - nothing imported \(add a header row: ID, E, N, Z, Code\)$/, 'فحص الأعمدة: تعذّر تحديد ترتيب الأعمدة - لم يُستورد شيء (أضف سطر عناوين: ID, E, N, Z, Code)'],
     ];
@@ -288,9 +288,9 @@
         ['JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself', 'JOIN: اضغط الخطوط أو الخطوط المتعددة المراد دمجها (اثنان أو أكثر)، ثم اضغط FINISH - يكمل تلقائيًا'],
         ['Precision: 4 decimals (display only)', 'Precision: 4 خانات عشرية (للعرض فقط)'],
         ['GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow. [code 1]', 'GPS BLOCKED: لا يوجد إذن موقع لهذه الصفحة في المتصفح. افتح إعدادات الموقع في المتصفح > Location > Allow. [code 1]'],
-        ['AREA: Tap each parcel (closed shape), then FINISH', 'AREA: اضغط كل قطعة (شكل مغلق)، ثم اضغط FINISH'],
+        ['AREA: Tap each parcel (closed shape), then FINISH (appears after the first parcel)', 'AREA: اضغط كل قطعة (شكل مغلق)، ثم اضغط إنهاء (يظهر بعد أول قطعة)'],
         ['AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again', 'المنطقة المحددة: حدد الأشكال المغلقة (بلمسة، أو اسحب إطارًا)، ثم اضغط المنطقة المحددة مرة أخرى'],
-        ['SUBTRACT [1/2]: tap the OUTER parcel', 'SUBTRACT [1/2]: اضغط القطعة الخارجية'],
+        ['SUBTRACT [1/2]: tap the OUTER parcel', 'طرح [1/2]: اضغط القطعة الخارجية'],
         ['Pick base on screen', 'اختر الأساس من الشاشة'],
         ['Readings before recording (1-100)', 'عدد القراءات قبل التسجيل (1-100)'],
     ].forEach(p => {
@@ -1037,9 +1037,9 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<div class="sc-pg-card">' +
             '<h2>JannahCAD</h2>' +
             '<p class="sc-pg-sub">Before you start, the app asks for these permissions. It works without them, but these features need them:'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:</span></p>' +
-            row((window.SC_ico||(()=>''))('pin'), 'Location (GPS)'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الموقع (GPS)</span>', 'Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.</span>') +
-            row((window.SC_ico||(()=>''))('bell'), 'Notifications'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الإشعارات</span>', 'Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.</span>') +
-            row((window.SC_ico||(()=>''))('disk'), 'Local storage'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">التخزين المحلي</span>', 'Your drawings stay saved on this device. No account, no upload, everything works offline.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.</span>') +
+            row((window.SC_ico||(()=>''))('pin'), 'Location (GPS)'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الموقع (GPS)</span>', 'Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.</span>') +
+            row((window.SC_ico||(()=>''))('bell'), 'Notifications'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الإشعارات</span>', 'Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.</span>') +
+            row((window.SC_ico||(()=>''))('disk'), 'Local storage'+'<span class="sc-pg-ar" dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">التخزين المحلي</span>', 'Your drawings stay saved on this device. No account, no upload, everything works offline.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.</span>') +
             '<div class="sc-pg-btns">' +
             '<button class="m-btn ok" id="scPgAllow">ALLOW &amp; START<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">السماح والبدء</span></button>' +
             '<button class="m-btn" id="scPgSkip">START WITHOUT<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">البدء بدون أذونات</span></button>' +
@@ -1047,6 +1047,20 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<p class="sc-pg-note">You can change this any time in SETTINGS &gt; Permissions.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يمكنك التغيير في أي وقت من الإعدادات ثم الأذونات.</span></p>' +
             '</div>';
         document.body.appendChild(ov);
+        /* v3280 (dev 02:39): every title carries an English node and an Arabic span. When the text dictionary translates the
+           English node to Arabic the title shows the same Arabic twice (measured on v3279: «الموقع (GPS)الموقع (GPS)»).
+           The span is hidden only where the title itself already reads Arabic, so a title the dictionary does not translate
+           keeps its Arabic line. One copy per title. */
+        try {
+            var _hideDup = function () {
+                if ((document.documentElement.getAttribute('data-sc-lang') || '') !== 'ar') return;
+                ov.querySelectorAll('.sc-pg-row b').forEach(function (b) {
+                    var t = (b.firstChild && b.firstChild.nodeValue) || '';
+                    if (/[\u0600-\u06FF]/.test(t)) { var sp = b.querySelector('span.sc-pg-ar'); if (sp) sp.style.display = 'none'; }
+                });
+            };
+            setTimeout(_hideDup, 60); setTimeout(_hideDup, 400); setTimeout(_hideDup, 1200);
+        } catch (_) { }
         document.getElementById('scPgAllow').onclick = async () => {
             const btn = document.getElementById('scPgAllow');
             btn.disabled = true; btn.innerText = 'ASKING...';
@@ -1227,7 +1241,8 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     // export finished (any anchor download)
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-        if (this.download) show('Export ready', this.download + ' downloaded', 'ok');
+        if (this.download) { const _arT = !!(window.SC_lang && SC_lang() === 'ar');
+            show(_arT ? 'التصدير جاهز' : 'Export ready', _arT ? (this.download + ' تم تنزيله') : (this.download + ' downloaded'), 'ok'); }
         return origClick.call(this);
     };
 
@@ -1750,6 +1765,10 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099: never inside the APK build
         pending = true;
         if (document.getElementById('scNewVerBar')) return;
+        /* v3300 (Main 18:51): the bar follows the channel number, not the worker's waiting state. A fresh install can
+           leave a waiting worker while the page is already the newest build, which showed "A new version is ready" on
+           a page that had nothing to update. */
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
@@ -1775,6 +1794,7 @@ window.SC_acadText = function (t) {
         if (window.SCAndroid) return; // v3099
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
+        if (!(window.SC_updAvail && updVer(window.SC_updAvail) > updVer(window.SC_VERSION))) { hadCtl = true; return; } /* v3300 */
         pending = true;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;pointer-events:none;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
@@ -1854,7 +1874,26 @@ window.SC_acadText = function (t) {
         if (!m || document.getElementById('scModalX')) return;
         const b = document.createElement('button');
         b.id = 'scModalX'; b.innerText = '✕'; b.setAttribute('aria-label', 'Close');
-        b.onclick = () => closeModal();
+    /* v3342 (Main 06:26 and 06:33): a command that opens a dialog used to leave its name on the command bar
+       after the dialog was closed by its own control, and the next tap on the board ran the armed command
+       instead of select. Closing a dialog now ends the command the way Area by Coordinates' own Cancel does:
+       the bar returns to the resting line in the same place, nothing is drawn, and the next tap behaves as
+       from idle. The text, size, position and colour of the bar are untouched. */
+    window.SC_restAfterDialog = function () {
+        try {
+            const p = document.getElementById('cmdPrompt');
+            const t = p ? String(p.innerText || '').trim() : '';
+            const REST = 'PAN: drag to move the view. Tap an item to select it.';
+            const armed = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select');
+            const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|SAVED|PLOTTED|IMPORTED|EXPORTED|STAKED|PROJECTED|RENAMED|FAILED|CANNOT|Cancelled|cancelled|\u062a\u0645 |\u0641\u0634\u0644|\u0644\u0627 \u064a\u0645\u0643\u0646|\u0625\u0644\u063a\u0627\u0621)/;
+            if (window.SC_sayUntil && Date.now() < window.SC_sayUntil) return;
+            if (!armed && (!t || t === REST || RESULT.test(t))) return;
+            try { if (window.SC_keepPending) window.SC_keepPending(); } catch (_) { }
+            if (window.SC_enterSelectMode) window.SC_enterSelectMode();
+            else if (typeof setPanMode === 'function') setPanMode();
+        } catch (_) { }
+    };
+    b.onclick = () => { closeModal(); try { if (window.SC_stopLaunchWatch) window.SC_stopLaunchWatch(); } catch (_) { } if (window.SC_restAfterDialog) window.SC_restAfterDialog(); };
         m.insertBefore(b, m.firstChild);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addX); else addX();
@@ -1896,6 +1935,10 @@ window.SC_acadText = function (t) {
         // 1) topmost small things close first: suggestion list, exit dialog, version dialog, in-app dialogs
         const sg = document.getElementById('scCmdSug'); if (sg && sg.style.display !== 'none') { sg.style.display = 'none'; return; }
         const dlg = document.getElementById('scExitDlg'); if (dlg) { dlg.remove(); return; }
+        /* v3301 (Main 20:05, defect 216): Back closes the Save As dialog and cancels it, and the exit dialog
+           is never raised while it is open. Same button the user's Cancel taps: no visual change. */
+        const sad = document.getElementById('scSaveAsDlg');
+        if (sad) { const cb = document.getElementById('scSaNo2'); if (cb) cb.click(); if (document.getElementById('scSaveAsDlg')) sad.remove(); return; }
         const vis = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
         if (vis('scVerDlg')) { document.getElementById('scVerDlg').remove(); return; }
         const hd = document.querySelector('.sc-hm-dlg'); if (hd) { const cb = hd.querySelector('.sc-hm-btn'); if (cb) cb.click(); else hd.remove(); return; }
@@ -2590,7 +2633,7 @@ window.SC_acadText = function (t) {
         const pipe = /\|/.test(String(txt || ''));
         return {
             en: pipe ? 'the separator "|" is not supported - use comma, semicolon, tab or space'
-                     : 'the columns are not understood - each line needs two numbers (E, N); pick the ترتيب الأعمدة yourself',
+                     : 'the columns are not understood - each line needs two numbers (E, N); pick the column order yourself',
             ar: pipe ? 'الفاصل "|" غير مدعوم - استخدم فاصلة أو فاصلة منقوطة أو تاب أو مسافة'
                      : 'الأعمدة غير مفهومة - كل سطر يحتاج رقمين (E, N)، اختر ترتيب الأعمدة بنفسك'
         };
@@ -2598,7 +2641,10 @@ window.SC_acadText = function (t) {
     window.SC_unreadableWhy = unreadableWhy;
     window.SC_noDetectMsg = function (txt) {
         const w = unreadableWhy(txt);
-        return 'Could not detect the columns - nothing imported: ' + w.en + (scIsAr() ? ' / ' + w.ar + ' / تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء' : '');
+        /* v3287 (dev 04:30, Main 04:29 item 1): one language per mode. The old line glued an English sentence, an Arabic
+           sentence and a second Arabic sentence with ' / ' between them, so Arabic mode read half English. */
+        return scIsAr() ? ('تعذّر اكتشاف الأعمدة - لم يتم استيراد شيء: ' + w.ar)
+                        : ('Could not detect the columns - nothing imported: ' + w.en);
     };
     function noDetectMsg(txt) { return window.SC_noDetectMsg(txt); }
     function optionsDialog(file, txt, isText, hasBoard) {
@@ -2616,14 +2662,17 @@ window.SC_acadText = function (t) {
                    command tree, and stacked a third grey line under the file name. Removed. */
                 (isText ? '<div style="font-size:11px;color:#8b949e;margin-top:8px;">البيانات / DATA (first rows):</div><pre id="scIoPrev" style="margin:2px 0;padding:6px;background:#0d1117;border-radius:8px;font-size:11px;direction:ltr;overflow:auto;max-height:110px;">' + esc(rows.join('\n')) + '</pre><div id="scIoParsed" style="font-size:11px;color:#3fb950;"></div>' : '') +
                 '<label style="' + lab + '">اسم المشروع / Project name</label><input id="scIoName" dir="auto" style="' + inp + '" value="' + esc(baseName(file.name)).replace(/"/g, '&quot;') + '">' +
-                (isText ? '<label style="' + lab + '">ترتيب الأعمدة / ترتيب الأعمدة</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
+                (isText ? '<label style="' + lab + '">ترتيب الأعمدة / Column order</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
                     '<label style="' + lab + '">الفاصل / Delimiter</label><select id="scIoDel" style="' + inp + '"><option value="auto">Auto / تلقائي</option><option value="comma">Comma ,</option><option value="space">Space / Tab</option><option value="semi">Semicolon ;</option></select>' +
                     '<label style="' + lab + '">الوحدات / Units</label><select id="scIoUnit" style="' + inp + '"><option value="m">Meters / متر</option><option value="ftus">US survey feet</option><option value="ft">International feet</option></select>' +
                     '' : '') +
                 '<div style="display:flex;gap:6px;margin-top:10px;">' + B('scIoNew', 'مشروع جديد / New project', '#238636') + (hasBoard && !/\.scad$/i.test(file.name) ? B('scIoAdd', 'إضافة / Add to current', '#1f6feb') : '') + '</div>' + '<div style="margin-top:6px;">' + B('scIoNo', 'إلغاء / Cancel', '#21262d').replace('flex:1', 'width:100%') + '</div></div>';
             document.body.appendChild(d);
             const g = id => document.getElementById(id);
-            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; el.textContent = decimalCommaAmbiguous(txt) ? 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة' : noDetectMsg(txt); return; } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
+            const upd = () => { if (!isText) return; const o = g('scIoOrd').value; const el = g('scIoParsed'); let ord = ORD[o], note = ''; if (o === 'auto') { const dt = detectOrder(txt, g('scIoDel').value); if (!dt) { el.style.color = '#d29922'; /* v3288 (dev 05:12, Main 05:10): this dialog is bilingual in every other label, so the rejection carries the English line and the
+                       Arabic line under it - both always, whatever the UI language. The Arabic line is the one Main dictated. */
+                    if (decimalCommaAmbiguous(txt)) { el.textContent = 'This file looks like decimal commas with a comma separator - fix the file (semicolons or point decimals) / يبدو أن الملف يستخدم فاصلة عشرية مع فاصلة بين الأعمدة'; return; }
+                    { const _w = unreadableWhy(txt); el.style.whiteSpace = 'pre-line'; el.textContent = 'Could not detect the columns - nothing imported: ' + _w.en + '\n' + 'لم يتم التعرف على الأعمدة، لم يُستورد شيء: كل سطر يحتاج رقمين (E, N). اختر ترتيب الأعمدة بنفسك.'; return; } } ord = dt.order; note = 'Detected: ' + dt.key + ' (' + dt.why + ')\n'; } const r = customParse(txt, ord, g('scIoDel').value, g('scIoUnit').value); el.style.color = r.pts.length ? '#3fb950' : '#f85149'; el.style.whiteSpace = 'pre-line'; el.textContent = note + r.pts.length + (r.pts.length === 1 ? ' point' : ' points') + ' | skipped ' + r.skipped.length + '\n' + r.pts.slice(0, 3).map(p => p.id + '  E ' + p.e.toFixed(3) + '  N ' + p.n.toFixed(3) + '  Z ' + p.z.toFixed(3)).join('\n'); };
             const done = mode => {
                 if (isText) {
                     const od = g('scIoOrd').value, dl0 = g('scIoDel').value;
@@ -2735,7 +2784,7 @@ window.SC_acadText = function (t) {
         } catch (_) { } }, 1000);
         let how = 'handleFileImport';
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
-        if (isText && !ord0) { const m = 'IMPORT STOPPED: ' + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
+        if (isText && !ord0) { const m = (scIsAr() ? 'الاستيراد متوقف: ' : 'IMPORT STOPPED: ') + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
         if (isText && ord0) { const chk2 = commitCheck(txt, ord0, o.delim, o.unit); if (!chk2.ok) { say(chk2.msg); if (window.SC_toast) SC_toast(chk2.msg, 8000); return; } const r0 = chk2.res; saveHistory(); try { if (window.SC_guardArm) SC_guardArm(); } catch (_) {} r0.pts.forEach(p => entities.push(p)); how = 'route'; window.__scSkipLines = r0.skipped; }
         if (how === 'handleFileImport' && /\.xml$/i.test(file.name) && /<LandXML/i.test(txt) && window.SC_parseLandXML) { const lx = window.SC_parseLandXML(txt); if (lx.length) { saveHistory(); lx.forEach(e => entities.push(e)); } how = 'route'; }
         if (how === 'handleFileImport' && window.SC_routeFile) { const h2 = await window.SC_routeFile(file, 'import'); if (h2) how = 'route'; }
@@ -2848,7 +2897,7 @@ window.SC_acadText = function (t) {
     window.SC_renameProject = async function () {
         const s = window.SC_dwg.store(), old = s.current;
         if (!old) { window.SC_toast('Save the project first (Data > Save Project).', 5000); return; }
-        const v = await SC_ask((window.SC_inLang && SC_inLang() === 'ar') ? 'اسم جديد:' : 'New project name:', old); if (v === null) return;
+        const v = await SC_ask((window.SC_inLang && SC_inLang() === 'ar') ? 'اسم جديد:' : 'New project name:', old); if (v === null) { try { if (window.SC_restAfterDialog) window.SC_restAfterDialog(); } catch (_) { } return; }
         const nn = String(v).trim(); if (!nn || nn === old) return;
         const s2 = window.SC_dwg.store(); if (s2.list[nn]) { window.SC_toast(window.SC_tv('Name exists: {name}', { name: nn }), 5000); return; }
         window.SC_dwg.saveCurrent(old); const r = await window.SC_dwg.rename(old, nn);
@@ -3165,9 +3214,20 @@ window.SC_acadText = function (t) {
     const hhmmss = () => new Date().toTimeString().slice(0, 8);
     window.SC_lastSaved = null;
     window.SC_qsave = function () {
-        const nm = cur();
+        if (window.SC_bootUnlock) { try { window.SC_bootUnlock('qsave'); } catch (_) { } }
+        /* v3332 (Main 02:48, defects 6/8): after a recovery restore the board is on screen but the store has no current
+           name, so SAVE went to SAVE AS and wrote nothing to SC_Drawings (measured on v3331: 539 bytes before and after
+           the Enter tap, 4 times). The restore leaves its name here, and a save right after a restore writes the board
+           under it instead of opening a dialog. Every other unnamed board still goes to SAVE AS. */
+        const nm = cur() || (window.SC_recRestored && window.SC_restoredName ? window.SC_restoredName : null);
         if (!nm) { window.SC_saveAs(); return; }
-        window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
+        window.SC_saveOK = true; window.SC_saveRefused = null;
+        window.SC_saveDeferDirty = !!(window.SC_durable && window.SC_durable.commit);
+        try { window.SC_dwg.saveCurrent(nm); } finally { window.SC_saveDeferDirty = false; }
+        /* v3339 (Main 04:48): a save refused by the shrink guard is not a storage failure. The flag saveCurrent sets lets
+           the failure branch below keep SC_dirty as it was: it used to set SC_dirty = true, so a SECOND Save tap on the
+           same untouched board walked past the guard and wrote the smaller record - the loss the guard exists to stop. */
+        const _shrinkRefused = (window.SC_saveRefused === 'shrink');
         /* v3133 (Main 09:24): no internal flag decides this any more - read back what was actually persisted and compare it with
            memory. The stored string is the only witness that cannot lie; the manager's in-session list is a cache. */
         let _persisted = null;
@@ -3183,7 +3243,7 @@ window.SC_acadText = function (t) {
            flag from the two writes. With BOTH writes blocked this line still claimed the drawing was saved on the device (measured). */
         const _notInList = (_persisted !== entities.length);
         window.SC_saveDeviceOnly = _notInList && !!window.SC_saveDeviceOnly;
-        if (_notInList) { window.SC_saveOK = false; window.SC_dirty = true; window.SC_notInList = true; }
+        if (_notInList) { window.SC_saveOK = false; if (!_shrinkRefused) window.SC_dirty = true; window.SC_notInList = true; }
         else { window.SC_notInList = false; } /* v3134: the list is confirmed, the drawing is in it again */
         try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
         const pts = entities.filter(e => e.type === 'point').length;
@@ -3205,8 +3265,11 @@ window.SC_acadText = function (t) {
             ? (_n === 0 ? 'لا عناصر بعد' : _arC(_n, 'item') + (_p > 0 ? ' (' + _arC(_p, 'point') + ')' : ''))
             : (_n === 0 ? 'no items yet' : _n + (_n === 1 ? ' item' : ' items') + (_p > 0 ? ' (' + _p + (_p === 1 ? ' point' : ' points') + ')' : ''));
         const msg = _arS
-            ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '. لا توجد نسخة على الجهاز بعد؛ لحفظ نسخة على الجهاز اختر «حفظ باسم».')
-            : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss() + '\nNo copy on the device yet. For a device copy, use Save As.');
+            ? ('محفوظ في ذاكرة التطبيق: ' + nm + ' — ' + _cnt + '. الساعة ' + _bd(hhmmss()) + '.')
+            : ('SAVED IN THE APP: ' + nm + '\n' + _cnt + ' at ' + hhmmss());
+        /* v3341 (Main 05:51, item 2): the success line said "no copy on the device yet" in the same moment the record was
+           written to localStorage and to the durable store, so it claimed no saved version existed when one did. The
+           sentence is removed from the success line only; the failure lines keep their own wording and nothing else changes. */
         if (window.SC_saveOK === false) {
             window.SC_lastSaved = null;
             /* v3133 (Main 09:21): the drawings-list write failed but the recovery slot took the data and restores it on the next open.
@@ -3222,15 +3285,67 @@ window.SC_acadText = function (t) {
                 if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) { } }
                 return nm;
             }
-            if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
+            /* v3339 (Main 04:50): the toast said «ذاكرة الجهاز ممتلئة» for a save the shrink guard refused, and storage was
+               not full (measured: the record was 775 bytes before and after the refusal). A refused save now names its real
+               cause; the badge, the Save As dialog and the status line keep their wording, size and position. */
+            const _why = _shrinkRefused
+                ? (_arS ? '✖ لم يُحفظ: النسخة المحفوظة من ' + nm + ' تحتوي عناصر أكثر من اللوحة. لم تُكتب أي بيانات. استخدم Save As لحفظ اللوحة في ملف.'
+                        : '✖ NOT SAVED: the saved copy of ' + nm + ' holds more items than the board. Nothing was written. Use Save As to keep the board as a file.')
+                : (window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }));
+            if (window.SC_toast) window.SC_toast(_why, 9000);
             try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) {}
             if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
             return nm;
         }
-        if (window.SC_toast) window.SC_toast(msg, 5000);
-        try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {}
+        /* v3302 (Main 20:32, defect 217): Chrome flushes localStorage to disk on a timer (measured: a write lost at 1 s
+           and 3 s, kept at 6 s), so a hard kill right after SAVE lost the project while the line already said saved.
+           The same record is now committed to IndexedDB and the transaction is awaited; only then is the line written.
+           The words, the counts and the styling are unchanged. */
+        const _ann = () => { if (window.SC_toast) window.SC_toast(msg, 5000); try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {} };
+        /* v3340 (Main 05:27): the success line is written only after the durable write has resolved true, which now means the
+           record is in IndexedDB and its count matches the board. Before this, the line was written on resolution AND on
+           rejection (then(_ann, _ann)) and the resolved value was ignored, so a write that never landed was announced as a
+           save. A write that does not land now leaves SC_dirty true and says so; the words of the success line are unchanged. */
+        const _failDurable = () => {
+            window.SC_saveOK = false; window.SC_dirty = true; window.SC_lastSaved = null;
+            try { if (window.SC_paintNotInList) window.SC_paintNotInList(); } catch (_) { }
+            if (window.SC_toast) window.SC_toast(_arS
+                ? '✖ لم يُحفظ: ' + nm + ' — لم تُكتب نسخة الجهاز. اللوحة ما زالت غير محفوظة.'
+                : '✖ NOT SAVED: ' + nm + ' — the device copy did not land. The board is still unsaved.', 9000);
+            try { cmdPrompt.innerText = _arS ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) { }
+        };
+        try {
+            if (window.SC_durable && window.SC_durable.commit) {
+                window.SC_durable.commit(nm).then(ok => { if (ok === true) { window.SC_dirty = false; _ann(); } else { _failDurable(); } },
+                                               () => _failDurable());
+            } else { window.SC_dirty = false; _ann(); }
+        } catch (_) { _failDurable(); }
         /* v3041 (Main 23:03): SAVE saves in place and says so - no Save As dialog. Save As stays its own command.
            The storage-full path above still offers Save As, because that is the only way to save in that case. */
+        return nm;
+    };
+    /* v3340 (Main 05:27, route two): File > Save and the modal Save button call saveCurrent directly, so they never
+       reached the durable store and announced success on the localStorage write alone - the write Chrome commits on a
+       timer, which a kill at ~6 s can lose while IndexedDB still holds the older record. Both routes now go through this
+       gate: the same save, then the same commit, and the dirty flag is cleared only when the commit resolves true (record
+       in IndexedDB, count equal to the board). A write that does not land leaves SC_dirty true and says so. */
+    window.SC_durableSave = function (nm, after) {
+        const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        window.SC_saveOK = true; window.SC_saveRefused = null;
+        window.SC_saveDeferDirty = !!(window.SC_durable && window.SC_durable.commit);
+        try { window.SC_dwg.saveCurrent(nm); } finally { window.SC_saveDeferDirty = false; }
+        const _done = () => { try { if (after) after(); } catch (_) { } };
+        if (window.SC_saveRefused === 'shrink' || window.SC_saveOK === false) { _done(); return nm; }
+        if (!(window.SC_durable && window.SC_durable.commit)) { window.SC_dirty = false; _done(); return nm; }
+        const _bad = () => {
+            window.SC_saveOK = false; window.SC_dirty = true; window.SC_lastSaved = null;
+            if (window.SC_toast) window.SC_toast(_ar
+                ? '✖ لم يُحفظ: ' + nm + ' — لم تُكتب نسخة الجهاز. اللوحة ما زالت غير محفوظة.'
+                : '✖ NOT SAVED: ' + nm + ' — the device copy did not land. The board is still unsaved.', 9000);
+            try { cmdPrompt.innerText = _ar ? ('فشل الحفظ: ' + nm + ' — لم يُحفظ. استخدم Save As لحفظ ملف.') : ('QSAVE FAILED: ' + nm + ' not saved'); } catch (_) { }
+            _done();
+        };
+        window.SC_durable.commit(nm).then(ok => { if (ok === true) { window.SC_dirty = false; _done(); } else { _bad(); } }, _bad);
         return nm;
     };
     window.SC_saveAs = function () {
@@ -3262,6 +3377,7 @@ window.SC_acadText = function (t) {
                 const s = window.SC_dwg.store();
                 if (s.list[name] && name !== cur() && !confirm('Replace "' + name + '"? / استبدال؟')) return;
                 window.SC_dwg.saveCurrent(name);
+                try { if (window.SC_durable && window.SC_durable.commit) await window.SC_durable.commit(name); } catch (_) { }
                 const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
                 const res = await window.SC_saveFile(payload, name + '.scad', 'application/json', 'auto');
                 window.SC_lastSaved = { name, at: Date.now(), items: entities.length };
@@ -3893,9 +4009,11 @@ window.SC_acadText = function (t) {
           o.setProperty('width', '44px', 'important'); o.setProperty('height', '44px', 'important');
           o.setProperty('min-width', '44px', 'important'); o.setProperty('max-width', '44px', 'important');
           o.setProperty('min-height', '44px', 'important'); o.setProperty('max-height', '44px', 'important');
-          try { var _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
-                var _want = _ar ? 'متعامد' : 'ORTHO';
-                if ((o.length, el.textContent || '').trim() !== _want) el.textContent = _want; } catch (_) { }
+          /* v3291 (defect fix): this wrote el.textContent = 'متعامد' / 'ORTHO' straight onto the button, which deleted the
+             <span> the label lives in (and the <small> line under it) on every pass. The pill's label owner is the pill
+             itself (b1.js pill(), which also carries the ON word and the bilingual attribute), so the label appeared and
+             vanished on alternate passes: in English the span was missing at open and after the first two touches. The
+             text is not written here any more; position and size above are unchanged. */
           o.setProperty('z-index', '75', 'important'); o.setProperty('transform', 'none', 'important');
           return;
         }
@@ -4181,7 +4299,7 @@ window.SC_acadText = function (t) {
         entities.push({ type: 'text', idLabel: true, e: pt.e, n: pt.n, z: +z || 0, text: txt, h: st ? st.h : 12 / scale, layer: st ? st.layer : 'DESIGN' });
         try { render(); } catch (_) {}
         try { setPanMode(); } catch (_) {} // ID POINT runs once per use, then ends (AutoCAD-style single pick; only COPY repeats)
-        cmdPrompt.innerText = 'ID: ' + one + '  (text object added: Erase removes it; Clear ID labels removes all)';
+        cmdPrompt.innerText = 'ID: ' + one + '  ' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '(تمت إضافة نص: احذفه بأمر Erase، أو امسح كل تسميات ID)' : '(text object added: Erase removes it; Clear ID labels removes all)');
     };
     window.SC_clearIdLabels = function () {
         const n = entities.filter(e => e.idLabel).length; if (!n) { cmdPrompt.innerText = 'No ID labels'; return; }
@@ -4570,7 +4688,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         _ss0.style.setProperty('color', _on0 ? '#3fb950' : '#ff4d4d', 'important');
         _ss0.style.setProperty('border-color', _on0 ? '#3fb950' : '#ff4d4d', 'important'); } catch (e) {}
       _ss0.style.setProperty('display','flex','important'); _ss0.style.setProperty('align-items','center','important'); _ss0.style.setProperty('justify-content','center','important'); _ss0.style.setProperty('text-align','center','important'); } } catch(e){}
-    try { var _op0 = document.getElementById('scOrthoPill'); if (_op0) { var _o0 = (_op0.textContent || '').trim(); if (/متعامد/.test(_o0) && _o0 !== 'متعامد') _op0.textContent = 'متعامد';
+    try { var _op0 = document.getElementById('scOrthoPill'); if (_op0) { /* v3291: the text normaliser that used to sit here (var _o0 ... _op0.textContent = 'متعامد') wrote the button's textContent and deleted the label span; the label owner is b1.js pill(). Only geometry is written here. */
       _op0.style.setProperty('display','flex','important'); _op0.style.setProperty('align-items','center','important'); _op0.style.setProperty('justify-content','center','important'); _op0.style.setProperty('text-align','center','important'); } } catch(e){}
     try { var _zc0 = document.getElementById('scZoneChip'); if (_zc0) { _zc0.style.setProperty('display','flex','important'); _zc0.style.setProperty('align-items','center','important'); _zc0.style.setProperty('justify-content','center','important'); _zc0.style.setProperty('text-align','center','important'); } } catch(e){}
     /* v3012: the SNAP status line now carries its Arabic text itself, so the Arabic ::after must not draw it twice. */
@@ -4605,13 +4723,13 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         try {
             const ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || !!(window.SC_lang && window.SC_lang() === 'ar');
             const set = (btn, en, arT) => {
-                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return;
+                if (!btn) return; const lb = btn.querySelector('.lb'); if (!lb) return; /* v3287 (dev 04:41, Main 04:36): a label the dock fit pass shortened stays shortened - this pass put the full Arabic text back and the fit pass cut it again (4 writes, two values, on the ID button). */ if (lb.dataset.fitShort) return;
                 const t = ar ? arT : en;
                 if (lb.textContent !== t) lb.textContent = t;
                 if (ar) { if (lb.getAttribute('data-ar') !== arT) lb.setAttribute('data-ar', arT); } else if (lb.hasAttribute('data-ar')) lb.removeAttribute('data-ar');
             };
             set(document.querySelector('.fab-container .fab-btn.dist'), 'DIST', 'مسافة');
-            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'تعريف نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
+            set(document.querySelector('.fab-container .fab-btn:not(.dist):not(#scFabGps)'), 'ID', 'نقطة'); /* v3120 (Main 08:08): visible English label shortened from "ID POINT"; Arabic and the box are unchanged */
         } catch (_) { }
     }
     window.SC_fabLabels = applyFabLabels;
@@ -4645,4 +4763,397 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fix, 400)); else setTimeout(fix, 400);
         setInterval(fix, 700);
     })();
+})();
+/* v3287 (dev 04:20, Main 04:19 item 2): one pass, one rule - an element whose own visible text is already Arabic never
+   gets a second Arabic line from [data-ar]::after. The switch already exists (data-ar4="solo" turns that ::after off in
+   theme.css:1200), so this is the layer, not a button-by-button patch. The fabs, the dock and the top bar keep their own
+   one-line pass in b5.js and are left alone. */
+(function () {
+    if (window.__scArDup) return; window.__scArDup = 1;
+    var AR = /[\u0600-\u06FF]/;
+    var SKIP = '.fab-container,#scDock,#scTopbar';
+    function arOn() { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
+    function own(el) { try { return (el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } }
+    function pass() {
+        if (!arOn()) return;
+        document.querySelectorAll('[data-ar]:not([data-ar4])').forEach(function (el) {
+            try {
+                if (el.closest(SKIP)) return;
+                if (!AR.test(own(el))) return;
+                if (getComputedStyle(el, '::after').content === 'none') return;
+                el.setAttribute('data-ar4', 'solo');
+            } catch (e) { }
+        });
+        document.querySelectorAll('[data-ar][data-ar4="solo"]').forEach(function (el) {
+            try { if (el.closest(SKIP)) return; if (!AR.test(own(el))) el.removeAttribute('data-ar4'); } catch (e) { }
+        });
+    }
+    try { window.__scArDupPass = pass; } catch (e) { }
+    var q = false;
+    try {
+        new MutationObserver(function () { if (q) return; q = true; setTimeout(function () { q = false; try { pass(); } catch (e) { } }, 80); })
+            .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    } catch (e) { }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pass); else setTimeout(pass, 400);
+})();
+
+/* ===== v3302 (Main 20:32, defect 217): a save is only "saved" once it is on disk.
+   Measured on v3301: localStorage.setItem followed by a hard kill at 1 s and at 3 s lost the record, and the same
+   write survived a kill at 6 s. Chrome commits localStorage on a timer, so the line under the board could not be
+   trusted. This keeps the same SC_Drawings record in IndexedDB and resolves only when the transaction is complete
+   (complete = written), and on the next open it puts a durable copy back when the localStorage copy is missing or
+   holds fewer items for that project. Nothing here changes a word, a colour or a position. */
+(function () {
+    var DB = 'sc_durable', ST = 'p', KEY = 'SC_Drawings', META = 'SC_Drawings__meta';
+    function idb() {
+        return new Promise(function (res, rej) {
+            if (!window.indexedDB) return rej(new Error('no idb'));
+            var r = indexedDB.open(DB, 1);
+            r.onupgradeneeded = function () { try { r.result.createObjectStore(ST); } catch (_) { } };
+            r.onsuccess = function () { res(r.result); };
+            r.onerror = function () { rej(r.error || new Error('idb open failed')); };
+        });
+    }
+    function put(key, val, strict) {
+        return idb().then(function (db) {
+            return new Promise(function (res, rej) {
+                /* v3345 (Main 07:12): a plain transaction completes before Chrome flushes to disk, so a hard kill of the
+                   browser process lost a write the page had already read back. strict asks for the flush before complete. */
+                var tx = strict ? db.transaction(ST, 'readwrite', { durability: 'strict' }) : db.transaction(ST, 'readwrite');
+                tx.objectStore(ST).put(val, key);
+                tx.oncomplete = function () { try { db.close(); } catch (_) { } res(true); };
+                tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } rej(tx.error); };
+            });
+        });
+    }
+    function get(key) {
+        return idb().then(function (db) {
+            return new Promise(function (res) {
+                var tx = db.transaction(ST, 'readonly'), q = tx.objectStore(ST).get(key);
+                q.onsuccess = function () { try { db.close(); } catch (_) { } res(q.result === undefined ? null : q.result); };
+                q.onerror = function () { try { db.close(); } catch (_) { } res(null); };
+            });
+        });
+    }
+    /* v3340 (Main 05:27): a commit is now a claim that can be checked, and the only thing a save announcement may rest on.
+       Three things changed, all inside this one function so no caller has to know:
+       (1) commits run one after another through a chain, so an older snapshot can no longer land after a newer one;
+       (2) the compare and the write happen in ONE readwrite transaction - the "never write an older record" test now reads
+           the stored record's own newest updatedAt inside that transaction instead of a separate meta row that could be
+           stale by the time the write ran (two transactions meant a second writer could slip in between);
+       (3) after the write the record is read BACK and its count is compared with the board, so true means the record is
+           in IndexedDB and holds the board's count. false means it is not, and the reason is left in window.SC_commitWhy. */
+    var _chain = Promise.resolve();
+    function commit(name) {
+        var run = function () { return _commit1(name); };
+        _chain = _chain.then(run, run);
+        return _chain;
+    }
+    function _commit1(name) {
+        var raw = null, n = 0;
+        try { raw = localStorage.getItem('SC_Drawings'); } catch (_) { }
+        try { n = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (_) { }
+        if (!raw) { window.SC_commitWhy = 'no-record'; return Promise.resolve(false); }
+        var nm = name || '';
+        return idb().then(function (db) {
+            return new Promise(function (res) {
+                var tx, st, g, out = null;
+                try { tx = db.transaction(ST, 'readwrite'); st = tx.objectStore(ST); g = st.get(KEY); }
+                catch (e) { try { db.close(); } catch (_) { } window.SC_commitWhy = 'tx-open:' + ((e && e.message) || e); return res(false); }
+                g.onsuccess = function () {
+                    var prev = g.result;
+                    var _new = 0, _old = 0;
+                    try { var o1 = JSON.parse(raw); Object.keys(o1.list || {}).forEach(function (k) { var u = +((o1.list[k] || {}).updatedAt || 0); if (u > _new) _new = u; }); } catch (_) { }
+                    try { var o2 = JSON.parse(prev || 'null'); if (o2) Object.keys(o2.list || {}).forEach(function (k) { var u = +((o2.list[k] || {}).updatedAt || 0); if (u > _old) _old = u; }); } catch (_) { }
+                    if (prev && _old > _new) { out = 'older'; return; }
+                    try { st.put(raw, KEY); } catch (e) { out = 'put:' + ((e && e.message) || e); }
+                };
+                g.onerror = function () { out = 'read:' + ((g.error && g.error.name) || 'err'); };
+                tx.oncomplete = function () {
+                    try { db.close(); } catch (_) { }
+                    if (out) { window.SC_commitWhy = out; return res(false); }
+                    get(KEY).then(function (back) {
+                        var ok = false, why = 'readback-missing';
+                        try {
+                            var o = JSON.parse(back || 'null'), r = o && o.list && o.list[nm];
+                            if (r) {
+                                var c = r.big ? (typeof r.items === 'number' ? r.items : null) : (r.entities || []).length;
+                                if (c === n) { ok = true; why = null; } else { why = 'readback-count:' + c + '/' + n; }
+                            }
+                        } catch (e) { why = 'readback-parse'; }
+                        window.SC_commitWhy = why;
+                        if (ok) { window.SC_durableAt = Date.now(); put(META, { name: nm, items: n, at: Date.now() }).catch(function () { }); }
+                        res(ok);
+                    });
+                };
+                tx.onerror = tx.onabort = function () { try { db.close(); } catch (_) { } window.SC_commitWhy = 'tx:' + ((tx.error && tx.error.name) || 'abort'); res(false); };
+            });
+        }).catch(function (e) { window.SC_commitWhy = 'open:' + ((e && e.message) || e); return false; });
+    }
+    window.SC_durable = { commit: commit, get: get, put: put, putStrict: function (k, v) { return put(k, v, true); } };
+    /* v3345 (Main 07:12): a deleted or renamed-away name is recorded in a small marker in both stores, written before the
+       list itself, so a boot that finds only an older copy of the list can still know the name was removed. */
+    window.SC_delMark = function (nm) {
+        try {
+            if (!nm) return false;
+            var m = {};
+            try { m = JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { m = {}; }
+            m[nm] = Date.now();
+            var js = JSON.stringify(m);
+            try { localStorage.setItem('SC_Deleted', js); } catch (_) { }
+            try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Deleted', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Deleted', js).catch(function () { }); } catch (_) { }
+            return true;
+        } catch (_) { return false; }
+    };
+    window.SC_delMarkGet = function () { try { return JSON.parse(localStorage.getItem('SC_Deleted') || '{}') || {}; } catch (_) { return {}; } };
+    /* v3349 (Main 07:20): a save or a rename that writes a record under a name clears that name's marker, so a name
+       deleted once can be used again and its recovery keeps working. */
+    /* v3350 (Main 07:37): the tombstone filter belongs on the read, not on a boot timer. Every path that reads the list
+       to build cards, tabs or an offer passes through this, so a deleted name is never readable for even one frame. */
+    window.SC_dropMarked = function (o) {
+        try {
+            var dm = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+            if (!dm || !Object.keys(dm).length || !o || !o.list) return o;
+            Object.keys(o.list).forEach(function (k) {
+                var r = o.list[k] || {}, t = +(r.updatedAt || r.at || r.ts || 0);
+                if (dm[k] && (!t || t <= +dm[k])) { try { delete o.list[k]; } catch (_) { } }
+            });
+            if (o.current && !o.list[o.current]) { var ks = Object.keys(o.list); o.current = ks.length ? ks[0] : null; }
+        } catch (_) { }
+        return o;
+    };
+    window.SC_delUnmark = function (nm) {
+        try {
+            if (!nm) return false;
+            var m = window.SC_delMarkGet ? SC_delMarkGet() : {};
+            if (!m || !(nm in m)) return false;
+            delete m[nm];
+            var js = JSON.stringify(m);
+            try { localStorage.setItem('SC_Deleted', js); } catch (_) { }
+            try { if (window.SC_durable && SC_durable.putStrict) SC_durable.putStrict('SC_Deleted', js).catch(function () { }); else if (window.SC_durable && SC_durable.put) SC_durable.put('SC_Deleted', js).catch(function () { }); } catch (_) { }
+            return true;
+        } catch (_) { return false; }
+    };
+    /* v3328 (/chan/): the two automatic reloads below could land on top of a recovery prompt that was already on screen
+       and wipe it without the user touching anything. They now wait while the prompt is displayed and decide after it
+       closes: answered -> the prompt has already done the job, so no reload; still unanswered and the record still there
+       -> the reload proceeds. */
+    function reloadWhenFree(tag, nRec) {
+        var tries = 0;
+        var shownPrompt = function () {
+            try {
+                var p = document.getElementById('scRecYes'), um = document.getElementById('universalModal');
+                if (!p || !um) return false;
+                return getComputedStyle(um).display !== 'none' && um.getBoundingClientRect().height > 2;
+            } catch (e) { return false; }
+        };
+        var go = function () {
+            if (shownPrompt()) {
+                if (tries < 240) { tries++; setTimeout(go, 500); return; }
+                window.SC_durableReload = 'held:' + tag;
+                return;
+            }
+            if (window.SC_recAnswered) { window.SC_durableReload = 'cancelled-answered:' + tag; return; }
+            /* v3328 (Main 02:12 item 1): a board in memory that already holds what the record holds has nothing to gain
+               from a reload - reloading would only throw away the live board (measured: the recovery tap put 2 items in
+               memory and the automatic reload wiped them 233 ms later). */
+            /* v3337 (Main 03:56): the guard compared memory with ONE record. Measured on v3336 (cycle C32): the board came
+               back with 3 items, the saved record held 2, SC_Recovery held the 3rd, and this path reloaded the page at
+               6.8 s and left 2 items. The decision now compares memory against the largest of the three (memory, the
+               stored drawing, SC_Recovery), and when another record is bigger it is loaded into the board here. No
+               automatic reload happens on this path at all. */
+            var nMem = 0; try { nMem = (typeof entities !== 'undefined' && entities) ? entities.length : 0; } catch (e) { nMem = 0; }
+            var _recLS = 0, _recObj = null;
+            try { _recObj = JSON.parse(localStorage.getItem('SC_Recovery') || 'null'); _recLS = (_recObj && _recObj.entities) ? _recObj.entities.length : 0; } catch (e) { }
+            var _savedN = 0, _savedRec = null;
+            try { var _st0 = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+                  var _cd0 = _st0 && _st0.current && _st0.list[_st0.current];
+                  if (_cd0 && _cd0.entities) { _savedN = _cd0.entities.length; _savedRec = _cd0; } } catch (e) { }
+            var _big = null, _bigN = nMem, _bigSrc = 'memory';
+            if (_recLS > _bigN) { _big = _recObj; _bigN = _recLS; _bigSrc = 'recovery'; }
+            if (_savedN > _bigN) { _big = _savedRec; _bigN = _savedN; _bigSrc = 'drawings'; }
+            if ((nRec || 0) > _bigN) { _bigN = nRec; _bigSrc = 'record'; }
+            if (_big && Array.isArray(_big.entities) && _big.entities.length) {
+                try {
+                    entities = _big.entities;
+                    if (Array.isArray(_big.idTags)) idTags = _big.idTags;
+                    if (_big.sys && typeof activeCoordSys !== 'undefined' && window.COORD_SYSTEMS && COORD_SYSTEMS.has(_big.sys)) activeCoordSys = _big.sys;
+                    if (window.SC_restoreLayers) window.SC_restoreLayers(_big.layers);
+                    try { if (typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.clear) selectedIndices.clear(); } catch (e) { }
+                    if (window.SC_resetHistory) window.SC_resetHistory();
+                    try { render(); zoomExtents(); } catch (e) { }
+                    window.SC_dirty = true;
+                    window.SC_durableAdopted = _bigSrc + ':' + _bigN;
+                } catch (e) { }
+                window.SC_durableReload = 'adopted:' + tag + ':' + _bigSrc + ':' + _bigN;
+                try { if (window.SC_bootCommitBoard) window.SC_bootCommitBoard(); } catch (e) { }
+                return;
+            }
+            window.SC_durableReload = 'cancelled-memory:' + tag; return;
+        };
+        go();
+    }
+    function restore() {
+        /* v3330 (Main 02:18 item 2): the session flag no longer blocks the SC_Recovery branch. It was set once and never
+           cleared, so a kill inside the same tab left the durable record unread for the rest of the session and the
+           unsaved board vanished without a prompt. The flag now guards the SC_Drawings branch only. */
+        /* v3305: the unsaved board lives in SC_Recovery; put it back before anything else reads it. */
+        get('SC_Recovery').then(function (R) {
+            if (!R) return;
+            var L = null; try { L = localStorage.getItem('SC_Recovery'); } catch (_) { }
+            if (L === R) return;
+            var at = recTsOf(R);
+            if (!(at > 0)) return;
+            /* v3307: localStorage may hold an OLDER draft; the durable record wins whenever its ts is the newer one.
+               (v3306 only filled an empty localStorage, so an older draft stayed in front of the recovery prompt.) */
+            var lt = L ? recTsOf(L) : 0;
+            if (lt && !(at > lt)) return;
+            return get(META).then(function (M) {
+            /* v3330 (Main 02:18 item 3): the saved copy's stamp no longer hides a record that holds different or more
+               items - that record is work the saved board does not contain, whatever its stamp. */
+            var _diff = true;
+            try { var _st = window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store();
+                  var _cd = _st && _st.current && _st.list[_st.current];
+                  var _saved = (_cd && _cd.entities) ? _cd.entities : null;
+                  var _rec = (JSON.parse(R).entities) || [];
+                  _diff = !_saved || _saved.length !== _rec.length || JSON.stringify(_saved) !== JSON.stringify(_rec);
+            } catch (_) { _diff = true; }
+            if (M && at <= (+M.at || 0) && !_diff) return; 
+            try { localStorage.setItem('SC_Recovery', R); } catch (_) { return; }
+            try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
+            reloadWhenFree('recovery', (function () { try { var _o = JSON.parse(R); return (_o && _o.entities) ? _o.entities.length : 0; } catch (e) { return 0; } })()); });
+        }).catch(function () { });
+        get(KEY).then(function (S) {
+            if (!S || typeof S !== 'string') return;
+            try { if (sessionStorage.getItem('sc_durable_r') === '1') return; } catch (_) { }
+            return get(META).then(function (M) {
+                var L = null; try { L = localStorage.getItem('SC_Drawings'); } catch (_) { }
+                if (L === S) return;
+                var need = false;
+                if (!L) need = true;
+                else {
+                    try {
+                        var lo = JSON.parse(L), so = JSON.parse(S), nm = (M && M.name) || (so && so.current) || '';
+                        var rec = so && so.list && so.list[nm], have = lo && lo.list && lo.list[nm];
+                        var want = rec ? (rec.big ? (+rec.items || 0) : ((rec.entities || []).length)) : (+(M && M.items) || 0);
+                        var got = have ? (have.big ? (+have.items || 0) : ((have.entities || []).length)) : -1;
+                        /* v3331 (Main 02:32 item 5): the newest copy wins by its own stamp, always. */
+                        var tS = rec ? (+(rec.updatedAt || rec.at || 0)) : 0;
+                        var tL = have ? (+(have.updatedAt || have.at || 0)) : 0;
+                        if (tS > 0 && tL > 0) need = tS > tL;
+                        else need = !have || want > got;
+                    } catch (_) { need = true; }
+                }
+                if (!need) return;
+                /* v3347 (Main 07:13): the restore put the durable copy back whenever localStorage was missing it, which is
+                   exactly the state a delete leaves - so a kill a second after a delete brought the deleted drawing back.
+                   A name carrying the delete/rename marker is never put back. */
+                try {
+                    var _dmk = (window.SC_delMarkGet ? SC_delMarkGet() : {});
+                    var _nmk = (M && M.name) || '';
+                    if (!_nmk) { try { _nmk = (JSON.parse(S || '{}').current) || ''; } catch (_) { _nmk = ''; } }
+                    if (_nmk && _dmk[_nmk]) { window.SC_durableSkipped = _nmk; return; }
+                } catch (_) { }
+                /* v3328 (/chan/): "more items in IndexedDB" was the only test, so an OLDER IndexedDB copy could overwrite a
+                   newer local one. Now both are compared by updatedAt and by item count: the newer one wins; on a conflict
+                   (one is newer, the other has more items) neither copy is written and the IndexedDB copy is offered through
+                   the recovery prompt instead, so nothing is replaced behind the user's back. */
+                try {
+                    var lo2 = JSON.parse(L || '{}'), so2 = JSON.parse(S), nm2 = (M && M.name) || (so2 && so2.current) || '';
+                    var rWant = so2 && so2.list && so2.list[nm2], rGot = lo2 && lo2.list && lo2.list[nm2];
+                    var tWant = rWant ? (+(rWant.updatedAt || rWant.at || rWant.ts || 0)) : (+(M && M.at) || 0);
+                    var tGot = rGot ? (+(rGot.updatedAt || rGot.at || rGot.ts || 0)) : 0;
+                    var nWant = rWant ? (rWant.big ? (+rWant.items || 0) : ((rWant.entities || []).length)) : (+(M && M.items) || 0);
+                    var nGot = rGot ? (rGot.big ? (+rGot.items || 0) : ((rGot.entities || []).length)) : 0;
+                    if (tWant && tGot && tWant < tGot) {
+                        /* the stored copy is older: it never replaces the local one. If it still holds more items, offer it. */
+                        if (nWant > nGot) {
+                            try {
+                                var rec2 = { v: 1, ts: tWant, cur: nm2, entities: (rWant.entities || []), idTags: rWant.idTags || [],
+                                             sys: rWant.sys || '', unit: rWant.unit || 'meter', layers: rWant.layers || [], layCase: rWant.layCase || {} };
+                                if (!localStorage.getItem('SC_Recovery')) localStorage.setItem('SC_Recovery', JSON.stringify(rec2));
+                                window.SC_durableConflict = { name: nm2, stored: nWant, local: nGot, kept: 'local' };
+                            } catch (_) { }
+                        }
+                        return;
+                    }
+                    if (tWant && tGot && tWant === tGot && nWant < nGot) return;
+                } catch (_) { }
+                try { localStorage.setItem('SC_Drawings', S); } catch (_) { return; }
+                try { sessionStorage.setItem('sc_durable_r', '1'); } catch (_) { }
+                window.SC_durableRestored = true;
+                reloadWhenFree('drawings', (typeof want === 'number' ? want : 0));
+            });
+        }).catch(function () { });
+    }
+    /* v3305 (Main 21:23): the autosave is OFF by the owner's order (SC_AUTOSAVE_OFF, v3193), so the only record of an
+       unsaved board is the recovery writer, which writes localStorage alone every 1.5 s. Both records are now copied to
+       IndexedDB as they change, and both are put back on the next open when localStorage lost them. */
+    /* v3307 (Main 21:44): measured on v3305/v3306 - the SC_Recovery record in IndexedDB went 464 -> 479 at +3521 ms
+       (the board WITH the new item) and back to 464 at +5421 ms, because this mirror copied the older localStorage
+       record over the newer durable one. Rule now: a record whose ts is not newer than the one already stored is never
+       written. recTs is the newest ts this page has stored, seeded from the durable record at startup. */
+    function recTsOf(raw) { try { var o = JSON.parse(raw); return (+(o && o.ts)) || 0; } catch (_) { return 0; } }
+    var recTs = 0;
+    get('SC_Recovery').then(function (R) { if (R) { var t = recTsOf(R); if (t > recTs) recTs = t; } }).catch(function () { });
+    function mirror(key, last) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw || raw === last.v) return last;
+            if (key === 'SC_Recovery') {
+                var t = recTsOf(raw);
+                if (!(t > recTs)) { last.v = raw; return last; }   /* v3307: no older record over a newer one */
+                recTs = t;
+            }
+            last.v = raw;
+            put(key, raw).then(function () { return put(key + '__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+        return last;
+    }
+    var wDraw = { v: '' }, wRec = { v: '' };
+    var WATCH_MS = 500;
+    setInterval(function () { wDraw = mirror('SC_Drawings', wDraw); wRec = mirror('SC_Recovery', wRec); }, WATCH_MS);
+    window.SC_durableWatchMs = WATCH_MS;
+    /* v3306 (Main 21:38): watching the two keys was not enough. An edit does not change SC_Drawings at all, and the
+       recovery writer skips while SC_dirty is false, so a named project's new item reached no storage. This watches the
+       BOARD itself - entity count, undo depth and the dirty flag - and writes the recovery record straight to
+       IndexedDB when any of them changes. Same record shape the app's own recovery prompt reads. */
+    function boardSig() {
+        try {
+            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            var u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
+            return n + '|' + u + '|' + (window.SC_dirty ? 1 : 0);
+        } catch (_) { return ''; }
+    }
+    var lastSig = '';
+    function boardTick() {
+        try {
+            var sig = boardSig();
+            if (!sig || sig === lastSig) return;
+            lastSig = sig;
+            if (typeof entities === 'undefined' || !entities || !entities.length) return;
+            /* v3328 (/chan/, measured by reading): a save flips SC_dirty to 0, and that alone changed boardSig and produced a
+               fresh recovery record for work that is already saved. The recovery record is for unsaved work only. */
+            if (window.SC_dirty === false) return;
+            var rec = {
+                v: 1, ts: Date.now(),
+                nm: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '',
+                entities: entities,
+                idTags: (typeof idTags !== 'undefined' ? idTags : []),
+                sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : ''),
+                unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter',
+                layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
+                ltypes: window.SC_ltypes || {}
+            };
+            if (rec.ts <= recTs) return;      /* v3307: never replace a newer durable record with an older board */
+            /* v3322 (/chan/): a record with no entities never replaces one that has entities. */
+            if (!rec.entities || !rec.entities.length) return;
+            recTs = rec.ts;
+            var raw = JSON.stringify(rec);
+            put('SC_Recovery', raw).then(function () { return put('SC_Recovery__at', Date.now()); }).catch(function () { });
+        } catch (_) { }
+    }
+    setInterval(boardTick, WATCH_MS);
+    if (document.readyState === 'complete') setTimeout(restore, 1500);
+    else window.addEventListener('load', function () { setTimeout(restore, 1500); });
 })();

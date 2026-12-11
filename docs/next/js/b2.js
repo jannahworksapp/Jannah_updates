@@ -794,6 +794,9 @@ modalHandlers.set('data', openDataModal);
 window.SC_slotCount = function () { try { const r = localStorage.getItem('SurveyCAD_Backup'); if (!r) return null; const o = JSON.parse(r); return Array.isArray(o.entities) ? o.entities.length : null; } catch (_) { return null; } };
 window.SC_slotWrite = function (payload, force) {
     try {
+        /* v3332 (Main 02:46): the slot records whether it was written by a real edit after the last save. Only such a slot
+           may win the restore with FEWER items than the list copy; a boot write or an autosave of an unedited board may not. */
+        try { if (payload && typeof payload === 'object' && payload.edit === undefined) payload.edit = (window.SC_dirty === true); } catch (_) { }
         if (!force) { const cur = window.SC_slotCount(); if (cur != null && payload && Array.isArray(payload.entities) && payload.entities.length < cur) return false; }
         /* v3154 (Main 11:18): the slot carries the time it was written, so the restore can tell a slot that is AHEAD
            from a slot that is merely STALE. Without a time the restore used the entity count, and a delete could never
@@ -828,8 +831,14 @@ function saveProjectLocal() {
     if (window.SC_importBusy) { window.SC_importBusySay(); return; }
     if (window.SC_isBig && SC_isBig()) { const _arS = document.documentElement.getAttribute('data-sc-lang') === 'ar'; cmdPrompt.innerText = (_arS ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062d\u0641\u0638 (' : 'SAVING... (') + entities.length + (_arS ? (entities.length === 1 ? ' \u0639\u0646\u0635\u0631' : ' \u0639\u0646\u0627\u0635\u0631') : (entities.length === 1 ? ' item' : ' items')) + (_arS ? ') - \u064a\u062a\u0623\u0643\u062f \u0628\u0631\u0633\u0627\u0644\u0629 SAVED' : ') - confirmed by the SAVED message'); closeModal(); return; }
     window.SC_slotWrite({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || 'meter', layers: Array.from(layers) });
-    cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
-    closeModal();
+    /* v3304 (Main 21:16): this is the line that promises a copy on the device. It used to be written at once, while the
+       record only sat in localStorage, which a hard kill lost (measured: lost at 1 s and 3 s, kept at 6 s). The same
+       record is committed to IndexedDB and the line is written only when that transaction is complete. */
+    const _say = () => { cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE'; closeModal(); };
+    try {
+        if (window.SC_durable && window.SC_durable.commit) { window.SC_durable.commit((window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || 'My Survey').then(_say, _say); }
+        else { _say(); }
+    } catch (_) { _say(); }
 }
 
 async function saveProjectAsFile() {
@@ -1809,7 +1818,7 @@ window.addEventListener('load', () => {
         const _slotAt = _ts(slotObj && slotObj.at);
         const _listAt = _ts(obj && obj.updatedAt);
         if (!obj && slotObj) obj = slotObj;
-        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt) {
+        else if (obj && slotObj && Array.isArray(slotObj.entities) && Array.isArray(obj.entities) && _slotAt > _listAt && (slotObj.entities.length >= obj.entities.length || slotObj.edit === true)) {
             obj = slotObj;
             /* v3268 (Main 22:25): the slot being NEWER than the list copy means the newest edits are on the device; it does
                not mean the drawing is missing from the list. The autosave writes the slot on every change, so the slot is
@@ -1820,23 +1829,86 @@ window.addEventListener('load', () => {
         /* v3277 (dev 01:55): an empty saved board restored nothing at boot - the block below was skipped whenever
            entities.length was 0, so the saved layer visibility never came back. Measured on v3276: hide POINTS, save a
            0-item board, reload -> record and device slot both held POINTS:false while the live layer read true. */
-        if (obj && Array.isArray(obj.entities) && obj.entities.length === 0) {
-            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers);
-            try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {}
-            window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
-        }
-        if (obj && Array.isArray(obj.entities) && obj.entities.length > 0) {
-            entities = obj.entities;
-            idTags = obj.idTags || new Array();
+        function _bootApply(o) {
+            if (!o || !Array.isArray(o.entities)) return;
+            /* v3340 (Main 05:15): the record this applies is read straight out of SC_Drawings, so the count a save wrote is
+               enforced here too, at the point the board is accepted - not only where the list is read. */
+            if (window.SC_recFix && typeof o.items === 'number') o = window.SC_recFix(o);
+            if (o.entities.length === 0) {
+                if (window.SC_restoreLayers) SC_restoreLayers(o.layers);
+                try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {}
+                window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
+                return;
+            }
+            entities = o.entities;
+            idTags = o.idTags || new Array();
             if (window.SC_resetHistory) SC_resetHistory();
-            if (obj.sys && COORD_SYSTEMS.has(obj.sys)) activeCoordSys = obj.sys;
-            if (typeof obj.unit === 'string') window.SC_dwgUnit = obj.unit;
-            if (window.SC_restoreLayers) SC_restoreLayers(obj.layers); try { window.SC_layerCase = Object.assign({}, obj.layCase || {}); } catch (_) {} window.SC_ltypes = (obj.ltypes && typeof obj.ltypes === 'object' && !Array.isArray(obj.ltypes)) ? obj.ltypes : {};
+            if (o.sys && COORD_SYSTEMS.has(o.sys)) activeCoordSys = o.sys;
+            if (typeof o.unit === 'string') window.SC_dwgUnit = o.unit;
+            if (window.SC_restoreLayers) SC_restoreLayers(o.layers); try { window.SC_layerCase = Object.assign({}, o.layCase || {}); } catch (_) {} window.SC_ltypes = (o.ltypes && typeof o.ltypes === 'object' && !Array.isArray(o.ltypes)) ? o.ltypes : {};
             zoomExtents();
-            try { if (obj.view && window.SC_viewSet) window.SC_viewSet(obj.view); } catch (_) { }
-            cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
+            try { if (o.view && window.SC_viewSet) window.SC_viewSet(o.view); } catch (_) { }
+            /* v3341 (Main 05:51, item 1): the boot line is Arabic MSA in every language mode - no English status text on the
+               board. The count sits in the same place, inside the same parentheses, with ASCII digits and the existing Arabic
+               count rule; no size, position, colour or format changes. */
+            cmdPrompt.innerText = '\u062a\u0645\u062a \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u0645\u0634\u0631\u0648\u0639 (' +
+                (window.SC_arCount ? window.SC_arCount(entities.length, 'item') : (entities.length + ' \u0639\u0646\u0635\u0631')) + ')';
             try { if (window.SC_paintNotInList) setTimeout(window.SC_paintNotInList, 400); } catch (_) { }
         }
+        _bootApply(obj);
+        /* v3334 (Main 03:22): a hard kill (SIGKILL of the browser) can lose the localStorage write before Chrome flushes it
+           while IndexedDB keeps it, so the saved record survived only on the device copy and the board came back empty with
+           no recovery offer (measured on v3332 and again on v3334: LS 0, IDB 611 bytes with 1 item, board 0 items). The boot
+           now reads the durable copies and adopts the LARGEST valid record when the live board is smaller and the user has
+           not edited in this session. */
+        /* v3339 (Main 03:47): after a hard kill the IndexedDB open can take longer than the first read, and the adoption
+           then never ran (measured on v3337: the drawing came back under the default name 'My Survey' because the device
+           copy with its real name was never read). Each read is now time-limited and the whole step is retried. */
+        function _getT(k) {
+            return Promise.race([
+                Promise.resolve().then(function () { return window.SC_durable.get(k); }).catch(function () { return null; }),
+                new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
+            ]).catch(function () { return null; });
+        }
+        var _adoptTries = 0;
+        (function _adopt() {
+            _adoptTries++;
+            try {
+                if (!(window.SC_durable && window.SC_durable.get)) { if (_adoptTries < 8) setTimeout(_adopt, 800); return; }
+                Promise.all(['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'].map(_getT)).then(function (vals) {
+                    try {
+                        if (window.SC_dirty === true) return;
+                        /* the device copy keeps the drawing name and the list the kill erased from localStorage */
+                        try {
+                            var _oL = vals[0] ? JSON.parse(vals[0]) : null;
+                            if (_oL && _oL.list && _oL.current && _oL.list[_oL.current]) window.SC_storeSeed = { current: _oL.current, list: _oL.list };
+                        } catch (_) { }
+                        var best = null, bestN = -1, bestSrc = null, bestName = null;
+                        (vals || []).forEach(function (raw, i) {
+                            if (!raw) return;
+                            var o = null; try { o = JSON.parse(raw); } catch (e) { return; }
+                            var e2 = (o && o.list && o.current && o.list[o.current]) ? o.list[o.current] : (o && Array.isArray(o.entities) ? o : null);
+                            if (!e2 || !Array.isArray(e2.entities) || !e2.entities.length) return;
+                            if (window.SC_recFix) e2 = window.SC_recFix(e2);
+                            if (!e2.entities.length) return;
+                            if (e2.entities.length > bestN) { bestN = e2.entities.length; best = e2; bestName = (o && o.list && o.current) ? o.current : null; bestSrc = ['SC_Drawings', 'SurveyCAD_Backup', 'SC_Recovery'][i]; }
+                        });
+                        window.SC_bootAccepted = { name: bestName, rec: best, n: (best && best.entities) ? best.entities.length : 0, src: bestSrc };
+                        if (bestName) window.SC_bootName = bestName;
+                        var liveN = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+                        if (best && bestN > liveN) {
+                            window.SC_bootAdopted = bestSrc + ':' + bestN;
+                            _bootApply(best);
+                            try { if (bestName && window.SC_dwg && window.SC_dwg.store) { var st2 = window.SC_dwg.store(); if (st2 && !st2.list[bestName]) st2.list[bestName] = best; if (st2) st2.current = bestName; } } catch (e) { }
+                            try { if (window.SC_render) window.SC_render(); else render(); } catch (e) { }
+                            try { window.SC_dirty = false; } catch (e) { }
+                        }
+                    } catch (e) { }
+                    if (!window.SC_bootAccepted && _adoptTries < 6) setTimeout(_adopt, 1200);
+                }).catch(function () { if (_adoptTries < 6) setTimeout(_adopt, 1200); });
+            } catch (e) { if (_adoptTries < 6) setTimeout(_adopt, 1200); }
+        })();
+        try { } catch (e) { }
     } catch (err) { /* corrupted backup: start empty */ }
     window.SC_restored = true;
 });
@@ -1927,6 +1999,20 @@ window.addEventListener('load', () => {
            the northing and the point landed kilometres away - and a non-numeric row was dropped without a word.
            Now every rejected row is counted and reported to the user, and a numeric field that does not parse
            rejects the row instead of being read as the next column. */
+        /* v3340 (Main 05:45): a field that carries a comma decimal is a number, not a truncated one. With any separator
+           other than the comma itself, "12,75" reached parseFloat as 12 and the row was reported as imported, so the paste
+           path and the file path disagreed on identical data. Every numeric field now goes through one reader: a comma is
+           the decimal separator (and dots are grouping) when the separator is not the comma. A field that still does not
+           parse rejects the row and is counted, so no wrong coordinate is ever imported silently. */
+        const numField = v => {
+            let t = String(v == null ? '' : v).trim();
+            if (!t) return NaN;
+            if (delimKey !== 'comma' && t.indexOf(',') >= 0) {
+                if (t.indexOf('.') >= 0) t = t.replace(/\./g, '');
+                t = t.replace(/,/g, '.');
+            }
+            return parseFloat(t);
+        };
         let skipped = 0, shortRows = 0;
         const out = [];
         const minCols = order.length - (order.indexOf('code') >= 0 ? 1 : 0);
@@ -1939,16 +2025,16 @@ window.addEventListener('load', () => {
             order.forEach((c, i) => { rec[c] = cols[i]; });
             let e, n, z = 0, id = rec.id || '', code = rec.code || '';
             if (order.indexOf('lat') >= 0) {
-                const lat = parseFloat(rec.lat), lon = parseFloat(rec.lon);
+                const lat = numField(rec.lat), lon = numField(rec.lon);
                 if (isNaN(lat) || isNaN(lon)) return;
                 const g = latLonToGrid(lat, lon, opts.sys || activeCoordSys);
                 e = g.e; n = g.n;
             } else {
-                e = parseFloat(rec.e); n = parseFloat(rec.n);
+                e = numField(rec.e); n = numField(rec.n);
                 if (!isFinite(e) || !isFinite(n)) { skipped++; return; }
-                if (rec.z !== undefined && rec.z !== '' && !isFinite(parseFloat(rec.z))) { skipped++; return; }
+                if (rec.z !== undefined && rec.z !== '' && !isFinite(numField(rec.z))) { skipped++; return; }
             }
-            if (rec.z !== undefined && rec.z !== '') z = parseFloat(rec.z) || 0;
+            if (rec.z !== undefined && rec.z !== '') z = numField(rec.z) || 0;
             out.push({ type: 'point', id: id || ('PT' + (out.length + 1)), e: e, n: n, z: z, code: code, layer: 'POINTS' });
             added++;
         });
@@ -4650,7 +4736,22 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             a.href = URL.createObjectURL(blob);
             a.download = filename;
             a.click();
-            return (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
+            const _enS = (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
+            /* v3295: in the Arabic UI the status line is Arabic, but the status box must keep the exact size and place the
+               English line gives it (measured 167.1x36.3 at (186.9,718.4)); the Arabic line is shorter, so the box is pinned
+               to the height the English line needs and the Arabic text is centred inside it. */
+            if (window.SC_lang && SC_lang() === 'ar') {
+                const _arS = (window.SCAndroid && SCAndroid.saveFile) ? ('تم التنزيل: ' + filename + ' -> الذاكرة الداخلية > Download > ' + filename) : ('تم التنزيل: ' + filename + ' -> مجلد التنزيلات في هذا المتصفح');
+                setTimeout(() => { try {
+                    const pr = document.querySelector('#scCmdBar .pr');
+                    if (pr && !pr.dataset.scPin) {
+                        const keep = pr.innerText; pr.innerText = _enS; const h = pr.getBoundingClientRect().height; pr.innerText = keep;
+                        if (h > 0) { pr.style.minHeight = h.toFixed(1) + 'px'; pr.style.display = 'flex'; pr.style.alignItems = 'center'; pr.dataset.scPin = '1'; }
+                    }
+                } catch (e) { } }, 0);
+                return _arS;
+            }
+            return _enS;
         }
 
         let route = 'dl';
@@ -5260,7 +5361,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
 // ===== js/calc_ar.js =====
 // generated by i18n-build/build.py: Arabic text shown next to English labels in commands
-window.SC_AR={"Type a command": "اكتب أمرًا", "Search": "بحث", "No match": "لا توجد نتائج", "No favorites yet": "لا توجد مفضلات بعد", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +", "No drawing is open": "لا يوجد رسم مفتوح", "Apply": "تطبيق", "Cancel": "إلغاء", "Close": "إغلاق", "OK": "موافق", "Save": "حفظ", "Point Size": "حجم النقطة", "Point Color": "لون النقطة", "Point Style (PDMODE)": "نمط النقطة (PDMODE)", "Like AutoCAD PDMODE / PDSIZE. The point size stored in a DWG is not read.": "مثل PDMODE / PDSIZE في أوتوكاد. لا يتم قراءة حجم النقطة المخزّن في ملف DWG.", "Set Size Relative to Screen": "الحجم نسبةً للشاشة", "fixed size, does not change when you zoom": "حجم ثابت، لا يتغير عند التكبير", "Set Size in Absolute Units": "الحجم بوحدات مطلقة", "size in meters, grows and shrinks with zoom": "الحجم بالأمتار، يكبر ويصغر مع التكبير", "Point size in meters (Absolute Units)": "حجم النقطة بالأمتار (وحدات مطلقة)", "Point size must be more than 0": "يجب أن يكون حجم النقطة أكبر من 0", "Hide or show the quick tools row": "إخفاء أو إظهار صف الأدوات السريعة", "Tap to change display precision": "اضغط لتغيير دقة العرض", "Input language: English or Arabic": "لغة الإدخال والواجهة", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Precision (decimals)": "الدقة (منازل عشرية)", "Appearance": "المظهر", "Brightness": "السطوع", "Background": "الخلفية", "Grid color": "لون الشبكة", "Line weight": "سماكة الخط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Permissions & Notifications": "الأذونات والإشعارات", "Select an element first": "حدد عنصرًا أولًا", "Select something first": "حدد شيئًا أولًا", "Select at least one item first": "حدد عنصرًا واحدًا على الأقل أولًا", "No item found at tap": "لا يوجد عنصر عند اللمس", "No point found at tap": "لا توجد نقطة عند اللمس", "No closed boundary found at tap": "لا توجد حدود مغلقة عند اللمس", "Lines are parallel (No intersection)": "الخطان متوازيان (لا يوجد تقاطع)", "Invalid Arc (Collinear points)": "قوس غير صالح (نقاط على استقامة واحدة)", "This is the last open drawing": "هذا آخر رسم مفتوح", "Pick 1st Point": "حدد النقطة الأولى", "Pick 2nd Point": "حدد النقطة الثانية", "Pick Vertex (Corner)": "حدد الرأس (الزاوية)", "Pick End Leg Point": "حدد نقطة نهاية الضلع", "Pick Line End": "حدد نهاية الخط", "Pick Target Point": "حدد النقطة المطلوبة", "Pick END point or Snap": "حدد نقطة النهاية أو التقاط", "Pick OPPOSITE corner": "حدد الزاوية المقابلة", "Pick RADIUS point": "حدد نقطة نصف القطر", "Pick Mid Point on Arc": "حدد نقطة وسطى على القوس", "Pick End Point": "حدد نقطة النهاية", "Pick Text Location": "حدد موضع النص", "Pick Base Point (Snap)": "حدد نقطة الأساس (التقاط)", "Pick Destination Point (Snap)": "حدد نقطة الوجهة (التقاط)", "Tap closer to a Line": "اضغط أقرب إلى الخط", "Tap closer to an item": "اضغط أقرب إلى العنصر", "UNDO DONE": "تم التراجع", "REDO DONE": "تمت الإعادة", "SELECTION CLEARED": "تم مسح التحديد", "ITEM DELETED": "تم حذف العنصر", "ITEM MOVED": "تم نقل العنصر", "TEXT ADDED": "تمت إضافة النص", "LEADER ADDED": "تمت إضافة خط الإشارة", "RECTANGLE CREATED": "تم إنشاء المستطيل", "POLYLINE CLOSED": "تم إغلاق الخط المتعدد", "POLYLINE SAVED": "تم حفظ الخط المتعدد", "PROJECT SAVED TO DEVICE": "تم حفظ المشروع على الجهاز", "PROJECT LOADED": "تم تحميل المشروع", "NEW PROJECT": "مشروع جديد", "READOUT CLEARED": "تم مسح القراءة", "RESULT COPIED": "تم نسخ النتيجة", "REPORT COPIED": "تم نسخ التقرير", "POINT STYLE APPLIED": "تم تطبيق نمط النقطة", "POINT STYLE SAVED": "تم حفظ نمط النقطة", "IMPORT CANCELLED": "تم إلغاء الاستيراد", "SAVE FAILED (storage full?)": "فشل الحفظ (التخزين ممتلئ؟)", "PASTE TEXT OR CHOOSE A FILE FIRST": "الصق نصًا أو اختر ملفًا أولًا", "GPS NOT SUPPORTED ON THIS DEVICE": "نظام GPS غير مدعوم على هذا الجهاز", "WAITING FOR GPS FIX... (check Location permission)": "بانتظار تحديد موقع GPS... (تحقق من إذن الموقع)", "OFFLINE GPS STOPPED": "تم إيقاف GPS دون اتصال", "GPS UNAVAILABLE: turn on Location on the phone": "GPS غير متاح: شغّل الموقع في الهاتف", "GPS PERMISSION DENIED: allow Location for this app in phone settings": "تم رفض إذن GPS: اسمح بالموقع لهذا التطبيق من إعدادات الهاتف", "GPS: still trying... go to open sky": "GPS: لا تزال المحاولة... انتقل إلى مكان مفتوح", "GPS ON: waiting for a fix": "GPS يعمل: بانتظار تحديد الموقع", "GPS already ON": "GPS يعمل بالفعل", "GPS already OFF": "GPS متوقف بالفعل", "GPS is OFF: choose ON first": "GPS متوقف: اختر ON أولًا", "GO: view centered on your GPS position": "GO: تم تمركز العرض على موقعك", "Unknown command": "أمر غير معروف", "NO PREVIOUS COMMAND": "لا يوجد أمر سابق", "Red": "أحمر", "Yellow": "أصفر", "Green": "أخضر", "Cyan": "سماوي", "Blue": "أزرق", "Magenta": "أرجواني", "White": "أبيض", "Gray": "رمادي", "Light gray": "رمادي فاتح", "Orange": "برتقالي", "Amber": "كهرماني", "Lime": "ليموني", "Spring": "أخضر ربيعي", "Sky": "سماوي فاتح", "Azure": "لازوردي", "Violet": "بنفسجي", "Rose": "وردي", "Brown": "بني", "Saddle": "بني سرج", "Dark green": "أخضر داكن", "Teal": "أزرق مخضر", "Navy": "كحلي", "Purple": "أرجواني داكن", "Maroon": "عنابي", "Gold": "ذهبي", "Salmon": "سلموني", "Mint": "نعناعي", "Pale blue": "أزرق باهت", "Plum": "برقوقي", "Wheat": "قمحي", "Turquoise": "فيروزي", "Light blue": "أزرق فاتح", "Black": "أسود", "ByLayer (use the layer color)": "حسب الطبقة (لون الطبقة)", "More colors": "ألوان أخرى", "Custom": "مخصص", "Use custom color": "استخدم اللون المخصص", "Color of selection": "لون العناصر المحددة", "Coordinate Converter": "محوّل الإحداثيات", "DATA": "البيانات", "FORMAT": "الصيغة", "CONVERT": "تحويل", "Choose file": "اختر ملفًا", "Template": "نموذج", "Swap the two columns": "بدّل العمودين", "The file does not say which column is which. Both orders are possible. Choose:": "الملف لا يحدد ترتيب الأعمدة. الترتيبان ممكنان. اختر:", "Lat, Lon": "خط العرض، خط الطول", "Lon, Lat": "خط الطول، خط العرض", "Lat/Lon to UTM": "من خط العرض/الطول إلى UTM", "UTM to Lat/Lon": "من UTM إلى خط العرض/الطول", "Plot on drawing": "ارسم على اللوحة", "Save CSV": "حفظ CSV", "Save KML": "حفظ KML", "Save GeoJSON": "حفظ GeoJSON", "Open in app (Earth, Maps.me)": "فتح في تطبيق (Earth, Maps.me)", "Paste points: ID, E, N, Z, Code": "الصق النقاط: الرقم، E، N، Z، الكود", "أو اختر ملفا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):": "أو اختر ملفًا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):", "Options hidden. The command is still running. Esc or Cancel ends it.": "تم إخفاء الخيارات. الأمر ما زال يعمل. Esc أو إلغاء ينهيه.", "Step": "الخطوة", "Input": "الإدخال", "Review": "المراجعة", "Check": "الفحص", "Result": "النتيجة", "Paste": "لصق", "Import file": "استيراد ملف", "Back": "رجوع", "Next: review": "التالي: مراجعة", "Review the data": "راجع البيانات", "Looks right, check closure": "صحيح، افحص الإقفال", "Accept and adjust": "قبول وتعديل", "Reject, edit data": "رفض، تعديل البيانات", "Copy results": "نسخ النتائج", "Save DXF": "حفظ DXF", "Copied": "تم النسخ", "Nothing to copy": "لا يوجد ما يُنسخ", "Decimals": "المنازل العشرية", "Adjustment": "التعديل", "Misclosure": "خطأ الإقفال", "Traverse": "مضلع (المضلع)", "Start point (known)": "نقطة البداية (معلومة)", "Easting": "الإحداثي الشرقي", "Northing": "الإحداثي الشمالي", "Pick from drawing": "اختر من الرسم", "Legs": "الأضلاع", "Length (m)": "الطول (م)", "Azimuth": "السمت", "Bearing": "الاتجاه الربعي", "Angle right": "الزاوية يمينًا", "Backsight azimuth": "سمت الرؤية الخلفية", "Bowditch (compass)": "باودتش (البوصلة)", "Transit": "الترانزيت", "Closed loop back to start": "مضلع مغلق يعود للبداية", "Lines: length, azimuth": "الأسطر: الطول، السمت", "Lines: length, bearing (N45-30-00E)": "الأسطر: الطول، الاتجاه (N45-30-00E)", "Lines: length, angle right (last line: closing angle only)": "الأسطر: الطول، الزاوية يمينًا (آخر سطر: زاوية الإقفال فقط)", "Closure before adjustment": "الإقفال قبل التعديل", "Linear misclosure": "خطأ الإقفال الخطي", "Precision": "الدقة", "Angular misclosure": "خطأ الإقفال الزاوي", "Perimeter": "المحيط", "Adjusted result": "النتيجة بعد التعديل", "Corrections per leg": "التصحيحات لكل ضلع", "Adjusted coordinates": "الإحداثيات بعد التعديل", "Check after adjustment": "الفحص بعد التعديل", "Area": "المساحة", "Plot to drawing": "ارسم على اللوحة", "Open traverse: no adjustment": "مضلع مفتوح: بلا تعديل", "Within tolerance (1:5000 or better)": "ضمن السماح (1:5000 أو أفضل)", "Outside tolerance (worse than 1:5000)": "خارج السماح (أسوأ من 1:5000)", "Leveling": "ميزانية", "Start RL": "المنسوب الابتدائي", "Known closing RL (optional)": "منسوب الإقفال المعلوم (اختياري)", "Method": "الطريقة", "Rise and Fall": "الصعود والهبوط", "Height of Collimation": "ارتفاع خط النظر", "Route length K (km, optional)": "طول المسار K (كم، اختياري)", "Booking: ID, BS, IS, FS": "السجل: الرقم، BS، IS، FS", "Arithmetic check": "الفحص الحسابي", "Allowable misclosure 12√K mm": "الخطأ المسموح 12√K مم", "Adjusted RL": "المنسوب بعد التعديل", "Correction": "التصحيح", "Checks agree": "الفحوص متطابقة", "Checks disagree: re-check the booking": "الفحوص غير متطابقة: راجع السجل"};
+window.SC_AR={"Type a command": "اكتب أمرًا", "Search": "بحث", "No match": "لا توجد نتائج", "No favorites yet": "لا توجد مفضلات بعد", "No boards yet. Tap +": "لا توجد لوحات بعد. اضغط +", "No drawing is open": "لا يوجد رسم مفتوح", "Apply": "تطبيق", "Cancel": "إلغاء", "Close": "إغلاق", "OK": "موافق", "Save": "حفظ", "Point Size": "حجم النقطة", "Point Color": "لون النقطة", "Point Style (PDMODE)": "نمط النقطة (PDMODE)", "Like AutoCAD PDMODE / PDSIZE. The point size stored in a DWG is not read.": "مثل PDMODE / PDSIZE في أوتوكاد. لا يتم قراءة حجم النقطة المخزّن في ملف DWG.", "Set Size Relative to Screen": "الحجم نسبةً للشاشة", "fixed size, does not change when you zoom": "حجم ثابت، لا يتغير عند التكبير", "Set Size in Absolute Units": "الحجم بوحدات مطلقة", "size in meters, grows and shrinks with zoom": "الحجم بالأمتار، يكبر ويصغر مع التكبير", "Point size in meters (Absolute Units)": "حجم النقطة بالأمتار (وحدات مطلقة)", "Point size must be more than 0": "يجب أن يكون حجم النقطة أكبر من 0", "Hide or show the quick tools row": "إخفاء أو إظهار صف الأدوات السريعة", "Tap to change display precision": "اضغط لتغيير دقة العرض", "Input language: English or Arabic": "لغة الإدخال والواجهة", "Coordinate System / Zone:": "نظام الإحداثيات / النطاق:", "Precision (decimals)": "الدقة (منازل عشرية)", "Appearance": "المظهر", "Brightness": "السطوع", "Background": "الخلفية", "Grid color": "لون الشبكة", "Line weight": "سماكة الخط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Permissions & Notifications": "الأذونات والإشعارات", "Select an element first": "حدد عنصرًا أولًا", "Select something first": "حدد شيئًا أولًا", "Select at least one item first": "حدد عنصرًا واحدًا على الأقل أولًا", "No item found at tap": "لا يوجد عنصر عند اللمس", "No point found at tap": "لا توجد نقطة عند اللمس", "No closed boundary found at tap": "لا توجد حدود مغلقة عند اللمس", "Lines are parallel (No intersection)": "الخطان متوازيان (لا يوجد تقاطع)", "Invalid Arc (Collinear points)": "قوس غير صالح (نقاط على استقامة واحدة)", "This is the last open drawing": "هذا آخر رسم مفتوح", "Pick 1st Point": "حدد النقطة الأولى", "Pick 2nd Point": "حدد النقطة الثانية", "Pick Vertex (Corner)": "حدد الرأس (الزاوية)", "Pick End Leg Point": "حدد نقطة نهاية الضلع", "Pick Line End": "حدد نهاية الخط", "Pick Target Point": "حدد النقطة المطلوبة", "Pick END point or Snap": "حدد نقطة النهاية أو التقاط", "Pick OPPOSITE corner": "حدد الزاوية المقابلة", "Pick RADIUS point": "حدد نقطة نصف القطر", "Pick Mid Point on Arc": "حدد نقطة وسطى على القوس", "Pick End Point": "حدد نقطة النهاية", "Pick Text Location": "حدد موضع النص", "Pick Base Point (Snap)": "حدد نقطة الأساس (التقاط)", "Pick Destination Point (Snap)": "حدد نقطة الوجهة (التقاط)", "Tap closer to a Line": "اضغط أقرب إلى الخط", "Tap closer to an item": "اضغط أقرب إلى العنصر", "UNDO DONE": "تم التراجع", "REDO DONE": "تمت الإعادة", "SELECTION CLEARED": "تم مسح التحديد", "ITEM DELETED": "تم حذف العنصر", "ITEM MOVED": "تم نقل العنصر", "TEXT ADDED": "تمت إضافة النص", "LEADER ADDED": "تمت إضافة خط الإشارة", "RECTANGLE CREATED": "تم إنشاء المستطيل", "POLYLINE CLOSED": "تم إغلاق الخط المتعدد", "POLYLINE SAVED": "تم حفظ الخط المتعدد", "PROJECT SAVED TO DEVICE": "تم حفظ المشروع على الجهاز", "PROJECT LOADED": "تم تحميل المشروع", "NEW PROJECT": "مشروع جديد", "READOUT CLEARED": "تم مسح القراءة", "RESULT COPIED": "تم نسخ النتيجة", "REPORT COPIED": "تم نسخ التقرير", "POINT STYLE APPLIED": "تم تطبيق نمط النقطة", "POINT STYLE SAVED": "تم حفظ نمط النقطة", "IMPORT CANCELLED": "تم إلغاء الاستيراد", "SAVE FAILED (storage full?)": "فشل الحفظ (التخزين ممتلئ؟)", "PASTE TEXT OR CHOOSE A FILE FIRST": "الصق نصًا أو اختر ملفًا أولًا", "GPS NOT SUPPORTED ON THIS DEVICE": "نظام GPS غير مدعوم على هذا الجهاز", "WAITING FOR GPS FIX... (check Location permission)": "بانتظار تحديد موقع GPS... (تحقق من إذن الموقع)", "OFFLINE GPS STOPPED": "تم إيقاف GPS دون اتصال", "GPS UNAVAILABLE: turn on Location on the phone": "GPS غير متاح: شغّل الموقع في الهاتف", "GPS PERMISSION DENIED: allow Location for this app in phone settings": "تم رفض إذن GPS: اسمح بالموقع لهذا التطبيق من إعدادات الهاتف", "GPS: still trying... go to open sky": "GPS: لا تزال المحاولة... انتقل إلى مكان مفتوح", "GPS ON: waiting for a fix": "GPS يعمل: بانتظار تحديد الموقع", "GPS already ON": "GPS يعمل بالفعل", "GPS already OFF": "GPS متوقف بالفعل", "GPS is OFF: choose ON first": "GPS متوقف: اختر ON أولًا", "GO: view centered on your GPS position": "GO: تم تمركز العرض على موقعك", "Unknown command": "أمر غير معروف", "NO PREVIOUS COMMAND": "لا يوجد أمر سابق", "Red": "أحمر", "Yellow": "أصفر", "Green": "أخضر", "Cyan": "سماوي", "Blue": "أزرق", "Magenta": "أرجواني", "White": "أبيض", "Gray": "رمادي", "Light gray": "رمادي فاتح", "Orange": "برتقالي", "Amber": "كهرماني", "Lime": "ليموني", "Spring": "أخضر ربيعي", "Sky": "سماوي فاتح", "Azure": "لازوردي", "Violet": "بنفسجي", "Rose": "وردي", "Brown": "بني", "Saddle": "بني سرج", "Dark green": "أخضر داكن", "Teal": "أزرق مخضر", "Navy": "كحلي", "Purple": "أرجواني داكن", "Maroon": "عنابي", "Gold": "ذهبي", "Salmon": "سلموني", "Mint": "نعناعي", "Pale blue": "أزرق باهت", "Plum": "برقوقي", "Wheat": "قمحي", "Turquoise": "فيروزي", "Light blue": "أزرق فاتح", "Black": "أسود", "ByLayer (use the layer color)": "حسب الطبقة (لون الطبقة)", "More colors": "ألوان أخرى", "Custom": "مخصص", "Use custom color": "استخدم اللون المخصص", "Color of selection": "لون العناصر المحددة", "Coordinate Converter": "محوّل الإحداثيات", "DATA": "البيانات", "FORMAT": "الصيغة", "CONVERT": "تحويل", "Choose file": "اختر ملفًا", "Template": "نموذج", "Swap the two columns": "بدّل العمودين", "The file does not say which column is which. Both orders are possible. Choose:": "الملف لا يحدد ترتيب الأعمدة. الترتيبان ممكنان. اختر:", "Lat, Lon": "خط العرض، خط الطول", "Lon, Lat": "خط الطول، خط العرض", "Lat/Lon to UTM": "من خط العرض/الطول إلى UTM", "UTM to Lat/Lon": "من UTM إلى خط العرض/الطول", "Plot on drawing": "ارسم على اللوحة", "Save CSV": "حفظ CSV", "Save KML": "حفظ KML", "Save GeoJSON": "حفظ GeoJSON", "Open in app (Earth, Maps.me)": "فتح في تطبيق (Earth, Maps.me)", "Paste points: ID, E, N, Z, Code": "الصق النقاط: الرقم، E، N، Z، الكود", "أو اختر ملفا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):": "أو اختر ملفًا (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP, SCAD):", "Options hidden. The command is still running. Esc or Cancel ends it.": "تم إخفاء الخيارات. الأمر ما زال يعمل. Esc أو إلغاء ينهيه.", "Step": "الخطوة", "Input": "الإدخال", "Review": "المراجعة", "Check": "الفحص", "Result": "النتيجة", "Paste": "لصق", "Import file": "استيراد ملف", "Back": "رجوع", "Next: review": "التالي: مراجعة", "Review the data": "راجع البيانات", "Looks right, check closure": "صحيح، افحص الإقفال", "Accept and adjust": "قبول وتعديل", "Reject, edit data": "رفض، تعديل البيانات", "Copy results": "نسخ النتائج", "Save DXF": "حفظ DXF", "Copied": "تم النسخ", "Nothing to copy": "لا يوجد ما يُنسخ", "Decimals": "المنازل العشرية", "Adjustment": "التعديل", "Misclosure": "خطأ الإقفال", "Traverse": "مضلع (المضلع)", "Start point (known)": "نقطة البداية (معلومة)", "Easting": "الإحداثي الشرقي", "Northing": "الإحداثي الشمالي", "Pick from drawing": "اختر من الرسم", "Legs": "الأضلاع", "Length (m)": "الطول (م)", "Azimuth": "السمت", "Bearing": "الاتجاه الربعي", "Angle right": "الزاوية يمينًا", "Backsight azimuth": "سمت الرؤية الخلفية", "Bowditch (compass)": "باودتش (البوصلة)", "Transit": "الترانزيت", "Closed loop back to start": "مضلع مغلق يعود للبداية", "Lines: length, azimuth": "الأسطر: الطول، السمت", "Lines: length, bearing (N45-30-00E)": "الأسطر: الطول، الاتجاه (N45-30-00E)", "Lines: length, angle right (last line: closing angle only)": "الأسطر: الطول، الزاوية يمينًا (آخر سطر: زاوية الإقفال فقط)", "Closure before adjustment": "الإقفال قبل التعديل", "Linear misclosure": "خطأ الإقفال الخطي", "Precision": "الدقة", "Angular misclosure": "خطأ الإقفال الزاوي", "Perimeter": "المحيط", "Adjusted result": "النتيجة بعد التعديل", "Corrections per leg": "التصحيحات لكل ضلع", "Adjusted coordinates": "الإحداثيات بعد التعديل", "Check after adjustment": "الفحص بعد التعديل", "Area": "المساحة", "Plot to drawing": "ارسم على اللوحة", "Open traverse: no adjustment": "مضلع مفتوح: بلا تعديل", "Within tolerance (1:5000 or better)": "ضمن السماح (1:5000 أو أفضل)", "Outside tolerance (worse than 1:5000)": "خارج السماح (أسوأ من 1:5000)", "Leveling": "المناسيب", "Coord Converter": "محول الإحداثيات", "Start RL": "المنسوب الابتدائي", "Known closing RL (optional)": "منسوب الإقفال المعلوم (اختياري)", "Method": "الطريقة", "Rise and Fall": "الصعود والهبوط", "Height of Collimation": "ارتفاع خط النظر", "Route length K (km, optional)": "طول المسار K (كم، اختياري)", "Booking: ID, BS, IS, FS": "السجل: الرقم، BS، IS، FS", "Arithmetic check": "الفحص الحسابي", "Allowable misclosure 12√K mm": "الخطأ المسموح 12√K مم", "Adjusted RL": "المنسوب بعد التعديل", "Correction": "التصحيح", "Checks agree": "الفحوص متطابقة", "Checks disagree: re-check the booking": "الفحوص غير متطابقة: راجع السجل"};
 
 // ===== js/calc_core.js =====
 // StakeCAD Survey - CALC CORE (v171): pure functions for Traverse and Leveling (no DOM). Tested against an independent calculation.

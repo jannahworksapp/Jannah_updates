@@ -9,7 +9,7 @@
 const UPDATE_BASE = new URL('./', self.location).href;
 const MANIFEST = UPDATE_BASE + 'update.json';
 const BUNDLED = 'v3279';
-const CACHE_NAME = 'sc-v3279';
+const CACHE_NAME = 'sc-v3362';
 const META = 'sc-meta';
 const CHECK_BUDGET_MS = 4000;
 const CHECK_GAP_MS = 15000;
@@ -18,7 +18,7 @@ const APP_FILES = [
   './js/version.js', './manifest.json', './css/theme.css', './lang/ar.js', './lang/zh.js',
   './lang/ru.js', './lang/es.js', './lang/fa.js', './icons/logo.svg',
   './fonts/AmiriQuran-Regular.woff2', './fonts/AmiriQuran-Regular.ttf', './js/dwgworker.js',
-  './js/cadkit_adapt.js', './js/rbcr.js', './i18n/ar.json', './i18n/en.json',
+  './js/cadkit_adapt.js', './js/rbcr.js', './js/v19layout.js', './i18n/ar.json', './i18n/en.json',
   './config/flags.json', './reset.html', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-512-maskable.png'
 ];
@@ -30,6 +30,32 @@ const readyP = (async () => {
 const cname = v => 'sc-' + v;
 const num = v => String(v || '').trim().replace(/^[^0-9]*/, '').split('.').map(x => parseInt(x, 10) || 0).reduce((a, b) => a * 1000 + b, 0);
 const baseOf = m => String(m.base || UPDATE_BASE).replace(/\/?$/, '/');
+/* v3354 (owner defect: the app came back on an older build after ~10 reloads while the new cache was complete):
+   the served marker can be missing (a cache wipe, an interrupted activate) and the old code then fell through to any
+   cache that happened to hold a shell - including an older build. These two helpers make the newest COMPLETE cache the
+   one that answers, and nothing older than it is ever served. */
+const vnum = k => /^sc-v(\d+)$/.test(k) ? parseInt(k.slice(4), 10) : -1;
+async function newestCached() {
+  try {
+    const ks = await caches.keys();
+    let best = '', bn = -1;
+    for (const k of ks) {
+      const n = vnum(k); if (n < 0 || n <= bn) continue;
+      const c = await caches.open(k);
+      const m = await c.match('main.html', { ignoreSearch: true });
+      if (!m) continue;
+      best = k.slice(3); bn = n;
+    }
+    return best;
+  } catch (_) { return ''; }
+}
+async function curVer() {
+  await readyP;
+  if (served) return served;
+  const nb = await newestCached();
+  if (nb) { served = nb; await metaSet(nb); }
+  return served;
+}
 async function metaSet(v) { try { const c = await caches.open(META); await c.put('/served', new Response(v)); } catch (_) { } }
 async function timedFetch(url) {
   const ctl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -99,6 +125,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     await readyP;
+    if (!served) { const nb0 = await newestCached(); if (nb0) { served = nb0; await metaSet(nb0); } }
     if (!served) {
       /* v3189 (Main 14:35, the v3099 dead end): this branch used to unregister the worker and delete its caches whenever
          nothing was cached yet - one failed download on one launch left the device with no worker at all, so no later
@@ -125,19 +152,35 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') {
     // no cached version yet: do not intercept, so the shell serves the bundled assets - but still check the channel,
     // otherwise a device with nothing cached never learns that a newer build exists (v3189)
-    if (!served) { e.waitUntil(checkChannel()); return; }
+    if (!served) { e.waitUntil(checkChannel()); }
     e.waitUntil(checkChannel());
     e.respondWith((async () => {
-      await readyP;
-      const v = served;
+      const v = await curVer();
       if (!v) return fetch(e.request);
       const c = await caches.open(cname(v));
       const isMain = /\/main\.html$/.test(p);
       const hit = isMain ? (await c.match('main.html', { ignoreSearch: true })) : ((await c.match('./', { ignoreSearch: true })) || (await c.match('index.html', { ignoreSearch: true })));
       if (hit) return hit;
-      // inconsistent cache: step aside rather than proxy the page to the old origin
-      try { await self.registration.unregister(); } catch (_) { }
-      return new Response('<!doctype html><meta charset="utf-8"><script>location.reload()</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      /* v3337 (Main 04:01): a served version whose cache has no main.html yet used to unregister the worker and answer a
+         page that reloaded itself immediately. Measured on v3336: a second reload at 4.5-4.7 s after every update. Now the
+         request goes to the network first, then to any cache that holds the shell; nothing is unregistered and no page
+         reloads itself. */
+      try {
+        const net = await fetch(e.request, { cache: 'no-store' });
+        if (net && net.ok) return net;
+      } catch (_) { }
+      try {
+        const keys = await caches.keys();
+        const vn = num(v);
+        for (const k of keys) {
+          if (vnum(k) >= 0 && vnum(k) < vn) continue; /* v3354: never answer with an older build than the one we are on */
+          const cc = await caches.open(k);
+          const m = (await cc.match('main.html', { ignoreSearch: true })) || (await cc.match('./', { ignoreSearch: true })) || (await cc.match('index.html', { ignoreSearch: true }));
+          if (m) return m;
+        }
+      } catch (_) { }
+      try { return await fetch(e.request); } catch (_) { }
+      return new Response('<!doctype html><meta charset="utf-8"><title>JannahCAD</title><p>JannahCAD is offline. Reopen the app when the connection returns.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     })());
     return;
   }
@@ -157,8 +200,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith((async () => {
-    await readyP;
-    const c = await caches.open(cname(served));
+    const av = await curVer();
+    if (!av) return new Response('', { status: 503, statusText: 'not cached' });
+    const c = await caches.open(cname(av));
     const hit = await c.match(e.request, { ignoreSearch: true });
     if (hit) return hit;
     if (p.indexOf('/vendor/') >= 0) {
