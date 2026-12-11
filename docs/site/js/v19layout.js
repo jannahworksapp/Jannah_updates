@@ -457,8 +457,12 @@
     try {
       var h = document.getElementById('scHome');
       if (!h) return;
+      /* v3373 (owner order): the home is hidden completely only when a board is really open - entities exist - and it
+         is left exactly as it is on the start screen. A board open by the app's own flow already clears sc-home-on. */
+      var hasBoard = false;
+      try { hasBoard = (typeof entities !== 'undefined' && entities && entities.length > 0); } catch (_e0) { hasBoard = false; }
       var open = document.body.classList.contains('sc-home-on');
-      if (!open && getComputedStyle(h).display !== 'none') h.style.setProperty('display', 'none', 'important');
+      if ((!open || hasBoard) && getComputedStyle(h).display !== 'none') h.style.setProperty('display', 'none', 'important');
     } catch (e) { }
   }
   /* v3372 (owner order): while the home screen is on, the home is z-index 90000 and it covered the board's quick row:
