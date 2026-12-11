@@ -151,15 +151,8 @@
       }
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      var _se = snapEls(), _n = 0, _i2, _ww = SNAP_W;
-      /* v3364: the label stays on ONE line (nowrap), all six buttons share one width taken from the widest label,
-         and the row starts at 2 px so no label is cut at the left edge. Gap stays 4 px. */
-      for (_i2 = 0; _i2 < _se.length; _i2++) { try { if (_se[_i2]) _se[_i2].style.setProperty('white-space', 'nowrap', 'important'); } catch (_w1) { } }
-      for (_i2 = 0; _i2 < _se.length; _i2++) { var _el = _se[_i2]; if (!_el) continue; _n++; try { var _nw = (_el.scrollWidth || 0) + 8; if (_nw > _ww) _ww = _nw; } catch (_w0) { } }
-      var _avail = (innerWidth - 42) - 2 * Math.max(0, _n - 1) * 2;
-      if (_n) { _ww = Math.min(_ww, Math.floor(_avail / _n)); if (_ww < SNAP_W) _ww = SNAP_W; }
-      var _sx = 2;
-      snapEls().forEach(function (el) { put(el, _sx, _qTop, _ww, SNAP_H); _sx += _ww + 4; });
+      /* v3366: the quick row is placed by quickRow() on its own low-frequency timer, never here: no scrollWidth
+         read happens inside run(), so no forced synchronous layout per frame. */
       /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
          and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
          button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
@@ -230,6 +223,43 @@
     var b = bar.querySelector('button'); if (!b) return;
     try { if (b.style.getPropertyValue('height') !== '34px') { b.style.setProperty('height', '34px', 'important'); b.style.setProperty('min-height', '34px', 'important'); b.style.setProperty('max-height', '34px', 'important'); } } catch (_) { }
   }
+  /* v3366 (user order): the quick-tools row fits its own English labels. Widths are measured ONCE per width or
+     language change, cached, and written only when a value differs; nothing here runs per animation frame. */
+  var _qrKey = '', _qrW = 0, _qrX = [];
+  function quickRow() {
+    var els = snapEls(), i, e;
+    var r3 = document.querySelector('.ribbon-row3');
+    var qTop = r3 ? Math.round(r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
+    var lang = (document.documentElement.getAttribute('data-sc-lang') || 'en');
+    var key = innerWidth + '|' + lang;
+    if (key !== _qrKey) {
+      _qrKey = key;
+      var w = SNAP_W, n = 0;
+      for (i = 0; i < els.length; i++) {
+        e = els[i]; if (!e) continue; n++;
+        try { e.style.setProperty('white-space', 'nowrap', 'important'); var need = (e.scrollWidth || 0) + 8; if (need > w) w = need; } catch (_e1) { }
+      }
+      var avail = (innerWidth - 42) - 2 * Math.max(0, n - 1) * 2;
+      if (n) { w = Math.min(w, Math.floor(avail / n)); if (w < SNAP_W) w = SNAP_W; }
+      _qrW = w;
+      _qrX = []; var x = 2;
+      for (i = 0; i < els.length; i++) { _qrX.push(x); x += w + 4; }
+    }
+    for (i = 0; i < els.length; i++) {
+      e = els[i]; if (!e) continue;
+      var L = _qrX[i] + 'px', Wd = _qrW + 'px', T = qTop + 'px', Hh = SNAP_H + 'px';
+      try {
+        if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
+        if (e.style.getPropertyValue('width') !== Wd) e.style.setProperty('width', Wd, 'important');
+        if (e.style.getPropertyValue('top') !== T) e.style.setProperty('top', T, 'important');
+        if (e.style.getPropertyValue('height') !== Hh) e.style.setProperty('height', Hh, 'important');
+      } catch (_e2) { }
+    }
+  }
+  window.SC_v19quickRow = quickRow;
+  if (!window.__sc3366) { window.__sc3366 = setInterval(quickRow, 250); }
+  window.addEventListener('resize', function () { setTimeout(quickRow, 60); });
+  setTimeout(quickRow, 800);
   window.SC_v19top = topRow;
   window.SC_v19run = run;
   run();
