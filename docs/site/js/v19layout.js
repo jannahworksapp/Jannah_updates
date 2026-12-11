@@ -172,7 +172,8 @@
         var _rr = _r3.getBoundingClientRect();
         /* the app's own Arabic rules force margin-top:-6px on this chip (css line 1234 and b4.js line 4709), so the
            top is written 6 px lower to land the chip exactly on the row's top edge. Nothing else is touched. */
-        put(_chip, 6, Math.round(_rr.top) + 6, 44, 17);
+        put(_chip, 6, Math.round(_rr.top), 44, 17);
+        try { _chip.style.setProperty('margin-top', '0px', 'important'); } catch (_cm) { }
         var _cs = _chip.style;
         try {
           if (_cs.getPropertyValue('font-size') !== '11px') { _cs.setProperty('font-size', '11px', 'important'); _cs.setProperty('line-height', '17px', 'important'); }
