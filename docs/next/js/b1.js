@@ -1683,7 +1683,7 @@ function drawGrid() {
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { ctx.textBaseline = 'alphabetic'; _arDraw(6, _arY); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); ctx.textBaseline = 'alphabetic'; _arDraw(cx - _tw / 2, _arY); } else { ctx.fillText(gt, cx, _arY + 4); ctx.fillText(zt, cx, _arY + 16); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { ctx.textBaseline = 'alphabetic'; _arDraw(6, _arY); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); ctx.textBaseline = 'alphabetic'; _arDraw(cx - _tw / 2, _arY); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
