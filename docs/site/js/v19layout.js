@@ -5,6 +5,7 @@
 (function () {
   var SNAP_TOP = 82, SNAP_W = 38, SNAP_STEP = 42, SNAP_H = 28; /* v3359 (user 19:27): quick-tools row 38 -> 28 px, glued under the coordinates row. */
   var COL_X = 320, COL_W = 40;
+  var COL_OFF = 'sc-col-off'; /* v3361 (user answer 28) */
   var COL_TOPS = [0, 44, 88, 132, 174, 216, 260, 304, 346, 390]; /* v3359 (user 19:33): the column starts at y=0, the same level as the seven-icon row; same order, sizes and gaps. */
   var COL_H = [40, 40, 40, 38, 38, 40, 40, 38, 40, 40];
   function dk(i) { return document.querySelector('#scDock .sc-dk[data-i="' + i + '"]'); }
@@ -151,7 +152,18 @@
       }
       var _c0 = _r3 ? Math.round(_r3.getBoundingClientRect().top) : 48;
       var _qTop = _r3 ? Math.round(_r3.getBoundingClientRect().bottom) + 2 : SNAP_TOP;
-      snapEls().forEach(function (el, i) { put(el, i * SNAP_STEP, _qTop, SNAP_W, SNAP_H); });
+      /* v3361 (English mode): each quick-row button is as wide as its own label needs, so an English label is
+         never cut; the row still starts at 0 and the gap between buttons stays 4 px. Arabic widths are unchanged. */
+      var _se = snapEls(), _n = 0, _i2, _ww = SNAP_W;
+      /* v3361 (English mode): the label must stay on ONE line; without this "Zoom All" wraps to two lines and
+         spills 5 px below the 28 px button. nowrap first, then the width is measured. */
+      for (_i2 = 0; _i2 < _se.length; _i2++) { try { if (_se[_i2]) _se[_i2].style.setProperty('white-space', 'nowrap', 'important'); } catch (_w1) { } }
+      /* every button gets the same width: the widest label decides, so no label is cut and none is shorter */
+      for (_i2 = 0; _i2 < _se.length; _i2++) { var _el = _se[_i2]; if (!_el) continue; _n++; try { var _nw = (_el.scrollWidth || 0) + 8; if (_nw > _ww) _ww = _nw; } catch (_w0) { } }
+      var _avail = (innerWidth - 42) - 2 * Math.max(0, _n - 1) * 2;
+      if (_n) { _ww = Math.min(_ww, Math.floor(_avail / _n)); if (_ww < SNAP_W) _ww = SNAP_W; }
+      var _sx = 2;
+      snapEls().forEach(function (el) { put(el, _sx, _qTop, _ww, SNAP_H); _sx += _ww + 4; });
       /* v3361 (user order 06:47, answer 25 "shrink it"): the Z35N zone chip shrinks to the coordinates row height (17 px)
          and sits fully inside that row at its north (left) end, with no overflow above or below and no overlap with any
          button or text. Width and wording unchanged; the text keeps a readable size. The four icons from Select down are
@@ -161,9 +173,12 @@
       var _g4 = [6, 7, 8, 9], _tops = COL_TOPS.slice(0), _h = COL_H.slice(0), _w = [], _i;
       for (_i = 0; _i < COL_TOPS.length; _i++) _w.push(COL_W);
       for (_i = 0; _i < _g4.length; _i++) { _h[_g4[_i]] = 44; _w[_g4[_i]] = 44; if (_i > 0) _tops[_g4[_i]] = _tops[_g4[_i - 1]] + 44 + 4; }
+      /* v3361 (user answer 28): two 22x30 toggles go directly under Select, and the three buttons below it
+         (Pan, Draw, Edit) move down by exactly 34 px to make room. Size, text and function unchanged. */
+      for (_i = 7; _i <= 9; _i++) _tops[_i] += 34;
       colEls().forEach(function (el, i) {
-        put(el, (i >= 6 ? 360 - 44 : COL_X), _tops[i], (i >= 6 ? 44 : COL_W), _h[i]);
-        if (i >= 6 && el) { try { el.style.setProperty('height', '44px', 'important'); el.style.setProperty('min-height', '44px', 'important'); el.style.setProperty('max-height', '44px', 'important'); el.style.setProperty('width', '44px', 'important'); el.style.setProperty('display', 'flex', 'important'); el.style.setProperty('align-items', 'center', 'important'); el.style.setProperty('justify-content', 'center', 'important'); el.style.setProperty('text-align', 'center', 'important'); el.style.setProperty('padding', '0', 'important'); } catch (e) { } }
+        put(el, (i >= 6 ? innerWidth - 44 : innerWidth - 40), _tops[i], (i >= 6 ? 44 : COL_W), _h[i]);
+        if (i >= 6 && el) { try { el.style.setProperty('height', '44px', 'important'); el.style.setProperty('min-height', '44px', 'important'); el.style.setProperty('max-height', '44px', 'important'); el.style.setProperty('width', '44px', 'important'); el.style.setProperty('display', document.documentElement.classList.contains(COL_OFF) ? 'none' : 'flex', 'important'); el.style.setProperty('align-items', 'center', 'important'); el.style.setProperty('justify-content', 'center', 'important'); el.style.setProperty('text-align', 'center', 'important'); el.style.setProperty('padding', '0', 'important'); } catch (e) { } }
       });
       if (!window.__sc3361) { window.__sc3361 = setInterval(function () { try { [6, 7, 8, 9].forEach(function (k) { var e = colEls()[k]; if (e && e.style.getPropertyValue('height') !== '44px') { e.style.setProperty('height', '44px', 'important'); e.style.setProperty('min-height', '44px', 'important'); e.style.setProperty('max-height', '44px', 'important'); e.style.setProperty('width', '44px', 'important'); }
           var ch = document.getElementById('scZoneChip'), rw = document.querySelector('.ribbon-row3'); if (ch && rw) { var rt = (Math.round(rw.getBoundingClientRect().top) + 6) + 'px'; if (ch.style.getPropertyValue('top') !== rt) ch.style.setProperty('top', rt, 'important'); if (ch.style.getPropertyValue('left') !== '6px') ch.style.setProperty('left', '6px', 'important'); } }); } catch (e) { } }, 30); }
@@ -172,7 +187,8 @@
         var _rr = _r3.getBoundingClientRect();
         /* the app's own Arabic rules force margin-top:-6px on this chip (css line 1234 and b4.js line 4709), so the
            top is written 6 px lower to land the chip exactly on the row's top edge. Nothing else is touched. */
-        put(_chip, 6, Math.round(_rr.top) + 6, 44, 17);
+        put(_chip, 6, Math.round(_rr.top), 44, 17);
+        try { _chip.style.setProperty('margin-top', '0px', 'important'); } catch (_cm) { }
         var _cs = _chip.style;
         try {
           if (_cs.getPropertyValue('font-size') !== '11px') { _cs.setProperty('font-size', '11px', 'important'); _cs.setProperty('line-height', '17px', 'important'); }
@@ -187,7 +203,9 @@
   /* v3359 (user 19:09): the top icon row packs with a 1 px gap and leaves one icon slot free at the end.
      The app's own pass owns these buttons' left values, so this file shifts them with `translate`, which that pass
      does not write: the offset converges once and is only rewritten when the natural position or the screen changes. */
-  var TOPX = [0, 45, 90, 135, 180, 225, 270];
+  /* v3361: the seven top icons pack into the space left of the right column; at 351 the step shrinks to 44 so the
+     seventh icon never touches the column (was a 3 px overlap). At 360 the step stays 45 and nothing changes. */
+  function topXs() { var st = Math.min(45, Math.floor((innerWidth - 42) / 7)); var a = [], i; for (i = 0; i < 7; i++) a.push(i * st); return a; }
   function topRow() {
     var dk = document.getElementById('scDock'); if (!dk) return;
     var kids = [], i, e, r, placed = 0;
@@ -206,6 +224,7 @@
       if (k.r.top < 2 && k.r.bottom <= 60) arr.push({ e: k.e, nat: k.r.left - (parseFloat(k.e.dataset.scTopDx || '0') || 0) });
     }
     arr.sort(function (a, b) { return a.nat - b.nat; });
+    var TOPX = topXs();
     for (i = 0; i < arr.length && i < TOPX.length; i++) {
       var o = arr[i], cur = parseFloat(o.e.dataset.scTopDx || '0') || 0;
       var d = TOPX[i] - (o.nat + cur);
@@ -221,6 +240,56 @@
     var b = bar.querySelector('button'); if (!b) return;
     try { if (b.style.getPropertyValue('height') !== '34px') { b.style.setProperty('height', '34px', 'important'); b.style.setProperty('min-height', '34px', 'important'); b.style.setProperty('max-height', '34px', 'important'); } } catch (_) { }
   }
+  /* v3361 (user answer 28): the quick-tools toggle is pinned under Select instead of jumping 266 px, and a second
+     toggle of the same shape hides and shows the whole right column. Nothing else in the column changes size or text. */
+  function colCss() {
+    if (document.getElementById('scColCss')) return;
+    var st = document.createElement('style'); st.id = 'scColCss';
+    st.textContent = 'html.' + COL_OFF + ' .sc-colitem{display:none!important}';
+    document.head.appendChild(st);
+  }
+  function colTog() {
+    colCss();
+    var q = document.getElementById('scQtTog'); if (!q) return null;
+    var c = document.getElementById('scColTog');
+    if (!c) {
+      c = document.createElement('button'); c.id = 'scColTog'; c.type = 'button';
+      c.innerHTML = q.innerHTML;
+      c.setAttribute('aria-label', 'إخفاء أو إظهار العمود الجانبي');
+      c.onclick = function (e) {
+        e.stopPropagation();
+        var off = document.documentElement.classList.toggle(COL_OFF);
+        try { localStorage.setItem('sc_col_off', off ? '1' : '0'); } catch (_) { }
+      };
+      document.body.appendChild(c);
+    }
+    return c;
+  }
+  function toggles() {
+    try {
+      colCss();
+      colEls().forEach(function (el) { if (el && !el.classList.contains('sc-colitem')) el.classList.add('sc-colitem'); });
+      var off = document.documentElement.classList.contains(COL_OFF);
+      colEls().forEach(function (el) {
+        if (!el) return;
+        if (off) { if (el.style.getPropertyValue('display') !== 'none') { el.style.setProperty('display', 'none', 'important'); el.dataset.scColHid = '1'; } }
+        else if (el.dataset.scColHid === '1') { delete el.dataset.scColHid; el.style.removeProperty('display'); }
+      });
+      var q = document.getElementById('scQtTog'), c = colTog();
+      put(q, innerWidth - 44, 308, 22, 30);
+      put(c, innerWidth - 22, 308, 22, 30);
+      if (c) { try { if (c.style.getPropertyValue('display') !== 'flex') { c.style.setProperty('display', 'flex', 'important'); c.style.setProperty('align-items', 'center', 'important'); c.style.setProperty('justify-content', 'center', 'important'); c.style.setProperty('padding', '0px', 'important'); } } catch (_) { } }
+      [7, 8, 9].forEach(function (k) {
+        var e = colEls()[k]; if (!e) return;
+        var t = (COL_TOPS[k] + 34) + 'px';
+        if (k === 7) t = '342px'; else if (k === 8) t = '390px'; else t = '438px';
+        if (e.style.getPropertyValue('top') !== t) e.style.setProperty('top', t, 'important');
+      });
+    } catch (_e) { }
+  }
+  window.SC_v19toggles = toggles;
+  try { if (localStorage.getItem('sc_col_off') === '1') document.documentElement.classList.add(COL_OFF); } catch (_e) { }
+  if (!window.__sc3362) { window.__sc3362 = setInterval(toggles, 150); }
   window.SC_v19top = topRow;
   window.SC_v19run = run;
   run();
