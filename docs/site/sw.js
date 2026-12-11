@@ -175,7 +175,7 @@ self.addEventListener('fetch', e => {
         for (const k of keys) {
           if (vnum(k) >= 0 && vnum(k) < vn) continue; /* v3354: never answer with an older build than the one we are on */
           const cc = await caches.open(k);
-          const m = (await cc.match('main.html', { ignoreSearch: true })) || (await cc.match('./', { ignoreSearch: true })) || (await cc.match('index.html', { ignoreSearch: true }));
+          const m = (await cc.match('main.html', { ignoreSearch: true })) || (isMain ? null : ((await cc.match('./', { ignoreSearch: true })) || (await cc.match('index.html', { ignoreSearch: true }))));
           if (m) return m;
         }
       } catch (_) { }
