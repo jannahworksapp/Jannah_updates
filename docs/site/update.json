@@ -1,5 +1,5 @@
 {
- "version": "v3377",
+ "version": "v3378",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -143,5 +143,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3377: uniform 40x40 buttons with 1px gaps, right column packed top to bottom, coordinates row tight under the Home row, dock no longer clipped, GRID/ZOOM note moved clear of ORTHO."
+ "releaseNotes": "v3378: light icons row 35x35 with 1px gaps gathered to the top of the row; ORTHO button removed (the control lives inside the Snap panel)."
 }

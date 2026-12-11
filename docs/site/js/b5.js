@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3377';
+window.SC_VERSION = 'v3378';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4101,10 +4101,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
   var SEL = '#scDock .sc-dk,.fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scBtnColor,#scBtnSize,#scBtnText,#scZoneChip,#snapStatus';
   var QROW = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'];
+  var LIGHT = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scFabGps', 'scOrthoPill'];
+  function isLight(e) {
+    if (e.id && LIGHT.indexOf(e.id) >= 0) return true;
+    return e.getAttribute && e.getAttribute('data-i') === '4';
+  }
   function fix() {
     var list = document.querySelectorAll(SEL), i, e;
     for (i = 0; i < list.length; i++) {
       e = list[i];
+      if (isLight(e)) continue; /* the light row has its own size, set below */
       var st = e.style;
       if (st.getPropertyValue('width') !== '40px') { st.setProperty('width', '40px', 'important'); st.setProperty('min-width', '40px', 'important'); st.setProperty('max-width', '40px', 'important'); }
       if (st.getPropertyValue('height') !== '40px') { st.setProperty('height', '40px', 'important'); st.setProperty('min-height', '40px', 'important'); st.setProperty('max-height', '40px', 'important'); }
@@ -4117,18 +4123,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (lbs[i].style.getPropertyValue('font-size') !== '8px') { lbs[i].style.setProperty('font-size', '8px', 'important'); lbs[i].style.setProperty('line-height', '1', 'important'); }
     }
     /* the light icons row, in this order, 40x40 and 1 px apart: Zoom All, Undo, Redo, Redraw, Snap, GPS, ORTHO */
+    /* ORTHO is not a button on the board: the same control lives inside the Snap panel ("Ortho (F8)"), so the pill is
+       hidden and the row closes up with the six remaining buttons. */
+    var orph = document.getElementById('scOrthoPill');
+    if (orph && orph.style.getPropertyValue('display') !== 'none') orph.style.setProperty('display', 'none', 'important');
     var row = [document.getElementById('tbFit'), document.getElementById('tbUndo'), document.getElementById('tbRedo'),
                document.getElementById('tbRedraw'),
                document.querySelector('#scDock .sc-dk[data-i="4"]'),
-               document.getElementById('scFabGps'),
-               document.getElementById('scOrthoPill')];
+               document.getElementById('scFabGps')];
     for (i = 0; i < row.length; i++) {
       e = row[i]; if (!e) continue;
-      var L = (i * 41) + 'px';
+      var L = (i * 36) + 'px'; /* 35 px button + 1 px gap */
       if (e.style.getPropertyValue('left') !== L) e.style.setProperty('left', L, 'important');
       if (e.style.getPropertyValue('top') !== '82px') e.style.setProperty('top', '82px', 'important');
-      if (e.style.getPropertyValue('width') !== '40px') { e.style.setProperty('width', '40px', 'important'); e.style.setProperty('min-width', '40px', 'important'); e.style.setProperty('max-width', '40px', 'important'); }
-      if (e.style.getPropertyValue('height') !== '40px') { e.style.setProperty('height', '40px', 'important'); e.style.setProperty('min-height', '40px', 'important'); e.style.setProperty('max-height', '40px', 'important'); }
+      if (e.style.getPropertyValue('width') !== '35px') { e.style.setProperty('width', '35px', 'important'); e.style.setProperty('min-width', '35px', 'important'); e.style.setProperty('max-width', '35px', 'important'); }
+      if (e.style.getPropertyValue('height') !== '35px') { e.style.setProperty('height', '35px', 'important'); e.style.setProperty('min-height', '35px', 'important'); e.style.setProperty('max-height', '35px', 'important'); }
       if (e.style.getPropertyValue('visibility') === 'hidden') e.style.removeProperty('visibility');
       if (e.style.getPropertyValue('display') === 'none') e.style.removeProperty('display');
     }

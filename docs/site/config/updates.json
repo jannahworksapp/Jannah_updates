@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3377",
- "releaseNotes": "v3377: uniform 40x40 buttons with 1px gaps, right column packed top to bottom, coordinates row tight under the Home row, dock no longer clipped.",
+ "latestVersion": "v3378",
+ "releaseNotes": "v3378: light icons row 35x35 with 1px gaps gathered to the top of the row; ORTHO button removed (the control lives inside the Snap panel).",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
