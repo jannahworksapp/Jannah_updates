@@ -392,6 +392,7 @@
   /* called from the layout pass in the block above, once per frame: writes only, never a layout read */
   window.SC_v3369frame = function () {
     applyHide();
+    try { nudge(); } catch (_en) { }
     try { textFit(); } catch (_et) { }
     var tgs = [_TG_QR, _TG_COL], _t, _g, _gs;
     for (_t = 0; _t < 2; _t++) {
@@ -550,6 +551,14 @@
       }
       if (isTog) { _sx(e.style, 'font-size', '8px'); _sx(e.style, 'line-height', '1'); }
     }
+  }
+  /* v3377 (prepared, NOT published - waiting for the owner's word): two buttons that sit on top of another button are
+     nudged by a fixed offset. Nothing is resized. Snap moves down 2 px (removes 38x1 with Zoom All and 2x1 with Undo),
+     the collapse arrow moves down 9 px (removes 22x9 with ID). */
+  function nudge() {
+    var a = document.getElementById('scrSnap'), b = document.getElementById('scQtTog');
+    if (a) _sx(a.style, 'transform', 'translateY(2px)');
+    if (b) _sx(b.style, 'transform', 'translateY(9px)');
   }
   function colTick() {
     homeGuard();
