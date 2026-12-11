@@ -1935,7 +1935,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3368';
+window.SC_VERSION = 'v3371';
 /* v3263 (Main 17:18): the build stamp lived only in js/version.js, which main.html never loads - it is fetched as text
    for the version label - so any tester reading SC_BUILD got the frozen v3191/123 of a file the page never runs. The
    stamp now sits next to SC_VERSION in the loaded bundle: version from SC_VERSION, code from config/updates.json. */
@@ -5274,7 +5274,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         /* v3231 (Main 23:01 items 2 and 3): the four zoom buttons and ORTHO are NOT icons for this pass. It was sizing them to
            45x44 and 8.9 px here while the icon-size pass (enforce) writes 40x40 for zoom and 31x31 with 7.9/8.2 px for ORTHO -
            two !important writers, so the box and the font flipped once per pass. Excluded here; enforce is the one owner. */
-        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate|scOrthoPill|tbFit|tbUndo|tbRedo|tbRedraw|scQtTog)$/.test(e.id)) return false;
+        if (/^(scDwgTabs|scCmdBar|scPropBtns|scDock|scTopbar|scPrompt|universalModal|scrLay|scrView|btnLocate|scOrthoPill|tbFit|tbUndo|tbRedo|tbRedraw|scQtTog|scQrTog|scColTog)$/.test(e.id)) return false;
         if (e.classList && (e.classList.contains('sc-hm-tab') || e.classList.contains('sc-cmd-row'))) return false;
         var r = RAW(e);
         return r.width >= 10 && r.height >= 10 && r.width <= 70 && r.height <= 70;

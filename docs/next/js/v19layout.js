@@ -450,7 +450,19 @@
     }
   }
 
+  /* v3371 (owner order): while a board is open the home screen must not paint over the board's top row. The home is
+     closed by the app in the normal flow; this only enforces it, so nothing of Recent/Favorites/All can sit in the
+     same band as the quick row. */
+  function homeGuard() {
+    try {
+      var h = document.getElementById('scHome');
+      if (!h) return;
+      var open = document.body.classList.contains('sc-home-on');
+      if (!open && getComputedStyle(h).display !== 'none') h.style.setProperty('display', 'none', 'important');
+    } catch (e) { }
+  }
   function colTick() {
+    homeGuard();
     _TG_QR = mkTog('scQrTog', '▤', 'إخفاء أو إظهار الصف السريع');
     _TG_COL = mkTog('scColTog', '▥', 'إخفاء أو إظهار الصف الجانبي');
     var sel = document.getElementById('tbSelect');

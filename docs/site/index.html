@@ -17,7 +17,7 @@ if(window.top!==window){ /* an older worker answered the frame request with this
   return;
 }
 window.__scQ=window.__scQ||[];
-var f=document.getElementById('scFrame'),lw=0,hm=0;
+var f=document.getElementById('scFrame'),lw=0,hm=0,adb=document.getElementById('scAdBand');
 var cur={x:0,y:0,s:1};
 function vis(){var H=window.innerHeight;try{if(window.visualViewport)H=Math.min(H,window.visualViewport.height);}catch(e){}return H;}
 function fit(){var W=window.innerWidth,H=window.innerHeight;if(W!==lw){lw=W;hm=H;}else if(H>hm){hm=H;}
@@ -29,7 +29,13 @@ function fit(){var W=window.innerWidth,H=window.innerHeight;if(W!==lw){lw=W;hm=H
    --sc-ad, min 50.5) and the app frame takes exactly the rest of the screen, so board + ad = screen with zero gap in
    any direction. The two bottom bars inside the app stay bottom-anchored and move up/down with the ad band; nothing
    else moves and everything scales with W/360 exactly as before. */
-var adb=document.getElementById('scAdBand'),ADB=Math.max(50.5,adb?(adb.offsetHeight||50.5):50.5);var AH=Math.max(240,hm-ADB),s=W/360,fh=AH/s,x=0,y=0;cur={x:x,y:y,s:s,fh:fh};
+/* v3371 (owner order 9 Dec 14:21): the band is adaptive, not a fixed 50.5. Its real height comes from --sc-ad,
+   clamped to the allowed range 50..150; the frame takes exactly the rest of the screen. A change of the band's
+   real height re-runs fit(), so the whole column moves with it as one block. */
+var ADRaw=adb?(parseFloat(getComputedStyle(adb).height)||adb.offsetHeight||50.5):50.5;
+var ADB=Math.min(150,Math.max(50,ADRaw||50.5));
+if(adb&&Math.abs(ADRaw-ADB)>0.5){document.documentElement.style.setProperty('--sc-ad',ADB+'px');}
+var AH=Math.max(240,hm-ADB),s=W/360,fh=AH/s,x=0,y=0;cur={x:x,y:y,s:s,fh:fh};
 f.style.height=fh+'px';
 var sh=0,V=vis();
 if(V<hm-120){ /* keyboard is open: keep the focused input above it */
@@ -41,6 +47,9 @@ f.addEventListener('load',hook);setInterval(hook,1500);
 try{if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);}catch(e){}
 window.SC_drainShared=function(){try{var w=f.contentWindow;if(!w)return;w.__scQ=(w.__scQ||[]).concat(window.__scQ.splice(0));if(w.SC_drainShared)w.SC_drainShared();}catch(e){}};
 fit();window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,200);});
+/* v3371: the band's real height is the trigger, so any change of --sc-ad resizes the frame on the next frame. */
+try{if(window.ResizeObserver&&adb){new ResizeObserver(function(){fit();}).observe(adb);}}catch(e){}
+var _adLast=(adb?adb.offsetHeight:0);setInterval(function(){var h=adb?adb.offsetHeight:0;if(Math.abs(h-_adLast)>0.5){_adLast=h;fit();}},200);
 f.src='main.html'+location.search;
 })();
 </script>
