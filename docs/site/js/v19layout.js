@@ -495,9 +495,21 @@
       }
     } catch (_e) { }
   }
+  /* v3374 (owner order): the six quick buttons carried an icon span and a label span on the same rectangle, so the
+     text was written over the icon. The icon is hidden and the label is the face; the label is already centred inside
+     the button by the per-frame pass, so nothing else changes. Written on the 250 ms tick, not every frame. */
+  function iconOff() {
+    var i, e, ic;
+    for (i = 0; i < (QT_HIDE || []).length; i++) {
+      e = document.getElementById(QT_HIDE[i]); if (!e) continue;
+      try { ic = e.querySelector('.sc-tb-ic'); } catch (_e1) { ic = null; }
+      if (ic) _sx(ic.style, 'display', 'none');
+    }
+  }
   function colTick() {
     homeGuard();
     rowTop();
+    iconOff();
     _TG_QR = mkTog('scQrTog', '▤', 'إخفاء أو إظهار الصف السريع');
     _TG_COL = mkTog('scColTog', '▥', 'إخفاء أو إظهار الصف الجانبي');
     var sel = document.getElementById('tbSelect');
