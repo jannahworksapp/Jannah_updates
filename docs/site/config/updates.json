@@ -1,5 +1,5 @@
 {
- "latestVersion": "v3363",
+ "latestVersion": "v3365",
  "releaseNotes": "v3354: layout guard (zero jump on open) + no downgrade to an older build.",
  "force": false,
  "downloadUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/cad/JannahCAD-v3099-vc40.apk",
