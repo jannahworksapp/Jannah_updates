@@ -1,5 +1,5 @@
 {
- "version": "v3380",
+ "version": "v3381",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -143,5 +143,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3380: the drawing label at the bottom sits on one line inside its row."
+ "releaseNotes": "v3381: reserved ad space at the very bottom, the search row above it, the drawing-name row above that; nothing else moved."
 }

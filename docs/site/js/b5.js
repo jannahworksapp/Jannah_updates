@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3380';
+window.SC_VERSION = 'v3381';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4306,4 +4306,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* its own timer, so a throw in any other pass can never stop the label from being fitted */
   setInterval(function () { try { dwgOneLine(); } catch (e) { } }, 300);
   (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
+})();
+
+/* v3381: reserved ad space at the very bottom; the search row above it; the drawing-name row above that. Nothing else moves. */
+(function () {
+    function apply() {
+        try {
+            if (!document.getElementById('scAdSlot')) {
+                var ad = document.createElement('div');
+                ad.id = 'scAdSlot';
+                ad.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:50px;z-index:59;background:#010409;border-top:1px solid #30363d;';
+                document.body.appendChild(ad);
+            }
+            var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', '50px', 'important');
+            var tw = document.getElementById('scDwgTabs');
+            if (tw) {
+                tw.style.setProperty('bottom', '102px', 'important');
+                if (!tw.__adWatch) {
+                    tw.__adWatch = new MutationObserver(function () {
+                        if (tw.style.getPropertyValue('bottom') !== '102px') tw.style.setProperty('bottom', '102px', 'important');
+                    });
+                    tw.__adWatch.observe(tw, { attributes: true, attributeFilter: ['style'] });
+                }
+            }
+        } catch (e) {}
+    }
+    apply(); setTimeout(apply, 600); setTimeout(apply, 1500); setTimeout(apply, 3000); setTimeout(apply, 6000);
 })();

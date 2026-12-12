@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3380",
- "releaseNotes": "v3380: the drawing label at the bottom sits on one line inside its row.",
+ "latestVersion": "v3381",
+ "releaseNotes": "v3381: reserved ad space at the very bottom, the search row above it, the drawing-name row above that; nothing else moved.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
