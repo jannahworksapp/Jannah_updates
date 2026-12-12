@@ -2288,6 +2288,15 @@ window.SC_acadText = function (t) {
             rep.read[e.type] = (rep.read[e.type] || 0) + 1;
             { const LK = String(e.layer || '0').toUpperCase(); rep.rl = rep.rl || {}; rep.rl[LK] = (rep.rl[LK] || 0) + 1; }
             const id = !M.ident; const T = (x, y) => M.f(num(x), num(y));
+            /* v3402: a circle stays a circle and an arc stays an arc under a uniform scale (and, for a circle, a mirror too).
+               Only a rotation-free uniform scale keeps the arc's own angles untouched; every other transform is tessellated
+               exactly as before, so nothing that used to be drawn correctly can change. */
+            const _LF = M.L || [1, 0, 0, 1]; // (x,y) -> (LF[0]*x + LF[2]*y, LF[1]*x + LF[3]*y)
+            const _ux = Math.hypot(_LF[0], _LF[1]), _uy = Math.hypot(_LF[2], _LF[3]), _dot = _LF[0] * _LF[2] + _LF[1] * _LF[3];
+            const _det = _LF[0] * _LF[3] - _LF[1] * _LF[2];
+            const _uni = Math.abs(_ux - _uy) <= 1e-9 * Math.max(1, _ux) && Math.abs(_dot) <= 1e-9 * Math.max(1, _ux * _uy); // no shear, equal scale on both axes
+            const _sc = M.L ? _ux : (M.s || 1); // the scale a radius is multiplied by
+            const _rot = Math.atan2(_LF[1], _LF[0]); // the transform's own rotation of the +x axis
             const LL = M.L || [Math.cos(M.r || 0), Math.sin(M.r || 0), -Math.sin(M.r || 0), Math.cos(M.r || 0)];
             const TA = th => M.L ? Math.atan2(LL[1] * Math.cos(th) + LL[3] * Math.sin(th), LL[0] * Math.cos(th) + LL[2] * Math.sin(th)) : th + (M.r || 0);
             const MIR = M.L ? (LL[0] * LL[3] - LL[1] * LL[2] < 0) : false;
@@ -2297,8 +2306,8 @@ window.SC_acadText = function (t) {
                 case 'LWPOLYLINE': pl(bulgePts(e.vertices || [], e.flag & 1), e.flag & 1, e.pw);
                     if (e.arrow && (e.vertices || []).length > 1) { const v0 = e.vertices[0], v1 = e.vertices[1], dx = num(v1.x) - num(v0.x), dy = num(v1.y) - num(v0.y), d = Math.hypot(dx, dy); if (d > 0) { const sz = Math.min(d * 0.5, 37.5 * (M.s || 1)), ux = dx / d, uy = dy / d, bx = num(v0.x) + ux * sz, by = num(v0.y) + uy * sz, w = sz / 6, pa = T(v0.x, v0.y), pb = T(bx - uy * w, by + ux * w), pc = T(bx + uy * w, by - ux * w); add({ type: 'pline', pts: [{ e: pa.e, n: pa.n, z: 0 }, { e: pb.e, n: pb.n, z: 0 }, { e: pc.e, n: pc.n, z: 0 }], closed: true }, e.layer); } } break;
                 case 'POLYLINE2D': case 'POLYLINE3D': pl((e.vertices || []).map(v => [num(v.x), num(v.y), num(v.z)]), e.flag & 1); break;
-                case 'CIRCLE': { const c = T(e.center.x, e.center.y); if (id) add({ type: 'circle', center: { e: c.e, n: c.n, z: num(e.center.z) }, radius: e.radius * (M.s || 1) }, e.layer); else pl(tess(num(e.center.x), num(e.center.y), e.radius, 0, 2 * Math.PI, true).map(p => [p[0], p[1], 0]), true); break; }
-                case 'ARC': { const c = T(e.center.x, e.center.y); if (id && Math.abs((M.s || 1) - 1) < 1e-9 && !(M.r || 0) && !MIR) add({ type: 'arc', center: { e: c.e, n: c.n, z: num(e.center.z) }, radius: e.radius, startAngle: -e.startAngle, endAngle: -e.endAngle, ccw: true }, e.layer); else pl(tess(num(e.center.x), num(e.center.y), e.radius, e.startAngle, e.endAngle, true).map(p => [p[0], p[1], 0]), false); break; }
+                case 'CIRCLE': { const c = T(e.center.x, e.center.y); if (id || _uni) add({ type: 'circle', center: { e: c.e, n: c.n, z: num(e.center.z) }, radius: e.radius * _sc }, e.layer); else pl(tess(num(e.center.x), num(e.center.y), e.radius, 0, 2 * Math.PI, true).map(p => [p[0], p[1], 0]), true); break; }
+                case 'ARC': { const c = T(e.center.x, e.center.y); if ((id || (_uni && _det > 0)) && !MIR) add({ type: 'arc', center: { e: c.e, n: c.n, z: num(e.center.z) }, radius: e.radius * _sc, startAngle: -(num(e.startAngle) + _rot), endAngle: -(num(e.endAngle) + _rot), ccw: true }, e.layer); else pl(tess(num(e.center.x), num(e.center.y), e.radius, e.startAngle, e.endAngle, true).map(p => [p[0], p[1], 0]), false); break; }
                 case 'POINT': { if (depth > 0 && String(e.layer || '').toUpperCase() === 'DEFPOINTS') { rep.notes.defpts = (rep.notes.defpts || 0) + 1; break; /* DIMENSION definition points are not survey points (the dimension stays drawn from its block) */ } const c = T(e.position.x, e.position.y); add({ type: 'point', id: '', e: c.e, n: c.n, z: num(e.position.z), code: '', fromFile: true }, e.layer); break; }
                 case 'TEXT': { const c = T(e.startPoint.x, e.startPoint.y); add({ type: 'text', text: ACADT(String(e.text)), e: c.e, n: c.n, z: 0, h: num(e.textHeight) * M.s || 1, angle: TA(num(e.rotation)), mir: MIR || undefined, wf: e.wf > 0 && Math.abs(e.wf - 1) > 0.001 ? e.wf : undefined, ha: e.ha, va: e.va }, e.layer); break; }
                 case 'RBFILL': add({ type: 'pline', pts: e.pts.map(p => { const q = M.f(p[0], p[1]); return { e: q.e, n: q.n, z: p[2] || 0 }; }), closed: true, hatch: { s: 1 } }, e.layer); rep.notes.rbcr = (rep.notes.rbcr || 0) + 1; break;

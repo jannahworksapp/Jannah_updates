@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3401",
- "releaseNotes": "v3401: the quick-row hide arrow keeps its place (3, y) instead of jumping onto the SNAP line for a moment every 300 ms.",
+ "latestVersion": "v3402",
+ "releaseNotes": "v3402: DWG - circles and arcs inside uniformly scaled blocks stay real circles and arcs instead of being converted to many-segment polylines. Everything else in the file is unchanged.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
