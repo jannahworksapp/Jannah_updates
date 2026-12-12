@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3385';
+window.SC_VERSION = 'v3386';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4421,6 +4421,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         set();
     }
     function place() {
+        if (window.__scFmt3386) return; /* v3386: the top area and the column are laid out by the v3386 engine */
         try {
             var all = [].slice.call(document.querySelectorAll(SEL)).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
             var field = find('FIELD', all);
@@ -4440,4 +4441,163 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_columnPlace = place;
     var n = 0, iv = setInterval(function () { place(); if (++n > 85) clearInterval(iv); }, 700);
     [200, 800, 2000, 4000, 7000, 10000].forEach(function (t) { setTimeout(place, t); });
+})();
+
+
+/* v3386 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
+(function () {
+  if (window.__scFmt3386) return; window.__scFmt3386 = 1;
+  try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
+  var M = 3, R1H = 36, R2H = 30, R3H = 16, GAP = 1, CW = 30, TOGW = 22;
+  var HK = 'sc_fmt_strip', CK = 'sc_fmt_col';
+  function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
+  function fab(re) { var a = [].slice.call(document.querySelectorAll('.fab-container .fab-btn,.fab-btn')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
+  function id(i) { return document.getElementById(i); }
+  function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
+  function pin(el, x, y, w, h) {
+    if (!el) return;
+    try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
+    set(el, { position: 'fixed', left: Math.round(x) + 'px', top: Math.round(y) + 'px', right: 'auto', bottom: 'auto',
+      width: Math.round(w) + 'px', height: Math.round(h) + 'px', 'min-width': '0', 'min-height': '0', margin: '0', 'z-index': '75' });
+  }
+  function spread(list, y, h) {
+    var n = list.length; if (!n) return;
+    var w = Math.floor((innerWidth - 2 * M - (n - 1) * GAP) / n);
+    var g = n > 1 ? (innerWidth - 2 * M - n * w) / (n - 1) : 0;
+    for (var i = 0; i < n; i++) { pin(list[i], M + i * (w + g), y, w, h); scale(list[i], h, 40); }
+  }
+  /* every label and icon inside a button scales with the button, so nothing is ever clipped or spills out */
+  var _mc = null;
+  function textW(t, f, fam) {
+    try { _mc = _mc || document.createElement('canvas').getContext('2d'); _mc.font = f + 'px ' + fam; return _mc.measureText(t).width; } catch (e) { return t.length * f * 0.62; }
+  }
+  /* every label and icon inside a button fits inside that button: measured, never guessed */
+  function scale(el, h, base) {
+    if (!el) return;
+    var r = h / (base || 40); if (r > 1) r = 1;
+    var fs = Math.max(5, Math.round(11 * r * 10) / 10);
+    set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center',
+      gap: '0px', padding: '0px', 'box-sizing': 'border-box', overflow: 'hidden' });
+    var lim = el.clientWidth - 6;
+    var iw = Math.max(6, Math.round(16 * r));
+    [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
+      g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
+      g.style.setProperty('max-width', iw + 'px', 'important'); g.style.setProperty('max-height', iw + 'px', 'important');
+      g.style.setProperty('display', 'block', 'important'); g.style.setProperty('flex', '0 0 auto', 'important');
+      g.style.setProperty('overflow', 'visible', 'important'); g.style.setProperty('vertical-align', 'top', 'important');
+      if (g.parentElement) { g.parentElement.style.setProperty('width', iw + 'px', 'important'); g.parentElement.style.setProperty('height', iw + 'px', 'important');
+        g.parentElement.style.setProperty('line-height', '0', 'important'); g.parentElement.style.setProperty('display', 'flex', 'important');
+        g.parentElement.style.setProperty('align-items', 'center', 'important'); g.parentElement.style.setProperty('justify-content', 'center', 'important');
+        g.parentElement.style.setProperty('overflow', 'hidden', 'important'); g.parentElement.style.setProperty('flex', '0 0 auto', 'important'); }
+    });
+    [].slice.call(el.children).forEach(function (c) {
+      if ((c.innerText || '').trim()) return;
+      /* an icon glyph is a font glyph inside a fixed box: size the glyph to the box, or it pokes out */
+      c.style.setProperty('font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
+      c.style.setProperty('line-height', '1', 'important');
+      c.style.setProperty('overflow', 'hidden', 'important');
+      var cw = c.getBoundingClientRect().width, chh = c.getBoundingClientRect().height;
+      if (cw > iw + 1 || chh > h * 0.58 + 1) {
+        c.style.setProperty('width', iw + 'px', 'important'); c.style.setProperty('height', Math.min(iw, Math.round(h * 0.58)) + 'px', 'important');
+        c.style.setProperty('max-width', '100%', 'important'); c.style.setProperty('overflow', 'hidden', 'important');
+        c.style.setProperty('font-size', Math.max(6, Math.round(iw * 0.9)) + 'px', 'important');
+      }
+    });
+    var maxLine = Math.max(5, h * 0.42);
+    [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
+      var t = (c.innerText || '').trim(); if (!t) return;
+      c.style.setProperty('white-space', 'nowrap', 'important');
+      c.style.setProperty('line-height', '1', 'important');
+      var fam = getComputedStyle(c).fontFamily || 'sans-serif';
+      var f = fs;
+      for (var k = 0; k < 22 && f > 4.5 && (textW(t, f, fam) > lim || f > maxLine); k++) f = Math.round((f - 0.3) * 10) / 10;
+      c.style.setProperty('font-size', f + 'px', 'important');
+      c.style.setProperty('max-width', lim + 'px', 'important');
+      c.style.setProperty('overflow', 'hidden', 'important');
+      c.style.setProperty('text-overflow', 'clip', 'important');
+      /* last resort: squeeze the label horizontally so it can never cross the button edge */
+      var need = textW(t, f, fam);
+      if (need > lim && lim > 4) {
+        var k2 = lim / need;
+        c.style.setProperty('transform', 'scaleX(' + (Math.round(k2 * 1000) / 1000) + ')', 'important');
+        c.style.setProperty('transform-origin', 'center center', 'important');
+        c.style.setProperty('display', 'inline-block', 'important');
+      }
+    });
+  }
+  function hidden(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+  function toggle(k, list, on) {
+    try { localStorage.setItem(k, on ? '1' : '0'); } catch (e) {}
+    list.forEach(function (el) { if (el) set(el, { display: on ? 'none' : 'flex' }); });
+  }
+  function apply() {
+    if (innerWidth > innerHeight) return;
+    if (document.getElementById('scSetPage')) return;
+    var W = innerWidth;
+    var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), dk(/^Edit$/i), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
+    var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), dk(/^Snap$/i), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
+    var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
+    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
+    var tog = id('scQtTog');
+    if (r1.length >= 8) spread(r1, M, R1H);
+    var y2 = M + R1H + GAP, y3 = y2 + R2H + GAP;
+    var stripOff = hidden(HK), colOff = hidden(CK);
+    if (r2.length >= 8) { if (stripOff) r2.forEach(function (e) { set(e, { display: 'none' }); }); else spread(r2, y2, R2H); }
+    var rb = document.querySelector('.top-ribbon'), r3 = document.querySelector('.ribbon-row3');
+    if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: (y3 + R3H) + 'px', 'min-height': (y3 + R3H) + 'px', 'z-index': '20' });
+    if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: (stripOff ? y2 : y3) + 'px', height: R3H + 'px', 'min-height': R3H + 'px',
+      padding: '0 6px 0 ' + (M + TOGW + 4) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
+      gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
+    var rf = 11;
+    r3e.forEach(function (e) { if (e) set(e, { 'align-self': 'center', 'line-height': R3H + 'px', 'font-size': rf + 'px', margin: '0', 'white-space': 'nowrap',
+      'flex': '0 0 auto', overflow: 'visible', width: 'auto', 'min-width': '0', 'max-width': 'none', height: R3H + 'px', 'min-height': R3H + 'px', 'max-height': R3H + 'px', padding: '0' }); });
+    if (r3 && !stripOff) {
+      for (var k2 = 0; k2 < 16 && r3.scrollWidth > r3.clientWidth && rf > 7; k2++) {
+        rf = Math.round((rf - 0.4) * 10) / 10;
+        r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); });
+      }
+    }
+    if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, R3H); } }
+    var cy = (stripOff ? y2 : y3 + R3H) + GAP, cx = W - M - CW;
+    for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CW + GAP), CW, CW); scale(col[i], CW, 40); } }
+    var cb = id('scFmtColBtn');
+    if (!cb) {
+      cb = document.createElement('button'); cb.id = 'scFmtColBtn'; cb.type = 'button';
+      cb.setAttribute('aria-label', 'Hide column'); cb.textContent = '\u25C0';
+      cb.style.cssText = 'position:fixed;z-index:76;border:1px solid #46505f;background:#161b22;color:#c9d1d9;border-radius:6px;font-size:11px;padding:0;line-height:1;';
+      cb.onclick = function () { var on = !hidden(CK); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) {} apply(); };
+      document.body.appendChild(cb);
+    }
+    pin(cb, cx, cy + col.length * (CW + GAP), CW, 16);
+    /* item 8: the drawing-tabs row -15 px and the search row 25 px high; their bottom edge is the ad engine's */
+    var tw = id('scDwgTabs'), cb2 = id('scCmdBar');
+    if (tw) set(tw, { height: '20px', 'min-height': '20px' });
+    if (cb2) {
+      set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
+      [].slice.call(cb2.querySelectorAll('input,button')).forEach(function (e) { set(e, { height: '21px', 'min-height': '21px', 'max-height': '21px' }); });
+    }
+    var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
+  }
+  window.__scFmtN = 0; window.__scFmtErr = '';
+  function loop() { try { apply(); window.__scFmtN++; } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  var tog = document.getElementById('scQtTog');
+  function wireTog() {
+    var t = document.getElementById('scQtTog');
+    if (!t || t.__scFmtWired) return; t.__scFmtWired = 1;
+    var old = t.onclick;
+    t.onclick = function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      var on = !hidden(HK); try { localStorage.setItem(HK, on ? '1' : '0'); } catch (e) {}
+      apply();
+    };
+  }
+  [0, 120, 400, 900, 1600, 2600, 4000, 6000, 9000].forEach(function (t) { setTimeout(function () { try { wireTog(); apply(); } catch (e) {} }, t); });
+  window.addEventListener('resize', function () { setTimeout(function () { try { apply(); } catch (e) {} }, 60); });
+  requestAnimationFrame(loop);
+  try {
+    var mo = new MutationObserver(function () { try { apply(); } catch (e) {} });
+    mo.observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+  setInterval(function () { try { apply(); } catch (e) {} }, 400);
 })();

@@ -37,6 +37,7 @@
       try { document.querySelectorAll('[data-sc-sk-o]').forEach(el => { const o = el.dataset.scSkO; if (o) el.setAttribute('style', o); else el.removeAttribute('style'); delete el.dataset.scSkO; }); if (window.SC_landscapeFit) setTimeout(window.SC_landscapeFit, 50); } catch (e) {}
       return;
     }
+    if (window.__scFmt3386) return; /* v3386: the top area and the right column belong to the v3386 engine (js/b5.js) */
     if (document.getElementById('scSetPage')) return;
     if (localStorage.getItem('sc_sketch') === '0') return;
     try { document.querySelectorAll(SK).forEach(el => { if (el.dataset.scSkO === undefined) el.dataset.scSkO = el.getAttribute('style') || ''; }); } catch (e) {}

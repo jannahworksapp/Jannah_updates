@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3385",
- "releaseNotes": "v3385: every export falls back to a normal download when the folder picker is missing or fails.",
+ "latestVersion": "v3386",
+ "releaseNotes": "v3386: top area order (Home row, then Select/Zoom/Undo with Color, Size and Text, then the coordinates row), the right column flush on the right edge, 3 px margins, tabs and search row heights.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
