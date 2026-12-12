@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3388",
- "releaseNotes": "v3388: every copy of a re-rendered button is pinned with the live one, so the right column keeps its 3 px edge gap and its labels stay inside the button.",
+ "latestVersion": "v3389",
+ "releaseNotes": "v3389: one equal gap and one equal cell in every top row at any width, Color/Size/Text in the Select/Zoom row, the coordinates row 20 px, and the bottom rows 3 px above the ad space.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
