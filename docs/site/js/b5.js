@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3386';
+window.SC_VERSION = 'v3387';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4421,7 +4421,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         set();
     }
     function place() {
-        if (window.__scFmt3386) return; /* v3386: the top area and the column are laid out by the v3386 engine */
+        if (window.__scFmt3386) return; /* v3387: the top area and the column are laid out by the v3387 engine */
         try {
             var all = [].slice.call(document.querySelectorAll(SEL)).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
             var field = find('FIELD', all);
@@ -4444,7 +4444,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 
-/* v3386 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
+/* v3387 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
@@ -4453,12 +4453,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
   function fab(re) { var a = [].slice.call(document.querySelectorAll('.fab-container .fab-btn,.fab-btn')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
-  function id(i) { return document.getElementById(i); }
+  function id(i) { var a = document.querySelectorAll('[id="' + i + '"]'); return a.length ? a[a.length - 1] : null; }
   function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
   function pin(el, x, y, w, h) {
     if (!el) return;
+    /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
+    if (el.id) { var dups = document.querySelectorAll('[id="' + el.id + '"]'); if (dups.length > 1) { for (var di = 0; di < dups.length; di++) { if (dups[di] !== el) pin(dups[di], x, y, w, h); } } }
     try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
-    set(el, { position: 'fixed', left: Math.round(x) + 'px', top: Math.round(y) + 'px', right: 'auto', bottom: 'auto',
+    set(el, { inset: 'auto', position: 'fixed', left: Math.round(x) + 'px', top: Math.round(y) + 'px', right: 'auto', bottom: 'auto',
       width: Math.round(w) + 'px', height: Math.round(h) + 'px', 'min-width': '0', 'min-height': '0', margin: '0', 'z-index': '75' });
   }
   function spread(list, y, h) {
@@ -4480,12 +4482,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center',
       gap: '0px', padding: '0px', 'box-sizing': 'border-box', overflow: 'hidden' });
     var lim = el.clientWidth - 6;
-    var iw = Math.max(6, Math.round(16 * r));
+    var iw = Math.max(5, Math.round(16 * r) - 1);
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
       g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
       g.style.setProperty('max-width', iw + 'px', 'important'); g.style.setProperty('max-height', iw + 'px', 'important');
       g.style.setProperty('display', 'block', 'important'); g.style.setProperty('flex', '0 0 auto', 'important');
-      g.style.setProperty('overflow', 'visible', 'important'); g.style.setProperty('vertical-align', 'top', 'important');
+      g.style.setProperty('overflow', 'hidden', 'important'); g.style.setProperty('vertical-align', 'top', 'important'); g.style.setProperty('padding', '0', 'important'); g.style.setProperty('margin', '0', 'important');
       if (g.parentElement) { g.parentElement.style.setProperty('width', iw + 'px', 'important'); g.parentElement.style.setProperty('height', iw + 'px', 'important');
         g.parentElement.style.setProperty('line-height', '0', 'important'); g.parentElement.style.setProperty('display', 'flex', 'important');
         g.parentElement.style.setProperty('align-items', 'center', 'important'); g.parentElement.style.setProperty('justify-content', 'center', 'important');
