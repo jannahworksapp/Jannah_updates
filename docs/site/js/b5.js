@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3388';
+window.SC_VERSION = 'v3389';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4421,7 +4421,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         set();
     }
     function place() {
-        if (window.__scFmt3386) return; /* v3388: the top area and the column are laid out by the v3388 engine */
+        if (window.__scFmt3386) return; /* v3389: the top area and the column are laid out by the v3389 engine */
         try {
             var all = [].slice.call(document.querySelectorAll(SEL)).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
             var field = find('FIELD', all);
@@ -4444,11 +4444,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 
-/* v3388 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
+/* v3389 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
-  var M = 3, R1H = 36, R2H = 30, R3H = 16, GAP = 1, CW = 30, TOGW = 22;
+  var M = 3, R1H = 36, R2H = 30, R3H = 20, GAP = 1, CW = 30, TOGW = 22;
   var HK = 'sc_fmt_strip', CK = 'sc_fmt_col';
   function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
@@ -4460,14 +4460,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
     if (el.id) { var dups = document.querySelectorAll('[id="' + el.id + '"]'); if (dups.length > 1) { for (var di = 0; di < dups.length; di++) { if (dups[di] !== el) pin(dups[di], x, y, w, h); } } }
     try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
-    set(el, { inset: 'auto', position: 'fixed', left: Math.round(x) + 'px', top: Math.round(y) + 'px', right: 'auto', bottom: 'auto',
-      width: Math.round(w) + 'px', height: Math.round(h) + 'px', 'min-width': '0', 'min-height': '0', margin: '0', 'z-index': '75' });
+    /* the shorthand too, and min/max: another engine writes inset and max-width on the same button */
+    var L = Math.round(x) + 'px', T = Math.round(y) + 'px', WW = Math.round(w) + 'px', HH = Math.round(h) + 'px';
+    set(el, { inset: T + ' auto auto ' + L, position: 'fixed', left: L, top: T, right: 'auto', bottom: 'auto',
+      width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0', 'z-index': '75' });
   }
   function spread(list, y, h) {
     var n = list.length; if (!n) return;
+    /* one identical gap and one identical cell in the row at any width: whole pixels only, the leftover split between the two side margins */
     var w = Math.floor((innerWidth - 2 * M - (n - 1) * GAP) / n);
-    var g = n > 1 ? (innerWidth - 2 * M - n * w) / (n - 1) : 0;
-    for (var i = 0; i < n; i++) { pin(list[i], M + i * (w + g), y, w, h); scale(list[i], h, 40); }
+    var total = n * w + (n - 1) * GAP;
+    var left = Math.max(M, Math.floor((innerWidth - total) / 2));
+    for (var i = 0; i < n; i++) { pin(list[i], left + i * (w + GAP), y, w, h); scale(list[i], h, 40); }
   }
   /* every label and icon inside a button scales with the button, so nothing is ever clipped or spills out */
   var _mc = null;
@@ -4587,8 +4591,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       });
     } catch (e) {}
     /* item 8: the drawing-tabs row -15 px and the search row 25 px high; their bottom edge is the ad engine's */
-    var tw = id('scDwgTabs'), cb2 = id('scCmdBar');
+    var tw = id('scDwgTabs'), cb2 = id('scCmdBar'), adS = id('scAdSlot');
     if (tw) set(tw, { height: '20px', 'min-height': '20px' });
+    /* the two bottom rows sit directly on top of the ad space: a 1 px gap, never a hole */
+    if (adS) {
+      var adTop = Math.round(adS.getBoundingClientRect().top);
+      if (cb2) set(cb2, { bottom: (innerHeight - adTop + 1) + 'px' });
+      if (tw) set(tw, { bottom: (innerHeight - adTop + 1 + 25 + 1) + 'px' });
+    }
     if (cb2) {
       set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
       [].slice.call(cb2.querySelectorAll('input,button')).forEach(function (e) { set(e, { height: '21px', 'min-height': '21px', 'max-height': '21px' }); });
