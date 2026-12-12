@@ -4002,8 +4002,9 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             }
             return viaDownload();
         } catch (e) {
-            if (e && e.name === 'AbortError') return 'SAVE CANCELLED';
-            return viaDownload() + ' - note: ' + (e && e.message ? e.message : 'chosen method failed');
+            // v3385: a cancelled or broken folder picker never leaves the user without a file: always fall back to a plain download.
+            try { return viaDownload() + ' - note: folder picker unavailable (' + ((e && (e.name || e.message)) || 'error') + '), downloaded instead'; }
+            catch (e2) { return 'SAVE FAILED: ' + ((e2 && e2.message) || e2); }
         }
     };
 })();
