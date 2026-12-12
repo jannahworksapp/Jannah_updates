@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3397",
- "releaseNotes": "v3397: the strip-hide arrow stays at the left of the coordinates row at every width (an icon-only button is no longer matched to another icon-only button); the two hide buttons are 30x30 with a 20 px arrow.",
+ "latestVersion": "v3398",
+ "releaseNotes": "v3398: the strip-hide arrow stays visible and in place when the rows are hidden and always brings them back; the right column starts below the arrow when the strip is hidden.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

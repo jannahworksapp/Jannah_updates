@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3397';
+window.SC_VERSION = 'v3398';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4650,8 +4650,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       }
     }
     /* both hide buttons are 30 x 30 with a 20 px arrow: the left one keeps the coordinates row's y, the right one too */
-    if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, TOGW); } }
-    var cy = (stripOff ? y2 + GV : y3 + TOGW + GV), cx = W - EDGE - CV;
+    /* the strip-hide arrow never hides itself: it stays in place so it can always open the rows again */
+    if (tog) { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, TOGW); }
+    var cy = (stripOff ? y2 + TOGW + GV : y3 + TOGW + GV), cx = W - EDGE - CV;
     for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CV + GV), CV, CV); set(col[i], { 'z-index': '91' }); scale(col[i], CV, 40, IC); } }
     var cb = id('scFmtColBtn');
     if (!cb) {
