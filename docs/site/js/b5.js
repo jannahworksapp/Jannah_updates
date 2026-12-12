@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3407';
+window.SC_VERSION = 'v3408';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4332,6 +4332,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try { new ResizeObserver(apply).observe(ad); } catch (e) {}
             }
             try { var inn = document.getElementById('scAdSlotAd'); if (inn) inn.style.minHeight = Math.max(50, Math.round(innerWidth * RATIO)) + 'px'; } catch (e) {}
+            /* v3408: an EMPTY ad slot must not swallow taps meant for the buttons it covers (the GPS quick button sat under it in
+               landscape: 0 of 1225 tap points reached it). Nothing moves and nothing changes size; the slot keeps its taps the
+               moment it holds any content, so a real ad stays clickable. */
+            try {
+                var _adSync = function () {
+                    var box = document.getElementById('scAdSlot'), kid = document.getElementById('scAdSlotAd');
+                    if (!box || !kid) return;
+                    var has = kid.children.length > 0 || String(kid.innerHTML || '').trim() !== '';
+                    var pe = has ? 'auto' : 'none';
+                    if (box.style.pointerEvents !== pe) box.style.pointerEvents = pe;
+                    if (kid.style.pointerEvents !== pe) kid.style.pointerEvents = pe;
+                };
+                if (!window.__scAdPe) {
+                    window.__scAdPe = 1;
+                    try { var _box = document.getElementById('scAdSlot'), _kid = document.getElementById('scAdSlotAd');
+                        if (_kid) new MutationObserver(_adSync).observe(_kid, { childList: true, subtree: true, characterData: true });
+                        if (_box) new MutationObserver(_adSync).observe(_box, { childList: true, subtree: true });
+                    } catch (e) {}
+                    setInterval(_adSync, 1500);
+                }
+                _adSync();
+            } catch (e) {}
             var h = reserve();
             var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', (h + 1) + 'px', 'important');
             var tw = document.getElementById('scDwgTabs');

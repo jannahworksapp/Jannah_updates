@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3407",
- "releaseNotes": "v3407: the GPS quick button now hides with the quick-tools row and comes back with it, in the same place.",
+ "latestVersion": "v3408",
+ "releaseNotes": "v3408: an empty ad area no longer swallows taps meant for the buttons under it (the GPS quick button in landscape).",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
