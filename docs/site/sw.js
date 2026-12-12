@@ -1,3 +1,4 @@
+// v3411 re-deploy: the script bytes change so every client installs this worker again and re-caches the v3411 files.
 // SurveyCAD Pro - SERVICE WORKER (sw.js)
 // App code (html/js/css/icons) is cache-first: fast + fully offline.
 // Control files (config/*.json) are network-first: the owner's edits to
