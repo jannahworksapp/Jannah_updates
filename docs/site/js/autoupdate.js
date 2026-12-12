@@ -117,6 +117,13 @@
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        // Play compliance: disclose the download size BEFORE the user starts the download.
+        try {
+            fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
+                const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
+                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+            }).catch(() => {});
+        } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
         bt.onclick = () => {
             bt.textContent = '...';

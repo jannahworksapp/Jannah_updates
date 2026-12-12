@@ -1,5 +1,5 @@
 {
- "version": "v3392",
+ "version": "v3393",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -127,6 +127,7 @@
   "lang/ru.js",
   "lang/zh.js",
   "manifest.json",
+  "privacy.html",
   "reset.html",
   "sw.js",
   "vendor/cadkit/NOTICE",

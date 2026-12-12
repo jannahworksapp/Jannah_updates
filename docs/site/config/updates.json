@@ -1,11 +1,12 @@
 {
- "latestVersion": "v3392",
- "releaseNotes": "v3392: both hide buttons are 20x20 with a 15 px arrow, and the right column starts 1 px below the column-hide button.",
+ "latestVersion": "v3393",
+ "releaseNotes": "v3393: in-app privacy policy (Google Play) with the full page at privacy.html, the update bar shows the download size (22 MB) before it starts, and the APK download path is closed.",
  "force": false,
- "downloadUrl": "/get/JannahCAD.apk",
+ "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "versionCode": 40,
  "apkVersionName": "1.25",
  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
- "apkBytes": 8385354
+ "apkBytes": 8385354,
+ "updateBytes": 23159282
 }

@@ -707,6 +707,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<div class="m-row"><button class="m-btn blue" id="scPermsAskLoc">Ask Location</button>' +
             '<button class="m-btn blue" id="scPermsAskNotif">Ask Notifications</button></div>' +
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scPermsLog">Notification Log (' + log.length + ')</button></div>' +
+            '<div class="m-row"><button class="m-btn blue" id="scPermsPrivacy">Privacy policy / \u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</button></div>' +
             '<div class="sc-note">Location is requested only on this device. On iPhone, notifications work only when the app is added to the Home Screen (iOS 16.4+); in a plain Safari tab they are unsupported.</div></div>';
     }
     function bindPermsSection() {
@@ -716,6 +717,8 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         if (ask1) ask1.onclick = async () => { const v = await askLocation(); saveState({ loc: v }); show('Location', v, v === 'granted' ? 'ok' : 'warn'); closeModal(); setTimeout(() => typeof openDynamicModal==='function' && openDynamicModal('settings'), 50); };
         const ask2 = document.getElementById('scPermsAskNotif');
         if (ask2) ask2.onclick = async () => { const v = await askNotifications(); saveState({ notif: v }); show('Notifications', v, v === 'granted' ? 'ok' : 'warn'); closeModal(); setTimeout(() => typeof openDynamicModal==='function' && openDynamicModal('settings'), 50); };
+        const pv = document.getElementById('scPermsPrivacy');
+        if (pv) pv.onclick = () => { showModal('Privacy policy / \u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629', window.SC_privacyHtml()); };
         const lg = document.getElementById('scPermsLog');
         if (lg) lg.onclick = () => {
             const body = log.length ? log.map(i => '<div style="border-bottom:1px solid #30363d;padding:4px 0;"><b>' + i.title + '</b><br><span style="color:#8b949e;">' + i.body + '</span></div>').join('') : '<p>No notifications yet.</p>';
@@ -793,6 +796,46 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     window.addEventListener('DOMContentLoaded', () => {
         if (!localStorage.getItem(LS_DONE)) gate();
     });
+
+    // ---------------- privacy policy (Google Play: privacy policy text/link inside the app) ----------------
+    window.SC_privacyHtml = function () {
+        const h = t => '<div style="font-weight:700;margin:12px 0 2px;">' + t + '</div>';
+        const p = t => '<div style="margin:0 0 6px;">' + t + '</div>';
+        const ar = [
+            '\u0644\u0627 \u064a\u0648\u062c\u062f \u062d\u0633\u0627\u0628 \u0648\u0644\u0627 \u062a\u0633\u062c\u064a\u0644\u060c \u0648\u0644\u0627 \u062e\u0627\u062f\u0645 \u0644\u062f\u0649 Jannah Works \u064a\u0633\u062a\u0642\u0628\u0644 \u0628\u064a\u0627\u0646\u0627\u062a\u0643. \u0644\u0627 \u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0648\u0644\u0627 \u062a\u062d\u0644\u064a\u0644\u0627\u062a \u0648\u0644\u0627 \u062a\u062a\u0628\u0639 \u0648\u0644\u0627 SDK \u062e\u0627\u0631\u062c\u064a.',
+            '\u0631\u0633\u0648\u0645\u0627\u062a\u0643 \u0648\u0625\u0639\u062f\u0627\u062f\u0627\u062a\u0643 \u062a\u0628\u0642\u0649 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632\u0643 \u0641\u0642\u0637\u060c \u0648\u062a\u064f\u062d\u0630\u0641 \u0628\u062d\u0630\u0641 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0623\u0648 \u0645\u0633\u062d \u0628\u064a\u0627\u0646\u0627\u062a\u0647.',
+            '\u0627\u0644\u0645\u0648\u0642\u0639 \u064a\u064f\u0633\u062a\u062e\u062f\u0645 \u062f\u0627\u062e\u0644 \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637 \u0644\u0644\u0639\u0631\u0636 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 \u0648\u0627\u0644\u062a\u0648\u0642\u064a\u0639 \u0648\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u0646\u0642\u0627\u0637\u060c \u0648\u0644\u0627 \u064a\u064f\u0631\u0633\u0644 \u0625\u0644\u0649 \u0623\u064a \u062c\u0647\u0629 \u0648\u0644\u0627 \u064a\u064f\u062e\u0632\u0651\u0646 \u0639\u0644\u0649 \u0623\u064a \u062e\u0627\u062f\u0645.',
+            '\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u0644\u0648\u062d\u064a\u062f \u0628\u0627\u0644\u0634\u0628\u0643\u0629: \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0639\u0644\u0649 GitHub. \u0644\u0627 \u0628\u064a\u0639 \u0648\u0644\u0627 \u0645\u0634\u0627\u0631\u0643\u0629 \u0644\u0623\u0646\u0646\u0627 \u0644\u0627 \u0646\u062d\u062a\u0641\u0638 \u0628\u0623\u064a \u0628\u064a\u0627\u0646\u0627\u062a.'
+        ];
+        return '<div style="max-height:60vh;overflow:auto;line-height:1.6;">' +
+            p('<b>JannahCAD</b> \u00b7 com.surveycad.pro2 \u00b7 Jannah Works \u00b7 12 Dec 2026') +
+            h('1) No collection, no servers') +
+            p('No account and no sign-up. Jannah Works runs no server that receives user data. No ads, no analytics, no tracking, no third-party SDK.') +
+            h('2) Stored on this device only') +
+            p('Your drawings and files, your settings (coordinate system, precision, snap, language, colours, button order), and the points and measurements inside a drawing stay in the app storage on this device. Nothing is uploaded, and everything is erased when you uninstall the app or clear its data.') +
+            h('3) Location (GPS)') +
+            p('Asked only when needed: position on the drawing, stakeout, GPS point capture. Coordinates are used on this device only, are never sent to Jannah Works or any third party, and are never stored on a server. No background location and no movement tracking. You can deny it and keep using everything else.') +
+            h('4) Notifications') +
+            p('Local to this device only (export finished, GPS found, update ready). Never used for marketing.') +
+            h('5) Network connections') +
+            p('Only to our update repository on GitHub (jannahworksapp.github.io, raw.githubusercontent.com) to check for and download a newer version. GitHub sees your IP as any website would. The app sends no information about you and no part of your drawings, points or location. All survey, drawing and calculation tools work offline.') +
+            h('6) Permissions') +
+            p('Location (fine and coarse): GPS, stakeout, point capture, on-device only. Internet and network state: update check. Storage: the project files you choose. No contacts, messages, photos, camera or microphone.') +
+            h('7) No sale, no sharing') +
+            p('We do not sell, share or rent your data, because we hold none.') +
+            h('8) Children') +
+            p('A professional engineering tool. No data is collected from any user, child or adult.') +
+            h('9) Deleting your data') +
+            p('No account to delete. Uninstall the app, or Android Settings > Apps > JannahCAD > Storage > Clear data. We keep no copy.') +
+            h('10) Contact') +
+            p('jannahworksapp@gmail.com') +
+            h('\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629') +
+            '<div dir="rtl" style="text-align:right;">' + ar.map(p).join('') + '</div>' +
+            '<div style="margin-top:12px;font-size:.85em;opacity:.85;">' +
+            '<a href="privacy.html" target="_blank" rel="noopener" style="color:#58a6ff;">Full policy / \u0627\u0644\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u0643\u0627\u0645\u0644\u0629</a>' +
+            ' \u00b7 jannahworksapp@gmail.com</div>' +
+            '<div class="m-row"><button class="m-btn red" onclick="closeModal()">Close</button></div></div>';
+    };
 })();
 
 // ===== js/importplus.js =====
@@ -1290,6 +1333,13 @@ window.SC_acadText = function (t) {
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        // Play compliance: disclose the download size BEFORE the user starts the download.
+        try {
+            fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
+                const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
+                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+            }).catch(() => {});
+        } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
         bt.onclick = () => {
             bt.textContent = '...';
@@ -1315,6 +1365,13 @@ window.SC_acadText = function (t) {
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
         const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        // Play compliance: disclose the download size BEFORE the user starts the download.
+        try {
+            fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
+                const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
+                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+            }).catch(() => {});
+        } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;font-size:14px;';
         bt.onclick = () => {
             if (window.SC_dirty && !window.SC_updOK && window.SC_askSave) { window.SC_askSave(() => { window.SC_updOK = true; bt.onclick(); }, null); return; }
