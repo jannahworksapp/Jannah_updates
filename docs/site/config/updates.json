@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3381",
- "releaseNotes": "v3381: reserved ad space at the very bottom, the search row above it, the drawing-name row above that; nothing else moved.",
+ "latestVersion": "v3382",
+ "releaseNotes": "v3382: a light frame (2px #E6EDF3) on every button and field so it reads in direct sun; sizes, positions and colours unchanged.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

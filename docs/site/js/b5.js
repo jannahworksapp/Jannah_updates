@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3381';
+window.SC_VERSION = 'v3382';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4332,4 +4332,24 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (e) {}
     }
     apply(); setTimeout(apply, 600); setTimeout(apply, 1500); setTimeout(apply, 3000); setTimeout(apply, 6000);
+})();
+
+/* v3382: a light frame on every control so it reads in direct sun. Outline only (inset): no size, position, order or fill colour changes. */
+(function () {
+    var SEL = '#scTopbar button,#scTopbar .sc-tb,#scDock button,#scDock .sc-dk,#scRight button,#scRight .sc-tb,.fab-container .fab-btn,#top-ribbon button,#scRail button,#scRail .sc-rail-btn,#scCmdBar input,#scCmdBar button,#scDwgTabs > *';
+    function paint() {
+        try {
+            var a = document.querySelectorAll(SEL);
+            for (var i = 0; i < a.length; i++) {
+                var e = a[i], r = e.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                if (e.style.getPropertyValue('outline').indexOf('230, 237, 243') >= 0) continue;
+                e.style.setProperty('outline', '2px solid #E6EDF3', 'important');
+                e.style.setProperty('outline-offset', '-2px', 'important');
+            }
+        } catch (e) {}
+    }
+    paint();
+    [300, 900, 1800, 3200, 6000].forEach(function (t) { setTimeout(paint, t); });
+    try { new MutationObserver(paint).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 })();
