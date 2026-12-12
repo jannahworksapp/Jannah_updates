@@ -32,7 +32,10 @@
             let t = document.getElementById('scQtTog');
             const home = window.SC_homeVisible && SC_homeVisible();
             if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
-            if (sn && vis(sn) && !home) {
+            /* v3401: once the v3386 layout engine (js/b5.js) has taken this button it owns its size, place and
+               visibility; this 300 ms tick used to put it on the SNAP status line for a frame every 300 ms */
+            const fmtOwns = !!(window.__scFmt3386 && t.__scFmtTarget);
+            if (!fmtOwns && sn && vis(sn) && !home) {
                 const r = sn.getBoundingClientRect();
                 let tx = r.left - 2;
                 try { const rg = document.createRange(); rg.selectNodeContents(sn); const q = rg.getBoundingClientRect(); if (q.width > 0) tx = Math.min(tx, q.left - 26); } catch (_) { }
@@ -47,7 +50,7 @@
                     if (clash.length) tx = Math.min.apply(null, clash.map(b => b.left)) - 24;
                 } catch (_) { }
                 set(t, 'left', Math.round(tx) + 'px'); set(t, 'top', Math.round(ty) + 'px'); set(t, 'display', 'flex');
-            } else set(t, 'display', 'none');
+            } else if (!fmtOwns) set(t, 'display', 'none');
             // one label size for the whole right column
             const pb = document.getElementById('scPropBtns');
             document.querySelectorAll('button').forEach(b => {

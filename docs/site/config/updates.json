@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3400",
- "releaseNotes": "v3400: DIST 3D / 3D Slope - the on-screen keypad now takes a Z value for each point, so slope distance, dZ and slope % are computed instead of \"Z is missing\". Other commands keep the same keypad.",
+ "latestVersion": "v3401",
+ "releaseNotes": "v3401: the quick-row hide arrow keeps its place (3, y) instead of jumping onto the SNAP line for a moment every 300 ms.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
