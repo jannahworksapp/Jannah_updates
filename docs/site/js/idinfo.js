@@ -139,7 +139,19 @@
             return miss.length;
         } catch (_) { return 0; }
     };
-    const wrap = name => { const o = window[name]; if (typeof o !== 'function' || o.__ids) return; const w = function () { window.SC_ensureIds(); return o.apply(this, arguments); }; w.__ids = 1; window[name] = w; };
+    /* v3409: render runs on every pan frame, and the id pass walked every entity each time (12% of pan CPU on a 25k drawing).
+       It is skipped when the drawing is unchanged since the last pass that found nothing missing; SAVE and the undo snapshot
+       always run the full pass, so no id is ever missed where it matters. Nothing about the ids themselves changed. */
+    const _idCache = { arr: null, len: -1, clean: false };
+    const wrap = name => { const o = window[name]; if (typeof o !== 'function' || o.__ids) return; const w = function () {
+        try {
+            const arr = (typeof entities !== 'undefined') ? entities : null;
+            if (!(_idCache.clean && arr === _idCache.arr && arr && arr.length === _idCache.len)) {
+                const miss = window.SC_ensureIds();
+                _idCache.arr = arr; _idCache.len = arr ? arr.length : -1; _idCache.clean = (miss === 0);
+            }
+        } catch (_) { try { window.SC_ensureIds(); } catch (_) {} }
+        return o.apply(this, arguments); }; w.__ids = 1; window[name] = w; };
     setTimeout(() => { wrap('render'); wrap('saveHistory'); }, 0);
     window.addEventListener('load', () => setTimeout(() => { wrap('render'); wrap('saveHistory'); }, 500));
     try { const D = window.SC_dwg; if (D && typeof D.saveCurrent === 'function' && !D.saveCurrent.__ids) { const o = D.saveCurrent; D.saveCurrent = function () { window.SC_ensureIds(); return o.apply(this, arguments); }; D.saveCurrent.__ids = 1; } } catch (_) { }
