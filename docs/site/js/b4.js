@@ -2797,12 +2797,21 @@ window.SC_acadText = function (t) {
 // NEW: asks a name and the zone (units are meters only), saves the open drawing first, then starts an empty one.
 // OPEN: recent drawings (newest first) plus "From device". DRAWINGS: the list of drawings open now, tap to switch, X to close one.
 (function () {
-    const LSO = 'sc_open_dwgs';
+    const LSO = 'sc_open_dwgs', TSO = 'sc_open_tabs';
+    // v3410 (defect: DRAWINGS listed only the active board): the tab strip above the command bar keeps the open
+    // drawings in sc_open_tabs, and this list kept its own sc_open_dwgs, so the list showed fewer boards than the tabs.
+    // This list now reads that same key, and every change writes both keys.
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const D = () => window.SC_dwg;
     const cur = () => { try { return D().store().current; } catch (_) { return null; } };
-    function openList() { try { const a = JSON.parse(localStorage.getItem(LSO) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
-    function putOpen(a) { try { localStorage.setItem(LSO, JSON.stringify(a)); } catch (_) {} }
+    const rdKey = k => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+    function openList() {
+        const s = (D() && D().store) ? D().store() : { list: {} };
+        // the tab strip is the open set. Only when it has never been written does the old key supply the names.
+        if (localStorage.getItem(TSO) === null) { const legacy = rdKey(LSO).filter(n => n && s.list && s.list[n]); putOpen(legacy.filter((n, i, a) => a.indexOf(n) === i)); }
+        return rdKey(TSO).filter(n => n && s.list && s.list[n] || n === s.current);
+    }
+    function putOpen(a) { const u = (a || []).filter((n, i) => n && a.indexOf(n) === i); [LSO, TSO].forEach(k => { try { localStorage.setItem(k, JSON.stringify(u)); } catch (_) {} }); }
     function addOpen(n) { if (!n) return; const a = openList(); if (!a.includes(n)) { a.push(n); putOpen(a); } }
     function prune() { const s = D().store(); const a = openList().filter(n => s.list[n]); const c = s.current; if (c && s.list[c] && !a.includes(c)) a.push(c); putOpen(a); return a; }
     const say = t => { try { cmdPrompt.innerText = t; } catch (_) {} };
@@ -2817,6 +2826,10 @@ window.SC_acadText = function (t) {
         addOpen(cur());
     }
     hook();
+    // v3410: this module loads before SC_dwg exists, so the first hook() returned early and nothing opened or created
+    // before the first DRAWINGS tap was recorded. Retry once the app is up; hook() is guarded by d.__multi.
+    try { window.addEventListener('load', hook); } catch (_) {}
+    [0, 300, 1200, 3000].forEach(t => setTimeout(hook, t));
     function overlay(id, html) {
         const o = document.getElementById(id); if (o) o.remove();
         const d = document.createElement('div'); d.id = id;
