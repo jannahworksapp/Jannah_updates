@@ -261,6 +261,7 @@
         ]));
         T.push(folder('⚙️', 'Settings & Help', 'Options, themes, guide', [
             cmd('⚙️', 'Settings', 'Full settings panel (display, units, save, presets)', () => { if (typeof window.SC_openDrawer === 'function') window.SC_openDrawer(); else openDynamicModal('settings'); }),
+            cmd('📱', 'Android App (APK) / تطبيق أندرويد', 'Appears in Open with + Share', () => { window.open('app.html', '_blank'); }),
             cmd('🛰️', 'GPS Test', 'Permission, error code, last fix', () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); }),
             cmd('❔', 'Guide (HELP)', 'Every button and step', () => openDynamicModal('help')),
             cmd('🔀', 'Interface: Classic Tabs', 'Switch back to top menus', () => {

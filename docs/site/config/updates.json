@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3394",
- "releaseNotes": "v3394: one proportional layout at every screen width (scaled from 412): 9 buttons in row one, 10 in row two, 5 in the column, 3 px edges, no clipped text; and the in-app Android APK download entries are removed for Google Play.",
+ "latestVersion": "v3395",
+ "releaseNotes": "v3395: one proportional layout at every screen width (scaled from 412): 9 buttons in row one, 10 in row two, 5 in the column, 3 px edges, no clipped text. The Android App (APK) command and menu item are unchanged.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
