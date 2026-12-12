@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3405",
- "releaseNotes": "v3405: the DWG report prints the count that is actually on the board, and says how many repeated items the duplicate check skipped.",
+ "latestVersion": "v3406",
+ "releaseNotes": "v3406: the quick-row hide arrow works in landscape again (it fell back to a handler that lays nothing out there).",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
