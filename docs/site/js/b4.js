@@ -2466,6 +2466,9 @@ window.SC_acadText = function (t) {
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = importDb(db, nm);
+                /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
+                const _dwgVer = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
+                const _noObjs = !((db && db.entities) || []).length;
                 // v191: rebar objects (RBCR_*) draw from graphics stored inside them. Second, separate pass: if it fails the rest of the drawing is already here and the report says so.
                 const rbKeys = Object.keys(rep.skipped).filter(k => /^UNK_RBCR/.test(k));
                 if (rbKeys.length) {
@@ -2511,9 +2514,9 @@ window.SC_acadText = function (t) {
                 // so these two counts are 0 here and are never taken from a previous text import
                 const cmtN = 0, incN = 0;
                 const arNote = note ? '\n' + String(note).split('\n').filter(Boolean).map(x => /^All layers were OFF/.test(x) ? 'كل الطبقات كانت مغلقة أو مجمدة في الملف؛ تم فتحها حتى ترى الرسم.' : /^Some items lie far/.test(x) ? 'بعض العناصر بعيدة عن الرسم الأساسي، لذلك يعرض العرض الأول الجزء الأساسي. اضغط Zoom All لرؤية كل شيء.' : x).join('\n') : '';
-                const arCard = fmtReportAr(rep, nm) + arNote + '\nالعناصر المقروءة من الملف: ' + seen + '\nالعناصر المضافة إلى اللوحة: ' + NAR(added) + '\nأسطر التعليق المتخطاة: ' + NAR(cmtN) + '\nالأسطر الناقصة التي لم تُستورد: ' + NAR(incN) + (added ? '' : '\n0 عناصر: لا شيء قابل للرسم في model space (ورق فقط، أو كائنات غير مدعومة). البديل: AutoCAD SAVEAS DXF.');
+                const arCard = fmtReportAr(rep, nm) + arNote + '\nالعناصر المقروءة من الملف: ' + seen + '\nالعناصر المضافة إلى اللوحة: ' + NAR(added) + '\nأسطر التعليق المتخطاة: ' + NAR(cmtN) + '\nالأسطر الناقصة التي لم تُستورد: ' + NAR(incN) + (added ? '' : (_noObjs ? '\n0 عناصر: القارئ لم يُرجع أي كائن من هذا الملف' + (_dwgVer ? ' (إصدار ' + _dwgVer + ')' : '') + '. لم يُرسم شيء وملفك لم يتغيّر. إن كان الملف يفتح في أوتوكاد فاحفظه DXF وافتح ذلك الملف هنا؛ وإن لم يفتح هناك أيضاً فالملف تالف.' : '\n0 عناصر: لا شيء قابل للرسم في model space (ورق فقط، أو كائنات غير مدعومة). البديل: AutoCAD SAVEAS DXF.'));
                 window.SC_dwgReportAr = arCard;
-                ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + '\nEntities read from file: ' + seen + '\nItems added to the board: ' + added + (added ? '' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.'), arCard);
+                ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + '\nEntities read from file: ' + seen + '\nItems added to the board: ' + added + (added ? '' : (_noObjs ? '\n0 ITEMS: the reader returned no objects at all for this file' + (_dwgVer ? ' (DWG version ' + _dwgVer + ')' : '') + '. Nothing was drawn and your file was not changed. If the file opens in AutoCAD, SAVEAS DXF and open that file here; if it does not open there either, the file is damaged.' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.')), arCard);
             } catch (e) { if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من AutoCAD ثم افتحه هنا.'); }
             return true;
         }

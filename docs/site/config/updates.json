@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3402",
- "releaseNotes": "v3402: DWG - circles and arcs inside uniformly scaled blocks stay real circles and arcs instead of being converted to many-segment polylines. Everything else in the file is unchanged.",
+ "latestVersion": "v3403",
+ "releaseNotes": "v3403: a DWG that yields no objects now says so, with the file version, instead of \"Imported: nothing\".",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
