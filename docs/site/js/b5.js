@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3387';
+window.SC_VERSION = 'v3388';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4421,7 +4421,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         set();
     }
     function place() {
-        if (window.__scFmt3386) return; /* v3387: the top area and the column are laid out by the v3387 engine */
+        if (window.__scFmt3386) return; /* v3388: the top area and the column are laid out by the v3388 engine */
         try {
             var all = [].slice.call(document.querySelectorAll(SEL)).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
             var field = find('FIELD', all);
@@ -4444,7 +4444,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 
-/* v3387 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
+/* v3388 (owner's 14-item order, 11-12 and 12-12): the top area reads Home row, then the Select/Zoom/Undo row completed with Color, Size and Text, then the coordinates row; the right column is flush on the right edge 3 px in, under the coordinates row. Position and size only: no colour, label, command or drawing is touched. */
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
@@ -4572,6 +4572,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       document.body.appendChild(cb);
     }
     pin(cb, cx, cy + col.length * (CW + GAP), CW, 16);
+    /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */
+    try {
+      var want = {};
+      r1.concat(r2, col).forEach(function (e) { if (e && e.id) { var q = e.getBoundingClientRect(); want['#' + e.id] = q; } });
+      [].slice.call(document.querySelectorAll('.sc-dk,.fab-btn,.sc-tb')).forEach(function (e) {
+        if (r1.indexOf(e) >= 0 || r2.indexOf(e) >= 0 || col.indexOf(e) >= 0) return;
+        var tx = (e.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        var hit = null;
+        r1.concat(r2, col).forEach(function (m) { if (!hit && m && (m.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase() === tx) hit = m; });
+        if (!hit) return;
+        var q = hit.getBoundingClientRect();
+        pin(e, q.left, q.top, q.width, q.height); scale(e, q.height, 40);
+      });
+    } catch (e) {}
     /* item 8: the drawing-tabs row -15 px and the search row 25 px high; their bottom edge is the ad engine's */
     var tw = id('scDwgTabs'), cb2 = id('scCmdBar');
     if (tw) set(tw, { height: '20px', 'min-height': '20px' });

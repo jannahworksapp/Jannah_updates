@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3387",
- "releaseNotes": "v3387: every icon stays inside its button (Snap), the strip-hide button pins from the first paint, and older copies of a button are pinned with the live one.",
+ "latestVersion": "v3388",
+ "releaseNotes": "v3388: every copy of a re-rendered button is pinned with the live one, so the right column keeps its 3 px edge gap and its labels stay inside the button.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
