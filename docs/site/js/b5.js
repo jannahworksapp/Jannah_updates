@@ -560,7 +560,7 @@
         const qq = id => grp.querySelector(id);
         qq('#scbFile').onclick = () => { const on = menu.style.display !== 'block'; menu.style.display = on ? 'block' : 'none'; qq('#scbFile').classList.toggle('on', on); const sm = document.getElementById('scSetMenu'); if (sm) { sm.style.display = 'none'; qq('#scbSet').classList.remove('on'); } };
         const smenu = el('<div id="scSetMenu" class="scm"></div>'); smenu.style.cssText = 'position:fixed;left:6px;right:6px;top:52px;z-index:120;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none';
-        const sitems = [['⚙', 'الإعدادات', 'Settings', () => (window.SC_openSettingsPage ? SC_openSettingsPage() : openDynamicModal('settings'))], ['⟳', 'تحديث التطبيق', 'Update app (v' + String(window.SC_VERSION || '').replace(/^v/, '') + ')', () => window.SC_openVersion && SC_openVersion()], ['📱', 'تطبيق أندرويد', 'Android App', () => { location.href = 'app.html'; }], ['⏻', 'خروج', 'Exit', () => window.SC_askExit && SC_askExit()]];
+        const sitems = [['⚙', 'الإعدادات', 'Settings', () => (window.SC_openSettingsPage ? SC_openSettingsPage() : openDynamicModal('settings'))], ['⟳', 'تحديث التطبيق', 'Update app (v' + String(window.SC_VERSION || '').replace(/^v/, '') + ')', () => window.SC_openVersion && SC_openVersion()], ['⏻', 'خروج', 'Exit', () => window.SC_askExit && SC_askExit()]];
         sitems.forEach(i => { const d = el('<div class="it"><span style="width:28px;text-align:center;font-size:18px">' + i[0] + '</span><div><div class="ar">' + i[1] + '</div><div class="en">' + i[2] + '</div></div></div>'); d.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin:4px 0;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3'; d.querySelector('.ar').style.cssText = 'font-size:14px;direction:rtl'; d.querySelector('.en').style.cssText = 'font-size:11px;color:#8b949e'; d.onclick = () => { smenu.style.display = 'none'; qq('#scbSet').classList.remove('on'); i[3](); }; smenu.appendChild(d); });
         document.body.appendChild(smenu);
         qq('#scbSet').onclick = () => { const on = smenu.style.display !== 'block'; smenu.style.display = on ? 'block' : 'none'; qq('#scbSet').classList.toggle('on', on); menu.style.display = 'none'; qq('#scbFile').classList.remove('on'); };
@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3393';
+window.SC_VERSION = 'v3394';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4499,7 +4499,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var minUsed = 99;
     els.forEach(function (el) {
       if (!el) return;
-      var lim = ((el.__scFmtTarget && el.__scFmtTarget.w) || el.clientWidth) - 6;
+      var lim = ((el.__scFmtTarget && el.__scFmtTarget.w) || el.clientWidth) - 4;
       var bh = (el.__scFmtTarget && el.__scFmtTarget.h) || el.clientHeight || 40;
       var rr = Math.min(1, bh / 40), ih = Math.max(5, Math.round(16 * rr) - 1);
       /* the icon sits on top: the label has to end inside the button, so the height is the second limit */
@@ -4597,38 +4597,36 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
     /* 40 px icons: nine fit from 374 px up; below that GPS Options drops to the top of the right column, never a new row */
     /* 40 px icons: nine fit from 374 px up; below that Edit drops to the BOTTOM of the right column, never a new row */
-    var colTail = [], colEnd = [];
-    if (W < 374) { var ed = r1.filter(function (e) { return /^Edit$/i.test((e.innerText || '').trim()); })[0]; if (ed) { colEnd = [ed]; r1 = r1.filter(function (e) { return e !== ed; }); } }
-    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].concat(colTail, colEnd).filter(Boolean);
+    /* one proportional layout for every width: everything is measured from the 412 px reference and scaled by k,
+       the button counts never change (row 1 = 9, row 2 = 10, column = 5), and the ad space (150) and the
+       coordinates row (20) stay fixed */
+    var k = W / 412;
+    var EDGE = 3;
+    var H1 = 41 * k, B2 = 39 * k, CV = 40 * k;
+    var GV = Math.max(1, 1 * k);
+    var I1 = 16 * k, I2 = 17 * k, IC = 15 * k;
+    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
     var tog = id('scQtTog');
-    /* 40 px icons: nine fit from 374 px up; below that Field drops to the top of the right column, never a new row */
-    /* row 1 (owner's orders): every button 41 x 41, Home 14 px narrower than the leftover width it had,
-       1 px between the others, and the space freed after Home stays a single gap right after Home */
     var home = dk(/Home/i);
+    /* row 1: Home 64 k, the other eight 41 k, the leftover width shared equally between the eight gaps */
     if (r1.length >= 8) {
       var others = r1.filter(function (e) { return e !== home; });
-      var n1 = r1.length, ow = 41, oh = 41;
-      var base = innerWidth - 2 * M - others.length * 40 - (n1 - 1) * GAP; /* Home's width before the two orders */
-      var hw = base - 14;
-      if (home && hw >= 40) {
-        /* nothing empty is left in the row: the leftover width is shared equally between the gaps */
-        var g1 = n1 > 1 ? (innerWidth - 2 * M - hw - others.length * ow) / (n1 - 1) : 0;
-        if (g1 < GAP) g1 = GAP;
-        pin(home, M, M, hw, oh); scale(home, oh, 40, 16);
-        var x1 = M + hw + g1;
-        for (var i1 = 0; i1 < others.length; i1++) { pin(others[i1], x1, M, ow, oh); scale(others[i1], oh, 40, 16); x1 += ow + g1; }
-      } else { spread(r1, M, 40); }
+      var n1 = r1.length, hw = 64 * k;
+      var g1 = n1 > 1 ? (W - 2 * EDGE - hw - others.length * H1) / (n1 - 1) : 0;
+      if (g1 < GV) g1 = GV;
+      pin(home, EDGE, M, hw, H1); scale(home, H1, 40, I1);
+      var x1 = EDGE + hw + g1;
+      for (var i1 = 0; i1 < others.length; i1++) { pin(others[i1], x1, M, H1, H1); scale(others[i1], H1, 40, I1); x1 += H1 + g1; }
     }
-    var y2 = M + R1H + GAP, y3 = y2 + R2H + GAP;
+    var y2 = M + H1 + GV, y3 = y2 + 42 * k + GV;
     var stripOff = hidden(HK), colOff = hidden(CK);
+    /* row 2: ten equal buttons, the leftover width shared equally between the nine gaps */
     if (r2.length >= 8) {
       if (stripOff) r2.forEach(function (e) { set(e, { display: 'none' }); });
       else {
-        /* every button is 40 x 40 with a 1 px minimum between them and 3 px edges:
-           whatever does not fit in the row drops to the column, in its own order, and Edit stays last */
-        while (r2.length > 1 && 2 * M + r2.length * R2H + (r2.length - 1) * GAP > W) { colTail.unshift(r2.pop()); }
-        col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].concat(colTail, colEnd).filter(Boolean);
-        spread(r2, y2, R2H, 17, R2H);
+        var g2 = (W - 2 * EDGE - r2.length * B2) / (r2.length - 1);
+        if (g2 < GV) g2 = GV;
+        for (var i2 = 0; i2 < r2.length; i2++) { pin(r2[i2], EDGE + i2 * (B2 + g2), y2, B2, 42 * k); scale(r2[i2], 42 * k, 40, I2); }
         r2.forEach(function (e) { set(e, { 'z-index': '91' }); });
       }
     }
@@ -4653,8 +4651,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     /* both hide buttons are 20 x 20 with a 15 px arrow: the left one keeps the coordinates row's y, the right one too */
     if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, TOGW); } }
-    var cy = (stripOff ? y2 : y3 + TOGW) + GAP, cx = W - M - CW;
-    for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CW + GAP), CW, CW); set(col[i], { 'z-index': '91' }); scale(col[i], CW, 40); } }
+    var cy = (stripOff ? y2 : y3 + R3H + GV) + (stripOff ? 0 : GV), cx = W - EDGE - CV;
+    for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CV + GV), CV, CV); set(col[i], { 'z-index': '91' }); scale(col[i], CV, 40, IC); } }
     var cb = id('scFmtColBtn');
     if (!cb) {
       cb = document.createElement('button'); cb.id = 'scFmtColBtn'; cb.type = 'button';
@@ -4664,7 +4662,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       document.body.appendChild(cb);
     }
     /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
-    pin(cb, cx, (stripOff ? y2 : y3), TOGW, TOGW);
+    pin(cb, W - EDGE - TOGW, (stripOff ? y2 : y3), TOGW, TOGW);
     set(cb, { 'font-size': '16px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
     var allP = r1.concat(r2, col).concat([tog]);
     /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */
@@ -4736,7 +4734,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (tw) set(tw, { display: botOff ? 'none' : 'flex' });
     if (cb2) set(cb2, { display: botOff ? 'none' : 'flex' });
     var adT = adS ? Math.round(adS.getBoundingClientRect().top) : innerHeight - 60;
-    pin(bb, innerWidth - M - CW, adT - 67, CW, CW);
+    pin(bb, innerWidth - EDGE - 40, adT - 67, 40, 40);
     set(bb, { 'background-color': '#161b22', background: '#161b22', color: '#c9d1d9', 'font-size': '15px', 'line-height': '1',
       display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'z-index': '92', border: '1px solid #46505f' });
     var bg2 = botOff ? '\u25B2' : '\u25BC'; if (bb.textContent !== bg2) bb.textContent = bg2;

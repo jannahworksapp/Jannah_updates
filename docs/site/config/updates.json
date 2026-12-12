@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3393",
- "releaseNotes": "v3393: in-app privacy policy (Google Play) with the full page at privacy.html, the update bar shows the download size (22 MB) before it starts, and the APK download path is closed.",
+ "latestVersion": "v3394",
+ "releaseNotes": "v3394: one proportional layout at every screen width (scaled from 412): 9 buttons in row one, 10 in row two, 5 in the column, 3 px edges, no clipped text; and the in-app Android APK download entries are removed for Google Play.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
