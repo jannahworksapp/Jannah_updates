@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3382';
+window.SC_VERSION = 'v3383';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4308,30 +4308,48 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
 })();
 
-/* v3381: reserved ad space at the very bottom; the search row above it; the drawing-name row above that. Nothing else moves. */
+/* v3381/v3383: adaptive ad space at the very bottom (auto height, min 50, initial reservation from screen width); the search row above it and the drawing-name row above that, 1 px apart. */
 (function () {
+    var RATIO = 50 / 320; /* standard mobile banner: 320 x 50 */
+    function reserve() {
+        var ad = document.getElementById('scAdSlot');
+        var h = ad ? ad.getBoundingClientRect().height : 0;
+        if (!h || !isFinite(h)) h = Math.max(50, Math.round(innerWidth * RATIO));
+        return Math.round(h);
+    }
     function apply() {
         try {
-            if (!document.getElementById('scAdSlot')) {
-                var ad = document.createElement('div');
+            var ad = document.getElementById('scAdSlot');
+            if (!ad) {
+                ad = document.createElement('div');
                 ad.id = 'scAdSlot';
-                ad.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:50px;z-index:59;background:#010409;border-top:1px solid #30363d;';
+                ad.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:auto;min-height:50px;z-index:59;background:#010409;border-top:1px solid #30363d;box-sizing:border-box;';
+                var inner = document.createElement('div');
+                inner.id = 'scAdSlotAd';
+                inner.style.cssText = 'width:100%;min-height:' + Math.max(50, Math.round(innerWidth * RATIO)) + 'px;';
+                ad.appendChild(inner);
                 document.body.appendChild(ad);
+                try { new ResizeObserver(apply).observe(ad); } catch (e) {}
             }
-            var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', '50px', 'important');
+            try { var inn = document.getElementById('scAdSlotAd'); if (inn) inn.style.minHeight = Math.max(50, Math.round(innerWidth * RATIO)) + 'px'; } catch (e) {}
+            var h = reserve();
+            var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', (h + 1) + 'px', 'important');
             var tw = document.getElementById('scDwgTabs');
             if (tw) {
-                tw.style.setProperty('bottom', '102px', 'important');
+                tw.style.setProperty('bottom', (h + 29) + 'px', 'important');
                 if (!tw.__adWatch) {
                     tw.__adWatch = new MutationObserver(function () {
-                        if (tw.style.getPropertyValue('bottom') !== '102px') tw.style.setProperty('bottom', '102px', 'important');
+                        var want = (reserve() + 29) + 'px';
+                        if (tw.style.getPropertyValue('bottom') !== want) tw.style.setProperty('bottom', want, 'important');
                     });
                     tw.__adWatch.observe(tw, { attributes: true, attributeFilter: ['style'] });
                 }
             }
         } catch (e) {}
     }
+    window.SC_adLayout = apply;
     apply(); setTimeout(apply, 600); setTimeout(apply, 1500); setTimeout(apply, 3000); setTimeout(apply, 6000);
+    window.addEventListener('resize', function () { setTimeout(apply, 50); });
 })();
 
 /* v3382: a light frame on every control so it reads in direct sun. Outline only (inset): no size, position, order or fill colour changes. */
@@ -4352,4 +4370,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     paint();
     [300, 900, 1800, 3200, 6000].forEach(function (t) { setTimeout(paint, t); });
     try { new MutationObserver(paint).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+})();
+
+/* v3383: the search row (scCmdBar) is 27 px tall instead of 52; the text field and Enter are sized to fit inside it. Nothing else moves. */
+(function () {
+    try {
+        var st = document.createElement('style'); st.id = 'scCmd27';
+        st.textContent = [
+            '#scCmdBar{height:27px!important;min-height:27px!important;padding:0 3px!important;display:flex!important;align-items:center!important;overflow:hidden!important;box-sizing:border-box!important}',
+            '#scCmdBar input{height:23px!important;min-height:23px!important;max-height:23px!important;padding:0 6px!important;font-size:12px!important;line-height:23px!important;box-sizing:border-box!important}',
+            '#scCmdBar button{height:23px!important;min-height:23px!important;max-height:23px!important;padding:0 8px!important;font-size:11px!important;line-height:21px!important;box-sizing:border-box!important}',
+            '#scCmdBar span,#scCmdBar div{font-size:11px!important;line-height:23px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}'
+        ].join('');
+        (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
 })();

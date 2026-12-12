@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3382",
- "releaseNotes": "v3382: a light frame (2px #E6EDF3) on every button and field so it reads in direct sun; sizes, positions and colours unchanged.",
+ "latestVersion": "v3383",
+ "releaseNotes": "v3383: the search row is 27 px tall (was 52); the text field and Enter fit inside it. Nothing else moved.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
