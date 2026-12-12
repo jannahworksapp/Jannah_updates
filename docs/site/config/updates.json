@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3398",
- "releaseNotes": "v3398: the strip-hide arrow stays visible and in place when the rows are hidden and always brings them back; the right column starts below the arrow when the strip is hidden.",
+ "latestVersion": "v3399",
+ "releaseNotes": "v3399: the command suggestion list ends above the command bar, so the Enter button always receives its own tap; the list itself still works.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
