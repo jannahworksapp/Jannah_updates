@@ -6,7 +6,7 @@
   "apkBytes": 5132075,
   "package": "com.jannah.pdfreader",
   "notes": {
-    "ar": "أول إصدار من قارئ Jannah PDF: محرك عرض داخلي على PdfRenderer بدل المكتبة القديمة، فتح الملفات الكبيرة، وضع صفحتين، تكبير بالنقر المزدوج، فهرس وأدوات علامات مرجعية، وتذكّر آخر صفحة. الواجهة عربية فصحى مع المصطلح الإنجليزي بجانبه، وشاشة «حول» بالإنجليزية.",
-    "en": "First Jannah PDF reader build: in-process PdfRenderer engine replacing the old library, large-file opening, two-page mode, double-tap zoom, outline and bookmarks, and last-page memory. Arabic UI in MSA with the English term beside it; About screen in English."
+    "ar": "الإصدار 1.0.335: شريط الإعلان الحقيقي أسفل الشاشة، وإصلاح توقف التطبيق عند بدء التشغيل. لا تغيير في الحسابات ولا في الواجهة.",
+    "en": "Build 1.0.335: the real ad strip at the bottom of the screen, and the launch crash fixed. No change to the calculations or the interface."
   }
 }
