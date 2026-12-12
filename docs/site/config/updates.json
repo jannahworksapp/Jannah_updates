@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3383",
- "releaseNotes": "v3383: the search row is 27 px tall (was 52); the text field and Enter fit inside it. Nothing else moved.",
+ "latestVersion": "v3384",
+ "releaseNotes": "v3384: right column starts under Field as Draw, Measure, Pan, DIST, ID POINT, Color, Size, Text, Select (position only).",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

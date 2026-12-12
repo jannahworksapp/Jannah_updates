@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3383';
+window.SC_VERSION = 'v3384';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4384,4 +4384,60 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         ].join('');
         (document.head || document.documentElement).appendChild(st);
     } catch (e) {}
+})();
+
+/* v3384: the right column starts under Field and reads Draw, Measure, Pan, DIST, ID POINT, Color, Size, Text, Select. Position only: same size, frame and colours. */
+(function () {
+    var SEL = '#scTopbar button,#scTopbar .sc-tb,#scDock button,#scDock .sc-dk,#scRight button,#scRight .sc-tb,.fab-container .fab-btn,#top-ribbon button,#scRail button,#scRail .sc-rail-btn,#scPropBtns button';
+    var ORDER = ['DRAW', 'MEASURE', 'PAN', 'DIST', 'ID POINT', 'COLOR', 'SIZE', 'TEXT', 'SELECT'];
+    function label(e) {
+        var t = (e.innerText || e.textContent || '').toUpperCase().replace(/[^A-Z ]+/g, ' ');
+        return t.replace(/\s+/g, ' ').trim();
+    }
+    function find(name, list) {
+        var i, t;
+        for (i = 0; i < list.length; i++) { if (label(list[i]) === name) return list[i]; }
+        for (i = 0; i < list.length; i++) { t = label(list[i]); if (t.indexOf(name + ' ') === 0) return list[i]; }
+        for (i = 0; i < list.length; i++) { if (label(list[i]).indexOf(name) >= 0) return list[i]; }
+        return null;
+    }
+    function pin(el, x, y, w) {
+        var want = { position: 'fixed', left: x + 'px', top: y + 'px', width: w + 'px' };
+        function set() {
+            try {
+                if (el.style.getPropertyValue('top') !== want.top || el.style.getPropertyValue('left') !== want.left || el.style.getPropertyPriority('top') !== 'important') {
+                    el.style.setProperty('position', want.position, 'important');
+                    el.style.setProperty('left', want.left, 'important');
+                    el.style.setProperty('top', want.top, 'important');
+                    el.style.setProperty('width', want.width, 'important');
+                }
+            } catch (e) {}
+        }
+        el.__pinSet = set; el.__pinWant = want;
+        if (!el.__pinWatch) {
+            el.__pinWatch = new MutationObserver(function () { try { el.__pinSet(); } catch (e) {} });
+            el.__pinWatch.observe(el, { attributes: true, attributeFilter: ['style'] });
+        }
+        set();
+    }
+    function place() {
+        try {
+            var all = [].slice.call(document.querySelectorAll(SEL)).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+            var field = find('FIELD', all);
+            if (!field) return;
+            var fr = field.getBoundingClientRect();
+            if (!fr.width) return;
+            var x = Math.round(fr.left), y = Math.round(fr.bottom) + 1;
+            ORDER.forEach(function (name) {
+                var el = find(name, all);
+                if (!el) return;
+                var h = Math.round(el.getBoundingClientRect().height) || 40;
+                pin(el, x, y, 40);
+                y += h + 1;
+            });
+        } catch (e) {}
+    }
+    window.SC_columnPlace = place;
+    var n = 0, iv = setInterval(function () { place(); if (++n > 85) clearInterval(iv); }, 700);
+    [200, 800, 2000, 4000, 7000, 10000].forEach(function (t) { setTimeout(place, t); });
 })();

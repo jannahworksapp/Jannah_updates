@@ -1,5 +1,5 @@
 {
- "version": "v3383",
+ "version": "v3384",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -143,5 +143,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3383: the search row is 27 px tall (was 52); the text field and Enter fit inside it. Nothing else moved."
+ "releaseNotes": "v3384: right column starts under Field as Draw, Measure, Pan, DIST, ID POINT, Color, Size, Text, Select (position only)."
 }
