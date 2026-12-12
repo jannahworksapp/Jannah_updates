@@ -1,9 +1,9 @@
 {
-  "versionCode": 47,
+  "versionCode": 46,
   "versionName": "2.9.25",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JanH-Land-Survey-Calculator-2.9.25-vc47.apk",
-  "sha256": "14561ac07b25583e84f7b777df2866ace349a5dc6f5f5d48cf8def0b9cbec903",
-  "apkBytes": 7290743,
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/survey/JannahSurvey-vc46.apk",
+  "sha256": "4916c7bfaba06670dd5e319aed6837aabda1347c865e6d121dcce43f25cbad3b",
+  "apkBytes": 7383342,
   "notes": {
     "ar": "شاشة الإحداثيات بقت تفتح بخانات فاضية تمامًا: اتشالت الأرقام الجاهزة (500.000 / 800.000 / 30.8666 / 242.671 / 624.500 / 1008.300) من كل المودات، وبيفضل المحفوظ للمستخدم بس. وأزرار الشاشة بقت بحشو ١٢dp من الناحيتين وخط ١١.٥sp، وزرار «Stake out» اتقصّر لـ«Stake» عشان النص يبان جوّه الإطار على ٣٦٠. مفيش أي تغيير في الحسابات.",
     "en": "The coords screen now opens with completely empty fields: the ready-made numbers (500.000 / 800.000 / 30.8666 / 242.671 / 624.500 / 1008.300) are gone from every mode, and only the user's own saved values remain. The screen buttons now have 12dp padding on both sides at 11.5sp, and «Stake out» is shortened to «Stake» so the label sits inside the frame at 360. No calculation changed."
