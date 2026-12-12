@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3391",
- "releaseNotes": "v3391: both hide buttons are 40x40 with a 20 px arrow for an easy tap, and the right column starts 1 px below the column-hide button.",
+ "latestVersion": "v3392",
+ "releaseNotes": "v3392: both hide buttons are 20x20 with a 15 px arrow, and the right column starts 1 px below the column-hide button.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
