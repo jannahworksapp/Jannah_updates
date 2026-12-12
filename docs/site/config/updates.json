@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3390",
- "releaseNotes": "v3390: every top button 41x41 with a 16 px icon (Home 64x41 on 412 and 53x41 on 360, light yellow), row two 42x42 with a 17 px icon, the leftover width shared equally between the gaps, one button folds the bottom rows, and the ad space is 150 px with a 1 px gap under the rows.",
+ "latestVersion": "v3391",
+ "releaseNotes": "v3391: both hide buttons are 40x40 with a 20 px arrow for an easy tap, and the right column starts 1 px below the column-hide button.",
  "force": false,
  "downloadUrl": "/get/JannahCAD.apk",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

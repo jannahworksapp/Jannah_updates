@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3390';
+window.SC_VERSION = 'v3391';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4448,7 +4448,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
-  var M = 3, R1H = 41, R2H = 42, R3H = 20, GAP = 1, CW = 40, TOGW = 27;
+  var M = 3, R1H = 41, R2H = 42, R3H = 20, GAP = 1, CW = 40, TOGW = 40;
   var HK = 'sc_fmt_strip', CK = 'sc_fmt_col';
   function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
@@ -4651,8 +4651,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); });
       }
     }
-    if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, R3H); } }
-    var cy = (stripOff ? y2 : y3 + R3H) + GAP, cx = W - M - CW;
+    /* both hide buttons are 40 x 40 for a comfortable tap: the left one keeps the coordinates row's y, the right one too */
+    if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, TOGW); } }
+    var cy = (stripOff ? y2 : y3 + TOGW) + GAP, cx = W - M - CW;
     for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CW + GAP), CW, CW); set(col[i], { 'z-index': '91' }); scale(col[i], CW, 40); } }
     var cb = id('scFmtColBtn');
     if (!cb) {
@@ -4663,7 +4664,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       document.body.appendChild(cb);
     }
     /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
-    pin(cb, cx, (stripOff ? y2 : y3), CW, 20);
+    pin(cb, cx, (stripOff ? y2 : y3), CW, CW);
     set(cb, { 'font-size': '16px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
     var allP = r1.concat(r2, col).concat([tog]);
     /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */
@@ -4683,7 +4684,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     try { fitLabels(allP); } catch (e) {}
     /* the owner's order: both hide buttons keep their box, their glyphs grow to 16 px */
     /* both hide buttons keep their box: the column arrow 16 px, the strip arrow 20 px (the most that fits a 20 px row) */
-    [{ el: cb, ic: 16 }, { el: tog, ic: 20 }].forEach(function (o) {
+    [{ el: cb, ic: 20 }, { el: tog, ic: 20 }].forEach(function (o) {
       var h = o.el; if (!h) return;
       set(h, { 'font-size': o.ic + 'px', 'line-height': '1' });
       [].slice.call(h.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
