@@ -980,6 +980,8 @@
     try { if (localStorage.getItem(KEY) === '1') H.classList.add('sc-qt-off'); } catch (_) { }
     const css = document.createElement('style');
     css.textContent = 'html.sc-qt-off .sc-qt{display:none!important}' +
+        /* v3407: the GPS quick button carries its own id rule, so the class rule alone left it on screen when the row was hidden */
+        'html.sc-qt-off #scFabGps{display:none!important}' +
         '#scQtTog{position:fixed;z-index:61;width:22px;height:30px;padding:0;margin:0;border:1px solid #4a5d75;border-radius:8px;background:#2b3748;color:#e6edf3;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
         '#scQtTog svg{width:14px;height:14px;display:block;transition:none}' +
         'html.sc-qt-off #scQtTog svg{transform:rotate(180deg)}';

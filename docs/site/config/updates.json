@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3406",
- "releaseNotes": "v3406: the quick-row hide arrow works in landscape again (it fell back to a handler that lays nothing out there).",
+ "latestVersion": "v3407",
+ "releaseNotes": "v3407: the GPS quick button now hides with the quick-tools row and comes back with it, in the same place.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
