@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3389';
+window.SC_VERSION = 'v3390';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4336,10 +4336,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', (h + 1) + 'px', 'important');
             var tw = document.getElementById('scDwgTabs');
             if (tw) {
-                tw.style.setProperty('bottom', (h + 29) + 'px', 'important');
+                tw.style.setProperty('bottom', (h + 27) + 'px', 'important');
                 if (!tw.__adWatch) {
                     tw.__adWatch = new MutationObserver(function () {
-                        var want = (reserve() + 29) + 'px';
+                        var want = (reserve() + 27) + 'px';
                         if (tw.style.getPropertyValue('bottom') !== want) tw.style.setProperty('bottom', want, 'important');
                     });
                     tw.__adWatch.observe(tw, { attributes: true, attributeFilter: ['style'] });
@@ -4448,7 +4448,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
-  var M = 3, R1H = 36, R2H = 30, R3H = 20, GAP = 1, CW = 30, TOGW = 22;
+  var M = 3, R1H = 41, R2H = 42, R3H = 20, GAP = 1, CW = 40, TOGW = 27;
   var HK = 'sc_fmt_strip', CK = 'sc_fmt_col';
   function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
@@ -4462,74 +4462,125 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
     /* the shorthand too, and min/max: another engine writes inset and max-width on the same button */
     var L = Math.round(x) + 'px', T = Math.round(y) + 'px', WW = Math.round(w) + 'px', HH = Math.round(h) + 'px';
+    /* the ring is added once: every copy of it is dropped from the existing list, so the shadow never grows */
+    var _layers = (el.style.getPropertyValue('box-shadow') || '').split(/,(?![^(]*\))/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'none' && !(/inset/.test(x) && /230,\s*237,\s*243/.test(x)); });
+    var _shadow = 'inset 0 0 0 2px #E6EDF3' + (_layers.length ? ', ' + _layers.join(', ') : '');
+    if (el.style.getPropertyValue('box-shadow') !== _shadow || el.style.getPropertyPriority('box-shadow') !== 'important') el.style.setProperty('box-shadow', _shadow, 'important');
+    if (el.style.getPropertyValue('outline') !== 'none') el.style.setProperty('outline', 'none', 'important');
+    if (el.style.getPropertyValue('border-radius') !== '8px') el.style.setProperty('border-radius', '8px', 'important');
     set(el, { inset: T + ' auto auto ' + L, position: 'fixed', left: L, top: T, right: 'auto', bottom: 'auto',
-      width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0', 'z-index': '75' });
+      width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0', 'z-index': '90' });
+    el.__scFmtTarget = { w: Math.round(w), h: Math.round(h) };
   }
-  function spread(list, y, h) {
+  function spread(list, y, h, ic, cw) {
     var n = list.length; if (!n) return;
-    /* one identical gap and one identical cell in the row at any width: whole pixels only, the leftover split between the two side margins */
-    var w = Math.floor((innerWidth - 2 * M - (n - 1) * GAP) / n);
-    var total = n * w + (n - 1) * GAP;
-    var left = Math.max(M, Math.floor((innerWidth - total) / 2));
-    for (var i = 0; i < n; i++) { pin(list[i], left + i * (w + GAP), y, w, h); scale(list[i], h, 40); }
+    /* 3 px edges, equal buttons, and the width left over shared equally between the gaps */
+    var w = Math.min(cw || 40, Math.floor((innerWidth - 2 * M - (n - 1) * GAP) / n));
+    if (h === undefined) h = w;
+    var g = n > 1 ? (innerWidth - 2 * M - n * w) / (n - 1) : 0;
+    if (g < GAP) g = GAP;
+    for (var i = 0; i < n; i++) { pin(list[i], M + i * (w + g), y, w, h); scale(list[i], h, 40, ic); }
   }
   /* every label and icon inside a button scales with the button, so nothing is ever clipped or spills out */
+  /* the width the label really renders at: the canvas font carries the label's own weight, style, family and letter spacing */
   var _mc = null;
-  function textW(t, f, fam) {
-    try { _mc = _mc || document.createElement('canvas').getContext('2d'); _mc.font = f + 'px ' + fam; return _mc.measureText(t).width; } catch (e) { return t.length * f * 0.62; }
+  function textW(t, f, cs) {
+    try {
+      _mc = _mc || document.createElement('canvas').getContext('2d');
+      _mc.font = (cs.fontStyle || 'normal') + ' ' + (cs.fontWeight || '400') + ' ' + f + 'px ' + (cs.fontFamily || 'sans-serif');
+      var w = _mc.measureText(t).width;
+      var ls = parseFloat(cs.letterSpacing); if (ls > 0) w += (t.length - 1) * ls;
+      return w;
+    } catch (e) { return t.length * f * 0.62; }
   }
-  /* every label and icon inside a button fits inside that button: measured, never guessed */
-  function scale(el, h, base) {
+  /* every label takes the largest size that fits its own button (1 px spare), never below 7 px;
+     a name that still does not fit on one line at 7 px wraps to two lines instead of shrinking */
+  function fitLabels(els) {
+    var minUsed = 99;
+    els.forEach(function (el) {
+      if (!el) return;
+      var lim = ((el.__scFmtTarget && el.__scFmtTarget.w) || el.clientWidth) - 6;
+      var bh = (el.__scFmtTarget && el.__scFmtTarget.h) || el.clientHeight || 40;
+      var rr = Math.min(1, bh / 40), ih = Math.max(5, Math.round(16 * rr) - 1);
+      /* the icon sits on top: the label has to end inside the button, so the height is the second limit */
+      var availH = bh - ih - 4;
+      if (lim < 4 || availH < 6) return;
+      [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
+        if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
+        var t = (c.innerText || '').trim();
+        if (!t) return;
+        var cs = getComputedStyle(c), availW = lim - 0.5;
+        var best = 0, lines = 1;
+        /* one line first: the largest size whose width fits the button and whose height fits under the icon */
+        for (var f = 13; f >= 7; f -= 0.5) {
+          if (f * 1.05 > availH) continue;
+          if (textW(t, f, cs) <= availW) { best = f; lines = 1; break; }
+        }
+        /* two lines only when the name cannot sit on one line at 7 px, and then no word is cut */
+        if (!best) {
+          var words = t.split(/\s+/);
+          for (var f2 = 13; f2 >= 7; f2 -= 0.5) {
+            if (2 * f2 > availH) continue;
+            var mw = 0;
+            for (var wj = 0; wj < words.length; wj++) mw = Math.max(mw, textW(words[wj], f2, cs));
+            if (mw <= availW && textW(t, f2, cs) <= 2 * availW) { best = f2; lines = 2; break; }
+          }
+        }
+        if (!best) { best = 7; lines = 2; }
+        /* the box comes first: the rendered width is only meaningful once the label knows its own limit */
+        c.style.setProperty('max-width', lim + 'px', 'important');
+        c.style.setProperty('overflow', 'visible', 'important');
+        c.style.setProperty('transform', 'none', 'important');
+        if (lines === 1) {
+          c.style.setProperty('white-space', 'nowrap', 'important');
+          c.style.setProperty('word-break', 'normal', 'important');
+          c.style.setProperty('overflow-wrap', 'normal', 'important');
+          c.style.setProperty('line-height', '1.05', 'important');
+          c.style.setProperty('font-size', best + 'px', 'important');
+          /* the rendered width is the last word: step down until the label really fits its own button */
+          for (var g2 = 0; g2 < 8 && c.scrollWidth > lim + 1 && best > 7; g2++) { best -= 0.5; c.style.setProperty('font-size', best + 'px', 'important'); }
+          if (best <= 7 && c.scrollWidth > lim + 1) { c.style.setProperty('white-space', 'normal', 'important'); }
+        } else {
+          c.style.setProperty('white-space', 'normal', 'important');
+          c.style.setProperty('word-break', 'break-word', 'important');
+          c.style.setProperty('overflow-wrap', 'anywhere', 'important');
+          c.style.setProperty('line-height', '1', 'important');
+          c.style.setProperty('font-size', best + 'px', 'important');
+        }
+        if (best < minUsed) minUsed = best;
+      });
+    });
+    if (minUsed < 99) window.__scFmtFont = minUsed;
+  }
+  /* icons: sized to their own button, never outside it */
+  function scale(el, h, base, ic) {
     if (!el) return;
     var r = h / (base || 40); if (r > 1) r = 1;
-    var fs = Math.max(5, Math.round(11 * r * 10) / 10);
     set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center',
       gap: '0px', padding: '0px', 'box-sizing': 'border-box', overflow: 'hidden' });
-    var lim = el.clientWidth - 6;
-    var iw = Math.max(5, Math.round(16 * r) - 1);
+    var iw = ic ? ic : Math.max(5, Math.round(16 * r) - 1);
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
       g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
       g.style.setProperty('max-width', iw + 'px', 'important'); g.style.setProperty('max-height', iw + 'px', 'important');
       g.style.setProperty('display', 'block', 'important'); g.style.setProperty('flex', '0 0 auto', 'important');
-      g.style.setProperty('overflow', 'hidden', 'important'); g.style.setProperty('vertical-align', 'top', 'important'); g.style.setProperty('padding', '0', 'important'); g.style.setProperty('margin', '0', 'important');
+      g.style.setProperty('overflow', 'hidden', 'important');
       if (g.parentElement) { g.parentElement.style.setProperty('width', iw + 'px', 'important'); g.parentElement.style.setProperty('height', iw + 'px', 'important');
         g.parentElement.style.setProperty('line-height', '0', 'important'); g.parentElement.style.setProperty('display', 'flex', 'important');
         g.parentElement.style.setProperty('align-items', 'center', 'important'); g.parentElement.style.setProperty('justify-content', 'center', 'important');
         g.parentElement.style.setProperty('overflow', 'hidden', 'important'); g.parentElement.style.setProperty('flex', '0 0 auto', 'important'); }
     });
+    [].slice.call(el.querySelectorAll('.sc-dk-ic')).forEach(function (g) {
+      g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
+      g.style.setProperty('display', 'flex', 'important'); g.style.setProperty('align-items', 'center', 'important');
+      g.style.setProperty('justify-content', 'center', 'important'); g.style.setProperty('overflow', 'hidden', 'important');
+      g.style.setProperty('font-size', Math.max(7, Math.round(iw * 0.85)) + 'px', 'important');
+      g.style.setProperty('line-height', '1', 'important');
+    });
     [].slice.call(el.children).forEach(function (c) {
       if ((c.innerText || '').trim()) return;
-      /* an icon glyph is a font glyph inside a fixed box: size the glyph to the box, or it pokes out */
       c.style.setProperty('font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
       c.style.setProperty('line-height', '1', 'important');
       c.style.setProperty('overflow', 'hidden', 'important');
-      var cw = c.getBoundingClientRect().width, chh = c.getBoundingClientRect().height;
-      if (cw > iw + 1 || chh > h * 0.58 + 1) {
-        c.style.setProperty('width', iw + 'px', 'important'); c.style.setProperty('height', Math.min(iw, Math.round(h * 0.58)) + 'px', 'important');
-        c.style.setProperty('max-width', '100%', 'important'); c.style.setProperty('overflow', 'hidden', 'important');
-        c.style.setProperty('font-size', Math.max(6, Math.round(iw * 0.9)) + 'px', 'important');
-      }
-    });
-    var maxLine = Math.max(5, h * 0.42);
-    [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
-      var t = (c.innerText || '').trim(); if (!t) return;
-      c.style.setProperty('white-space', 'nowrap', 'important');
-      c.style.setProperty('line-height', '1', 'important');
-      var fam = getComputedStyle(c).fontFamily || 'sans-serif';
-      var f = fs;
-      for (var k = 0; k < 22 && f > 4.5 && (textW(t, f, fam) > lim || f > maxLine); k++) f = Math.round((f - 0.3) * 10) / 10;
-      c.style.setProperty('font-size', f + 'px', 'important');
-      c.style.setProperty('max-width', lim + 'px', 'important');
-      c.style.setProperty('overflow', 'hidden', 'important');
-      c.style.setProperty('text-overflow', 'clip', 'important');
-      /* last resort: squeeze the label horizontally so it can never cross the button edge */
-      var need = textW(t, f, fam);
-      if (need > lim && lim > 4) {
-        var k2 = lim / need;
-        c.style.setProperty('transform', 'scaleX(' + (Math.round(k2 * 1000) / 1000) + ')', 'important');
-        c.style.setProperty('transform-origin', 'center center', 'important');
-        c.style.setProperty('display', 'inline-block', 'important');
-      }
     });
   }
   function hidden(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
@@ -4544,16 +4595,52 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), dk(/^Edit$/i), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
     var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), dk(/^Snap$/i), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
     var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
-    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
+    /* 40 px icons: nine fit from 374 px up; below that GPS Options drops to the top of the right column, never a new row */
+    /* 40 px icons: nine fit from 374 px up; below that Edit drops to the BOTTOM of the right column, never a new row */
+    var colTail = [], colEnd = [];
+    if (W < 374) { var ed = r1.filter(function (e) { return /^Edit$/i.test((e.innerText || '').trim()); })[0]; if (ed) { colEnd = [ed]; r1 = r1.filter(function (e) { return e !== ed; }); } }
+    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].concat(colTail, colEnd).filter(Boolean);
     var tog = id('scQtTog');
-    if (r1.length >= 8) spread(r1, M, R1H);
+    /* 40 px icons: nine fit from 374 px up; below that Field drops to the top of the right column, never a new row */
+    /* row 1 (owner's orders): every button 41 x 41, Home 14 px narrower than the leftover width it had,
+       1 px between the others, and the space freed after Home stays a single gap right after Home */
+    var home = dk(/Home/i);
+    if (r1.length >= 8) {
+      var others = r1.filter(function (e) { return e !== home; });
+      var n1 = r1.length, ow = 41, oh = 41;
+      var base = innerWidth - 2 * M - others.length * 40 - (n1 - 1) * GAP; /* Home's width before the two orders */
+      var hw = base - 14;
+      if (home && hw >= 40) {
+        /* nothing empty is left in the row: the leftover width is shared equally between the gaps */
+        var g1 = n1 > 1 ? (innerWidth - 2 * M - hw - others.length * ow) / (n1 - 1) : 0;
+        if (g1 < GAP) g1 = GAP;
+        pin(home, M, M, hw, oh); scale(home, oh, 40, 16);
+        var x1 = M + hw + g1;
+        for (var i1 = 0; i1 < others.length; i1++) { pin(others[i1], x1, M, ow, oh); scale(others[i1], oh, 40, 16); x1 += ow + g1; }
+      } else { spread(r1, M, 40); }
+    }
     var y2 = M + R1H + GAP, y3 = y2 + R2H + GAP;
     var stripOff = hidden(HK), colOff = hidden(CK);
-    if (r2.length >= 8) { if (stripOff) r2.forEach(function (e) { set(e, { display: 'none' }); }); else spread(r2, y2, R2H); }
+    if (r2.length >= 8) {
+      if (stripOff) r2.forEach(function (e) { set(e, { display: 'none' }); });
+      else {
+        /* every button is 40 x 40 with a 1 px minimum between them and 3 px edges:
+           whatever does not fit in the row drops to the column, in its own order, and Edit stays last */
+        while (r2.length > 1 && 2 * M + r2.length * R2H + (r2.length - 1) * GAP > W) { colTail.unshift(r2.pop()); }
+        col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].concat(colTail, colEnd).filter(Boolean);
+        spread(r2, y2, R2H, 17, R2H);
+        r2.forEach(function (e) { set(e, { 'z-index': '91' }); });
+      }
+    }
+    /* the dock panel's own background sits at z 70 over the ribbon (z 20) and covered the top of row 2:
+       it goes transparent, so the 2 px white frame of every row-2 button shows on all four sides */
+    var dk0 = document.getElementById('scDock');
+    if (dk0) set(dk0, { background: 'transparent', 'background-color': 'transparent', 'box-shadow': 'none', border: '0' });
     var rb = document.querySelector('.top-ribbon'), r3 = document.querySelector('.ribbon-row3');
+
     if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: (y3 + R3H) + 'px', 'min-height': (y3 + R3H) + 'px', 'z-index': '20' });
-    if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: (stripOff ? y2 : y3) + 'px', height: R3H + 'px', 'min-height': R3H + 'px',
-      padding: '0 6px 0 ' + (M + TOGW + 4) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
+    if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: (stripOff ? y2 : y3) + 'px', height: R3H + 'px', 'min-height': R3H + 'px', background: 'transparent', 'border-top': '0', 'box-shadow': 'none',
+      padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
     var rf = 11;
     r3e.forEach(function (e) { if (e) set(e, { 'align-self': 'center', 'line-height': R3H + 'px', 'font-size': rf + 'px', margin: '0', 'white-space': 'nowrap',
@@ -4566,7 +4653,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     if (tog) { if (stripOff) set(tog, { display: 'none' }); else { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, R3H); } }
     var cy = (stripOff ? y2 : y3 + R3H) + GAP, cx = W - M - CW;
-    for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CW + GAP), CW, CW); scale(col[i], CW, 40); } }
+    for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CW + GAP), CW, CW); set(col[i], { 'z-index': '91' }); scale(col[i], CW, 40); } }
     var cb = id('scFmtColBtn');
     if (!cb) {
       cb = document.createElement('button'); cb.id = 'scFmtColBtn'; cb.type = 'button';
@@ -4575,7 +4662,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       cb.onclick = function () { var on = !hidden(CK); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) {} apply(); };
       document.body.appendChild(cb);
     }
-    pin(cb, cx, cy + col.length * (CW + GAP), CW, 16);
+    /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
+    pin(cb, cx, (stripOff ? y2 : y3), CW, 20);
+    set(cb, { 'font-size': '16px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
+    var allP = r1.concat(r2, col).concat([tog]);
     /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */
     try {
       var want = {};
@@ -4587,22 +4677,68 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         r1.concat(r2, col).forEach(function (m) { if (!hit && m && (m.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase() === tx) hit = m; });
         if (!hit) return;
         var q = hit.getBoundingClientRect();
-        pin(e, q.left, q.top, q.width, q.height); scale(e, q.height, 40);
+        pin(e, q.left, q.top, q.width, q.height); set(e, { 'z-index': getComputedStyle(hit).zIndex || '90' }); scale(e, q.height, 40); allP.push(e);
       });
     } catch (e) {}
+    try { fitLabels(allP); } catch (e) {}
+    /* the owner's order: both hide buttons keep their box, their glyphs grow to 16 px */
+    /* both hide buttons keep their box: the column arrow 16 px, the strip arrow 20 px (the most that fits a 20 px row) */
+    [{ el: cb, ic: 16 }, { el: tog, ic: 20 }].forEach(function (o) {
+      var h = o.el; if (!h) return;
+      set(h, { 'font-size': o.ic + 'px', 'line-height': '1' });
+      [].slice.call(h.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
+        c.style.setProperty('font-size', o.ic + 'px', 'important');
+        c.style.setProperty('line-height', '1', 'important');
+        c.style.setProperty('white-space', 'nowrap', 'important');
+      });
+      [].slice.call(h.querySelectorAll('svg,img')).forEach(function (g) {
+        g.style.setProperty('width', o.ic + 'px', 'important'); g.style.setProperty('height', o.ic + 'px', 'important');
+        g.style.setProperty('max-width', o.ic + 'px', 'important'); g.style.setProperty('max-height', o.ic + 'px', 'important');
+        g.style.setProperty('display', 'block', 'important');
+      });
+    });
     /* item 8: the drawing-tabs row -15 px and the search row 25 px high; their bottom edge is the ad engine's */
     var tw = id('scDwgTabs'), cb2 = id('scCmdBar'), adS = id('scAdSlot');
     if (tw) set(tw, { height: '20px', 'min-height': '20px' });
     /* the two bottom rows sit directly on top of the ad space: a 1 px gap, never a hole */
     if (adS) {
-      var adTop = Math.round(adS.getBoundingClientRect().top);
-      if (cb2) set(cb2, { bottom: (innerHeight - adTop + 1) + 'px' });
-      if (tw) set(tw, { bottom: (innerHeight - adTop + 1 + 25 + 1) + 'px' });
+      /* the owner's order: the ad space is 150 px, glued to the bottom of the screen, its top pinned so nothing drifts */
+      var ADH = 150, adTop = innerHeight - ADH;
+      set(adS, { height: ADH + 'px', 'min-height': ADH + 'px', 'max-height': ADH + 'px', top: adTop + 'px', bottom: 'auto', position: 'fixed' });
+      /* the command row 1 px above the ad, the drawing-tabs row 1 px above that */
+      if (cb2) set(cb2, { bottom: (ADH + 1) + 'px' });
+      if (tw) set(tw, { bottom: (ADH + 1 + 25 + 1) + 'px' });
     }
     if (cb2) {
       set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
       [].slice.call(cb2.querySelectorAll('input,button')).forEach(function (e) { set(e, { height: '21px', 'min-height': '21px', 'max-height': '21px' }); });
     }
+    /* the owner's order: Home on a light yellow ground, its label and icon in a colour that reads on it (contrast > 4.5:1) */
+    if (home) {
+      set(home, { 'background-color': '#FFF4B8', background: '#FFF4B8', color: '#1B1B1B' });
+      [].slice.call(home.querySelectorAll('span')).forEach(function (c) {
+        if ((c.innerText || '').trim()) { c.style.setProperty('color', '#1B1B1B', 'important'); c.style.setProperty('-webkit-text-fill-color', '#1B1B1B', 'important'); }
+      });
+    }
+    /* the owner's order: one button folds the two bottom rows (drawing tabs + command strip) together and opens them again */
+    var bb = id('scFmtBotBtn');
+    if (!bb) {
+      bb = document.createElement('button'); bb.id = 'scFmtBotBtn'; bb.type = 'button';
+      bb.setAttribute('aria-label', 'Hide bottom rows');
+      bb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation();
+        var on = !hidden('sc_fmt_bottom');
+        try { localStorage.setItem('sc_fmt_bottom', on ? '1' : '0'); } catch (e) {}
+        apply(); };
+      document.body.appendChild(bb);
+    }
+    var botOff = hidden('sc_fmt_bottom');
+    if (tw) set(tw, { display: botOff ? 'none' : 'flex' });
+    if (cb2) set(cb2, { display: botOff ? 'none' : 'flex' });
+    var adT = adS ? Math.round(adS.getBoundingClientRect().top) : innerHeight - 60;
+    pin(bb, innerWidth - M - CW, adT - 67, CW, CW);
+    set(bb, { 'background-color': '#161b22', background: '#161b22', color: '#c9d1d9', 'font-size': '15px', 'line-height': '1',
+      display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'z-index': '92', border: '1px solid #46505f' });
+    var bg2 = botOff ? '\u25B2' : '\u25BC'; if (bb.textContent !== bg2) bb.textContent = bg2;
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';

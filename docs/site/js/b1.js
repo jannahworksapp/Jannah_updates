@@ -3231,6 +3231,7 @@ initDrawAndEditMenus();
         document.body.appendChild(w);
     }
     function colStyle() {
+        if (window.__scFmt3386) return; /* the top area and the right column belong to the v3386 engine (js/b5.js) */
         try { if (!KB.locked) { const pp = document.getElementById('scPrompt'); if (pp && pp.getBoundingClientRect().width > 0) KB.pt = Math.round(pp.getBoundingClientRect().top); } } catch (_) { }
         const W = document.documentElement.clientWidth || innerWidth, CW = 50, X = W - CW;
         const els = [...document.querySelectorAll('#tbSelect,#tbPan,.sc-dk,.fab-btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left > W - 90 && r.top > 120 + (window.SC_dy || 0) && getComputedStyle(e).position !== 'relative'; }); // v274 (Main 13:29): an in-flow (relative) button, e.g. ID POINT / DIST inside the landscape rail, must never get left = W-50 (that formula is for fixed buttons only; it pushed them to W+76)
