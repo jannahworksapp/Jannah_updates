@@ -228,12 +228,14 @@
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
+                /* v3404: the worker takes ownership of the buffer (it is transferred), so the version is read here, before the post */
+                const _dwgVer0 = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
                 const db = await readInWorker(ab, ui);
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = importDb(db, nm);
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
-                const _dwgVer = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
+                const _dwgVer = _dwgVer0;
                 const _noObjs = !((db && db.entities) || []).length;
                 // v191: rebar objects (RBCR_*) draw from graphics stored inside them. Second, separate pass: if it fails the rest of the drawing is already here and the report says so.
                 const rbKeys = Object.keys(rep.skipped).filter(k => /^UNK_RBCR/.test(k));
