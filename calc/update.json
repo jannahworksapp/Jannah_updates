@@ -1,11 +1,11 @@
 {
-  "versionCode": 195,
-  "versionName": "2.94",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc195.apk",
-  "sha256": "127aae1827d12765694e54aed0b1bf45b22d599f0da726ae3b23f156a5c21c32",
-  "apkBytes": 263617,
+  "versionCode": 196,
+  "versionName": "2.95",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc196.apk",
+  "sha256": "e9bd5423b00eef2f41065a2ab10c721c3286c2150756fda5cd52b2ea9bbf7950",
+  "apkBytes": 1536051,
   "notes": {
-    "ar": "العلمية: زر S⇔D (كسر/عشري) بدل TAB، وDMS يحوّل في الاتجاهين ويقبل إدخال ° ′ ″ (SHIFT مع النقطة)، وAbs وPol وRec وRnd تحت SHIFT، والناتج المباشر يتبع FIX/Sci/Norm. التحويلات: قسم العملات فيه اختيار من/إلى (USD ← EGP) ومبلغ ونتيجة تلقائية.",
-    "en": "Scientific: S⇔D key (fraction/decimal) replaces TAB; DMS converts both ways and accepts ° ′ ″ input (SHIFT with the dot key); Abs, Pol, Rec and Rnd under SHIFT; the live result follows FIX/Sci/Norm. Conversions: the Currency section has From/To (USD to EGP), an amount and an automatic result."
+    "ar": "الإصدار 2.95 (196): شريط إعلان أسفل الشاشة مع إزاحة المحتوى إلى أعلى، وإصلاح توقف التطبيق عند بدء التشغيل. لا تغيير في الحسابات ولا في الواجهة.",
+    "en": "Build 2.95 (196): an ad strip at the bottom of the screen with the content moved up, and the launch crash fixed. No change to the calculations or the interface."
   }
 }
