@@ -2494,8 +2494,42 @@ window.SC_acadText = function (t) {
                 /* v3405: the duplicate guard removes repeated items after the import, so the number the report prints must be
                    the count after the guard has settled, with what it removed said out loud - never a pre-dedupe figure. */
                 let _dups = 0;
-                try { const _t0 = Date.now(); let _last = entities.length, _stable = Date.now();
-                    while (Date.now() - _t0 < 12000) { await new Promise(r => setTimeout(r, 250)); if (entities.length !== _last) { _last = entities.length; _stable = Date.now(); } else if (Date.now() - _stable > 1000) break; }
+                try { const _t0 = Date.now();
+                    /* speed: settle on the duplicate guard's own completion instead of a fixed 1000 ms timer. The count
+                       that goes into the report is the one after a full guard tick passed with no removal, which is the
+                       same settled count the fixed window produced. Falls back to the old timer if the signal is absent. */
+                    if (typeof window.SC_guardState === 'function' && typeof window.SC_guardTickWait === 'function') {
+                        /* completion needs a full guard tick that removed nothing AND the guard's processed watermark
+                           equal to the live length. The count alone is not proof: one addition plus one removal in the
+                           same tick leaves it unchanged. If the guard is no longer armed it can do nothing more, so the
+                           barrier ends there too instead of waiting out the cap. */
+                        while (Date.now() - _t0 < 12000) {
+                            const _s0 = window.SC_guardState();
+                            let _r = null;
+                            try { _r = await window.SC_guardTickWait(12000 - (Date.now() - _t0)); } catch (_) { _r = null; }
+                            const _s1 = window.SC_guardState();
+                            if (!_s1.armed) {
+                                /* the guard is not running. That is proof of completion only if it actually ran and
+                                   processed everything on the board (tick > 0 and base === len). Never armed, or expired
+                                   with work it never processed, is not proof: fall back to the original fixed wait for
+                                   the remaining time instead of returning early. */
+                                if (_s1.tick > 0 && _s1.base === _s1.len) break;
+                                let _last = entities.length, _stable = Date.now();
+                                while (Date.now() - _t0 < 12000) { await new Promise(r => setTimeout(r, 250)); if (entities.length !== _last) { _last = entities.length; _stable = Date.now(); } else if (Date.now() - _stable > 1000) break; }
+                                break;
+                            }
+                            if (_s1.tick > _s0.tick && _s1.removals === _s0.removals && _s1.base === _s1.len) break;
+                            if (_r && _r.settled === false) break;
+                        }
+                    } else if (typeof window.SC_guardTickWait === 'function') {
+                        let _n0 = -1;
+                        while (Date.now() - _t0 < 12000) { _n0 = entities.length; let _r = null;
+                            try { _r = await window.SC_guardTickWait(12000 - (Date.now() - _t0)); } catch (_) { _r = null; }
+                            if (entities.length === _n0) break; if (_r && _r.settled === false) break; }
+                    } else {
+                        let _last = entities.length, _stable = Date.now();
+                        while (Date.now() - _t0 < 12000) { await new Promise(r => setTimeout(r, 250)); if (entities.length !== _last) { _last = entities.length; _stable = Date.now(); } else if (Date.now() - _stable > 1000) break; }
+                    }
                     added = entities.length - before; _dups = (window.SC_lastImportSkipped || 0) + (window.SC_lastImportSkippedLines || 0); } catch (_) {}
                 let note = '';
                 if (added > 0) {

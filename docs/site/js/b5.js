@@ -2414,7 +2414,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // existing point (or as an earlier point of the same import) are removed and
 // the count is reported. Existing points are never touched.
 (function () {
-    let timer = 0, base = 0, seen = null, seenL = null, skipped = 0, lskip = 0, until = 0, lastMove = 0;
+    let timer = 0, base = 0, seen = null, seenL = null, skipped = 0, lskip = 0, until = 0, lastMove = 0, tickN = 0;
     const key = p => Math.round(p.e * 1000) + ',' + Math.round(p.n * 1000) + ',' + Math.round((+p.z || 0) * 1000) + ',' + String(p.id == null ? '' : p.id) + ',' + String(p.code == null ? '' : p.code);
     // v300 (Main 07:31): points were guarded, lines and polylines never were - opening the same GPX twice doubled every
     // track (2 polylines for one trk) while the message only said "3 duplicate point(s) skipped". A line whose geometry
@@ -2442,6 +2442,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!timer) timer = setInterval(tick, 250);
     }
     function tick() {
+        tickN++;
         if (entities.length > base) {
             lastMove = Date.now();
             let i = base, rm = 0;
@@ -2478,6 +2479,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // v260 (Main, 09:25): the OPENED line must not be written before this guard has finished, otherwise it prints the
     // pre-dedupe count (56,555 instead of 56,122) for a moment under load. SC_guardWait resolves when the drawing has
     // stopped growing and no duplicate was removed for QUIET ms, or when maxMs runs out (never hangs the report).
+    window.SC_guardState = function () {
+        /* an explicit picture of the guard: how many ticks it has run, how many removals it has made in total, the
+           watermark it has processed up to, the live length, and whether it is still armed. Completion is decided from
+           these values, never from the entity count alone: an addition and a removal in the same tick leave the count
+           unchanged but still move `removals` or `base`. */
+        return { tick: tickN, removals: skipped + lskip, base: base, len: entities.length, armed: !!timer };
+    };
+    window.SC_guardTickWait = function (maxMs) {
+        const t0 = Date.now(), cap = maxMs || 12000, n0 = tickN;
+        return new Promise(res => {
+            (function w() {
+                if (tickN > n0 || !timer) return res({ settled: true, tick: tickN, ms: Date.now() - t0 });
+                if (Date.now() - t0 > cap) return res({ settled: false, tick: tickN, ms: Date.now() - t0 });
+                setTimeout(w, 50);
+            })();
+        });
+    };
     window.SC_guardWait = function (maxMs) {
         const QUIET = 700, t0 = Date.now(), cap = maxMs || 6000;
         return new Promise(res => {
