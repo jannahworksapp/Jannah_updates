@@ -41,6 +41,9 @@
             '<input id="scKpV2" type="number" inputmode="decimal" step="any" style="flex:1;min-width:0;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:9px 8px;font-size:15px;">' +
             '<button class="sc-chip" id="scKpGo" style="background:#238636;border-color:#238636;color:#fff;font-weight:bold;font-size:16px;">✓</button>' +
             '</div>' +
+            '<div id="scKpZrow" style="display:none;margin-top:6px;">' +
+            '<input id="scKpV3" type="number" inputmode="decimal" step="any" placeholder="Z (m)" style="width:100%;box-sizing:border-box;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:9px 8px;font-size:15px;">' +
+            '</div>' +
             '<div id="scKpHint" style="margin-top:4px;color:#8b949e;font-size:11px;"></div>';
         document.body.appendChild(kpEl);
         kpChip = document.createElement('button');
@@ -62,6 +65,7 @@
         if (!kpOpen) { kpEl.style.display = 'none'; return; }
         kpEl.style.display = 'block';
         try { const kn = kpEl.querySelector('#scKpName'); if (kn) kn.style.display = 'none'; const kh = kpEl.querySelector('#scKpHint'); if (kh) kh.setAttribute('data-nm', String(activeTool || '').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase()); if (false) kn.textContent = String(activeTool || '').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + ' \u00B7 \u2713 Enter point / \u0625\u062F\u062E\u0627\u0644 \u00B7 \u2715 Close / \u0625\u063A\u0644\u0627\u0642'; } catch (_) {}
+        { const zr = kpEl.querySelector('#scKpZrow'); if (zr) zr.style.display = (activeTool === 'dist3d') ? 'block' : 'none'; } // Z only where a point carries an elevation (DIST 3D / 3D Slope); every other command's panel is unchanged
         kpEl.querySelectorAll('[data-m]').forEach(b => {
             const on = b.getAttribute('data-m') === kpMode;
             b.style.background = on ? '#1f6feb' : '';
@@ -100,11 +104,14 @@
         } else {
             e = a; n = b;
         }
-        const z = (ref && typeof ref.z === 'number' && isFinite(ref.z)) ? ref.z : undefined;
+        let z = (ref && typeof ref.z === 'number' && isFinite(ref.z)) ? ref.z : undefined;
+        { const zv3 = kpEl.querySelector('#scKpV3'); // DIST 3D: the Z typed for this point, never the previous point's Z
+          if (zv3 && zv3.parentNode && zv3.parentNode.style.display !== 'none') { const raw = String(zv3.value).trim(); const zz = raw === '' ? NaN : PN(raw); z = isNaN(zz) ? undefined : zz; } }
         if (toolHandlers.has(activeTool)) {
             toolHandlers.get(activeTool)({ e: e, n: n, z: z });
             kpEl.querySelector('#scKpV1').value = '';
             kpEl.querySelector('#scKpV2').value = '';
+            { const zv3c = kpEl.querySelector('#scKpV3'); if (zv3c) zv3c.value = ''; }
             render();
         }
     }

@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3399",
- "releaseNotes": "v3399: the command suggestion list ends above the command bar, so the Enter button always receives its own tap; the list itself still works.",
+ "latestVersion": "v3400",
+ "releaseNotes": "v3400: DIST 3D / 3D Slope - the on-screen keypad now takes a Z value for each point, so slope distance, dZ and slope % are computed instead of \"Z is missing\". Other commands keep the same keypad.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
