@@ -1,5 +1,5 @@
 {
- "version": "v3414",
+ "version": "v3415",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3414: the board stops doing layout work it does not need. Two older layout passes kept re-writing button positions every frame while the board was idle; they now stand down whenever the newer layout engine is running, so positions are written once instead of thousands of times a second. Idle style writes on the board buttons drop by about 69% and the brief position flicker on the second row is gone. Nothing moves: every button keeps its exact place, size, text and colour."
+ "releaseNotes": "v3415: the board stops re-writing style values that are already set. Every position and size the layout engine writes is now remembered in the page, so a value that has not changed is not written to the DOM again. Idle style writes on the board drop by about 78% (from ~141,000 to ~30,000 per 3 seconds), and the engine still re-asserts the full layout on every event (resize, rotate, keyboard, font load, modal, language switch, hide/unhide) and on a 400 ms safety pulse. Nothing moves: all 26-28 buttons keep the exact same rect and taps land on the same elements at 320/360/412 in Arabic and English, on an empty board and on a loaded 12.7 MB drawing."
 }
