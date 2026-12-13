@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3415';
+window.SC_VERSION = 'v3414';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4713,7 +4713,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       cb = document.createElement('button'); cb.id = 'scFmtColBtn'; cb.type = 'button';
       cb.setAttribute('aria-label', 'Hide column'); cb.textContent = '\u25C0';
       cb.style.cssText = 'position:fixed;z-index:76;border:1px solid #46505f;background:#161b22;color:#c9d1d9;border-radius:6px;font-size:11px;padding:0;line-height:1;';
-      cb.onclick = function () { var on = !hidden(CK); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) {} apply(); };
+      cb.onclick = function () { var on = !hidden(CK); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) {} applyNow(); };
       document.body.appendChild(cb);
     }
     /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
@@ -4789,7 +4789,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       bb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation();
         var on = !hidden('sc_fmt_bottom');
         try { localStorage.setItem('sc_fmt_bottom', on ? '1' : '0'); } catch (e) {}
-        apply(); };
+        applyNow(); };
       document.body.appendChild(bb);
     }
     var botOff = hidden('sc_fmt_bottom');
@@ -4803,7 +4803,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';
-  function loop() { try { apply(); window.__scFmtN++; } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  function loop() { try { if (__dirty) { __dirty = false; rst(); apply(); window.__scFmtN++; } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
   var tog = document.getElementById('scQtTog');
   function wireTog() {
     var t = document.getElementById('scQtTog');
@@ -4815,23 +4815,29 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (innerWidth > innerHeight && old) return old.call(t, ev);
       ev.preventDefault(); ev.stopPropagation();
       var on = !hidden(HK); try { localStorage.setItem(HK, on ? '1' : '0'); } catch (e) {}
-      apply();
+      applyNow();
     };
   }
-  [0, 120, 400, 900, 1600, 2600, 4000, 6000, 9000].forEach(function (t) { setTimeout(function () { try { wireTog(); apply(); } catch (e) {} }, t); });
-  window.addEventListener('resize', function () { setTimeout(function () { try { rst(); apply(); } catch (e) {} }, 60); });
+  [0, 120, 400, 900, 1600, 2600, 4000, 6000, 9000].forEach(function (t) { setTimeout(function () { try { wireTog(); applyNow(); } catch (e) {} }, t); });
+  window.addEventListener('resize', function () { setTimeout(function () { try { kick(); } catch (e) {} }, 60); });
   requestAnimationFrame(loop);
   try {
-    var mo = new MutationObserver(function () { try { rst(); apply(); } catch (e) {} });
+    var mo = new MutationObserver(function (recs) { for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && t.closest('#scDwgProg')) continue; __dirty = true; return; } });
     mo.observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
   function rst() { try { var a = document.querySelectorAll('[style]'); for (var i = 0; i < a.length; i++) { if (a[i].style) a[i].style.__scC = null; } } catch (e) {} }
-  function kick() { rst(); try { apply(); } catch (e) {} }
+  var __dirty = true, __last = 0;
+  var __burst = 0;
+  function kick() { __dirty = true; if (__burst) return; __burst = 1;
+    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { rst(); apply(); } catch (e) {} }, t); });
+    setTimeout(function () { __burst = 0; }, 1600); }
+  window.__scFlush = function () { if (__dirty) { __dirty = false; try { rst(); apply(); } catch (e) {} } };
+  function applyNow() { __dirty = false; try { rst(); apply(); } catch (e) {} }
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(kick); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', kick); } catch (e) {}
   try { new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'data-sc-dir', 'class'] }); } catch (e) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', kick); } catch (e) {}
   try { var __md = document.getElementById('universalModal'); if (__md) new MutationObserver(kick).observe(__md, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
   try { if (window.ResizeObserver) { var __ro = new ResizeObserver(kick); var __dk = document.getElementById('scDock'); if (__dk) __ro.observe(__dk); var __rb = document.querySelector('.top-ribbon'); if (__rb) __ro.observe(__rb); } } catch (e) {}
-  setInterval(function () { try { rst(); apply(); } catch (e) {} }, 400);
+  setInterval(function () { try { kick(); } catch (e) {} }, 400);
 })();
