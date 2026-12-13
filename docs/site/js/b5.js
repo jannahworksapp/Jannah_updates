@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3421';
+window.SC_VERSION = 'v3422';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3651,7 +3651,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!el || busy) return;
         var full = el.textContent || '';
         if (innerWidth > MAXW) {
-            el.style.removeProperty('font-size');
+            /* v3422: the size of this label has one owner, prFit (fittext.js). Removing the property here every 2 s
+               was what reopened the 8.25 / 11 px fight: the removal painted 11 px until prFit shrank it again. */
             if (el.dataset.full && full !== el.dataset.full) { busy = true; el.textContent = el.dataset.full; busy = false; }
             return;
         }
@@ -3928,8 +3929,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
-                el.style.removeProperty('font-size'); sp.style.removeProperty('font-size');
-                var base = parseFloat(getComputedStyle(sp).fontSize) || 11;
+                var isPr = !!(el.matches && el.matches('#scCmdBar .pr'));
+                var base;
+                if (isPr) { base = 11; } /* v3422: a saved base, never read back from the DOM: this pass must give the same result on every run, whatever the other writer left behind */
+                else { el.style.removeProperty('font-size'); sp.style.removeProperty('font-size'); base = parseFloat(getComputedStyle(sp).fontSize) || 11; }
                 var cut = function () { return sp.scrollWidth > sp.clientWidth + 1 || sp.scrollHeight > sp.clientHeight + 1; };
                 var inCol = !!(el.closest && el.closest('#scPropBtns'));
                 if (inCol) {
@@ -3944,11 +3947,24 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
                 }
                 var k = 1;
-                var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 8 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
+                var _fl = isPr ? 8 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
+                /* v3422: write only what changes. A write that repeats the value on screen costs a style invalidation and buys nothing. */
+                var wr = function (n, v) { if (n.style.getPropertyValue('font-size') !== v || n.style.getPropertyPriority('font-size') !== 'important') n.style.setProperty('font-size', v, 'important'); };
+                if (isPr) {
+                    /* v3422: the move hint has one owner, this pass. Its size is a function of the saved base (11 px), the
+                       label's own box and its text - nothing else - so the same inputs always give the same size. When none
+                       of the three changed since the last pass the cached size is written back, which is a no-op. */
+                    var _key = (el.clientWidth | 0) + '|' + (sp.clientWidth | 0) + '|' + (sp.textContent || '') + '|' + innerWidth;
+                    if (el.dataset.prKey === _key && el.dataset.prSz) { wr(el, el.dataset.prSz); if (sp !== el) wr(sp, el.dataset.prSz); return; }
+                    wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
+                    while (cut() && k > 0.4 && base * k > _fl) { k -= 0.05; wr(el, (base * k).toFixed(2) + 'px'); if (sp !== el) wr(sp, (base * k).toFixed(2) + 'px'); }
+                    el.dataset.prKey = _key; el.dataset.prSz = (base * k).toFixed(2) + 'px';
+                    return;
+                }
                 while (cut() && k > 0.4 && base * k > _fl) {
                     k -= 0.05;
-                    el.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
-                    sp.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
+                    wr(el, (base * k).toFixed(2) + 'px');
+                    wr(sp, (base * k).toFixed(2) + 'px');
                 }
             } catch (e) { window.__prFitErr = String(e); }
         });
@@ -4557,6 +4573,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       return w;
     } catch (e) { return t.length * f * 0.62; }
   }
+  /* v3422: a write that does not change the value is a DOM mutation with no visible effect: it wakes every observer on the page,
+     re-runs style invalidation and costs time. This writes only when the value or the priority really differs (pin() already did this). */
+  function sv(el, k, v, pr) {
+    if (!el || !el.style) return;
+    pr = pr || '';
+    if (el.style.getPropertyValue(k) === v && el.style.getPropertyPriority(k) === pr) return;
+    el.style.setProperty(k, v, pr);
+  }
   /* every label takes the largest size that fits its own button (1 px spare), never below 7 px;
      a name that still does not fit on one line at 7 px wraps to two lines instead of shrinking */
   function fitLabels(els) {
@@ -4592,25 +4616,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
         if (!best) { best = 7; lines = 2; }
         /* the box comes first: the rendered width is only meaningful once the label knows its own limit */
-        c.style.setProperty('max-width', lim + 'px', 'important');
-        c.style.setProperty('overflow', 'visible', 'important');
-        c.style.setProperty('transform', 'none', 'important');
+        sv(c, 'max-width', lim + 'px', 'important');
+        sv(c, 'overflow', 'visible', 'important');
+        sv(c, 'transform', 'none', 'important');
         if (lines === 1) {
-          c.style.setProperty('white-space', 'nowrap', 'important');
-          c.style.setProperty('word-break', 'normal', 'important');
-          c.style.setProperty('overflow-wrap', 'normal', 'important');
-          c.style.setProperty('line-height', '1.05', 'important');
+          sv(c, 'white-space', 'nowrap', 'important');
+          sv(c, 'word-break', 'normal', 'important');
+          sv(c, 'overflow-wrap', 'normal', 'important');
+          sv(c, 'line-height', '1.05', 'important');
           /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
              so the same inputs always give the same value and the label cannot oscillate between two sizes */
           for (var g2 = 0; g2 < 8 && best > 7 && textW(t, best, cs) > lim + 1; g2++) { best -= 0.5; }
-          c.style.setProperty('font-size', best + 'px', 'important');
-          if (best <= 7 && textW(t, best, cs) > lim + 1) { c.style.setProperty('white-space', 'normal', 'important'); }
+          sv(c, 'font-size', best + 'px', 'important');
+          if (best <= 7 && textW(t, best, cs) > lim + 1) { sv(c, 'white-space', 'normal', 'important'); }
         } else {
-          c.style.setProperty('white-space', 'normal', 'important');
-          c.style.setProperty('word-break', 'break-word', 'important');
-          c.style.setProperty('overflow-wrap', 'anywhere', 'important');
-          c.style.setProperty('line-height', '1', 'important');
-          c.style.setProperty('font-size', best + 'px', 'important');
+          sv(c, 'white-space', 'normal', 'important');
+          sv(c, 'word-break', 'break-word', 'important');
+          sv(c, 'overflow-wrap', 'anywhere', 'important');
+          sv(c, 'line-height', '1', 'important');
+          sv(c, 'font-size', best + 'px', 'important');
         }
         if (best < minUsed) minUsed = best;
       });
@@ -4625,27 +4649,27 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       gap: '0px', padding: '0px', 'box-sizing': 'border-box', overflow: 'hidden' });
     var iw = ic ? ic : Math.max(5, Math.round(16 * r) - 1);
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
-      g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
-      g.style.setProperty('max-width', iw + 'px', 'important'); g.style.setProperty('max-height', iw + 'px', 'important');
-      g.style.setProperty('display', 'block', 'important'); g.style.setProperty('flex', '0 0 auto', 'important');
-      g.style.setProperty('overflow', 'hidden', 'important');
-      if (g.parentElement) { g.parentElement.style.setProperty('width', iw + 'px', 'important'); g.parentElement.style.setProperty('height', iw + 'px', 'important');
-        g.parentElement.style.setProperty('line-height', '0', 'important'); g.parentElement.style.setProperty('display', 'flex', 'important');
-        g.parentElement.style.setProperty('align-items', 'center', 'important'); g.parentElement.style.setProperty('justify-content', 'center', 'important');
-        g.parentElement.style.setProperty('overflow', 'hidden', 'important'); g.parentElement.style.setProperty('flex', '0 0 auto', 'important'); }
+      sv(g, 'width', iw + 'px', 'important'); sv(g, 'height', iw + 'px', 'important');
+      sv(g, 'max-width', iw + 'px', 'important'); sv(g, 'max-height', iw + 'px', 'important');
+      sv(g, 'display', 'block', 'important'); sv(g, 'flex', '0 0 auto', 'important');
+      sv(g, 'overflow', 'hidden', 'important');
+      if (g.parentElement) { sv(g.parentElement, 'width', iw + 'px', 'important'); sv(g.parentElement, 'height', iw + 'px', 'important');
+        sv(g.parentElement, 'line-height', '0', 'important'); sv(g.parentElement, 'display', 'flex', 'important');
+        sv(g.parentElement, 'align-items', 'center', 'important'); sv(g.parentElement, 'justify-content', 'center', 'important');
+        sv(g.parentElement, 'overflow', 'hidden', 'important'); sv(g.parentElement, 'flex', '0 0 auto', 'important'); }
     });
     [].slice.call(el.querySelectorAll('.sc-dk-ic')).forEach(function (g) {
-      g.style.setProperty('width', iw + 'px', 'important'); g.style.setProperty('height', iw + 'px', 'important');
-      g.style.setProperty('display', 'flex', 'important'); g.style.setProperty('align-items', 'center', 'important');
-      g.style.setProperty('justify-content', 'center', 'important'); g.style.setProperty('overflow', 'hidden', 'important');
-      g.style.setProperty('font-size', Math.max(7, Math.round(iw * 0.85)) + 'px', 'important');
-      g.style.setProperty('line-height', '1', 'important');
+      sv(g, 'width', iw + 'px', 'important'); sv(g, 'height', iw + 'px', 'important');
+      sv(g, 'display', 'flex', 'important'); sv(g, 'align-items', 'center', 'important');
+      sv(g, 'justify-content', 'center', 'important'); sv(g, 'overflow', 'hidden', 'important');
+      sv(g, 'font-size', Math.max(7, Math.round(iw * 0.85)) + 'px', 'important');
+      sv(g, 'line-height', '1', 'important');
     });
     [].slice.call(el.children).forEach(function (c) {
       if ((c.innerText || '').trim()) return;
-      c.style.setProperty('font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
-      c.style.setProperty('line-height', '1', 'important');
-      c.style.setProperty('overflow', 'hidden', 'important');
+      sv(c, 'font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
+      sv(c, 'line-height', '1', 'important');
+      sv(c, 'overflow', 'hidden', 'important');
     });
   }
   function hidden(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }

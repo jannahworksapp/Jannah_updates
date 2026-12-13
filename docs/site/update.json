@@ -1,5 +1,5 @@
 {
- "version": "v3421",
+ "version": "v3422",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3421: the translation pass no longer writes a data-ar value that is already there, and the GPS dock label is left to one owner (the short 'خيارات' that fits its button on one line). Those two writes were alternating about four times a second, which flipped the label's height 31<->42 px and jumped its icon 5.5 px. Measured on a 5,000-point board, Arabic 412, his default state: 9 moving elements / 378 changes -> 0 / 0 in three consecutive runs. Two files changed: b4.js and its twin bilabel.js. b5.js is unchanged."
+ "releaseNotes": "v3422: two speed fixes, nothing moved on screen. (1) The dock label and icon pass writes a style value only when it changes: 23,296 style writes in three seconds on the 5,000-point board became 6,585, a 72.6 percent drop, with the same rendered values. (2) The command-bar hint has one owner: it no longer alternates between 8.25px and 11px every two seconds. Measured Arabic, default state, 412: empty board and 5,000-point board both 0 moving elements / 0 changes in three runs each."
 }

@@ -94,8 +94,10 @@
             try {
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
-                el.style.removeProperty('font-size'); sp.style.removeProperty('font-size');
-                var base = parseFloat(getComputedStyle(sp).fontSize) || 11;
+                var isPr = !!(el.matches && el.matches('#scCmdBar .pr'));
+                var base;
+                if (isPr) { base = 11; } /* v3422: a saved base, never read back from the DOM: this pass must give the same result on every run, whatever the other writer left behind */
+                else { el.style.removeProperty('font-size'); sp.style.removeProperty('font-size'); base = parseFloat(getComputedStyle(sp).fontSize) || 11; }
                 var cut = function () { return sp.scrollWidth > sp.clientWidth + 1 || sp.scrollHeight > sp.clientHeight + 1; };
                 var inCol = !!(el.closest && el.closest('#scPropBtns'));
                 if (inCol) {
@@ -110,11 +112,24 @@
                     el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
                 }
                 var k = 1;
-                var _fl = (el.matches && el.matches('#scCmdBar .pr')) ? 8 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
+                var _fl = isPr ? 8 : 10.5; // v274 (Main 13:52): the move hint may go down to the 8 px floor so the whole sentence shows at 240 px
+                /* v3422: write only what changes. A write that repeats the value on screen costs a style invalidation and buys nothing. */
+                var wr = function (n, v) { if (n.style.getPropertyValue('font-size') !== v || n.style.getPropertyPriority('font-size') !== 'important') n.style.setProperty('font-size', v, 'important'); };
+                if (isPr) {
+                    /* v3422: the move hint has one owner, this pass. Its size is a function of the saved base (11 px), the
+                       label's own box and its text - nothing else - so the same inputs always give the same size. When none
+                       of the three changed since the last pass the cached size is written back, which is a no-op. */
+                    var _key = (el.clientWidth | 0) + '|' + (sp.clientWidth | 0) + '|' + (sp.textContent || '') + '|' + innerWidth;
+                    if (el.dataset.prKey === _key && el.dataset.prSz) { wr(el, el.dataset.prSz); if (sp !== el) wr(sp, el.dataset.prSz); return; }
+                    wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
+                    while (cut() && k > 0.4 && base * k > _fl) { k -= 0.05; wr(el, (base * k).toFixed(2) + 'px'); if (sp !== el) wr(sp, (base * k).toFixed(2) + 'px'); }
+                    el.dataset.prKey = _key; el.dataset.prSz = (base * k).toFixed(2) + 'px';
+                    return;
+                }
                 while (cut() && k > 0.4 && base * k > _fl) {
                     k -= 0.05;
-                    el.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
-                    sp.style.setProperty('font-size', (base * k).toFixed(2) + 'px', 'important');
+                    wr(el, (base * k).toFixed(2) + 'px');
+                    wr(sp, (base * k).toFixed(2) + 'px');
                 }
             } catch (e) { window.__prFitErr = String(e); }
         });

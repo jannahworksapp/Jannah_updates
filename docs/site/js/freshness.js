@@ -203,7 +203,8 @@
         if (!el || busy) return;
         var full = el.textContent || '';
         if (innerWidth > MAXW) {
-            el.style.removeProperty('font-size');
+            /* v3422: the size of this label has one owner, prFit (fittext.js). Removing the property here every 2 s
+               was what reopened the 8.25 / 11 px fight: the removal painted 11 px until prFit shrank it again. */
             if (el.dataset.full && full !== el.dataset.full) { busy = true; el.textContent = el.dataset.full; busy = false; }
             return;
         }
