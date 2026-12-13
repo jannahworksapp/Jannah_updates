@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3411';
+window.SC_VERSION = 'v3412';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4674,9 +4674,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        it goes transparent, so the 2 px white frame of every row-2 button shows on all four sides */
     var dk0 = document.getElementById('scDock');
     if (dk0) set(dk0, { background: 'transparent', 'background-color': 'transparent', 'box-shadow': 'none', border: '0' });
+    if (dk0) dk0.classList.toggle('sc-dock-pass-gap', stripOff);
     var rb = document.querySelector('.top-ribbon'), r3 = document.querySelector('.ribbon-row3');
 
-    if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: (y3 + R3H) + 'px', 'min-height': (y3 + R3H) + 'px', 'z-index': '20' });
+    if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: (y3 + R3H) + 'px', 'min-height': (y3 + R3H) + 'px', 'clip-path': stripOff ? 'inset(0 0 ' + (y3 + R3H - (M + Math.round(H1))) + 'px 0)' : 'none', 'z-index': '20' });
     if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: (stripOff ? y2 : y3) + 'px', height: R3H + 'px', 'min-height': R3H + 'px', background: 'transparent', 'border-top': '0', 'box-shadow': 'none',
       padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });

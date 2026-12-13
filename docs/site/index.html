@@ -56,6 +56,8 @@ window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__
         .drop-btn.on { background: #238636; border-color: #3fb950; color: #fff; }
 
         canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        #scDock.sc-dock-pass-gap { pointer-events: none !important; }
+        #scDock.sc-dock-pass-gap button { pointer-events: auto !important; }
 
         .fab-container { position: fixed; bottom: 48px; right: 12px; display: flex; flex-direction: column; gap: 10px; z-index: 18; }
         #btnLocate { position: fixed; bottom: 158px; right: 12px; z-index: 19; width: 48px; height: 48px; border-radius: 50%; background: #161b22; border: 1px solid #58a6ff; color: #58a6ff; font-size: 22px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.5); }
