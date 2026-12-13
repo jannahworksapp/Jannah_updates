@@ -4803,7 +4803,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';
-  function loop() { try { if (__dirty) { __dirty = false; rst(); apply(); window.__scFmtN++; } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
   var tog = document.getElementById('scQtTog');
   function wireTog() {
     var t = document.getElementById('scQtTog');
@@ -4827,10 +4827,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
   function rst() { try { var a = document.querySelectorAll('[style]'); for (var i = 0; i < a.length; i++) { if (a[i].style) a[i].style.__scC = null; } } catch (e) {} }
-  var __dirty = true, __last = 0;
+  var __dirty = true, __last = 0, __load = false, __lastN = -1, __still = 0;
+  /* v3417: while a drawing is loading the rows are static, so the engine stands down and resumes once with a full pass */
+  setInterval(function () { try {
+    var n = (typeof entities !== 'undefined' && entities) ? entities.length : -1;
+    var prog = !!document.getElementById('scDwgProg');
+    if (prog || (n > 0 && n !== __lastN)) { __load = true; __still = 0; }
+    else if (__load) { __still++; if (__still >= 5) { __load = false; applyNow(); } }
+    __lastN = n;
+  } catch (e) {} }, 250);
   var __burst = 0;
   function kick() { __dirty = true; if (__burst) return; __burst = 1;
-    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { rst(); apply(); } catch (e) {} }, t); });
+    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { rst(); apply(); } } catch (e) {} }, t); });
     setTimeout(function () { __burst = 0; }, 1600); }
   window.__scFlush = function () { if (__dirty) { __dirty = false; try { rst(); apply(); } catch (e) {} } };
   function applyNow() { __dirty = false; try { rst(); apply(); } catch (e) {} }

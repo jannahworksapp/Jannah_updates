@@ -1,5 +1,5 @@
 {
- "version": "v3416",
+ "version": "v3417",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3416: opening a board is faster. The button-layout engine used to re-run on every single change in the page, and while a drawing was loading that meant hundreds of passes a second, each one forcing the phone to re-measure the whole toolbar. It now runs once per frame when something actually changed, skips the loading card's own updates, and still re-asserts the layout on every event and on a 400 ms safety pulse plus a short correction batch after each change. Open time drops about 15-20% (12.7 MB drawing: 16.0 s to ~14.4 s, 2.1 MB: 14.7 s to 12.0 s, 705 KB: 10.5 s to 9.1 s) and idle style writes fall from ~141,000 to ~20,000 per 3 s. Nothing moves: every button keeps its exact rect at 320/360/412 in Arabic and English, on an empty board and on a loaded drawing, across resize, rotate, hide/unhide, modal and language switch."
+ "releaseNotes": "v3417: the board opens in about half the time. While a drawing is loading, the button-layout engine now stands down completely instead of re-measuring the toolbar hundreds of times, and it runs one full pass the moment the drawing is ready. Open time: 12.7 MB drawing 16.0 s to 7.7 s, 2.1 MB 14.7 s to 7.1 s, 705 KB 10.5 s to 5.5 s. Layout passes during a load drop from hundreds to about 5, and idle style writes stay at ~20,000 per 3 s instead of 141,000. Nothing moves: every button keeps its exact rect at 320/360/412 in Arabic and English, on an empty board and on a loaded drawing, across resize, rotate, hide/unhide, modal and language switch, and the loading card and both rows look the same during the load."
 }
