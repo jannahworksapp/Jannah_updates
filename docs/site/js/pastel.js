@@ -19,7 +19,7 @@
     function run() {
         try {
             { // v129: quick-commands row: six identical squares (same width, height, radius, even spacing); GRID/ZOOM cell to the right
-                const ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', null, 'scFabGps'];
+                const ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'];
                 const els = ids.map(i => i ? document.getElementById(i) : document.querySelector('#scDock .sc-dk[data-i="4"]'));
                 if (els.every(Boolean) && window.innerWidth <= window.innerHeight) { // v255: portrait row only; in landscape landscape.js owns this column
                     const W = window.innerWidth, cell = 64, gap = 3, h = 46; let w = Math.floor((W - cell - gap * 7) / 6); if (w < 44) w = Math.min(44, Math.floor((W - 21) / 6)); // v273 (Main 09:21): a quick-row button is never narrower than 44 px, top = els[0].getBoundingClientRect().top > 0 && els[1].getBoundingClientRect().top > 0 ? 82 : 82;

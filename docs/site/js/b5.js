@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3412';
+window.SC_VERSION = 'v3413';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4494,6 +4494,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
   function fab(re) { var a = [].slice.call(document.querySelectorAll('.fab-container .fab-btn,.fab-btn')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
   function id(i) { var a = document.querySelectorAll('[id="' + i + '"]'); return a.length ? a[a.length - 1] : null; }
+  /* hide-fix: a row-2 member is identified by its dock index, never by its label text, so every language hides the same set */
+  function q1(sel) { try { return document.querySelector(sel); } catch (e) { return null; } }
   function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
   function pin(el, x, y, w, h) {
     if (!el) return;
@@ -4632,8 +4634,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (innerWidth > innerHeight) return;
     if (document.getElementById('scSetPage')) return;
     var W = innerWidth;
-    var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), dk(/^Edit$/i), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
-    var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), dk(/^Snap$/i), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
+    var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), q1('#scDock .sc-dk[data-i="4"]'), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
+    var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), id('tbPan'), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
     var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
     /* 40 px icons: nine fit from 374 px up; below that GPS Options drops to the top of the right column, never a new row */
     /* 40 px icons: nine fit from 374 px up; below that Edit drops to the BOTTOM of the right column, never a new row */
@@ -4645,7 +4647,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var H1 = 41 * k, B2 = 39 * k, CV = 40 * k;
     var GV = Math.max(1, 1 * k);
     var I1 = 16 * k, I2 = 17 * k, IC = 15 * k;
-    var col = [dk(/^Draw$/i), dk(/^Measure$/i), id('tbPan'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
+    var col = [dk(/^Draw$/i), dk(/^Measure$/i), q1('#scDock .sc-dk[data-i="1"]'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
     var tog = id('scQtTog');
     var home = dk(/Home/i);
     /* row 1: Home 64 k, the other eight 41 k, the leftover width shared equally between the eight gaps */

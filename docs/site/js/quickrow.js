@@ -19,9 +19,9 @@
             if (!document.body) return;
             // mark the six quick-row buttons
             document.querySelectorAll('#tbUndo,#tbRedo,#tbFit,#tbRedraw,#scFabGps').forEach(b => { if (!b.classList.contains('sc-qt')) b.classList.add('sc-qt'); });
-            document.querySelectorAll('.sc-dk').forEach(b => { if (/^Snap\b/.test((b.innerText || '').trim()) && b.getBoundingClientRect().top < 200 && !b.classList.contains('sc-qt')) b.classList.add('sc-qt'); });
+            { const snk = document.getElementById('tbPan'); if (snk && snk.getBoundingClientRect().top < 200 && !snk.classList.contains('sc-qt')) snk.classList.add('sc-qt'); }
             const sn = document.getElementById('snapStatus');
-            const off = H.classList.contains('sc-qt-off');
+            const off = H.classList.contains('sc-qt-off') || (function () { try { return localStorage.getItem('sc_fmt_strip') === '1'; } catch (_) { return false; } })();
             document.querySelectorAll('.sc-qt').forEach(b => { if (off) { if (b.style.getPropertyValue('display') !== 'none' || b.style.getPropertyPriority('display') !== 'important') b.style.setProperty('display', 'none', 'important'); } else if (b.style.getPropertyValue('display') === 'none') b.style.removeProperty('display'); });
             // status line: slightly larger text that always fits (zone chip, coordinates, SNAP)
             const zc = document.getElementById('scZoneChip'), cdp = document.getElementById('coordDisplay');
