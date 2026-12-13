@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3419';
+window.SC_VERSION = 'v3420';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3860,7 +3860,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
         if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
-        if (el.closest && el.closest('#scDock')) return; // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
+        if (el.closest && el.closest('#scDock')) return;
+ // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         if (el.dataset.fitK === '1.00' && ow === nw && !over(el)) return; // already fitted at this size
@@ -3870,9 +3871,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (el.dataset.fitK) { kids(el).forEach(n => { if (n.dataset && n.dataset.fitO !== undefined) { n.style.removeProperty('white-space'); n.style.removeProperty('letter-spacing'); n.style.removeProperty('font-size'); if (n.dataset.fitO) n.style.fontSize = n.dataset.fitO; delete n.dataset.fitO; } }); el.querySelectorAll('svg,img').forEach(n => { if (n.dataset.fitIw !== undefined) { n.style.removeProperty('width'); n.style.removeProperty('height'); if (n.dataset.fitIw) n.style.width = n.dataset.fitIw; if (n.dataset.fitIh) n.style.height = n.dataset.fitIh; delete n.dataset.fitIw; delete n.dataset.fitIh; } }); delete el.dataset.fitK; }
         if (!over(el)) { if (el.dataset.fitW !== nw) el.dataset.fitW = nw; return; }
         const ns = kids(el).filter(n => n.nodeType === 1 && (n === el || (n.childNodes.length && Array.prototype.some.call(n.childNodes, c => c.nodeType === 3 && c.textContent.trim()))));
-        const base = ns.map(n => { const f = parseFloat(getComputedStyle(n).fontSize) || 12; if (n.dataset.fitO === undefined) n.dataset.fitO = n.style.fontSize || ''; return f; });
+        /* v3420: on the four right-column buttons the button's own font-size belongs to CSS (7.5 px, b5.js:605). The shrink loop
+           wrote 3 px on it while the format pass wrote 7.5 px, so the button's line box flipped every 250 ms and the b inside it
+           jumped 2.47 px. The b keeps its shrink (5.2 px, what the screen shows today); only the button itself is left to CSS. */
+        const nsBtn = (el.closest && el.closest('#scRight')) ? ns.filter(n => n !== el) : ns;
+        const base = nsBtn.map(n => { const f = parseFloat(getComputedStyle(n).fontSize) || 12; if (n.dataset.fitO === undefined) n.dataset.fitO = n.style.fontSize || ''; return f; });
         const inDlg0 = !!(el.closest && el.closest('#universalModal,.sc-hm-dlg,.sc-hm-plus'));
-        ns.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
+        nsBtn.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
         const ic = Array.prototype.slice.call(el.querySelectorAll('svg,img')).map(n => { const r = n.getBoundingClientRect(); if (n.dataset.fitIw === undefined) { n.dataset.fitIw = n.style.width; n.dataset.fitIh = n.style.height; } return [n, r.width, r.height]; });
         let k = 1;
         let kMin = (el.id === 'coordDisplay') ? Math.min(1, Math.max(0.4, 8 / Math.max(8, base[0] || 8))) : 0.4;
@@ -3882,8 +3887,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const inDlg = inDlg0;
         if (inDlg) { const bmax = Math.max.apply(null, base.concat([8])); kMin = Math.max(kMin, Math.min(1, 10 / bmax)); }
         if (el.classList && el.classList.contains('sc-hm-title')) kMin = Math.min(1, Math.max(0.4, 8 / Math.max(8, Math.min.apply(null, base.concat([99]))))); // v274 (Main 18:19): the home title never goes below 8px (it was 6px / 4.8px at 240) // v274: the coordinate readout never goes below 8px
-        while (over(el) && k > kMin) { k = Math.max(kMin, k - 0.06); ns.forEach((n, i) => { n.style.setProperty('font-size', (base[i] * k).toFixed(2) + 'px', 'important'); }); if (k < 0.7) el.style.setProperty('gap', '3px', 'important'); if (k < 0.9) ic.forEach(a => { const f = Math.max(0.35, k * 0.8); a[0].style.setProperty('width', (a[1] * f).toFixed(1) + 'px', 'important'); a[0].style.setProperty('height', (a[2] * f).toFixed(1) + 'px', 'important'); }); }
-        if (over(el) && el.scrollWidth > el.clientWidth + 1) ns.forEach(n => n.style.setProperty('letter-spacing', '-0.4px', 'important'));
+        while (over(el) && k > kMin) { k = Math.max(kMin, k - 0.06); nsBtn.forEach((n, i) => { n.style.setProperty('font-size', (base[i] * k).toFixed(2) + 'px', 'important'); }); if (k < 0.7) el.style.setProperty('gap', '3px', 'important'); if (k < 0.9) ic.forEach(a => { const f = Math.max(0.35, k * 0.8); a[0].style.setProperty('width', (a[1] * f).toFixed(1) + 'px', 'important'); a[0].style.setProperty('height', (a[2] * f).toFixed(1) + 'px', 'important'); }); }
+        if (over(el) && el.scrollWidth > el.clientWidth + 1) nsBtn.forEach(n => n.style.setProperty('letter-spacing', '-0.4px', 'important'));
         if (inDlg && over(el)) {
             // v286 (Main 04:00): still too narrow at 10 px - the button takes its own full-width line in the wrapping row
             // instead of breaking a word or shrinking the font further.
@@ -3950,13 +3955,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     // v277: the GPS quick button label ("GPS: OFF") is one nowrap line. It clipped at 240/268/360 (39 px of text in 34 px). Size by the measured width of the whole text: 9 px down to the 8 px floor, then tighter letter spacing; never wraps, never hidden.
     function gpsFit() {
+        /* v3420: font-size has one owner, the v3386 format engine (b5.js label pass, 7 px). This pass wrote 9, 8.75, 8.5, 8.25 and 8 px
+           on the same label every 450 ms and the two alternated: 7 px in 80% of frames, 8 px in 20%, the label and its icon jumping 0.53 px.
+           The majority value is the one kept, so the font-size writes are gone. The max-width and letter-spacing below are kept:
+           they are what the majority frame shows today (label 32.27 px wide), so removing them would change the look. */
         var lb = document.querySelector('#scFabGps .lb'), bt = document.getElementById('scFabGps');
         if (!lb || !bt || !bt.getBoundingClientRect().width || bt.dataset.n1) return; /* v312: railOneLine owns it at 260 px and narrower */
-        var room = function () { return bt.getBoundingClientRect().width - 2; };
-        var over = function () { return lb.scrollWidth > room() + 0.5 || lb.getBoundingClientRect().width > room() + 0.5 || lb.scrollWidth > lb.clientWidth + 0.5; };
-        var fs = 9; lb.style.setProperty('letter-spacing', '0px', 'important'); lb.style.setProperty('max-width', room() + 'px', 'important'); lb.style.setProperty('font-size', fs + 'px', 'important');
-        while (over() && fs > 8) { fs -= 0.25; lb.style.setProperty('font-size', fs + 'px', 'important'); }
-        var ls = 0; while (over() && ls > -0.8) { ls -= 0.1; lb.style.setProperty('letter-spacing', ls.toFixed(2) + 'px', 'important'); }
+        /* the one property this pass still owns, at the value the majority frame shows today: letter-spacing -0.1 px.
+           max-width is owned by the v3386 label pass (35 px) and font-size by the same pass (7 px); writing them here too made them alternate. */
+        if (lb.style.getPropertyValue('letter-spacing') !== '-0.1px') lb.style.setProperty('letter-spacing', '-0.1px', 'important');
     }
     // v308/v310 (Main 13:34, 13:45): a dock/fab/toolbar button keeps its label inside its own box at every width: the rail label shrinks (floor 9.5 px, v312),
     // then the icon (floor 12 px), until nothing leaves the button. A button whose text is already inside is never touched.
@@ -4136,7 +4143,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    One size (40x40) and one gap (1 px). The layout module places the rows; the app's own passes then rewrite width and
    height, so the size is re-asserted here every frame (writes only, no layout reads). Nothing is added or removed. */
 (function () {
-  var SEL = '#scDock .sc-dk,.fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scBtnColor,#scBtnSize,#scBtnText,#scZoneChip,#snapStatus';
+  var SEL = '#scDock .sc-dk,.fab-btn,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scBtnColor,#scBtnSize,#scBtnText'; /* v3420: scZoneChip/snapStatus are sized by the v3386 engine (11px) */
   var QROW = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw'];
   var LIGHT = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'scFabGps', 'scOrthoPill'];
   function isLight(e) {
@@ -4156,10 +4163,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* the dock labels were sized for a 44 px box; in the 40 px box the icon and the label are fitted to it */
     var ics = document.querySelectorAll('#scDock .sc-dk-ic');
     for (i = 0; i < ics.length; i++) if (ics[i].style.getPropertyValue('font-size') !== '15px') ics[i].style.setProperty('font-size', '15px', 'important');
-    var lbs = document.querySelectorAll('#scDock .sc-dk-lb');
-    for (i = 0; i < lbs.length; i++) {
-      if (lbs[i].style.getPropertyValue('font-size') !== '8px') { lbs[i].style.setProperty('font-size', '8px', 'important'); lbs[i].style.setProperty('line-height', '1', 'important'); }
-    }
+    /* v3420: the label font-size / line-height are owned by fitLabels in the v3386 engine (one writer only) */
     /* the light icons row, in this order, 40x40 and 1 px apart: Zoom All, Undo, Redo, Redraw, Snap, GPS, ORTHO */
     /* ORTHO is not a button on the board: the same control lives inside the Snap panel ("Ortho (F8)"), so the pill is
        hidden and the row closes up with the six remaining buttons. */
@@ -4222,13 +4226,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     for (var i = 0; i < lbs.length; i++) {
       var n = lbs[i];
       if (getComputedStyle(n).display === 'none') continue;
+      /* v3420: font-size, line-height and max-width are owned by fitLabels (one writer only); this pass keeps the box clipped */
       n.style.setProperty('white-space', 'normal', 'important');
-      n.style.setProperty('line-height', '1', 'important');
-      n.style.setProperty('max-width', '38px', 'important');
       n.style.setProperty('overflow', 'hidden', 'important');
-      var f = 8;
-      n.style.setProperty('font-size', f + 'px', 'important');
-      while (f > 6 && n.getBoundingClientRect().height > 24) { f -= 0.5; n.style.setProperty('font-size', f + 'px', 'important'); }
     }
     var ics = document.querySelectorAll('#scDock .sc-dk-ic');
     for (var j = 0; j < ics.length; j++) ics[j].style.setProperty('font-size', '14px', 'important');
@@ -4600,10 +4600,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           c.style.setProperty('word-break', 'normal', 'important');
           c.style.setProperty('overflow-wrap', 'normal', 'important');
           c.style.setProperty('line-height', '1.05', 'important');
+          /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
+             so the same inputs always give the same value and the label cannot oscillate between two sizes */
+          for (var g2 = 0; g2 < 8 && best > 7 && textW(t, best, cs) > lim + 1; g2++) { best -= 0.5; }
           c.style.setProperty('font-size', best + 'px', 'important');
-          /* the rendered width is the last word: step down until the label really fits its own button */
-          for (var g2 = 0; g2 < 8 && c.scrollWidth > lim + 1 && best > 7; g2++) { best -= 0.5; c.style.setProperty('font-size', best + 'px', 'important'); }
-          if (best <= 7 && c.scrollWidth > lim + 1) { c.style.setProperty('white-space', 'normal', 'important'); }
+          if (best <= 7 && textW(t, best, cs) > lim + 1) { c.style.setProperty('white-space', 'normal', 'important'); }
         } else {
           c.style.setProperty('white-space', 'normal', 'important');
           c.style.setProperty('word-break', 'break-word', 'important');
@@ -4717,7 +4718,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* both hide buttons are 30 x 30 with a 20 px arrow: the left one keeps the coordinates row's y, the right one too */
     /* the strip-hide arrow never hides itself: it stays in place so it can always open the rows again */
     if (tog) { set(tog, { display: 'flex' }); pin(tog, M, y3, TOGW, TOGW); }
-    var cy = (stripOff ? y2 + TOGW + GV : y3 + TOGW + GV), cx = W - EDGE - CV;
+    /* v3420: hiding row 2 must not move anything that stays visible - the column keeps the same y */
+    var cy = y3 + TOGW + GV, cx = W - EDGE - CV;
     for (var i = 0; i < col.length; i++) { if (colOff) set(col[i], { display: 'none' }); else { pin(col[i], cx, cy + i * (CV + GV), CV, CV); set(col[i], { 'z-index': '91' }); scale(col[i], CV, 40, IC); } }
     var cb = id('scFmtColBtn');
     if (!cb) {
@@ -4728,7 +4730,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       document.body.appendChild(cb);
     }
     /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
-    pin(cb, W - EDGE - TOGW, (stripOff ? y2 : y3), TOGW, TOGW);
+    pin(cb, W - EDGE - TOGW, y3, TOGW, TOGW);
     set(cb, { 'font-size': '16px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
     var allP = r1.concat(r2, col).concat([tog]);
     /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */

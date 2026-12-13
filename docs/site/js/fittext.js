@@ -26,7 +26,8 @@
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
         if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
-        if (el.closest && el.closest('#scDock')) return; // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
+        if (el.closest && el.closest('#scDock')) return;
+ // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         if (el.dataset.fitK === '1.00' && ow === nw && !over(el)) return; // already fitted at this size
@@ -36,9 +37,13 @@
         if (el.dataset.fitK) { kids(el).forEach(n => { if (n.dataset && n.dataset.fitO !== undefined) { n.style.removeProperty('white-space'); n.style.removeProperty('letter-spacing'); n.style.removeProperty('font-size'); if (n.dataset.fitO) n.style.fontSize = n.dataset.fitO; delete n.dataset.fitO; } }); el.querySelectorAll('svg,img').forEach(n => { if (n.dataset.fitIw !== undefined) { n.style.removeProperty('width'); n.style.removeProperty('height'); if (n.dataset.fitIw) n.style.width = n.dataset.fitIw; if (n.dataset.fitIh) n.style.height = n.dataset.fitIh; delete n.dataset.fitIw; delete n.dataset.fitIh; } }); delete el.dataset.fitK; }
         if (!over(el)) { if (el.dataset.fitW !== nw) el.dataset.fitW = nw; return; }
         const ns = kids(el).filter(n => n.nodeType === 1 && (n === el || (n.childNodes.length && Array.prototype.some.call(n.childNodes, c => c.nodeType === 3 && c.textContent.trim()))));
-        const base = ns.map(n => { const f = parseFloat(getComputedStyle(n).fontSize) || 12; if (n.dataset.fitO === undefined) n.dataset.fitO = n.style.fontSize || ''; return f; });
+        /* v3420: on the four right-column buttons the button's own font-size belongs to CSS (7.5 px, b5.js:605). The shrink loop
+           wrote 3 px on it while the format pass wrote 7.5 px, so the button's line box flipped every 250 ms and the b inside it
+           jumped 2.47 px. The b keeps its shrink (5.2 px, what the screen shows today); only the button itself is left to CSS. */
+        const nsBtn = (el.closest && el.closest('#scRight')) ? ns.filter(n => n !== el) : ns;
+        const base = nsBtn.map(n => { const f = parseFloat(getComputedStyle(n).fontSize) || 12; if (n.dataset.fitO === undefined) n.dataset.fitO = n.style.fontSize || ''; return f; });
         const inDlg0 = !!(el.closest && el.closest('#universalModal,.sc-hm-dlg,.sc-hm-plus'));
-        ns.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
+        nsBtn.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
         const ic = Array.prototype.slice.call(el.querySelectorAll('svg,img')).map(n => { const r = n.getBoundingClientRect(); if (n.dataset.fitIw === undefined) { n.dataset.fitIw = n.style.width; n.dataset.fitIh = n.style.height; } return [n, r.width, r.height]; });
         let k = 1;
         let kMin = (el.id === 'coordDisplay') ? Math.min(1, Math.max(0.4, 8 / Math.max(8, base[0] || 8))) : 0.4;
@@ -48,8 +53,8 @@
         const inDlg = inDlg0;
         if (inDlg) { const bmax = Math.max.apply(null, base.concat([8])); kMin = Math.max(kMin, Math.min(1, 10 / bmax)); }
         if (el.classList && el.classList.contains('sc-hm-title')) kMin = Math.min(1, Math.max(0.4, 8 / Math.max(8, Math.min.apply(null, base.concat([99]))))); // v274 (Main 18:19): the home title never goes below 8px (it was 6px / 4.8px at 240) // v274: the coordinate readout never goes below 8px
-        while (over(el) && k > kMin) { k = Math.max(kMin, k - 0.06); ns.forEach((n, i) => { n.style.setProperty('font-size', (base[i] * k).toFixed(2) + 'px', 'important'); }); if (k < 0.7) el.style.setProperty('gap', '3px', 'important'); if (k < 0.9) ic.forEach(a => { const f = Math.max(0.35, k * 0.8); a[0].style.setProperty('width', (a[1] * f).toFixed(1) + 'px', 'important'); a[0].style.setProperty('height', (a[2] * f).toFixed(1) + 'px', 'important'); }); }
-        if (over(el) && el.scrollWidth > el.clientWidth + 1) ns.forEach(n => n.style.setProperty('letter-spacing', '-0.4px', 'important'));
+        while (over(el) && k > kMin) { k = Math.max(kMin, k - 0.06); nsBtn.forEach((n, i) => { n.style.setProperty('font-size', (base[i] * k).toFixed(2) + 'px', 'important'); }); if (k < 0.7) el.style.setProperty('gap', '3px', 'important'); if (k < 0.9) ic.forEach(a => { const f = Math.max(0.35, k * 0.8); a[0].style.setProperty('width', (a[1] * f).toFixed(1) + 'px', 'important'); a[0].style.setProperty('height', (a[2] * f).toFixed(1) + 'px', 'important'); }); }
+        if (over(el) && el.scrollWidth > el.clientWidth + 1) nsBtn.forEach(n => n.style.setProperty('letter-spacing', '-0.4px', 'important'));
         if (inDlg && over(el)) {
             // v286 (Main 04:00): still too narrow at 10 px - the button takes its own full-width line in the wrapping row
             // instead of breaking a word or shrinking the font further.

@@ -919,6 +919,11 @@ function updateLiveCoords(e, n, z) {
 
 // v274: the readout size: largest size (CSS size down to 8px) at which the whole text is inside its box
 window.SC_fitCoord = function (keep) {
+    /* v3420: one owner. The v3386 layout engine owns the readout's font-size and padding (it is what the board shows:
+       20 px high, 11 px text). This function used to fight it every pass - padding 0 4px 0 0 against 0, and a
+       12.98 -> 10.75 -> 10.00 px cascade against 11 px - which made the readout grow and shrink continuously.
+       It no longer writes anything. */
+    return;
     const c = document.getElementById('coordDisplay'); if (!c) return;
     // v274 (Main 17:12): ONE owner, ONE starting point. The base size is read from the CSS once and stored; every fit starts
     // from it, so the same text in the same box always ends at the same size. Before, the fit started from whatever size the

@@ -26,8 +26,7 @@
             // status line: slightly larger text that always fits (zone chip, coordinates, SNAP)
             const zc = document.getElementById('scZoneChip'), cdp = document.getElementById('coordDisplay');
             const base = (el, d) => { if (!el) return 0; if (!el.dataset.fs0) el.dataset.fs0 = String(parseFloat(getComputedStyle(el).fontSize) || d); return +el.dataset.fs0; };
-            if (zc && vis(zc)) set(zc, 'font-size', '10px');
-            if (sn && vis(sn)) set(sn, 'font-size', '9.5px');
+            /* v3420: the zone chip and SNAP text are sized by the v3386 engine (11px); this tick used to overwrite them with 10px / 9.5px every pass */
             if (cdp && vis(cdp) && !cdp.dataset.fitK) { const b0 = base(cdp, 9); /* v273 (Main 09:30): on a 240 px screen the 36 px reserve left 86 px for the readout and it shrank to 5.76 px - the full number now has 118 px */ set(cdp, 'box-sizing', 'border-box'); set(cdp, 'white-space', 'nowrap'); set(cdp, 'overflow', 'hidden'); const tw = () => { const g = document.createRange(); g.selectNodeContents(cdp); return g.getBoundingClientRect().width; }; if (!window.SC_fitCoord) { let f = b0 + 1.5; set(cdp, 'font-size', f + 'px'); while (f > b0 - 1 && tw() > cdp.clientWidth - 42) { f -= 0.5; set(cdp, 'font-size', f + 'px'); } } /* v274: core.js SC_fitCoord owns the readout size; this timer used to reset it to 11.5px every 300 ms and the two fought (129/122 clip at 240 Arabic) */ }
             const pbx = document.getElementById('scPropBtns'); 
             // toggle button, left of the SNAP ON text in the status line
@@ -62,7 +61,7 @@
                 if (getComputedStyle(b).position !== 'fixed') return;
                 b.querySelectorAll('*').forEach(k => {
                     if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this label's size */
-                    set(k, 'font-size', '10px'); set(k, 'font-weight', '600'); set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
+                    set(k, 'font-weight', '600'); /* v3420: font-size owned by the v3386 engine */ set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
                 });
             });
         } catch (_) { }

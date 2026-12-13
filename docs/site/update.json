@@ -1,5 +1,5 @@
 {
- "version": "v3419",
+ "version": "v3420",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3419: the duplicate guard no longer scans the whole drawing the moment it is opened. It builds its index on the first new item instead, so a board that is only opened and looked at pays nothing, while a board that grows is checked exactly as before (verified: adding the same 705 KB drawing a second time still reports the same 26,793 duplicate lines and keeps the same 28,568 items, identical to the previous version). Nothing visual changes: every button keeps its exact rect at 320/360/412 in Arabic and English across resize, rotate, hide/unhide, modal and language switch."
+ "releaseNotes": "v3420: one owner per animated property. The 300 ms tick no longer writes font-size on the zone chip, the SNAP text or the column labels (it wrote 10 px and 9.5 px over the 11 px the screen showed), the fab label's size belongs to the format pass (7 px, the value on screen) and the fit loop no longer shrinks the four right-column buttons (CSS 7.5 px). Measured on a 5,000-point board, Arabic 412, 10 s: moving elements 28 to 9 and changes 1,294 to 360, all nine the GPS Options dock label whose Arabic wording still alternates. No layout, text or button position changed."
 }
