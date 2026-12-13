@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3418';
+window.SC_VERSION = 'v3419';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2443,15 +2443,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         for (let k = 0; k < A.length; k++) if (Math.abs(A[k].e - B[k].e) > 0.001 || Math.abs(A[k].n - B[k].n) > 0.001) return false;
         return true;
     };
+    /* v3419: the seed index is built on the first new entity, not when the guard is armed. A board that is only
+       looked at (nothing added) never pays the full scan; a board that grows pays it at the same point and the
+       result is identical. */
+    function seedIndex() {
+        seen = new Set(); seenL = new Map();
+        for (let i = 0; i < base; i++) {
+            const x = entities[i];
+            if (x.type === 'point') seen.add(key(x));
+            else { const g = gsig(x); if (g) { const a = seenL.get(g); if (a) a.push(x); else seenL.set(g, [x]); } }
+        }
+    }
     function arm() {
         base = entities.length; skipped = 0; lskip = 0; until = Date.now() + 15000; lastMove = Date.now();
-        seen = new Set(); seenL = new Map();
-        entities.forEach(x => { if (x.type === 'point') seen.add(key(x)); else { const g = gsig(x); if (g) { const a = seenL.get(g); if (a) a.push(x); else seenL.set(g, [x]); } } });
+        seen = null; seenL = null;
         if (!timer) timer = setInterval(tick, 250);
     }
     function tick() {
         tickN++;
         if (entities.length > base) {
+            if (!seen) seedIndex();
             lastMove = Date.now();
             let i = base, rm = 0;
             while (i < entities.length) {
