@@ -22,10 +22,15 @@
                 const ids = ['tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'];
                 const els = ids.map(i => i ? document.getElementById(i) : document.querySelector('#scDock .sc-dk[data-i="4"]'));
                 if (els.every(Boolean) && window.innerWidth <= window.innerHeight) { // v255: portrait row only; in landscape landscape.js owns this column
+                    if (!window.__scFmt3386) {
                     const W = window.innerWidth, cell = 64, gap = 3, h = 46; let w = Math.floor((W - cell - gap * 7) / 6); if (w < 44) w = Math.min(44, Math.floor((W - 21) / 6)); // v273 (Main 09:21): a quick-row button is never narrower than 44 px, top = els[0].getBoundingClientRect().top > 0 && els[1].getBoundingClientRect().top > 0 ? 82 : 82;
                     const sig = W + '|' + els.map(e => e.style.left + e.style.width).join();
                     els.forEach(e => { if (e.dataset.scSkO === undefined) e.dataset.scSkO = e.getAttribute('style') || ''; }); /* v255: keep the original style so landscape can restore it */ els.forEach((e, i) => { const s = e.style; const L = (gap + i * (w + gap)) + 'px'; if (s.left !== L || s.width !== w + 'px' || s.height !== h + 'px') { ['left', L, 'top', top + 'px', 'width', w + 'px', 'height', h + 'px', 'min-width', '0', 'min-height', '0', 'border-radius', '8px', 'padding', '0', 'margin', '0', 'right', 'auto', 'bottom', 'auto'].forEach((v, k, arr) => { if (k % 2 === 0) s.setProperty(v, arr[k + 1], 'important'); }); window.__scQrChanged = true; } e.querySelectorAll('svg').forEach(v => { if (v.getAttribute('width') !== '18') { v.setAttribute('width', '18'); v.setAttribute('height', '18'); } }); });
-                    if (window.__scQrChanged) { window.__scQrChanged = false; try { render(); } catch (_) { } }
+                    if (window.__scQrChanged) { window.__scQrChanged = false;
+                        let _ny = -1; try { const _tb = document.querySelector('.t.on'); _ny = _tb && _tb.getClientRects().length ? Math.round(_tb.getBoundingClientRect().top) : Math.round(window.innerHeight - 70); } catch (_) { }
+                        if (window.__scNoteY !== _ny) { window.__scNoteY = _ny; try { render(); } catch (_) { } } }
+                                        }
+                    if (window.__scFmt3386) { let _ny0 = -1; try { const _tb0 = document.querySelector('.t.on'); _ny0 = _tb0 && _tb0.getClientRects().length ? Math.round(_tb0.getBoundingClientRect().top) : Math.round(window.innerHeight - 70); } catch (_) { } if (window.__scNoteY !== _ny0) { window.__scNoteY = _ny0; try { render(); } catch (_) { } } }
                 }
             }
             MAP.forEach(m => m[1].forEach(sel => document.querySelectorAll(sel).forEach(el => {

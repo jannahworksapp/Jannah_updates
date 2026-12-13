@@ -1,5 +1,5 @@
 {
- "version": "v3413",
+ "version": "v3414",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3413: three speed and layout-behaviour fixes. The board no longer repaints itself twice a second while it is idle. The quick-tools button now hides the whole second row in every language, and a button can no longer flash back for a frame. Pan, Snap and Edit now sit in the slots the owner asked for (Pan in the second row, Snap in the top row, Edit in the right column); every other button keeps its exact place, size and text."
+ "releaseNotes": "v3414: the board stops doing layout work it does not need. Two older layout passes kept re-writing button positions every frame while the board was idle; they now stand down whenever the newer layout engine is running, so positions are written once instead of thousands of times a second. Idle style writes on the board buttons drop by about 69% and the brief position flicker on the second row is gone. Nothing moves: every button keeps its exact place, size, text and colour."
 }

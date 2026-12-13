@@ -1756,7 +1756,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3413';
+window.SC_VERSION = 'v3414';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4320,10 +4320,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       while (f > 8 && pr.scrollWidth > limit) { f -= 0.5; st.setProperty('font-size', f + 'px', 'important'); }
     }
   }
-  setInterval(function () { try { fitDock(); fix(); measureGeo(); cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
+  setInterval(function () { try { if (!window.__scFmt3386) { fitDock(); fix(); measureGeo(); } cmdOneLine(); orthoFit(); dwgOneLine(); } catch (e) { } }, 200);
   /* its own timer, so a throw in any other pass can never stop the label from being fitted */
   setInterval(function () { try { dwgOneLine(); } catch (e) { } }, 300);
-  (function loop() { try { fix(); } catch (e) { } requestAnimationFrame(loop); })();
+  /* v3414: the v3386 engine owns button positions; the old per-frame pass only runs where it does not */
+  (function loop() { try { if (!window.__scFmt3386) fix(); else { var _op = document.getElementById('scOrthoPill');
+      /* ORTHO is not a board button: the same control lives in the Snap panel, so the pill stays hidden */
+      if (_op && _op.style.getPropertyValue('display') !== 'none') _op.style.setProperty('display', 'none', 'important'); } } catch (e) { } requestAnimationFrame(loop); })();
 })();
 
 /* v3381/v3383: adaptive ad space at the very bottom (auto height, min 50, initial reservation from screen width); the search row above it and the drawing-name row above that, 1 px apart. */
