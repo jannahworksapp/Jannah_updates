@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3422';
+window.SC_VERSION = 'v3423';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4056,7 +4056,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_fitText = run;
     addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('load', () => { later(); setTimeout(later, 1500); setTimeout(later, 5000); });
     setInterval(() => { if (!document.hidden && !pend) later(); }, 2000); // other modules re-write label styles on their own timers: re-check
-    try { mo = new MutationObserver(later); mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); } catch (e) {}
+    try { mo = new MutationObserver(later); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); } catch (e) {}
 })();
 
 // ===== js/recovery.js =====
@@ -4440,8 +4440,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var e = a[i], r = e.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) continue;
                 if (e.style.getPropertyValue('outline').indexOf('230, 237, 243') >= 0) continue;
-                e.style.setProperty('outline', '2px solid #E6EDF3', 'important');
-                e.style.setProperty('outline-offset', '-2px', 'important');
+                /* v3423: same value, no write. This pass ran on every child-list mutation and rewrote the same ring on ~30 buttons. */
+                if (e.style.getPropertyValue('outline') !== '2px solid #E6EDF3') e.style.setProperty('outline', '2px solid #E6EDF3', 'important');
+                if (e.style.getPropertyValue('outline-offset') !== '-2px') e.style.setProperty('outline-offset', '-2px', 'important');
             }
         } catch (e) {}
     }
@@ -4534,7 +4535,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function id(i) { var a = document.querySelectorAll('[id="' + i + '"]'); return a.length ? a[a.length - 1] : null; }
   /* hide-fix: a row-2 member is identified by its dock index, never by its label text, so every language hides the same set */
   function q1(sel) { try { return document.querySelector(sel); } catch (e) { return null; } }
-  function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
+  /* v3423: comparing a value with what the browser stored is not a string comparison: '0' reads back as '0px',
+     '#E6EDF3' as 'rgb(230, 237, 243)', and a shadow changes its term order. Comparing raw strings made every guard
+     below fail on those values, so the same value was written again on every pass - a style mutation with no visible
+     effect, which re-ran the format pass through its MutationObserver and kept an idle board busy forever. */
+  var __normC = {};
+  function _norm(prop, v) {
+    var k = prop + '\u0001' + v, n = __normC[k];
+    if (n === undefined) { try { var st = document.createElement('div').style; st.setProperty(prop, v, 'important'); n = st.getPropertyValue(prop); } catch (e) { n = v; } __normC[k] = n; }
+    return n;
+  }
+  function _same(el, k, v) { var cur = el.style.getPropertyValue(k); if (cur === '') return false; return cur === v || cur === _norm(k, v); }
+  function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
   function pin(el, x, y, w, h) {
     if (!el) return;
     /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
@@ -4545,11 +4557,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* the ring is added once: every copy of it is dropped from the existing list, so the shadow never grows */
     var _layers = (el.style.getPropertyValue('box-shadow') || '').split(/,(?![^(]*\))/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'none' && !(/inset/.test(x) && /230,\s*237,\s*243/.test(x)); });
     var _shadow = 'inset 0 0 0 2px #E6EDF3' + (_layers.length ? ', ' + _layers.join(', ') : '');
-    if (el.style.getPropertyValue('box-shadow') !== _shadow || el.style.getPropertyPriority('box-shadow') !== 'important') el.style.setProperty('box-shadow', _shadow, 'important');
+    if (!_same(el, 'box-shadow', _shadow) || el.style.getPropertyPriority('box-shadow') !== 'important') el.style.setProperty('box-shadow', _shadow, 'important');
     if (el.style.getPropertyValue('outline') !== 'none') el.style.setProperty('outline', 'none', 'important');
     if (el.style.getPropertyValue('border-radius') !== '8px') el.style.setProperty('border-radius', '8px', 'important');
     set(el, { inset: T + ' auto auto ' + L, position: 'fixed', left: L, top: T, right: 'auto', bottom: 'auto',
-      width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0', 'z-index': '90' });
+      width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0' });
+    /* v3423: z-index is a default here, not an owner. Writing 90 on every pass made the row-2 and column buttons
+       (91, set by the layout) flip 90/91 twice per pass. Only an element that has none gets the default. */
+    if (!el.style.getPropertyValue('z-index')) el.style.setProperty('z-index', '90', 'important');
     el.__scFmtTarget = { w: Math.round(w), h: Math.round(h) };
   }
   function spread(list, y, h, ic, cw) {
@@ -4578,7 +4593,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function sv(el, k, v, pr) {
     if (!el || !el.style) return;
     pr = pr || '';
-    if (el.style.getPropertyValue(k) === v && el.style.getPropertyPriority(k) === pr) return;
+    if (_same(el, k, v) && el.style.getPropertyPriority(k) === pr) return;
     el.style.setProperty(k, v, pr);
   }
   /* every label takes the largest size that fits its own button (1 px spare), never below 7 px;
@@ -4597,6 +4612,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
         var t = (c.innerText || '').trim();
         if (!t) return;
+        /* v3423: the size of a label is a function of three inputs only - the button's pinned box, the viewport width and the
+           label's own text. When none of them changed and the label still carries the size this pass gave it, there is nothing
+           to measure and nothing to write, so the pass costs one string compare instead of a getComputedStyle and up to twenty
+           canvas text measurements. An outside writer that changes the size invalidates the cache by itself. */
+        var _ck = innerWidth + '|' + lim + '|' + availH + '|' + t;
+        var _cc = c.__scFit;
+        if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) return;
         var cs = getComputedStyle(c), availW = lim - 0.5;
         var best = 0, lines = 1;
         /* one line first: the largest size whose width fits the button and whose height fits under the icon */
@@ -4637,6 +4659,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'font-size', best + 'px', 'important');
         }
         if (best < minUsed) minUsed = best;
+        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1.05' : '1') };
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
@@ -4654,7 +4677,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       sv(g, 'display', 'block', 'important'); sv(g, 'flex', '0 0 auto', 'important');
       sv(g, 'overflow', 'hidden', 'important');
       if (g.parentElement) { sv(g.parentElement, 'width', iw + 'px', 'important'); sv(g.parentElement, 'height', iw + 'px', 'important');
-        sv(g.parentElement, 'line-height', '0', 'important'); sv(g.parentElement, 'display', 'flex', 'important');
+        /* v3423: an icon box owns its own line-height ('1', below). Writing '0' here too made the two branches fight on the
+           same element twice per pass - a style mutation each time, and the format pass never settled. */
+        if (!(g.parentElement.classList && g.parentElement.classList.contains('sc-dk-ic'))) sv(g.parentElement, 'line-height', '0', 'important');
+        sv(g.parentElement, 'display', 'flex', 'important');
         sv(g.parentElement, 'align-items', 'center', 'important'); sv(g.parentElement, 'justify-content', 'center', 'important');
         sv(g.parentElement, 'overflow', 'hidden', 'important'); sv(g.parentElement, 'flex', '0 0 auto', 'important'); }
     });
@@ -4667,6 +4693,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     });
     [].slice.call(el.children).forEach(function (c) {
       if ((c.innerText || '').trim()) return;
+      if (c.classList && c.classList.contains('sc-dk-ic')) return; /* v3423: the icon box is sized by the branch above, not twice */
       sv(c, 'font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
       sv(c, 'line-height', '1', 'important');
       sv(c, 'overflow', 'hidden', 'important');
@@ -4769,7 +4796,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         r1.concat(r2, col).forEach(function (m) { if (!hit && m && (m.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase() === tx) hit = m; });
         if (!hit) return;
         var q = hit.getBoundingClientRect();
-        pin(e, q.left, q.top, q.width, q.height); set(e, { 'z-index': getComputedStyle(hit).zIndex || '90' }); scale(e, q.height, 40); allP.push(e);
+        /* v3423: a copy takes the size its live button was PINNED to, not the raw measured height. The measured height jitters
+           by a fraction of a pixel between passes, and scale() turns that into a 1 px font-size step (14 px / 15 px), so the
+           copy and the live button wrote a different size on every pass and the pass never settled. z-index comes from the
+           inline value the layout wrote, not from the computed one, which alternates with whatever ran last. */
+        var _t = hit.__scFmtTarget, _h = (_t && _t.h) ? _t.h : Math.round(q.height), _w = (_t && _t.w) ? _t.w : Math.round(q.width);
+        pin(e, Math.round(q.left), Math.round(q.top), _w, _h); set(e, { 'z-index': hit.style.getPropertyValue('z-index') || '90' }); scale(e, _h, 40); allP.push(e);
       });
     } catch (e) {}
     try { fitLabels(allP); } catch (e) {}
@@ -4840,7 +4872,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';
-  function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
   var tog = document.getElementById('scQtTog');
   function wireTog() {
     var t = document.getElementById('scQtTog');
@@ -4892,14 +4924,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   } catch (e) {} }, 250);
   var __burst = 0;
   function kick() { __dirty = true; if (__burst) return; __burst = 1;
-    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { rst(); apply(); } } catch (e) {} }, t); });
+    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { rst(); apply(); window.__lastPassEnd = performance.now(); } } catch (e) {} }, t); });
     setTimeout(function () { __burst = 0; }, 1600); }
-  window.__scFlush = function () { if (__dirty) { __dirty = false; try { rst(); apply(); } catch (e) {} } };
-  function applyNow() { __dirty = false; try { rst(); apply(); } catch (e) {} }
+  window.__scFlush = function () { if (__dirty) { __dirty = false; try { rst(); apply(); } finally { window.__lastPassEnd = performance.now(); } } };
+  function applyNow() { __dirty = false; try { rst(); apply(); } finally { window.__lastPassEnd = performance.now(); } }
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(kick); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', kick); } catch (e) {}
   try { new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'data-sc-dir', 'class'] }); } catch (e) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', kick); } catch (e) {}
   try { var __md = document.getElementById('universalModal'); if (__md) new MutationObserver(kick).observe(__md, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
   try { if (window.ResizeObserver) { var __ro = new ResizeObserver(kick); var __dk = document.getElementById('scDock'); if (__dk) __ro.observe(__dk); var __rb = document.querySelector('.top-ribbon'); if (__rb) __ro.observe(__rb); } } catch (e) {}
-  setInterval(function () { try { kick(); } catch (e) {} }, 400);
+  /* v3423: this used to kick the whole format pass every 400 ms whatever happened, so an idle board re-measured every button
+     forever (21 passes and 4,180 rect reads in three seconds). The pass depends on a handful of inputs only - the viewport, the
+     number of layout buttons, the language and the drawing - so the timer now kicks only when one of them changed. Every real
+     event (resize, language, fonts, a re-render, the modal) still kicks on its own, and a child-list mutation still sets __dirty. */
+  var __sig = '';
+  function extSig() {
+    try {
+      return innerWidth + 'x' + innerHeight + '|' + document.querySelectorAll('button,.fab-btn,.sc-dk,.sc-tb').length +
+        '|' + (document.documentElement.getAttribute('data-sc-lang') || '') + '|' + (document.documentElement.getAttribute('data-sc-dir') || '') +
+        '|' + ((typeof entities !== 'undefined' && entities) ? entities.length : -1);
+    } catch (e) { return 'x'; }
+  }
+  setInterval(function () { try { var s = extSig(); if (s !== __sig) { __sig = s; kick(); } } catch (e) {} }, 400);
 })();
