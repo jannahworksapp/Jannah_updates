@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3414';
+window.SC_VERSION = 'v3418';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4818,11 +4818,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       applyNow();
     };
   }
-  [0, 120, 400, 900, 1600, 2600, 4000, 6000, 9000].forEach(function (t) { setTimeout(function () { try { wireTog(); applyNow(); } catch (e) {} }, t); });
+  /* v3418: two attempts only - immediately and after the first paint. A late re-created toggle is caught by the
+     childList observer below, which calls wireTog() itself. */
+  try { wireTog(); applyNow(); } catch (e) {}
+  requestAnimationFrame(function () { requestAnimationFrame(function () { try { wireTog(); applyNow(); } catch (e) {} }); });
   window.addEventListener('resize', function () { setTimeout(function () { try { kick(); } catch (e) {} }, 60); });
   requestAnimationFrame(loop);
   try {
-    var mo = new MutationObserver(function (recs) { for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && t.closest('#scDwgProg')) continue; __dirty = true; return; } });
+    var mo = new MutationObserver(function (recs) { for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && t.closest('#scDwgProg')) continue; try { wireTog(); } catch (e) {} __dirty = true; return; } });
     mo.observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
@@ -4832,9 +4835,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   setInterval(function () { try {
     var n = (typeof entities !== 'undefined' && entities) ? entities.length : -1;
     var prog = !!document.getElementById('scDwgProg');
-    if (prog || (n > 0 && n !== __lastN)) { __load = true; __still = 0; }
+    if (prog || (n > 0 && n !== __lastN)) { __load = true; __still = 0; __settled = false; }
     else if (__load) { __still++; if (__still >= 5) { __load = false; applyNow(); } }
     __lastN = n;
+  } catch (e) {} }, 250);
+  /* v3418: the board is not ready until the import tail has settled - hold the report card's OK until then */
+  var __lastW = 0, __lastN2 = -1, __stillN = 0, __settled = true;
+  try { var __W0 = window.Worker; if (__W0 && !__W0.__scTail) { var __W1 = function (u, o) { var w = new __W0(u, o); try { w.addEventListener('message', function () { __lastW = performance.now(); }); } catch (e) {} return w; }; __W1.__scTail = 1; __W1.prototype = __W0.prototype; window.Worker = __W1; } } catch (e) {}
+  setInterval(function () { try {
+    var n2 = (typeof entities !== 'undefined' && entities) ? entities.length : -1;
+    if (n2 !== __lastN2) { __lastN2 = n2; __stillN = 0; } else { __stillN++; }
+    var ok = (performance.now() - __lastW > 700) && __stillN >= 2;
+    if (!ok) { __settled = false; return; }
+    if (!__settled) {
+      __settled = true; __load = false;
+      try { if (typeof window.SC_ensureIds === 'function') window.SC_ensureIds(); } catch (e) {}
+      applyNow();
+    }
   } catch (e) {} }, 250);
   var __burst = 0;
   function kick() { __dirty = true; if (__burst) return; __burst = 1;
