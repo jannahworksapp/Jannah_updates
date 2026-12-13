@@ -284,7 +284,7 @@
             let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim();
             if (!t) return;
             let a = AR[t] || { Brightness: 'السطوع', Contrast: 'التباين' }[t] || '';
-            if (a) e.setAttribute('data-ar', a);
+            if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
         document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t]) e.setAttribute('data-ar', AR[t]); });
         document.querySelectorAll(SEL).forEach(e => {

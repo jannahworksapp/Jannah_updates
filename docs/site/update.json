@@ -1,5 +1,5 @@
 {
- "version": "v3420",
+ "version": "v3421",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3420: one owner per animated property. The 300 ms tick no longer writes font-size on the zone chip, the SNAP text or the column labels (it wrote 10 px and 9.5 px over the 11 px the screen showed), the fab label's size belongs to the format pass (7 px, the value on screen) and the fit loop no longer shrinks the four right-column buttons (CSS 7.5 px). Measured on a 5,000-point board, Arabic 412, 10 s: moving elements 28 to 9 and changes 1,294 to 360, all nine the GPS Options dock label whose Arabic wording still alternates. No layout, text or button position changed."
+ "releaseNotes": "v3421: the translation pass no longer writes a data-ar value that is already there, and the GPS dock label is left to one owner (the short 'خيارات' that fits its button on one line). Those two writes were alternating about four times a second, which flipped the label's height 31<->42 px and jumped its icon 5.5 px. Measured on a 5,000-point board, Arabic 412, his default state: 9 moving elements / 378 changes -> 0 / 0 in three consecutive runs. Two files changed: b4.js and its twin bilabel.js. b5.js is unchanged."
 }

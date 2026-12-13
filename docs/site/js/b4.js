@@ -287,7 +287,7 @@
             let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim();
             if (!t) return;
             let a = AR[t] || { Brightness: 'السطوع', Contrast: 'التباين' }[t] || '';
-            if (a) e.setAttribute('data-ar', a);
+            if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
         document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t]) e.setAttribute('data-ar', AR[t]); });
         document.querySelectorAll(SEL).forEach(e => {
@@ -311,6 +311,10 @@
             // why the Snap menu rows came back English only. It now also reads the row/label dictionaries and never
             // removes an Arabic line inside the dock, its menus or a dialog.
             if (!a) a = (window.SC_arExtra && window.SC_arExtra[t]) || (window.SC_arCmd ? SC_arCmd(t) : '') || '';
+            /* v3421: the GPS dock label's wording has one owner, railOneLine in b5.js ('خيارات', the short form that fits its
+               button on one line). This pass used to write 'خيارات الموقع' back, so the two alternated and the label's height
+               flipped 31 <-> 42 px. The writes in this pass are guarded now, so locking one label no longer moves the others. */
+            if (e.closest && e.closest('#scDock .sc-dk[data-i="6"]')) a = null;
             if (a) {
                 // never cause overflow: with a large system font the Arabic line is dropped for that button only
                 if (e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); // same value: no write, no DOM mutation
