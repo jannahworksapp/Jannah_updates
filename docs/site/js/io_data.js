@@ -668,7 +668,7 @@ function saveProjectLocal() {
 async function saveProjectAsFile() {
     const name = await SC_ask('Enter Project File Name:', 'Site_Survey_01');
     if (!name) return;
-    const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
+    const payload = JSON.stringify({ app: 'JannahCAD', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
     if (typeof window.SC_saveFile === 'function') {
         window.SC_saveFile(payload, name.trim() + '.scad', 'application/json');
     } else {

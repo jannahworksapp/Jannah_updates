@@ -269,7 +269,7 @@
         const d0 = store().list[name]; if (!d0) return null; let dd = d0;
         if (d0.big || !d0.entities || (!d0.entities.length && d0.items)) dd = BigMem[name] || await bigGet(name);
         if (!dd || !dd.entities) return null;
-        return JSON.stringify({ app: 'SurveyCAD Pro', sys: dd.sys || d0.sys, unit: dd.unit || d0.unit || '', entities: dd.entities, idTags: dd.idTags || d0.idTags || [], ltypes: dd.ltypes || d0.ltypes || {} });
+        return JSON.stringify({ app: 'JannahCAD', sys: dd.sys || d0.sys, unit: dd.unit || d0.unit || '', entities: dd.entities, idTags: dd.idTags || d0.idTags || [], ltypes: dd.ltypes || d0.ltypes || {} });
     }
 
     // ===== v180: ONE place for rename / copy / delete / recover. Large drawings keep their data in IndexedDB under the drawing NAME,

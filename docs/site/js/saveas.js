@@ -12,7 +12,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 // ============================================================================
 (function () {
     const FMTS = [
-        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
+        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'JannahCAD', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
         { v: 'csv', t: 'Excel (.csv)', gen: () => capture(exportCSV), mime: 'text/csv' },
         // v273 (Main, 10:39): exportDXF writes the whole drawing and takes no list, so the chosen layers are swapped into
         // the global entities array for the length of the call and restored straight after (synchronous, nothing else runs).

@@ -2627,7 +2627,7 @@ window.SC_acadText = function (t) {
                 const s = window.SC_dwg.store();
                 if (s.list[name] && name !== cur() && !confirm('Replace "' + name + '"? / استبدال؟')) return;
                 window.SC_dwg.saveCurrent(name);
-                const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
+                const payload = JSON.stringify({ app: 'JannahCAD', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
                 const res = await window.SC_saveFile(payload, name + '.scad', 'application/json', 'auto');
                 window.SC_lastSaved = { name, at: Date.now(), items: entities.length };
                 try { cmdPrompt.innerText = 'SAVE AS: ' + res; } catch (_) {}

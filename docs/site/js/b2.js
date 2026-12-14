@@ -689,7 +689,7 @@ function saveProjectLocal() {
 async function saveProjectAsFile() {
     const name = await SC_ask('Enter Project File Name:', 'Site_Survey_01');
     if (!name) return;
-    const payload = JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
+    const payload = JSON.stringify({ app: 'JannahCAD', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: entities, idTags: idTags }, null, entities.length > 3000 ? 0 : 2);
     if (typeof window.SC_saveFile === 'function') {
         window.SC_saveFile(payload, name.trim() + '.scad', 'application/json');
     } else {
@@ -1619,7 +1619,7 @@ window.addEventListener('load', () => {
 
     // ---------------- JSON dump ----------------
     function buildJSON(list) {
-        return JSON.stringify({ app: 'SurveyCAD Pro', kind: 'entities-export', sys: activeCoordSys, count: list.length, entities: list }, null, list.length > 3000 ? 0 : 2);
+        return JSON.stringify({ app: 'JannahCAD', kind: 'entities-export', sys: activeCoordSys, count: list.length, entities: list }, null, list.length > 3000 ? 0 : 2);
     }
 
     // ---------------- LandXML 1.2 ----------------
@@ -3631,7 +3631,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 // ============================================================================
 (function () {
     const FMTS = [
-        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'SurveyCAD Pro', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
+        { v: 'scad', t: 'Project (.scad)', gen: () => JSON.stringify({ app: 'JannahCAD', sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {}, entities: getScoped(), idTags: idTags }, null, getScoped().length > 3000 ? 0 : 2), mime: 'application/json' },
         { v: 'csv', t: 'Excel (.csv)', gen: () => capture(exportCSV), mime: 'text/csv' },
         // v273 (Main, 10:39): exportDXF writes the whole drawing and takes no list, so the chosen layers are swapped into
         // the global entities array for the length of the call and restored straight after (synchronous, nothing else runs).

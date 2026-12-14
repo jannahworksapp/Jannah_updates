@@ -235,7 +235,7 @@
 
     // ---------------- JSON dump ----------------
     function buildJSON(list) {
-        return JSON.stringify({ app: 'SurveyCAD Pro', kind: 'entities-export', sys: activeCoordSys, count: list.length, entities: list }, null, list.length > 3000 ? 0 : 2);
+        return JSON.stringify({ app: 'JannahCAD', kind: 'entities-export', sys: activeCoordSys, count: list.length, entities: list }, null, list.length > 3000 ? 0 : 2);
     }
 
     // ---------------- LandXML 1.2 ----------------
