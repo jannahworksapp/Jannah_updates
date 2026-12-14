@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3428';
+window.SC_VERSION = 'v3429';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4057,14 +4057,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     var a = gpsOpt ? 'خيارات' : arO;
                     if (a && tw(a, lb, true) > room - 0.5) a = word(a);
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
-                    lb.style.setProperty('font-size', '0px', 'important');
-                    lb.style.setProperty('line-height', '0', 'important');
+                    /* v3429: no 0px on text - the size of every label has one writer (fitLabels) */
                     b.style.setProperty('--sc-fit-dock', '10px');
                 } else {
                     var s = orig; if (tw(s, lb, false) > room + 0.5) s = word(s);
                     if (lb.textContent !== s) lb.textContent = s;
-                    lb.style.setProperty('font-size', '10px', 'important');
-                    lb.style.setProperty('line-height', '1.05', 'important');
+                    /* v3429: no size write here - fitLabels owns the label size */
                     b.style.setProperty('--sc-fit-dock', '10px');
                 }
             } catch (e) { window.__n1Err = String(e); }
@@ -4605,6 +4603,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* every label and icon inside a button scales with the button, so nothing is ever clipped or spills out */
   /* the width the label really renders at: the canvas font carries the label's own weight, style, family and letter spacing */
   var _mc = null;
+  /* v3429: the size a label was given for a given (viewport, box, text) is remembered across re-renders, so a rebuilt
+     label takes the same size back without a getComputedStyle and up to twenty canvas measurements. */
+  var __fitMem = {};
   function textW(t, f, cs) {
     try {
       _mc = _mc || document.createElement('canvas').getContext('2d');
@@ -4645,6 +4646,24 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _ck = innerWidth + '|' + lim + '|' + availH + '|' + t;
         var _cc = c.__scFit;
         if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) return;
+        var _mm = __fitMem[_ck];
+        if (_mm) {
+          sv(c, 'max-width', lim + 'px', 'important');
+          sv(c, 'overflow', 'visible', 'important');
+          sv(c, 'transform', 'none', 'important');
+          if (_mm.lines === 1) {
+            sv(c, 'white-space', 'nowrap', 'important'); sv(c, 'word-break', 'normal', 'important');
+            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', '1.05', 'important');
+          } else {
+            sv(c, 'white-space', 'normal', 'important'); sv(c, 'word-break', 'break-word', 'important');
+            sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', '1', 'important');
+          }
+          sv(c, 'font-size', _mm.fs, 'important');
+          c.__scFit = { k: _ck, fs: _mm.fs, lh: _mm.lh };
+          c.dataset.fitLb = '1';
+          if (_mm.best < minUsed) minUsed = _mm.best;
+          return;
+        }
         var cs = getComputedStyle(c), availW = lim - 0.5;
         var best = 0, lines = 1;
         /* one line first: the largest size whose width fits the button and whose height fits under the icon */
@@ -4686,6 +4705,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
         if (best < minUsed) minUsed = best;
         c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1.05' : '1') };
+        c.dataset.fitLb = '1'; /* v3429: fitLabels owns this label's size; the bar pass skips it */
+        __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1.05' : '1'), lines: lines, best: best };
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
@@ -4843,14 +4864,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var h = o.el; if (!h) return;
       set(h, { 'font-size': o.ic + 'px', 'line-height': '1' });
       [].slice.call(h.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
-        c.style.setProperty('font-size', o.ic + 'px', 'important');
-        c.style.setProperty('line-height', '1', 'important');
-        c.style.setProperty('white-space', 'nowrap', 'important');
+        sv(c, 'font-size', o.ic + 'px', 'important');
+        sv(c, 'line-height', '1', 'important');
+        sv(c, 'white-space', 'nowrap', 'important');
       });
       [].slice.call(h.querySelectorAll('svg,img')).forEach(function (g) {
-        g.style.setProperty('width', o.ic + 'px', 'important'); g.style.setProperty('height', o.ic + 'px', 'important');
-        g.style.setProperty('max-width', o.ic + 'px', 'important'); g.style.setProperty('max-height', o.ic + 'px', 'important');
-        g.style.setProperty('display', 'block', 'important');
+        sv(g, 'width', o.ic + 'px', 'important'); sv(g, 'height', o.ic + 'px', 'important');
+        sv(g, 'max-width', o.ic + 'px', 'important'); sv(g, 'max-height', o.ic + 'px', 'important');
+        sv(g, 'display', 'block', 'important');
       });
     });
     /* item 8: the drawing-tabs row -15 px and the search row 25 px high; their bottom edge is the ad engine's */

@@ -3202,7 +3202,11 @@ window.SC_acadText = function (t) {
     const el = q.dk(6); if (!el) return;
     const on = typeof gpsWatchId !== 'undefined' && gpsWatchId !== null, fix = on && typeof liveGpsPos !== 'undefined' && !!liveGpsPos;
     const col = !on ? '#6e7681' : (fix ? '#3fb950' : '#d29922');
-    el.style.setProperty('border-color', col, 'important'); el.style.setProperty('box-shadow', on ? 'inset 0 -3px 0 ' + col : 'none', 'important');
+    /* v3429: a write that does not change the value is pure style work - skip it */
+    if (el.style.getPropertyValue('border-color') !== col) el.style.setProperty('border-color', col, 'important');
+    const _sh = on ? 'inset 0 -3px 0 ' + col : 'none';
+    /* v3429: the dock ring pass owns the ring while GPS is off; writing 'none' here made the two swap 1.4x/s */
+    if (on && el.style.getPropertyValue('box-shadow') !== _sh) el.style.setProperty('box-shadow', _sh, 'important');
     const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT');
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   }, 700);
