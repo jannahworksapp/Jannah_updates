@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3430';
+window.SC_VERSION = 'v3431';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3725,7 +3725,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
     }
     function all() {
-        if (busy) return; busy = true;
+        if (busy) return;
+        /* v3431: this pass reads a rect and a range for every button on the page - 2.5 s of layout if it runs while a
+           12.7 MB file is being imported under the progress card. It waits for the card to go and runs on the next tick. */
+        if (document.getElementById('scDwgProg')) { window.__allDeferred = (window.__allDeferred || 0) + 1; return; }
+        busy = true;
         try {
             var list = document.querySelectorAll('button, .m-btn, .sc-hm-btn, .sc-hm-opt, .sc-opt-btn');
             for (var i = 0; i < list.length; i++) fit(list[i]);
@@ -3870,6 +3874,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const _pw = (el.parentElement && el.parentElement.clientWidth) || 0;
         const _sg = _pw + 'x' + innerWidth + '@' + text.length;
         if (el.dataset.fitSig === _sg) return;
+        /* v3432: the pass restored the label to its CSS size and shrank it again on every run, nine writes and nine layout
+           reads each time, even when nothing about the button had changed. The finished state is remembered with the exact
+           box it was finished for, and an unchanged box ends the pass before the first write. */
+        const _done = _pw + '|' + innerWidth + '|' + text.length + '|' + Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight);
+        if (el.dataset.fitDone === _done) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         if (el.dataset.fitK === '1.00' && ow === nw && !over(el)) return; // already fitted at this size
         // v262 (Main 17:46): a label shrunk once (during layout) never grew back. When it fits at its own size, restore it.
@@ -3905,6 +3914,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (inDlg && over(el)) ns.forEach(n => n.style.setProperty('overflow-wrap', 'anywhere', 'important'));
         el.dataset.fitK = k.toFixed(2); el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         el.dataset.fitSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + text.length;
+        el.dataset.fitDone = _done;
     }
     // v273 (Main 09:36): the dock's own pass. The label wraps (two lines allowed), and only when two lines still do not
     // fit the button does the text shrink (268/300: "GPS Options" needs 72 px inside 48). Never below 55 %.
@@ -4068,7 +4078,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             } catch (e) { window.__n1Err = String(e); }
         });
     }
-    function run() { window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return; busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); } catch (e) {} }
+    function run() { window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return;
+      /* v3431: while a file is being opened the progress card is on screen and the board is being rebuilt under it.
+         Measuring labels then costs 2.5 s of layout inside the open and the answer is thrown away by the next pass.
+         The passes wait for the card to go; the observer below runs them as soon as it does. */
+      if (document.getElementById('scDwgProg')) { window.__fitDeferred = (window.__fitDeferred || 0) + 1; return; } busy = true; try { document.querySelectorAll(SEL).forEach(el => { try { fit(el); } catch (e) { window.__fitErr = String(e); } }); } catch (e) {} busy = false; try { if (mo) mo.takeRecords(); } catch (e) {} try { dockFit(); prFit(); gpsFit(); narrowContain(); railOneLine(); } catch (e) {} }
     function later() { if (pend) return; pend = true; setTimeout(() => (window.requestIdleCallback || (f => f()))(run, { timeout: 300 }), 450); }
     window.SC_fitText = run;
     addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('load', () => { later(); setTimeout(later, 1500); setTimeout(later, 5000); });
