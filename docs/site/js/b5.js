@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3425';
+window.SC_VERSION = 'v3426';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4563,8 +4563,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* the shorthand too, and min/max: another engine writes inset and max-width on the same button */
     var L = Math.round(x) + 'px', T = Math.round(y) + 'px', WW = Math.round(w) + 'px', HH = Math.round(h) + 'px';
     /* the ring is added once: every copy of it is dropped from the existing list, so the shadow never grows */
-    var _layers = (el.style.getPropertyValue('box-shadow') || '').split(/,(?![^(]*\))/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'none' && !(/inset/.test(x) && /230,\s*237,\s*243/.test(x)); });
-    var _shadow = 'inset 0 0 0 2px #E6EDF3' + (_layers.length ? ', ' + _layers.join(', ') : '');
+    /* owner's order (14 Dec, 08:44): the ring on the nine ribbon buttons is too white on the dark board - #E6EDF3 becomes
+       #C9D1D9 on those buttons only. Every other pinned control keeps #E6EDF3. No size, position, text or global variable. */
+    var _ringC = (el.classList && el.classList.contains('sc-dk')) ? '#C9D1D9' : '#E6EDF3';
+    var _layers = (el.style.getPropertyValue('box-shadow') || '').split(/,(?![^(]*\))/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'none' && !(/inset/.test(x) && /(230,\s*237,\s*243|201,\s*209,\s*217)/.test(x)); });
+    var _shadow = 'inset 0 0 0 2px ' + _ringC + (_layers.length ? ', ' + _layers.join(', ') : '');
     if (!_same(el, 'box-shadow', _shadow) || el.style.getPropertyPriority('box-shadow') !== 'important') el.style.setProperty('box-shadow', _shadow, 'important');
     if (el.style.getPropertyValue('outline') !== 'none') el.style.setProperty('outline', 'none', 'important');
     if (el.style.getPropertyValue('border-radius') !== '8px') el.style.setProperty('border-radius', '8px', 'important');
