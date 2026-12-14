@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3426';
+window.SC_VERSION = 'v3427';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3864,6 +3864,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (el.closest && el.closest('#scDock')) return;
  // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
+        /* v3427: the shrink ladder is deterministic for a given outer box, label and viewport, but it re-walked the same ladder on
+           every pass. The signature comes from the PARENT box, which the ladder cannot change, so an unchanged button writes
+           nothing. Any real change breaks the match and the ladder runs again. */
+        const _pw = (el.parentElement && el.parentElement.clientWidth) || 0;
+        const _sg = _pw + 'x' + innerWidth + '@' + text.length;
+        if (el.dataset.fitSig === _sg) return;
         const ow = el.dataset.fitW, nw = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         if (el.dataset.fitK === '1.00' && ow === nw && !over(el)) return; // already fitted at this size
         // v262 (Main 17:46): a label shrunk once (during layout) never grew back. When it fits at its own size, restore it.
@@ -3898,6 +3904,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         }
         if (inDlg && over(el)) ns.forEach(n => n.style.setProperty('overflow-wrap', 'anywhere', 'important'));
         el.dataset.fitK = k.toFixed(2); el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
+        el.dataset.fitSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + text.length;
     }
     // v273 (Main 09:36): the dock's own pass. The label wraps (two lines allowed), and only when two lines still do not
     // fit the button does the text shrink (268/300: "GPS Options" needs 72 px inside 48). Never below 55 %.
@@ -3999,6 +4006,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
                 if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
+                /* v3427: same rule as fit() - an unchanged button is not walked again. */
+                var _ncSig = Math.round(r.width) + 'x' + Math.round(r.height) + '@' + (b.innerText || '').trim().length + '@' + innerWidth;
+                if (b.dataset.ncSig === _ncSig) return;
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
                 while ((n = w.nextNode())) { if (n.textContent.trim() && n.parentElement && leaves.indexOf(n.parentElement) < 0) leaves.push(n.parentElement); }
                 if (!leaves.length) return;
@@ -4012,6 +4022,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     if (!did) icons.forEach(function (s) { var sw = s.getBoundingClientRect().width; if (sw > 12) { s.style.setProperty('width', (sw - 1) + 'px', 'important'); s.style.setProperty('height', (sw - 1) + 'px', 'important'); did = true; } });
                     if (!did) break;
                 }
+                b.dataset.ncSig = _ncSig;
             } catch (e) { window.__ncErr = String(e); }
         });
     }
@@ -4692,10 +4703,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (g.parentElement) { sv(g.parentElement, 'width', iw + 'px', 'important'); sv(g.parentElement, 'height', iw + 'px', 'important');
         /* v3423: an icon box owns its own line-height ('1', below). Writing '0' here too made the two branches fight on the
            same element twice per pass - a style mutation each time, and the format pass never settled. */
-        if (!(g.parentElement.classList && g.parentElement.classList.contains('sc-dk-ic'))) sv(g.parentElement, 'line-height', '0', 'important');
+        var _pTx = (g.parentElement.textContent || '').trim();
+        if (!_pTx && !(g.parentElement.classList && g.parentElement.classList.contains('sc-dk-ic'))) sv(g.parentElement, 'line-height', '0', 'important');
         sv(g.parentElement, 'display', 'flex', 'important');
         sv(g.parentElement, 'align-items', 'center', 'important'); sv(g.parentElement, 'justify-content', 'center', 'important');
-        sv(g.parentElement, 'overflow', 'hidden', 'important'); sv(g.parentElement, 'flex', '0 0 auto', 'important'); }
+        if (!_pTx) sv(g.parentElement, 'overflow', 'hidden', 'important'); sv(g.parentElement, 'flex', '0 0 auto', 'important'); }
     });
     [].slice.call(el.querySelectorAll('.sc-dk-ic')).forEach(function (g) {
       sv(g, 'width', iw + 'px', 'important'); sv(g, 'height', iw + 'px', 'important');
@@ -4796,7 +4808,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     /* the hide button sits at the top of the column, on the coordinates row's own y: 40 x 20, glyph 16 */
     pin(cb, W - EDGE - TOGW, y3, TOGW, TOGW);
-    set(cb, { 'font-size': '16px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
+    /* v3427: the icon block below writes 20 px on this same button, so 16 here was overwritten inside the same pass and the
+       glyph flipped 16/20 about eleven times a second. v3426 shows 20 px, so both writers say 20. */
+    set(cb, { 'font-size': '20px', 'line-height': '1', display: 'flex', 'align-items': 'center', 'justify-content': 'center' });
     var allP = r1.concat(r2, col).concat([tog]);
     /* the bar is re-rendered: every other copy of the same button is pinned where the live one sits */
     try {
