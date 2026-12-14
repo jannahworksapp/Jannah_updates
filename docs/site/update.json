@@ -1,5 +1,5 @@
 {
- "version": "v3424",
+ "version": "v3425",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3424: the Color, Size and Text buttons no longer change their label size. Two passes owned that size: one shrank it to 10 px and the other fitted it to 8.1 px, so the three buttons flipped by 23 percent on every cycle. The value seen most of the time (8.1 px, 65 percent of frames) is now locked and the other pass leaves the column label size alone. Arabic 412: one state for six seconds, 0 moving elements of 81 sampled, gate 0/0 in three runs on the empty and the loaded board, style writes 1,681 -> 1,319 per three seconds. Screenshots against v3423 differ by 4 to 99 pixels against a noise floor of about 2,300."
+ "releaseNotes": "v3425: an icon box had two owners for its line-height. One pass wrote 0 on the box around an svg and the children loop wrote 1 over it on every cycle; per-element sampling over six seconds shows the value on screen is the one the svg branch writes (361 frames to 1). The children loop now leaves an svg's own box alone. Arabic 412: style writes 1,319 -> 811 per three seconds, gate 0/0 in three runs on the empty and the loaded board, screenshot difference 9 to 252 pixels per view against a per-view floor of 46 to 225. No rendered value changed. The notes file also records an open design question for the owner about the 2 px ring on buttons."
 }

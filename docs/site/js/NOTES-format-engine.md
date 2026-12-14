@@ -32,3 +32,27 @@ Rules that follow from this:
 
 Doing 2 before 1 breaks the shake gate: with units running on alternate generations, each generation owns a
 different value for the same label, and the label flips visibly (measured on `SPAN.sc-tb-lb`: 25.64 <-> 22.50).
+
+## Open question for the owner (do not decide it in code)
+
+**The 2 px ring on buttons.** Two writers set `outline` on the same buttons every pass:
+`paint()` (b5.js, the outline pass) writes `2px solid #E6EDF3`, and `pin()` writes `none` on every button it
+positions. Removing the ring from the paint pass changed 2,817 pixels of a 412 px loaded board against a 12 px
+floor measured in the same session, so the ring is real and visible on part of the buttons, not a redundant
+write. Whether a button should carry that ring is a design decision, so the code keeps both writers until the
+owner answers.
+
+## v3425: line-height on an icon box had two owners
+
+`scale()` wrote `line-height: 0` on the box around an svg and `line-height: 1` on the same box through its
+children loop, so the two fought on every pass (96 writes per 3 s). Per-element sampling (6 s, every frame)
+shows the value on screen is the one the svg-parent branch writes: 361 of 362 frames. The children loop now
+skips an element that is an svg's own box. Screenshot difference against v3424 after the change: 9 to 127
+pixels per view against a per-view floor of 46 to 225 pixels (the same build captured twice).
+
+## Screenshot method (use this one)
+
+`capfix.cjs`: clear storage, Arabic, start without, settle 6 s, inject the 5,000 points, zoomExtents + render,
+pointer parked at 1,1, remove the update bar/dialog, the version tag, the DWG progress card and every toast,
+blur, scroll to 0, wait two animation frames. Capture the same build twice first: that pair is the floor for
+that view. A version tag in the corner and a moving pointer were each worth more pixels than most real changes.
