@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3427';
+window.SC_VERSION = 'v3428';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4459,6 +4459,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var e = a[i], r = e.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) continue;
                 if (e.style.getPropertyValue('outline').indexOf('230, 237, 243') >= 0) continue;
+                /* v3428: measured on v3427 over 482 frames, the outline on the six pinned toolbar buttons is 'none' (pin() owns
+                   it). This block wrote 2px solid #E6EDF3 on them and pin wrote 'none' back, 441 + 441 writes in ten idle
+                   seconds. A pinned button is left to pin(); every other control keeps the light frame. */
+                if (e.__scFmtTarget) continue;
                 /* v3423: same value, no write. This pass ran on every child-list mutation and rewrote the same ring on ~30 buttons. */
                 if (e.style.getPropertyValue('outline') !== '2px solid #E6EDF3') e.style.setProperty('outline', '2px solid #E6EDF3', 'important');
                 if (e.style.getPropertyValue('outline-offset') !== '-2px') e.style.setProperty('outline-offset', '-2px', 'important');
@@ -4875,7 +4879,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (home) {
       set(home, { 'background-color': '#FFF4B8', background: '#FFF4B8', color: '#1B1B1B' });
       [].slice.call(home.querySelectorAll('span')).forEach(function (c) {
-        if ((c.innerText || '').trim()) { c.style.setProperty('color', '#1B1B1B', 'important'); c.style.setProperty('-webkit-text-fill-color', '#1B1B1B', 'important'); }
+        if ((c.innerText || '').trim()) {
+          /* v3428: the same two values went on the Home label on every pass - 330 writes in ten idle seconds. A marker attribute
+             says this pass already owns that colour, so the values are written once and never again while they stay ours. */
+          if (c.getAttribute('data-sc-own') !== 'home') { c.style.setProperty('color', '#1B1B1B', 'important'); c.style.setProperty('-webkit-text-fill-color', '#1B1B1B', 'important'); c.setAttribute('data-sc-own', 'home'); }
+        }
       });
     }
     /* the owner's order: one button folds the two bottom rows (drawing tabs + command strip) together and opens them again */
