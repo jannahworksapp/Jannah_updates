@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3433';
+window.SC_VERSION = 'v3435';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3734,6 +3734,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function all() {
         if (busy) return;
+        if (performance.now() - (window.__scMotionAt || 0) < 250) { window.__allHeld = (window.__allHeld || 0) + 1; return; }
         /* v3431: this pass reads a rect and a range for every button on the page - 2.5 s of layout if it runs while a
            12.7 MB file is being imported under the progress card. It waits for the card to go and runs on the next tick. */
         if (document.getElementById('scDwgProg')) { window.__allDeferred = (window.__allDeferred || 0) + 1; return; }
@@ -4086,7 +4087,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             } catch (e) { window.__n1Err = String(e); }
         });
     }
+    /* v3435: while a finger is moving the board, the fit passes have nothing useful to measure - the board is redrawn
+       every frame and the labels are not read. They wait for 250 ms of stillness. */
+    if (!window.__scMotionAt) { window.__scMotionAt = 0; ['touchstart','touchmove','pointerdown','pointermove','wheel'].forEach(function (t) { try { addEventListener(t, function () { window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); } catch (_) {} }); }
     function run() { window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return;
+      if (performance.now() - (window.__scMotionAt || 0) < 250) { window.__fitHeld = (window.__fitHeld || 0) + 1; return; }
       /* v3431: while a file is being opened the progress card is on screen and the board is being rebuilt under it.
          Measuring labels then costs 2.5 s of layout inside the open and the answer is thrown away by the next pass.
          The passes wait for the card to go; the observer below runs them as soon as it does. */
