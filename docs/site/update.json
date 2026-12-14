@@ -1,5 +1,5 @@
 {
- "version": "v3423",
+ "version": "v3424",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3423: the format engine stops re-writing values that are already on screen. It used to compare the value it wanted to write against the one the browser echoes back, and the browser echoes 0 as 0px, a hex colour as rgb() and a shadow in another term order, so every guard thought the value had changed. Arabic, 5,000-point board, 412: style writes in three seconds 6,557 -> 1,681 (-74%), DOM changes 5,858 -> 2,965, text measurements 4,205 -> 741, task time 658 -> 452 ms (-31%), script 197 -> 106 ms. Empty and loaded boards still 0 moving elements / 0 changes in three runs each. No rendered value changed."
+ "releaseNotes": "v3424: the Color, Size and Text buttons no longer change their label size. Two passes owned that size: one shrank it to 10 px and the other fitted it to 8.1 px, so the three buttons flipped by 23 percent on every cycle. The value seen most of the time (8.1 px, 65 percent of frames) is now locked and the other pass leaves the column label size alone. Arabic 412: one state for six seconds, 0 moving elements of 81 sampled, gate 0/0 in three runs on the empty and the loaded board, style writes 1,681 -> 1,319 per three seconds. Screenshots against v3423 differ by 4 to 99 pixels against a noise floor of about 2,300."
 }

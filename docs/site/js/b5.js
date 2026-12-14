@@ -1764,7 +1764,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3423';
+window.SC_VERSION = 'v3424';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3930,9 +3930,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 if (!shown(el)) return;
                 var sp = el.querySelector('span') || el;
                 var isPr = !!(el.matches && el.matches('#scCmdBar .pr'));
+                var inCol0 = !!(el.closest && el.closest('#scPropBtns'));
                 var base;
                 if (isPr) { base = 11; } /* v3422: a saved base, never read back from the DOM: this pass must give the same result on every run, whatever the other writer left behind */
-                else { el.style.removeProperty('font-size'); sp.style.removeProperty('font-size'); base = parseFloat(getComputedStyle(sp).fontSize) || 11; }
+                else if (!inCol0) { el.style.removeProperty('font-size'); sp.style.removeProperty('font-size'); base = parseFloat(getComputedStyle(sp).fontSize) || 11; }
+                /* v3424: a column button is not touched at all - not even the removal. Removing the inline size let the CSS 13.33 px
+                   through for part of every cycle, so the button flipped 8.1 <-> 13.33 after the first fix. The v283 fit owns it. */
                 var cut = function () { return sp.scrollWidth > sp.clientWidth + 1 || sp.scrollHeight > sp.clientHeight + 1; };
                 var inCol = !!(el.closest && el.closest('#scPropBtns'));
                 if (inCol) {
@@ -3943,6 +3946,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         box.style.setProperty('width', W + 'px', 'important'); box.style.setProperty('max-width', W + 'px', 'important');
                         document.querySelectorAll('#scPropBtns > button').forEach(function (b) { b.style.setProperty('width', W + 'px', 'important'); b.style.setProperty('max-width', W + 'px', 'important'); });
                     }
+                    /* v3424 (owner's rule: the majority value wins): the label size of a column button belongs to the v283 fit
+                       (b5.js:3712/3718), which is what is on screen 65% of the time (8.1 px against this pass's 10 px). Writing
+                       12.67 -> 10.00 here, and removing the property first, made the three buttons flip between 8.1 and 10 px on
+                       every cycle. This pass keeps the column width above and leaves the size alone. */
+                    return;
                 } else if (el.id === 'scOrthoPill') {
                     el.style.setProperty('max-width', Math.min(window.innerWidth - 10, Math.ceil(sp.scrollWidth + 16)) + 'px', 'important');
                 }
