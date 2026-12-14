@@ -142,7 +142,9 @@
 // Import report: decode \U+XXXX in text and say honestly what was NOT imported.
 (function () {
     const orig = window.parseDXF; if (typeof orig !== 'function') return;
-    const SUP = { POINT: 1, LINE: 1, CIRCLE: 1, ARC: 1, LWPOLYLINE: 1, POLYLINE: 1, VERTEX: 1, SEQEND: 1, TEXT: 1, MTEXT: 1 };
+    /* v3432: HATCH is a record this reader now keeps (the expander writes one for a boundary it can fill and parseDXF turns
+       it into a closed filled polyline), so it is not reported as NOT IMPORTED. */
+    const SUP = { POINT: 1, LINE: 1, CIRCLE: 1, ARC: 1, LWPOLYLINE: 1, POLYLINE: 1, VERTEX: 1, SEQEND: 1, TEXT: 1, MTEXT: 1, HATCH: 1 };
     window.parseDXF = function (raw) {
         const before = entities.length;
         orig.apply(this, arguments);
@@ -291,6 +293,12 @@
             pts.forEach((p, i) => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n30\n' + S(p.z || 0) + '\n'; if (bul && bul[i]) s += '42\n' + S(bul[i]) + '\n'; });
             add(s);
         };
+        const eHatch = (pts, lay, col) => {
+            if (!pts || pts.length < 3) return;
+            let s = '0\nHATCH\n' + hd(lay) + col;
+            pts.forEach(p => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n'; });
+            add(s);
+        };
         function emitPoly(vs, closed, M, lay, col) {
             if (uniform(M)) {
                 const f = det(M) < 0 ? -1 : 1, pts = vs.map(v => ap(M, v)), bl = vs.map(v => (v.b || 0) * f);
@@ -401,7 +409,7 @@
                             while (i < q.length && q[i][0] !== 93) { if (q[i][0] === 72) hb = parseInt(q[i][1], 10); if (q[i][0] === 73) closed = parseInt(q[i][1], 10) !== 0; i++; }
                             const nv = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < nv && i < q.length; k++) { const v = { x: 0, y: 0, z, b: 0 }; if (q[i][0] === 10) { v.x = fx * fl(q[i][1]); i++; } if (i < q.length && q[i][0] === 20) { v.y = fl(q[i][1]); i++; } if (hb && i < q.length && q[i][0] === 42) { v.b = fx * fl(q[i][1]); i++; } vs.push(v); }
-                            if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
+                            if (vs.length >= 3) { eHatch(vs.map(v => ap(M, v)), lay, col); nl++; } else if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
                         } else {
                             while (i < q.length && q[i][0] !== 93) i++; const ne = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < ne && i < q.length; k++) {
@@ -424,10 +432,10 @@
                                 }
                             }
                             while (pts.length > 2 && SC_tol.below(Math.abs(pts[0].x - pts[pts.length - 1].x), SC_tol.M.POINT) && SC_tol.below(Math.abs(pts[0].y - pts[pts.length - 1].y), SC_tol.M.POINT)) pts.pop(); // v263c: no duplicate closing vertex
-                            if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
+                            if (pts.length >= 3) { eHatch(pts.map(p => ap(M, p)), lay, col); nl++; } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
                         }
                     }
-                    if (nl) cnt(notes.conv, 'HATCH (boundary only, no fill)'); else if (!refused) cnt(notes.unsup, 'HATCH (no boundary)');
+                    if (nl) cnt(notes.conv, 'HATCH (filled)'); else if (!refused) cnt(notes.unsup, 'HATCH (no boundary)');
                     break;
                 }
                 case 'INSERT': doInsert(r, M, ins, depth); break;
@@ -1764,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3431';
+window.SC_VERSION = 'v3432';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

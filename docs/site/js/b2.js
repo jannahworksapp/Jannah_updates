@@ -1069,6 +1069,16 @@ function parseDXF(raw) {
         } else if ((kind === 'LWPOLYLINE' || kind === 'POLYLINE') && verts && verts.length >= 2) {
             added++;
             entities.push(scDxfPline(verts, closed, layer));
+        } else if (kind === 'HATCH' && verts && verts.length >= 3) {
+            /* v3432: a filled area the expander kept. The boundary is a closed polyline that carries the fill - the same shape
+               the DWG reader produces, so the renderer and the exporter already understand it. The hatch is parked here and
+               matched against the boundary the file already draws (see hatchMatch below): the existing item takes the fill,
+               it is never counted twice. */
+            added++;
+            const _h = scDxfPline(verts, true, layer);
+            _h.hatch = { s: 1 };
+            _h._hatchPend = true;
+            entities.push(_h);
         }
     };
     for (const pr of pairs) {
@@ -1102,6 +1112,11 @@ function parseDXF(raw) {
         if (!kind) continue;
         if (pr.code === 8) { layer = pr.value.toUpperCase(); continue; }
         if (pr.code === 70 && (kind === 'LWPOLYLINE' || kind === 'POLYLINE')) { closed = (parseInt(pr.value, 10) & 1) === 1; continue; }
+        if (kind === 'HATCH') {
+            if (pr.code === 10) { if (!verts) verts = new Array(); verts.push({ e: num(pr.value), n: 0, z: 0 }); continue; }
+            if (pr.code === 20 && verts && verts.length > 0) { verts[verts.length - 1].n = num(pr.value); continue; }
+            if (pr.code === 30 && verts && verts.length > 0) { verts[verts.length - 1].z = num(pr.value); continue; }
+        }
         if (kind === 'LWPOLYLINE') {
             if (pr.code === 38) { lwElev = num(pr.value); continue; } // v311 (Main 14:05): LWPOLYLINE elevation, used by vertices that carry no 30
             if (pr.code === 10) { if (!verts) verts = new Array(); verts.push({ e: num(pr.value), n: 0, z: (lwElev != null ? lwElev : 0) }); continue; }
@@ -1117,6 +1132,20 @@ function parseDXF(raw) {
     } else {
         flush();
     }
+    /* v3432: a hatch whose boundary the file also draws as a polyline is the SAME item, not a second one: the existing
+       closed polyline takes the fill and the parked hatch goes away. A hatch with no matching outline stays as its own
+       closed filled polyline, so nothing is ever lost. */
+    try {
+        const _sig = pts => { const a = []; for (let i = 0; i < pts.length; i++) a.push(Math.round(pts[i].e * 1000) / 1000 + ',' + Math.round(pts[i].n * 1000) / 1000); a.sort(); return a.join(';'); };
+        const _pend = [], _have = {};
+        entities.forEach(e => { if (e._hatchPend) _pend.push(e); else if ((e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length >= 3 && !e.hatch) { const k = _sig(e.pts); (_have[k] = _have[k] || []).push(e); } });
+        _pend.forEach(h => {
+            const k = _sig(h.pts), hit = _have[k] && _have[k].length ? _have[k].shift() : null;
+            if (hit) { hit.hatch = h.hatch; h._drop = true; }
+            delete h._hatchPend;
+        });
+        for (let i = entities.length - 1; i >= 0; i--) if (entities[i]._drop) entities.splice(i, 1);
+    } catch (_) {}
     closeModal();
     zoomExtents();
     { const _u = (window.SC_unitOf ? window.SC_unitOf() : ''); const _un = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[_u] || _u || 'not declared';
