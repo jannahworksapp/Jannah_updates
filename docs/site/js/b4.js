@@ -3430,7 +3430,16 @@ window.SC_acadText = function (t) {
         });
     }
     function drawIdMarkers() {
-        let any = false; const E = entities;
+        /* v3437: this runs after every render and used to walk all 50,430 entities looking for ID labels. The count is
+           cached and only recounted when the entity list itself changes (identity or length), so a board with no ID
+           labels pays one compare instead of a full pass per frame. */
+        const E = entities;
+        if (window.SC_idMarkArr !== E || window.SC_idMarkLen !== E.length) {
+            let c = 0; for (let i = 0; i < E.length; i++) if (E[i] && E[i].idLabel) c++;
+            window.SC_idMarkN = c; window.SC_idMarkArr = E; window.SC_idMarkLen = E.length;
+        }
+        if (!window.SC_idMarkN) return;
+        let any = false;
         for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.idLabel) continue; const q = worldToScreen(e.e, e.n); if (q.x < -20 || q.y < -20 || q.x > width + 20 || q.y > height + 20) continue;
             if (!any) { ctx.save(); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; any = true; }
             ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 7); ctx.moveTo(q.x - 12, q.y); ctx.lineTo(q.x + 12, q.y); ctx.moveTo(q.x, q.y - 12); ctx.lineTo(q.x, q.y + 12); ctx.stroke(); }
