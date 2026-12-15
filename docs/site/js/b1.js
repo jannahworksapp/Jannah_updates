@@ -888,12 +888,21 @@ function resizeCanvas() {
        canvas comes back 250 ms after the last move, with a full redraw. Nothing about the settled picture changes. */
     (function () {
         var full = window.SC_dpr || 1, t = 0, low = false;
-        function setDpr(d) { try { window.SC_dpr = d; canvas.width = Math.round(window.innerWidth * d); canvas.height = Math.round(window.innerHeight * d); render(); } catch (_) {} }
-        function goLow() { if (low || full <= 1) return; low = true; setDpr(1); }
-        function goHigh() { if (!low) return; low = false; setDpr(full); }
+        /* v3442: the low-resolution pass used to resize the canvas on the first touch, and the browser's reallocation of the
+           backing store cost a 166 ms frame at the start of every gesture (JS was 1 ms of it). The canvas keeps its size and
+           the frame budget is won in the cull threshold instead: while a finger is down the LOD list is cut at 1.5 px of
+           screen size instead of 0.7 px, which draws fewer items without touching the settled picture. */
+        function goLow() { if (low || full <= 1) return; low = true; window.__scTouchDown = 1; window.__scMotionAt = performance.now(); }
+        function goHigh() { if (!low) return; low = false; }
+        /* v3442: one flag for "a finger is down", used by the label-fit pass in b5 so it never runs inside a gesture */
+        function down() { window.__scTouchDown = 1; }
+        function up() { setTimeout(function () { window.__scTouchDown = 0; }, 300); }
+        ['touchstart', 'pointerdown', 'mousedown'].forEach(function (e) { addEventListener(e, down, { passive: true, capture: true }); });
+        ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (e) { addEventListener(e, up, { passive: true, capture: true }); });
         addEventListener('touchstart', goLow, { passive: true, capture: true });
         addEventListener('pointerdown', goLow, { passive: true, capture: true });
-        ['touchmove', 'pointermove', 'touchend', 'pointerup'].forEach(function (e) { addEventListener(e, function () { clearTimeout(t); t = setTimeout(goHigh, 250); }, { passive: true, capture: true }); });
+        ['touchmove', 'pointermove'].forEach(function (e) { addEventListener(e, function () { window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); });
+        ['touchend', 'pointerup', 'touchcancel', 'pointercancel'].forEach(function (e) { addEventListener(e, function () { clearTimeout(t); t = setTimeout(goHigh, 250); }, { passive: true, capture: true }); });
     })();
     width = window.innerWidth; height = window.innerHeight;
     if (offsetX === 0 && offsetY === 0) {
@@ -1466,7 +1475,7 @@ function render() {
             big.sort((u, v) => v.d - u.d);
             c = window._scLOD = { ents: entities, len: entities.length, sg: sg, t: Date.now(), arr: big.map(x => x.e), d: big.map(x => x.d), keep: keep };
         }
-        const th = 0.7 / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
+        const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? 1.5 : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
         return c.arr.slice(0, lo).concat(c.keep);
     };
     (BIGR ? lodList() : entities).forEach(ent => {
