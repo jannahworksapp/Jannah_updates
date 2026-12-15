@@ -1358,6 +1358,9 @@ function drawGrid() {
 
 function render() {
     window.__scGen = (window.__scGen || 0) + 1;   // v255: frame counter, lets per-point helpers cache settings for one frame
+    /* v3441: the transform the frame starts with, read once; the rotated text box composes its rotation onto it instead of
+       pushing the whole canvas state for every box */
+    const _baseT = (ctx.getTransform ? ctx.getTransform() : null);
     drawGrid();
     // Annotation pass state: collision boxes for this frame + deferred point labels
     const labelRects = [];
@@ -1377,8 +1380,22 @@ function render() {
                 /* v3439: a board zoomed out draws tens of thousands of these boxes per frame, and a full save/restore of the
                    canvas state around each one was 8% of a pan frame. The three properties it needs are set and put back
                    explicitly instead; the rotation case keeps the save/restore because it also moves the transform. */
-                if (angle) { ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
-                    ctx.translate(x, y); ctx.rotate(-angle); ctx.strokeRect(0, -bh, bw, bh); ctx.restore(); }
+                /* v3441: half of these boxes are rotated, and each one used to pay a full save/restore plus translate and
+                   rotate (96,899 in four seconds of panning). The frame's base transform is the plain dpr scale set once at
+                   the top of render(), so the rotation is composed into one setTransform and the base is put back after the
+                   box - same matrix, no state stack. */
+                if (angle) {
+                    const _dp = (window.SC_dpr || 1), _ca = Math.cos(angle), _sa = -Math.sin(angle);
+                    const _a0 = _baseT ? _baseT.a : _dp, _b0 = _baseT ? _baseT.b : 0, _c0 = _baseT ? _baseT.c : 0,
+                          _d0 = _baseT ? _baseT.d : _dp, _e0 = _baseT ? _baseT.e : 0, _f0 = _baseT ? _baseT.f : 0;
+                    const _ps = ctx.strokeStyle, _pa = ctx.globalAlpha, _pl = ctx.lineWidth;
+                    ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
+                    ctx.setTransform(_a0 * _ca + _c0 * _sa, _b0 * _ca + _d0 * _sa, -_a0 * _sa + _c0 * _ca, -_b0 * _sa + _d0 * _ca,
+                        _a0 * x + _c0 * y + _e0, _b0 * x + _d0 * y + _f0);
+                    ctx.strokeRect(0, -bh, bw, bh);
+                    ctx.setTransform(_a0, _b0, _c0, _d0, _e0, _f0);
+                    ctx.strokeStyle = _ps; ctx.globalAlpha = _pa; ctx.lineWidth = _pl;
+                }
                 else {
                     const _ps = ctx.strokeStyle, _pa = ctx.globalAlpha, _pl = ctx.lineWidth;
                     ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
