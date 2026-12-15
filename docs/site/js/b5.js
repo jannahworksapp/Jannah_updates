@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3442';
+window.SC_VERSION = 'v3443';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3734,7 +3734,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function all() {
         if (busy) return;
-        /* v3442: this pass reads a rect and a range for every button on the page (97 ms measured, 30 ms of it blocking) and
+        /* v3443: this pass reads a rect and a range for every button on the page (97 ms measured, 30 ms of it blocking) and
            the interval could land on the first frame of a gesture. A finger that is down defers it; the next tick runs it. */
         if (window.__scTouchDown) { window.__allHeld = (window.__allHeld || 0) + 1; return; }
         if (performance.now() - (window.__scMotionAt || 0) < 250) { window.__allHeld = (window.__allHeld || 0) + 1; return; }
@@ -4672,7 +4672,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* every label takes the largest size that fits its own button (1 px spare), never below 7 px;
      a name that still does not fit on one line at 7 px wraps to two lines instead of shrinking */
   function fitLabels(els) {
-    /* v3442: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
+    /* v3443: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
        loaded. The first pass used to cache whatever it measured, so the resting size of a label depended on whether that
        pass beat the font load - the fab label settled on 11 px in one run and 11.2 px in the next. Nothing is measured or
        cached until the fonts are ready; the fonts.ready kick runs the pass again. */
@@ -4812,6 +4812,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var W = innerWidth;
     var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), q1('#scDock .sc-dk[data-i="4"]'), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
     var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), id('tbPan'), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
+    /* v3443: the Color/Size/Text labels sat 2 px below the button's bottom edge (the Enter label 0.6 px above its top).
+       Their label line is raised 2 px inside the button; no other property of these three buttons changes. */
+    try {
+      ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
+        var be = document.getElementById(bid); if (!be) return;
+        var bl = be.querySelector('span, div, b, i, em'); if (!bl || !(bl.innerText || '').trim()) return;
+        bl.style.setProperty('transform', 'translateY(-2px)', 'important');
+      });
+    } catch (e) {}
     var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
     /* 40 px icons: nine fit from 374 px up; below that GPS Options drops to the top of the right column, never a new row */
     /* 40 px icons: nine fit from 374 px up; below that Edit drops to the BOTTOM of the right column, never a new row */
@@ -4860,8 +4869,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
     var rf = 11;
-    /* v3442: the readout's overflow was written by more than one engine, so which value landed last depended on how many
-       passes ran - it flipped between runs of the same build (measured on v3442: hidden, visible, visible). The board rests
+    /* v3443: the readout's overflow was written by more than one engine, so which value landed last depended on how many
+       passes ran - it flipped between runs of the same build (measured on v3443: hidden, visible, visible). The board rests
        on 'visible', and the end of every pass now writes it, so the resting value no longer depends on the pass count. */
     r3e.forEach(function (e) { if (e) set(e, { 'align-self': 'center', 'line-height': R3H + 'px', 'font-size': rf + 'px', margin: '0', 'white-space': 'nowrap',
       'flex': '0 0 auto', overflow: 'visible', width: 'auto', 'min-width': '0', 'max-width': 'none', height: R3H + 'px', 'min-height': R3H + 'px', 'max-height': R3H + 'px', padding: '0' }); });
@@ -4983,7 +4992,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';
-    /* v3442: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
+    /* v3443: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
     try { var _cdO = document.getElementById('coordDisplay'); if (_cdO && _cdO.style.getPropertyValue('overflow') !== 'visible') _cdO.style.setProperty('overflow', 'visible', 'important'); } catch (e) {}
 
   function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }

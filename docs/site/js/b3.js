@@ -2167,6 +2167,19 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 const sw = strip.getBoundingClientRect().width, sh = strip.getBoundingClientRect().height;
                 if (br.top < 130 && br.width > 0) { S('top', Math.round(br.bottom + 3) + 'px'); S('left', Math.round(Math.max(3, Math.min(br.left, W - sw - 3))) + 'px'); }
                 else { S('left', Math.round(Math.max(3, br.left - sw - 4)) + 'px'); S('top', Math.round(Math.max(60, Math.min(br.top, H - 60 - sh))) + 'px'); }
+                /* v3443: the open strip's right column ran under the floating button column (measured 864 px2 at rest and
+                   936 px2 when the strip was scrolled). The strip now stops 44 px before the floating column, whichever state
+                   it is in; nothing about its contents changes, it only moves left. */
+                try {
+                    var _fb = [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).filter(function (e) {
+                        return e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+                    });
+                    if (_fb.length) {
+                        var _fl = Math.min.apply(null, _fb.map(function (e) { return e.getBoundingClientRect().left; }));
+                        var _sr = strip.getBoundingClientRect();
+                        if (_sr.right > _fl - 44) { S('left', Math.round(Math.max(3, _fl - 44 - _sr.width)) + 'px'); }
+                    }
+                } catch (_) {}
                 // v263c: the menu always ends above the board tab strip, whatever the width or language
                 const _tb = document.getElementById('scDwgTabs'); if (_tb) { const _tr = _tb.getBoundingClientRect(), _sr = strip.getBoundingClientRect(); if (_tr.height > 0 && _sr.height > 0 && _sr.bottom > _tr.top - 2) S('top', Math.round(Math.max(4, _tr.top - 2 - _sr.height)) + 'px'); }
             }
