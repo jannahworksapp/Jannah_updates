@@ -1,7 +1,11 @@
 {
-  "versionCode": 216,
-  "versionName": "3.13",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc216.apk",
-  "sha256": "7d22b43b1b0d98eeb501c16684e5134f4a9f0c958aefdcddf9d84a0f2cc7dd11",
-  "apkBytes": 5474708
+  "versionCode": 217,
+  "versionName": "3.14",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/calc/JannahCalc-vc217.apk",
+  "sha256": "f69531c8204c777f75b3e8a5cbba8990ad1cd7035f3e66c5d0162835cca20314",
+  "apkBytes": 5470612,
+  "notes": {
+    "ar": "رجّعت شاشة الموافقة على الإعلانات قبل تحميل الإعلان.",
+    "en": "Ads consent screen restored before any ad loads."
+  }
 }
