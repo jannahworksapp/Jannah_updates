@@ -5,7 +5,7 @@
   "sha256": "7d22b43b1b0d98eeb501c16684e5134f4a9f0c958aefdcddf9d84a0f2cc7dd11",
   "apkBytes": 5474708,
   "notes": {
-    "ar": "الإصدار 3.13 (216).",
-    "en": "Build 3.13 (216)."
+    "ar": "أُزيل التحديث الذاتي بالكامل، وتركيب شريط إعلان أسفل الشاشة بارتفاع 51، وتحويل صفحة «حول» للإنجليزية.",
+    "en": "Removed in-app self-update, added a 51dp ad strip at the bottom, and switched the About screen to English."
   }
 }
