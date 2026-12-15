@@ -1374,9 +1374,18 @@ function render() {
             if (x > width + 4000 || x < -4000 || y < -4000 || y > height + 4000) return;
             if (px < 3) { // too small to read: draw its box like AutoCAD, never hide it
                 const bw = Math.max(1, String(txt).length * px * 0.6), bh = Math.max(1, px);
-                ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
-                if (angle) { ctx.translate(x, y); ctx.rotate(-angle); ctx.strokeRect(0, -bh, bw, bh); } else ctx.strokeRect(x, y - bh, bw, bh);
-                ctx.restore(); return;
+                /* v3439: a board zoomed out draws tens of thousands of these boxes per frame, and a full save/restore of the
+                   canvas state around each one was 8% of a pan frame. The three properties it needs are set and put back
+                   explicitly instead; the rotation case keeps the save/restore because it also moves the transform. */
+                if (angle) { ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
+                    ctx.translate(x, y); ctx.rotate(-angle); ctx.strokeRect(0, -bh, bw, bh); ctx.restore(); }
+                else {
+                    const _ps = ctx.strokeStyle, _pa = ctx.globalAlpha, _pl = ctx.lineWidth;
+                    ctx.strokeStyle = color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
+                    ctx.strokeRect(x, y - bh, bw, bh);
+                    ctx.strokeStyle = _ps; ctx.globalAlpha = _pa; ctx.lineWidth = _pl;
+                }
+                return;
             }
         }
         ctx.font = ((window.__scCur && window.__scCur.ital) ? 'italic ' : '') + ((window.__scCur && window.__scCur.thin) ? '' : 'bold ') + px + 'px ' + (window.SC_fontFamily || 'Arial');
