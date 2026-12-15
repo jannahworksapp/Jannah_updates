@@ -884,6 +884,17 @@ function resizeCanvas() {
     // v127: crisp text on high-density phones: backing store = CSS size x dpr (max 2), drawing code keeps using CSS pixels
     window.SC_dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(window.innerWidth * window.SC_dpr); canvas.height = Math.round(window.innerHeight * window.SC_dpr);
+    /* v3436 EXPERIMENT: while a finger is moving, the board is drawn at one device pixel per CSS pixel; the full-resolution
+       canvas comes back 250 ms after the last move, with a full redraw. Nothing about the settled picture changes. */
+    (function () {
+        var full = window.SC_dpr || 1, t = 0, low = false;
+        function setDpr(d) { try { window.SC_dpr = d; canvas.width = Math.round(window.innerWidth * d); canvas.height = Math.round(window.innerHeight * d); render(); } catch (_) {} }
+        function goLow() { if (low || full <= 1) return; low = true; setDpr(1); }
+        function goHigh() { if (!low) return; low = false; setDpr(full); }
+        addEventListener('touchstart', goLow, { passive: true, capture: true });
+        addEventListener('pointerdown', goLow, { passive: true, capture: true });
+        ['touchmove', 'pointermove', 'touchend', 'pointerup'].forEach(function (e) { addEventListener(e, function () { clearTimeout(t); t = setTimeout(goHigh, 250); }, { passive: true, capture: true }); });
+    })();
     width = window.innerWidth; height = window.innerHeight;
     if (offsetX === 0 && offsetY === 0) {
         offsetX = width / 2;
