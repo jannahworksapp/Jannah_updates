@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3458';
+window.SC_VERSION = 'v3459';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4000,7 +4000,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                        label's own box and its text - nothing else - so the same inputs always give the same size. When none
                        of the three changed since the last pass the cached size is written back, which is a no-op. */
                     var _key = (el.clientWidth | 0) + '|' + (sp.clientWidth | 0) + '|' + (sp.textContent || '') + '|' + innerWidth;
-                    if (el.dataset.prKey === _key && el.dataset.prSz) { wr(el, el.dataset.prSz); if (sp !== el) wr(sp, el.dataset.prSz); return; }
+                    /* v3461: with the same inputs there is nothing to do. The old code wrote the cached size back, and that
+                       write fought fitLabels (which owns label sizes now) on every pass - the last 2 writes/s at rest. */
+                    if (el.dataset.prKey === _key && el.dataset.prSz) return;
                     wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
                     while (cut() && k > 0.4 && base * k > _fl) { k -= 0.05; wr(el, (base * k).toFixed(2) + 'px'); if (sp !== el) wr(sp, (base * k).toFixed(2) + 'px'); }
                     el.dataset.prKey = _key; el.dataset.prSz = (base * k).toFixed(2) + 'px';
@@ -4117,12 +4119,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     if (a && tw(a, lb, true) > room - 0.5) a = word(a);
                     if (a && (lb.getAttribute('data-ar') || '') !== a) lb.setAttribute('data-ar', a);
                     /* v3429: no 0px on text - the size of every label has one writer (fitLabels) */
-                    b.style.setProperty('--sc-fit-dock', '10px');
+                    /* v3461: write only when it changes - the global guard already skips identical values, but this property is
+                       read by fitLabels' cache key, so a repeat write invalidated the label size on every pass. */
+                    if (b.style.getPropertyValue('--sc-fit-dock') !== '10px') b.style.setProperty('--sc-fit-dock', '10px');
                 } else {
                     var s = orig; if (tw(s, lb, false) > room + 0.5) s = word(s);
                     if (lb.textContent !== s) lb.textContent = s;
                     /* v3429: no size write here - fitLabels owns the label size */
-                    b.style.setProperty('--sc-fit-dock', '10px');
+                    /* v3461: write only when it changes - the global guard already skips identical values, but this property is
+                       read by fitLabels' cache key, so a repeat write invalidated the label size on every pass. */
+                    if (b.style.getPropertyValue('--sc-fit-dock') !== '10px') b.style.setProperty('--sc-fit-dock', '10px');
                 }
             } catch (e) { window.__n1Err = String(e); }
         });
