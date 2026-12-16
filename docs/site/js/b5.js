@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3450';
+window.SC_VERSION = 'v3451';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4950,6 +4950,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         while (need > avail && n < 12) {
           var shrunk = false;
           kids.forEach(function (c) {
+            /* v3451 (owner 16 Dec: "عالجها"): a label fitLabels has already sized is not this pass's to shrink. This loop
+               shrank it to the floor, fitLabels put its own size back, and the two ran against each other every frame -
+               32 of the 58 writes per second at rest came from here. */
+            if (c.dataset && c.dataset.fitLb === '1') return;
             var fs = parseFloat(getComputedStyle(c).fontSize) || 10;
             if (fs > 6.5) { sv(c, 'font-size', Math.max(6.5, fs - 0.5) + 'px', 'important'); shrunk = true; }
           });
