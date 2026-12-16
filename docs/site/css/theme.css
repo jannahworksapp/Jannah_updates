@@ -1226,3 +1226,8 @@ html body #scHome .sc-hm-top::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
   background: rgb(95, 120, 143); transform: translateY(0.41px); pointer-events: none;
 }
+/* v3456 (owner 16 Dec 09:53, option 3): in Arabic the narrow GPS button shows its Arabic line alone. The English text is
+   made transparent rather than rewritten - a text write is what the other pass kept fighting (idle writes 5.4 -> 32.4/s),
+   while a colour cannot fight anything. The Arabic line keeps its own colour and its own size. */
+html[data-sc-lang="ar"] body.sc-dock #scDock .sc-dk[data-i="6"] .sc-dk-lb { color: transparent !important; }
+html[data-sc-lang="ar"] body.sc-dock #scDock .sc-dk[data-i="6"] .sc-dk-lb::after { color: #c9d1d9 !important; }
