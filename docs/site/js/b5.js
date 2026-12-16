@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3460';
+window.SC_VERSION = 'v3461';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3699,6 +3699,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // when a dialog opens and after language/layout changes: two lines first, then the font shrinks to a floor of 8px.
 (function () {
     var MINFS = 8, busy = false;
+    var FITSTATE = new WeakMap(); /* v3461: per-button result of the last fit, keyed by button+text+viewport (no DOM writes) */
     function bad(b) {
         var q = b.getBoundingClientRect(); if (!q.width || !q.height) return false;
         var cs = getComputedStyle(b);
@@ -3723,11 +3724,36 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (b.closest && b.closest('#scDock, #scTopbar, .top-ribbon')) return;
             var cs = getComputedStyle(b);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
+            /* v3461 (idle writes): a button that has already been fitted at this size, text and viewport is not fitted again.
+               Three buttons on the Home screen (the command-bar button, the GPS fab and its label) cannot fit even at the 8 px
+               floor, so every run walked them down from the base again - 20 font-size writes a second with nothing moving.
+               A real change (width, height, text length, viewport) clears the signature and the fit runs again. */
+            var _r0 = b.getBoundingClientRect();
+            var _sg = Math.round(_r0.width) + 'x' + Math.round(_r0.height) + '@' + (b.textContent || '').trim().length + '@' + innerWidth;
+            var _st = FITSTATE.get(b);
+            if (_st && _st.sg === _sg) {
+                /* same button, same text, same viewport: put back exactly the size this pass produced last time (only if another
+                   writer moved it) instead of re-measuring and re-walking it down from the base. */
+                if (_st.fs && b.style.fontSize !== _st.fs) b.style.fontSize = _st.fs;
+                if (_st.ws && b.style.whiteSpace !== _st.ws) b.style.whiteSpace = _st.ws;
+                if (_st.ow && b.style.overflowWrap !== _st.ow) b.style.overflowWrap = _st.ow;
+                return;
+            }
             if (!b.dataset.scF0) { b.dataset.scF0 = (parseFloat(cs.fontSize) || 12).toFixed(2); b.dataset.scW0 = cs.whiteSpace; b.dataset.scLh0 = cs.lineHeight; }
             var base = parseFloat(b.dataset.scF0);
-            b.style.fontSize = base + 'px';
+            /* v3461 (idle writes): these three lines wrote the value the button already had. `all()` runs on a 2 s interval and
+               again on every child-list change, so a button that never moved still rewrote its font-size ~29 times a second and
+               its wrap/line-height ~3 times - the whole Home screen sat at 23-33 style writes/s with nothing on screen changing.
+               Each write now happens only when the value really differs; the decision below is untouched. */
+            /* v3461: a button already sitting below its base size and fitting there is finished. Without this the pass put it
+               back to the base and shrank it down again on every run - measured 29 writes/s on a Home screen where nothing moved. */
+            var _cur0 = parseFloat(b.style.fontSize) || 0;
+            if (_cur0 && _cur0 < base && !bad(b)) return;
+            if (parseFloat(b.style.fontSize) !== base) b.style.fontSize = base + 'px';
             if (!bad(b)) return;
-            b.style.whiteSpace = 'normal'; b.style.overflowWrap = 'normal'; b.style.lineHeight = '1.12';
+            if (b.style.whiteSpace !== 'normal') b.style.whiteSpace = 'normal';
+            if (b.style.overflowWrap !== 'normal') b.style.overflowWrap = 'normal';
+            if (b.style.lineHeight !== '1.12') b.style.lineHeight = '1.12';
             if (!bad(b)) return;
             var minfs = (b.closest && b.closest('#universalModal,.sc-hm-dlg')) ? 10 : MINFS; // v286 (Main 04:00): a dialog button never goes below 10 px
             for (var fs = base - 0.5; fs >= minfs; fs -= 0.5) {
@@ -3739,6 +3765,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             b.style.overflowWrap = 'anywhere';
             if (!bad(b)) return;
         } catch (_) {}
+        finally { try { FITSTATE.set(b, { sg: _sg, fs: b.style.fontSize || '', ws: b.style.whiteSpace || '', ow: b.style.overflowWrap || '' }); } catch (e) {} }
     }
     function all() {
         if (busy) return;
@@ -4036,11 +4063,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try {
                 var dlb = b.matches('#scDock .sc-dk:not(.sc-qt)') ? b.querySelector('.sc-dk-lb') : null;
                 if (b.dataset.n1) return; /* v312: railOneLine owns this button (one line, 10 px, never shrunk) */
-                if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).display === 'none') return;
                 /* v3427: same rule as fit() - an unchanged button is not walked again. */
                 var _ncSig = Math.round(r.width) + 'x' + Math.round(r.height) + '@' + (b.innerText || '').trim().length + '@' + innerWidth;
                 if (b.dataset.ncSig === _ncSig) return;
+                /* v3461 (idle writes): this "give the label its CSS size back" step sat BEFORE the unchanged-button guard, so on
+                   every pass it restored the label to --sc-fit-dock and the shrink loop below took it back to the floor - a
+                   label that never moved wrote its font-size eight times per pass, for ever. It now runs only when the button's
+                   own width/height/text/viewport really changed, which is the only time the size needs deciding again. */
+                if (b.dataset.ncFit) { delete b.dataset.ncFit; b.style.removeProperty('--sc-fit-dock'); if (dlb) { var rv = getComputedStyle(document.documentElement).getPropertyValue('--sc-fit-dock').trim(); if (rv) dlb.style.setProperty('font-size', rv, 'important'); } }
                 var leaves = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
                 while ((n = w.nextNode())) { if (n.textContent.trim() && n.parentElement && leaves.indexOf(n.parentElement) < 0) leaves.push(n.parentElement); }
                 if (!leaves.length) return;
