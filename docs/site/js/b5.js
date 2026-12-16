@@ -5119,6 +5119,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _gpsFab = document.getElementById('scFabGps');
         if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } }
       } catch (e) {}
+      /* v3456 (owner 16 Dec 12:27): the vertical command strip was pinned at the very top of the screen (inset 4px), so it
+         covered the dock row and the coordinate readout - 2450 px2 over the readout and up to 1612 px2 over a dock button.
+         It is pushed below the coordinate row here, after the layout has pinned it. */
+      try {
+        var _st = document.getElementById('scStrip');
+        if (_st && _st.classList && _st.classList.contains('sc-vs')) {
+          var _cd2 = document.getElementById('coordDisplay');
+          var _need = _cd2 ? Math.round(_cd2.getBoundingClientRect().bottom) + 6 : 0;
+          var _curTop = Math.round(_st.getBoundingClientRect().top);
+          if (_need > 0 && _curTop < _need) _st.style.setProperty('top', _need + 'px', 'important');
+        }
+      } catch (e) {}
       ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
         var be = document.getElementById(bid); if (!be) return;
         var bl = be.querySelector('span, div, b, i, em'); if (!bl || !(bl.innerText || '').trim()) return;
