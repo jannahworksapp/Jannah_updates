@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3443';
+window.SC_VERSION = 'v3445';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3734,7 +3734,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function all() {
         if (busy) return;
-        /* v3443: this pass reads a rect and a range for every button on the page (97 ms measured, 30 ms of it blocking) and
+        /* v3445: this pass reads a rect and a range for every button on the page (97 ms measured, 30 ms of it blocking) and
            the interval could land on the first frame of a gesture. A finger that is down defers it; the next tick runs it. */
         if (window.__scTouchDown) { window.__allHeld = (window.__allHeld || 0) + 1; return; }
         if (performance.now() - (window.__scMotionAt || 0) < 250) { window.__allHeld = (window.__allHeld || 0) + 1; return; }
@@ -4671,8 +4671,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   }
   /* every label takes the largest size that fits its own button (1 px spare), never below 7 px;
      a name that still does not fit on one line at 7 px wraps to two lines instead of shrinking */
+  /* v3445: the ribbon icon box sat 4.2 px above the button's top edge (#tbRedraw: icon y=40.8, button y=45). It is moved
+     down inside the button by 4 px; the button itself, its size, text, colour and place are untouched. */
+  function fitIconDown() {
+    try {
+      var ics = document.querySelectorAll('.sc-tb .sc-tb-ic');
+      for (var i = 0; i < ics.length; i++) { var e = ics[i]; if (e.dataset.scIcDown) continue; e.dataset.scIcDown = '1';
+        e.style.setProperty('transform', 'translateY(4px)', 'important'); }
+    } catch (err) {}
+  }
+  try { setInterval(fitIconDown, 400); } catch (e) {}
   function fitLabels(els) {
-    /* v3443: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
+    /* v3445: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
        loaded. The first pass used to cache whatever it measured, so the resting size of a label depended on whether that
        pass beat the font load - the fab label settled on 11 px in one run and 11.2 px in the next. Nothing is measured or
        cached until the fonts are ready; the fonts.ready kick runs the pass again. */
@@ -4685,6 +4695,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var rr = Math.min(1, bh / 40), ih = Math.max(5, Math.round(16 * rr) - 1);
       /* the icon sits on top: the label has to end inside the button, so the height is the second limit */
       var availH = bh - ih - 4;
+      /* v3445: the label also carries an Arabic line (data-ar drawn by ::after); it is one line taller than the English text
+         this pass measures, so the height budget has to hold it too or the label ends outside the button. */
+      var _arLine = 0;
+      try {
+        var _ars = [].slice.call(el.querySelectorAll('[data-ar]'));
+        for (var _ai = 0; _ai < _ars.length; _ai++) { var _ac = getComputedStyle(_ars[_ai], '::after'); if (_ac && _ac.content && _ac.content !== 'none') { _arLine = (parseFloat(_ac.fontSize) || 8) * 1.15 + 1; break; } }
+      } catch (e) {}
+      if (_arLine > 0) availH -= _arLine;
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
@@ -4761,6 +4779,37 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
+    /* v3444: the size above is chosen from the English text, but every label also carries an Arabic line (data-ar drawn by
+       ::after), so icon + label can be taller than the button: measured on #tbRedraw the content sat 4.3 px above the top
+       edge and 4.3 px below the bottom edge (scrollHeight 48 against clientHeight 40, overflow hidden). Right after the
+       engine has written its sizes, the line box of any label that does not fit is tightened to the room that is left.
+       The font size, the text, the colours and the button size are untouched. */
+    try {
+      els.forEach(function (el2) {
+        if (!el2) return;
+        var bh2 = (el2.__scFmtTarget && el2.__scFmtTarget.h) || el2.clientHeight || 40;
+        var ic2 = el2.querySelector('.sc-tb-ic, .sc-dk-ic, .ic');
+        var ih2 = ic2 ? ic2.getBoundingClientRect().height : 0;
+        [].slice.call(el2.querySelectorAll('span,div,b,i,em')).forEach(function (c2) {
+          if (c2.classList && c2.classList.contains('sc-dk-ic')) return;
+          if (!(c2.innerText || '').trim()) return;
+          var lh2 = parseFloat(getComputedStyle(c2).lineHeight) || 10;
+          var h2 = c2.getBoundingClientRect().height;
+          if (ih2 + h2 > bh2 - 1) {
+            var n2 = Math.max(1, Math.round(h2 / lh2));
+            var fit2 = Math.max(6, Math.floor(((bh2 - ih2 - 1) / n2) * 10) / 10);
+            if (fit2 < lh2) c2.style.setProperty('line-height', fit2 + 'px', 'important');
+          }
+          /* last step: whatever still hangs over an edge is slid back inside by its own overflow (position only) */
+          var br2 = el2.getBoundingClientRect(), cr2 = c2.getBoundingClientRect();
+          var over2 = Math.round((cr2.bottom - br2.bottom) * 10) / 10;
+          var overT = Math.round((br2.top - cr2.top) * 10) / 10;
+          if (over2 > 0.4) c2.style.setProperty('transform', 'translateY(' + (-Math.ceil(over2)) + 'px)', 'important');
+          else if (overT > 0.4) c2.style.setProperty('transform', 'translateY(' + Math.ceil(overT) + 'px)', 'important');
+          else if (c2.style.transform) c2.style.removeProperty('transform');
+        });
+      });
+    } catch (e) {}
   }
   /* icons: sized to their own button, never outside it */
   function scale(el, h, base, ic) {
@@ -4812,7 +4861,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var W = innerWidth;
     var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), q1('#scDock .sc-dk[data-i="4"]'), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
     var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), id('tbPan'), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
-    /* v3443: the Color/Size/Text labels sat 2 px below the button's bottom edge (the Enter label 0.6 px above its top).
+    /* v3445: the Color/Size/Text labels sat 2 px below the button's bottom edge (the Enter label 0.6 px above its top).
        Their label line is raised 2 px inside the button; no other property of these three buttons changes. */
     try {
       ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
@@ -4869,8 +4918,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
     var rf = 11;
-    /* v3443: the readout's overflow was written by more than one engine, so which value landed last depended on how many
-       passes ran - it flipped between runs of the same build (measured on v3443: hidden, visible, visible). The board rests
+    /* v3445: the readout's overflow was written by more than one engine, so which value landed last depended on how many
+       passes ran - it flipped between runs of the same build (measured on v3445: hidden, visible, visible). The board rests
        on 'visible', and the end of every pass now writes it, so the resting value no longer depends on the pass count. */
     r3e.forEach(function (e) { if (e) set(e, { 'align-self': 'center', 'line-height': R3H + 'px', 'font-size': rf + 'px', margin: '0', 'white-space': 'nowrap',
       'flex': '0 0 auto', overflow: 'visible', width: 'auto', 'min-width': '0', 'max-width': 'none', height: R3H + 'px', 'min-height': R3H + 'px', 'max-height': R3H + 'px', padding: '0' }); });
@@ -4992,7 +5041,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var gl = colOff ? '\u25B6' : '\u25C0'; if (cb.textContent !== gl) cb.textContent = gl;
   }
   window.__scFmtN = 0; window.__scFmtErr = '';
-    /* v3443: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
+    /* v3445: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
     try { var _cdO = document.getElementById('coordDisplay'); if (_cdO && _cdO.style.getPropertyValue('overflow') !== 'visible') _cdO.style.setProperty('overflow', 'visible', 'important'); } catch (e) {}
 
   function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
