@@ -3203,11 +3203,12 @@ window.SC_acadText = function (t) {
     const el = q.dk(6); if (!el) return;
     const on = typeof gpsWatchId !== 'undefined' && gpsWatchId !== null, fix = on && typeof liveGpsPos !== 'undefined' && !!liveGpsPos;
     const col = !on ? '#6e7681' : (fix ? '#3fb950' : '#d29922');
-    /* v3429: a write that does not change the value is pure style work - skip it */
-    if (el.style.getPropertyValue('border-color') !== col) el.style.setProperty('border-color', col, 'important');
+    /* v3460: compare against what THIS pass last wrote, not against the CSSOM. Chrome serialises a colour to rgb(),
+       so reading '#6e7681' back gave 'rgb(110, 118, 129)', the guard never matched, and this wrote 1.4x/s forever. */
+    if (el.__scGpsCol !== col) { el.style.setProperty('border-color', col, 'important'); el.__scGpsCol = col; }
     const _sh = on ? 'inset 0 -3px 0 ' + col : 'none';
     /* v3429: the dock ring pass owns the ring while GPS is off; writing 'none' here made the two swap 1.4x/s */
-    if (on && el.style.getPropertyValue('box-shadow') !== _sh) el.style.setProperty('box-shadow', _sh, 'important');
+    if (on && el.__scGpsSh !== _sh) { el.style.setProperty('box-shadow', _sh, 'important'); el.__scGpsSh = _sh; }
     const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT');
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   }, 700);
