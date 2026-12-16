@@ -317,7 +317,7 @@
             if (ok) break;
         }
         document.documentElement.style.setProperty(varName, fs + 'px');
-        if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit) it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
+        if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit && it.lb.dataset.fitLb !== '1') it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
         return fs;
     }
     function run() {

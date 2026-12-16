@@ -25,7 +25,7 @@
     function fit(el) {
         if (!shown(el)) return;
         if (el.id === 'coordDisplay') return; // v274: core.js SC_fitCoord owns the readout (one deterministic size, never below 8px)
-        if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => l.style.removeProperty('font-size')); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
+        if (window.innerWidth <= 420 && el.closest && el.closest('#scTopbar') && el.querySelector && el.querySelector('.sc-tb-lb')) { el.querySelectorAll('.sc-tb-lb').forEach(l => { if (l.dataset.fitLb !== '1') l.style.removeProperty('font-size'); }); return; } // v274: SC_fitBars (dock.js) sets one label size for the whole bar
         if (el.closest && el.closest('#scDock')) return;
  // v273 (Main 09:36): dock labels wrap to two lines - dockFit() owns them
         const text = (el.innerText || '').trim(); if (!text) return;
@@ -71,7 +71,7 @@
             try {
                 if (!shown(b)) return;
                 var lb = b.querySelector('.sc-dk-lb') || b;
-                if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
+                if (window.innerWidth <= 420 && lb.classList && lb.classList.contains('sc-dk-lb')) { if (lb.dataset.fitLb !== '1') lb.style.removeProperty('font-size'); return; } // v274: one size per bar (SC_fitBars)
                 if (lb.dataset.dkO === undefined) lb.dataset.dkO = getComputedStyle(lb).fontSize || '12px';
                 var base = parseFloat(lb.dataset.dkO) || 12;
                 var r = b.getBoundingClientRect();

@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3445';
+window.SC_VERSION = 'v3446';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3713,6 +3713,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function fit(b) {
         try {
             if (!b.getClientRects().length || !(b.textContent || '').trim()) return;
+            /* v3446: this pass reset the button's font to its CSS base (13 px) and then shrank it again on every run of the
+               2 s interval, while fitLabels owned the label's size - the two writers flipped the label between 13 and 10.5 px.
+               A label that fitLabels owns is left alone here. */
+            var _own = b.querySelector('.sc-tb-lb, .sc-dk-lb');
+            if (_own && _own.dataset && _own.dataset.fitLb === '1') return;
+            /* v3446: the dock and the ribbon are owned by fitLabels; this pass reset their labels to the 13 px base on every
+               2 s run and the two writers flipped the size (measured: 13 -> 12.5 -> 10 -> 12.5 -> 9.25 -> 12.5). */
+            if (b.closest && b.closest('#scDock, #scTopbar, .top-ribbon')) return;
             var cs = getComputedStyle(b);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
             if (!b.dataset.scF0) { b.dataset.scF0 = (parseFloat(cs.fontSize) || 12).toFixed(2); b.dataset.scW0 = cs.whiteSpace; b.dataset.scLh0 = cs.lineHeight; }
@@ -4642,6 +4650,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   var SC_FITW_D = 0.62;
   var __fitMem = {};
   function _fitWt(cs) { var w = String((cs && cs.fontWeight) || '400'); if (w === 'bold') w = '700'; return w; }
+  /* v3447: Chrome's mobile text autosizing (font boosting) inflated the dock/ribbon labels ~20% above the size the code
+     wrote - getComputedStyle said 12.5 px while the drawn ink of "Undo" measured 33 px in a 34 px button at 360, which is
+     why every fitting pass said the label fits and the 3x image showed the glyphs on the border. Autosizing off for the
+     bars; the sizes the fitting code writes are then the sizes that are drawn. */
+  try {
+    var _tsa = document.createElement('style');
+    _tsa.textContent = 'html, body, button, .sc-tb, .sc-dk, .sc-tb-lb, .sc-dk-lb, .top-ribbon, #scDock, #scTopbar, .fab-container { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }' +
+      /* v3447: the ribbon button is 37 px tall and the icon takes 17; the English line and the Arabic line have to share the
+         remaining ~18 px. The Arabic line is drawn at 60% of the English size and both then fit, instead of the Arabic line
+         being cut by the bottom border. */
+      '.sc-tb::after, .sc-tb-lb::after, .sc-dk::after, .sc-dk-lb::after, .sc-tb-lb[data-ar]::after, .sc-dk-lb[data-ar]::after, html body .sc-tb-lb[data-ar]::after, html body .sc-dk-lb[data-ar]::after { font-size: 0.6em !important; line-height: 1.05 !important; }' +
+      /* v3447 (the last 4 px): the label rendered 18.5 px tall at a 7 px font - 9.25 px per line, i.e. an inherited
+         line-height of 1.32 was winning over the 1.05 the pass writes, and that pushed the Arabic ink onto the clip line. */
+      '.sc-tb-lb, .sc-dk-lb { line-height: 1 !important; }';
+    document.head.appendChild(_tsa);
+  } catch (e) {}
   function textW(t, f, cs) {
     var wt = _fitWt(cs), ex = SC_FITT[wt] ? SC_FITT[wt][t] : undefined;
     if (ex === undefined) { var e7 = SC_FITT['700'] || {}; ex = e7[t]; }
@@ -4687,22 +4711,67 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        pass beat the font load - the fab label settled on 11 px in one run and 11.2 px in the next. Nothing is measured or
        cached until the fonts are ready; the fonts.ready kick runs the pass again. */
     try { if (document.fonts && document.fonts.status && document.fonts.status !== 'loaded') return; } catch (e) {}
+    /* v3446: the very first pass runs before the buttons carry their pinned box, and its result lands in a different cache
+       slot than the settled one - that is the single remaining flip (tbFit 9.5 -> 6.5 -> 9.5 in 62 ms). Nothing is measured
+       until one full layout pass has run. */
+    try { if (!(window.__scFmtN > 0)) return; } catch (e) {}
     var minUsed = 99;
     els.forEach(function (el) {
       if (!el) return;
-      var lim = ((el.__scFmtTarget && el.__scFmtTarget.w) || el.clientWidth) - 4;
-      var bh = (el.__scFmtTarget && el.__scFmtTarget.h) || el.clientHeight || 40;
+      /* v3446: the box comes from the size the layout pinned on the button (its inline width/height), never from clientWidth/
+         clientHeight. Reading the rendered box fed the label's own size back into the next measurement, so the same button
+         could land on two different sizes - the oscillation the owner sees on Android, where the fonts measure differently. */
+      var _pinW = parseFloat(el.style.width) || (el.__scFmtTarget && el.__scFmtTarget.w) || el.clientWidth;
+      var _pinH = parseFloat(el.style.height) || (el.__scFmtTarget && el.__scFmtTarget.h) || el.clientHeight || 40;
+      /* v3447: a pinned width that is wider than the box the button actually renders in let a label keep 13 px while its
+         glyphs crossed the border (measured at 360: Select, Undo). The smaller of the two is the only width a glyph may use. */
+      try { var _liveW = el.getBoundingClientRect().width; if (_liveW > 2 && _liveW < _pinW) _pinW = Math.round(_liveW); } catch (e) {}
+      /* v3446: nothing is measured before the layout has pinned the button's box. The first pass used to run against the
+         unpinned box and cache a size under one key, then a second pass cached another under a different key - the button
+         then flipped between the two values (tbFit: 9.5 -> 6.5 -> 9.5). The pinned box is the only input. */
+
+      /* v3447 (the missing 4 px): glyphs may only use the button's INTERIOR. The label was fitted against the full button
+         box (34 px at 360) while the interior is ~28 px once the border and the padding are taken out - which is why every
+         label that "fitted by the numbers" still crossed the border in the 3x image. */
+      var _padX = 2, _padY = 0;
+      try {
+        var _cbs = getComputedStyle(el);
+        _padX = (parseFloat(_cbs.paddingLeft) || 0) + (parseFloat(_cbs.paddingRight) || 0) + (parseFloat(_cbs.borderLeftWidth) || 0) + (parseFloat(_cbs.borderRightWidth) || 0);
+        _padY = (parseFloat(_cbs.paddingTop) || 0) + (parseFloat(_cbs.paddingBottom) || 0) + (parseFloat(_cbs.borderTopWidth) || 0) + (parseFloat(_cbs.borderBottomWidth) || 0);
+      } catch (e) {}
+      var lim = _pinW - _padX - 1;
+      var bh = _pinH;
       var rr = Math.min(1, bh / 40), ih = Math.max(5, Math.round(16 * rr) - 1);
       /* the icon sits on top: the label has to end inside the button, so the height is the second limit */
-      var availH = bh - ih - 4;
+      var availH = bh - ih - 4 - _padY;
       /* v3445: the label also carries an Arabic line (data-ar drawn by ::after); it is one line taller than the English text
          this pass measures, so the height budget has to hold it too or the label ends outside the button. */
-      var _arLine = 0;
-      try {
-        var _ars = [].slice.call(el.querySelectorAll('[data-ar]'));
-        for (var _ai = 0; _ai < _ars.length; _ai++) { var _ac = getComputedStyle(_ars[_ai], '::after'); if (_ac && _ac.content && _ac.content !== 'none') { _arLine = (parseFloat(_ac.fontSize) || 8) * 1.15 + 1; break; } }
-      } catch (e) {}
+      /* v3446: the Arabic line's height is measured ONCE per button and remembered. Reading it live fed the size this pass
+         had just written back into the next measurement, which is what made tbFit flip between 9.5 and 6.5 px. */
+      var _arLine = el.__scArLine;
+      if (_arLine === undefined) {
+        _arLine = 0;
+        try {
+          var _ars = [].slice.call(el.querySelectorAll('[data-ar]'));
+          for (var _ai = 0; _ai < _ars.length; _ai++) { var _ac = getComputedStyle(_ars[_ai], '::after'); if (_ac && _ac.content && _ac.content !== 'none') { _arLine = (parseFloat(_ac.fontSize) || 8) * 1.15 + 1; break; } }
+        } catch (e) {}
+        el.__scArLine = _arLine;
+      }
       if (_arLine > 0) availH -= _arLine;
+      /* v3447: the Arabic line can come from the LABEL's own ::after (data-ar on the label), which the button-level scan
+         above does not see - that is why the Arabic line was cut at the bottom of every button at 360. */
+      try {
+        var _cAr = el.__scArLine2;
+        if (_cAr === undefined) {
+          _cAr = 0;
+          [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c0) {
+            if (_cAr) return;
+            try { var a0 = getComputedStyle(c0, '::after'); if (a0 && a0.content && a0.content !== 'none' && a0.content !== 'normal') _cAr = (parseFloat(a0.fontSize) || 8) * 1.15 + 1; } catch (e) {}
+          });
+          el.__scArLine2 = _cAr;
+        }
+        if (_cAr > 0) availH -= _cAr;
+      } catch (e) {}
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
@@ -4712,7 +4781,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            label's own text. When none of them changed and the label still carries the size this pass gave it, there is nothing
            to measure and nothing to write, so the pass costs one string compare instead of a getComputedStyle and up to twenty
            canvas text measurements. An outside writer that changes the size invalidates the cache by itself. */
-        var _ck = innerWidth + '|' + lim + '|' + availH + '|' + t;
+        /* v3446: the key is the pinned box and the text only. availH moved whenever the pass rewrote a line-height, which
+           put the same label in two different cache slots and made it flip between the two results. */
+        /* v3446: a result computed from the fallback box (before the layout pins the button) is never cached - that first
+           value (the 13 px CSS base) used to sit in the cache and the next passes flipped between it and the fitted size. */
+        var _pinned = !!(parseFloat(el.style.width) > 0 && parseFloat(el.style.height) > 0);
+        var _ck = innerWidth + '|' + _pinW + '|' + _pinH + '|' + t;
         var _cc = c.__scFit;
         if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) return;
         var _mm = __fitMem[_ck];
@@ -4722,7 +4796,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'transform', 'none', 'important');
           if (_mm.lines === 1) {
             sv(c, 'white-space', 'nowrap', 'important'); sv(c, 'word-break', 'normal', 'important');
-            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', '1.05', 'important');
+            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', '1', 'important');
           } else {
             sv(c, 'white-space', 'normal', 'important'); sv(c, 'word-break', 'break-word', 'important');
             sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', '1', 'important');
@@ -4733,10 +4807,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           if (_mm.best < minUsed) minUsed = _mm.best;
           return;
         }
-        var cs = getComputedStyle(c), availW = lim - 0.5;
+        var cs = getComputedStyle(c), availW = lim - 2.5; /* v3447: rendered glyph ink is wider than the measured text; 2.5 px of slack */
         var best = 0, lines = 1;
         /* one line first: the largest size whose width fits the button and whose height fits under the icon */
-        for (var f = 13; f >= 7; f -= 0.5) {
+        for (var f = 13; f >= 6.5; f -= 0.5) {
           if (f * 1.05 > availH) continue;
           if (textW(t, f, cs) <= availW) { best = f; lines = 1; break; }
         }
@@ -4759,11 +4833,49 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'white-space', 'nowrap', 'important');
           sv(c, 'word-break', 'normal', 'important');
           sv(c, 'overflow-wrap', 'normal', 'important');
-          sv(c, 'line-height', '1.05', 'important');
+          sv(c, 'line-height', '1', 'important');
           /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
              so the same inputs always give the same value and the label cannot oscillate between two sizes */
-          for (var g2 = 0; g2 < 8 && best > 7 && textW(t, best, cs) > lim + 1; g2++) { best -= 0.5; }
+          for (var g2 = 0; g2 < 10 && best > 7 && textW(t, best, cs) > lim - 2; g2++) { best -= 0.5; }
           sv(c, 'font-size', best + 'px', 'important');
+          /* v3447: the canvas estimate is up to 20% narrower than the ink the browser draws (measured at 360: Select,
+             Undo, Redo, Redraw crossed the border at 12.5 px). The size is now settled on the label's OWN rendered text
+             range - width against the button width, height against the room under the icon - so it comes from pixels.
+             The loop always starts from the canvas value, so the same text and box always land on the same size. */
+          try {
+            /* a Range inside the button is clipped by the button's own overflow:hidden, so it reported the box, never the
+               ink. The width is measured by a probe span in the same computed font, outside any clipped ancestor. */
+            /* scrollWidth is the label's own laid-out text width and is NOT clipped by the button's overflow, so it is the
+               ink the browser actually draws. The canvas estimate was up to 20% short and the labels crossed the border. */
+            /* scrollWidth is capped by the label's own max-width, so it cannot see the ink. The width is measured by a probe
+               span in the label's computed font, outside the button, with a 10% safety factor: the measured ink of a bold
+               label runs ~3-6% wider than the probe, which is what left Select/Undo/Redo on the border in the 3x images. */
+            var _probe = document.createElement('span');
+            _probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;' +
+              'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';font-style:' + cs.fontStyle +
+              ';letter-spacing:' + (cs.letterSpacing || 'normal') + ';';
+            _probe.textContent = t;
+            document.body.appendChild(_probe);
+            var _g4 = 0;
+            while (best > 6.5 && _g4 < 18) { _probe.style.fontSize = best + 'px'; if (_probe.getBoundingClientRect().width <= lim * 0.9) break; best -= 0.5; _g4++; }
+            _probe.remove();
+            sv(c, 'font-size', best + 'px', 'important');
+            /* vertical: the label (English line + Arabic ::after line) has to end inside the room under the icon */
+            var _g5 = 0;
+            while (best > 7 && _g5 < 16 && (best * 1.05) > availH) { best -= 0.5; _g5++; }
+            sv(c, 'font-size', best + 'px', 'important');
+            /* v3447 (vertical): the label's own rect is NOT clipped by the button, so it is the truth for the stack. Measured
+               on tbUndo at 360: the label box ran to y 81 while the button ends at 77 - the Arabic line was cut by 4 px. */
+            try {
+              var _g6 = 0;
+              while (best > 6.5 && _g6 < 16) {
+                var _lr = c.getBoundingClientRect(), _br = el.getBoundingClientRect();
+                var _room = _br.bottom - (parseFloat(_cbs ? _cbs.paddingBottom : 0) || 0) - 8 - _lr.top; /* the Arabic line is 0.6em, so two lines need ~1.7x the English size; 5 px of slack keeps the ink off the border */ /* 8 px: Arabic descenders draw below the line box */ /* 3 px: the Arabic descenders draw below the label box */
+                if (_lr.height <= _room) break;
+                best -= 0.5; _g6++; sv(c, 'font-size', best + 'px', 'important');
+              }
+            } catch (e) {}
+          } catch (e) {}
           if (best <= 7 && textW(t, best, cs) > lim + 1) { sv(c, 'white-space', 'normal', 'important'); }
         } else {
           sv(c, 'white-space', 'normal', 'important');
@@ -4773,50 +4885,90 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'font-size', best + 'px', 'important');
         }
         if (best < minUsed) minUsed = best;
-        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1.05' : '1') };
+        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : '0.95') };
         c.dataset.fitLb = '1'; /* v3429: fitLabels owns this label's size; the bar pass skips it */
-        __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1.05' : '1'), lines: lines, best: best };
+        if (_pinned) __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1' : '0.95'), lines: lines, best: best };
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
-    /* v3444: the size above is chosen from the English text, but every label also carries an Arabic line (data-ar drawn by
-       ::after), so icon + label can be taller than the button: measured on #tbRedraw the content sat 4.3 px above the top
-       edge and 4.3 px below the bottom edge (scrollHeight 48 against clientHeight 40, overflow hidden). Right after the
-       engine has written its sizes, the line box of any label that does not fit is tightened to the room that is left.
-       The font size, the text, the colours and the button size are untouched. */
+  }
+  /* v3447 (vertical truth): the Arabic line is a child of the label, not a pseudo element on the button, so the height
+     budget above could not see it and the second line was cut by the bottom border at 360. The button's own scrollHeight
+     is the measured height of the whole stack (icon + English + Arabic), and it is not clipped by the button. While the
+     stack is taller than the button, every label child loses 0.5 px. */
+  function __scFitStack(els) {
     try {
-      els.forEach(function (el2) {
-        if (!el2) return;
-        var bh2 = (el2.__scFmtTarget && el2.__scFmtTarget.h) || el2.clientHeight || 40;
-        var ic2 = el2.querySelector('.sc-tb-ic, .sc-dk-ic, .ic');
-        var ih2 = ic2 ? ic2.getBoundingClientRect().height : 0;
-        [].slice.call(el2.querySelectorAll('span,div,b,i,em')).forEach(function (c2) {
-          if (c2.classList && c2.classList.contains('sc-dk-ic')) return;
-          if (!(c2.innerText || '').trim()) return;
-          var lh2 = parseFloat(getComputedStyle(c2).lineHeight) || 10;
-          var h2 = c2.getBoundingClientRect().height;
-          if (ih2 + h2 > bh2 - 1) {
-            var n2 = Math.max(1, Math.round(h2 / lh2));
-            var fit2 = Math.max(6, Math.floor(((bh2 - ih2 - 1) / n2) * 10) / 10);
-            if (fit2 < lh2) c2.style.setProperty('line-height', fit2 + 'px', 'important');
-          }
-          /* last step: whatever still hangs over an edge is slid back inside by its own overflow (position only) */
-          var br2 = el2.getBoundingClientRect(), cr2 = c2.getBoundingClientRect();
-          var over2 = Math.round((cr2.bottom - br2.bottom) * 10) / 10;
-          var overT = Math.round((br2.top - cr2.top) * 10) / 10;
-          if (over2 > 0.4) c2.style.setProperty('transform', 'translateY(' + (-Math.ceil(over2)) + 'px)', 'important');
-          else if (overT > 0.4) c2.style.setProperty('transform', 'translateY(' + Math.ceil(overT) + 'px)', 'important');
-          else if (c2.style.transform) c2.style.removeProperty('transform');
+      if (performance.now() - (window.__scStackAt || 0) < 400) return; /* v3447: the observer calls this on every style change; one run per 400 ms is enough */
+      window.__scStackAt = performance.now();
+      (els || []).forEach(function (el) {
+        if (!el || !el.getBoundingClientRect().width) return;
+        var kids = [].slice.call(el.querySelectorAll('span,div,b,i,em')).filter(function (c) {
+          return (c.innerText || '').trim() && !(c.classList && c.classList.contains('sc-dk-ic'));
         });
+        if (!kids.length) return;
+        var n = 0;
+        el.__scStackN = el.__scStackN || 0;
+        while (n < 14 && el.__scStackN < 40 && el.scrollHeight > el.clientHeight + 0.5) {
+          el.__scStackN++;
+          n++;
+          kids.forEach(function (c) {
+            var f = parseFloat(getComputedStyle(c).fontSize) || 10;
+            if (f > 6) sv(c, 'font-size', (f - 0.5) + 'px', 'important');
+          });
+        }
       });
     } catch (e) {}
   }
+
+  /* v3447 (owner rule: one size per label): fitLabels is the only writer of a dock/ribbon label size. Measured on v3445 a
+     second pass rewrote or removed the size ~120 ms after load and nothing re-fitted, so the bar rested at the CSS base with
+     clipped glyphs. This guard restores the value fitLabels computed the moment anything else changes it, and re-runs the
+     layout pass once when the dock/topbar/ribbon is rebuilt. */
+  (function () {
+    try {
+      var SEL = '#scDock, #scTopbar, .top-ribbon';
+      var key = function (e) { return (e.innerText || '').replace(/\s+/g, ' ').trim(); };
+      function keep() {
+        try {
+          var list = document.querySelectorAll('#scDock [data-fit-lb], #scTopbar [data-fit-lb], .top-ribbon [data-fit-lb]');
+          if (!list.length) return;
+          var mem = {}, i;
+          for (i = 0; i < list.length; i++) { if (list[i].__scFit) mem[key(list[i])] = list[i].__scFit; }
+          for (i = 0; i < list.length; i++) {
+            var e = list[i], f = e.__scFit || mem[key(e)];
+            if (!f) continue;
+            if (e.style.getPropertyValue('font-size') !== f.fs) sv(e, 'font-size', f.fs, 'important');
+            if (e.style.getPropertyValue('line-height') !== f.lh) sv(e, 'line-height', f.lh, 'important');
+          }
+        } catch (_) {}
+      }
+      window.__scFitKeep = keep;
+      var rt = null;
+      function watch() {
+        document.querySelectorAll(SEL).forEach(function (c) {
+          if (c.__scGuard) return; c.__scGuard = 1;
+          try {
+            new MutationObserver(function (ms) {
+              var rebuild = false;
+              for (var i = 0; i < ms.length; i++) if (ms[i].type === 'childList' && ms[i].addedNodes && ms[i].addedNodes.length) rebuild = true;
+              keep();
+              if (rebuild) { clearTimeout(rt); rt = setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 90); }
+            }).observe(c, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+          } catch (_) {}
+        });
+      }
+      watch();
+      setInterval(watch, 1500);
+    } catch (_) {}
+  })();
   /* icons: sized to their own button, never outside it */
   function scale(el, h, base, ic) {
     if (!el) return;
     var r = h / (base || 40); if (r > 1) r = 1;
-    set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center',
-      gap: '0px', padding: '0px', 'box-sizing': 'border-box', overflow: 'hidden' });
+    /* v3446: stack from the top so the label always sits below the icon; with centring, a label taller than the room rode up
+       over the icon (4.3 px overlap measured on v3445). */
+    set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'flex-start',
+      gap: '0px', padding: '2px 0 0 0', 'box-sizing': 'border-box', overflow: 'hidden' });
     var iw = ic ? ic : Math.max(5, Math.round(16 * r) - 1);
     var _par = [];
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
@@ -4969,7 +5121,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         pin(e, Math.round(q.left), Math.round(q.top), _w, _h); set(e, { 'z-index': hit.style.getPropertyValue('z-index') || '90' }); scale(e, _h, 40); allP.push(e);
       });
     } catch (e) {}
-    try { fitLabels(allP); } catch (e) {}
+    /* v3447 (owner rule: one writer, no exception): fitLabels owns EVERY label of the dock, the ribbon and the topbar.
+       The labels that were not in allP kept the CSS base size (13 px at 360), which is the clipping in the 3x images. */
+    try {
+      var _allLb = allP.slice();
+      document.querySelectorAll('button, .sc-dk, .sc-tb, .sc-rail-btn, .fab-btn').forEach(function (b) {
+        if (_allLb.indexOf(b) < 0) _allLb.push(b);
+      });
+      fitLabels(_allLb); /* v3447: fitLabels is the ONLY writer of a bar label size - the stack pass below was a second writer and flipped 6.5 <-> 6.0 */
+    } catch (e) {}
     /* the owner's order: both hide buttons keep their box, their glyphs grow to 16 px */
     /* both hide buttons keep their box: the column arrow 16 px, the strip arrow 20 px (the most that fits a 20 px row) */
     [{ el: cb, ic: 20 }, { el: tog, ic: 20 }].forEach(function (o) {

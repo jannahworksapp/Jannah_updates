@@ -1188,3 +1188,28 @@ html body #universalModal.sc-over-home.sc-over-home { z-index: 90600 !important;
    The Arabic line is a ::after of the label, so the one-line mode hides the English text (font-size 0) and
    draws that ::after alone at 10 px. A fab's ::after is not the dock's --sc-fit-dock, so it is set here. */
 html:root[data-sc-lang="ar"] body .fab-container .fab-btn .lb[data-n1]::after, html:root[data-sc-lang="ar"] body .fab-container .fab-btn .sc-dk-lb[data-n1]::after { font-size: 10px !important; line-height: 1.05 !important; white-space: nowrap !important; }
+
+/* v3447 (owner's word 6:17: "do whatever you need inside the icon, the icon stays where it is, the text smaller"):
+   the Arabic line under a dock/ribbon label was drawn at the SAME size as the English label (rule above, --sc-fit-*),
+   so the label was two full lines tall and its ink crossed the bottom border. The Arabic line is now 0.6 of the English
+   size: the button, the icon and every position stay exactly as they are. */
+html:root body #scTopbar#scTopbar .sc-tb-lb::after,
+html:root body #scDock#scDock .sc-dk-lb::after,
+html:root body #scDock#scDock .sc-dk.sc-qt .sc-dk-lb::after,
+html:root body #scTopbar#scTopbar .sc-tb-lb::after,
+html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb::after,
+html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb::after {
+  font-size: 0.6em !important;
+  /* measured: the Arabic glyph ink is drawn ~4 px below its own line box (Noto Naskh descenders), which is the ink the
+     owner sees on the bottom border. A 0.75 line box lifts the baseline that far without changing the size or the layout. */
+  line-height: 0.75 !important;
+}
+
+/* v3447: the icon's box is 10.8 px tall but its SVG draws 14.8 px, so the label's first line started 4 px inside the
+   icon and "Zoom All" collided with it. The text box now starts 5 px lower - inside the same button, the icon untouched. */
+html:root body #scTopbar#scTopbar .sc-tb-lb,
+html:root body #scDock#scDock .sc-dk-lb,
+html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb,
+html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb {
+  margin-top: 5px !important;
+}
