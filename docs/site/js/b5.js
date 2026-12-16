@@ -5108,6 +5108,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3445: the Color/Size/Text labels sat 2 px below the button's bottom edge (the Enter label 0.6 px above its top).
        Their label line is raised 2 px inside the button; no other property of these three buttons changes. */
     try {
+      /* v3454 (owner 16 Dec 12:10): the GPS Options label's English ink crossed the button's inner bottom by 2.1 px and the
+         GPS: OFF label sat 0.7 px from it. Their text block is raised inside the button (the owner allows anything inside the
+         icon); the button, its size, its place and the icon do not move. */
+      try {
+        var _gpsBtn = document.querySelector('#scDock .sc-dk[data-i="6"]');
+        /* top, not transform: fitLabels writes transform:none on every label child, so a transform here is undone. */
+        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-4px', 'important'); } }
+        var _gpsFab = document.getElementById('scFabGps');
+        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } }
+      } catch (e) {}
       ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
         var be = document.getElementById(bid); if (!be) return;
         var bl = be.querySelector('span, div, b, i, em'); if (!bl || !(bl.innerText || '').trim()) return;
