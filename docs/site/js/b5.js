@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3446';
+window.SC_VERSION = 'v3447';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4896,6 +4896,31 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
      budget above could not see it and the second line was cut by the bottom border at 360. The button's own scrollHeight
      is the measured height of the whole stack (icon + English + Arabic), and it is not clipped by the button. While the
      stack is taller than the button, every label child loses 0.5 px. */
+  /* v3448 (owner: "the edges shake / old borders"): measured on v3446 at 360, .sc-hm-top ends at y=77.52 and draws its
+     1 px border-bottom on a half pixel; on a DPR-3 screen that line is repainted between two device rows and reads as a
+     second, moving border under the ribbon buttons. The containers that hold no fixed-position child are nudged by the
+     sub-pixel difference so their edges land on whole pixels. Nothing moves by a whole pixel and nothing is resized. */
+  function __scSnap() {
+    try {
+      var sel = '#scHome .sc-hm-top, #scHome .sc-hm-tabs, #scHome .sc-hm-nav, .ribbon-row3, .ribbon-row1, .ribbon-row2';
+      document.querySelectorAll(sel).forEach(function (el) {
+        if (el.querySelector('[style*="position: fixed"], [style*="position:fixed"]')) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var dx = Math.round(r.x) - r.x, dy = Math.round(r.y) - r.y;
+        var want = (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) ? 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)' : '';
+        var cur = el.style.getPropertyValue('transform') || '';
+        if (cur !== want) {
+          if (want) el.style.setProperty('transform', want, 'important');
+          else el.style.removeProperty('transform');
+        }
+
+
+      });
+    } catch (e) {}
+  }
+  window.__scSnap = __scSnap;
+
   function __scFitStack(els) {
     try {
       if (performance.now() - (window.__scStackAt || 0) < 400) return; /* v3447: the observer calls this on every style change; one run per 400 ms is enough */
@@ -4940,6 +4965,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             if (e.style.getPropertyValue('font-size') !== f.fs) sv(e, 'font-size', f.fs, 'important');
             if (e.style.getPropertyValue('line-height') !== f.lh) sv(e, 'line-height', f.lh, 'important');
           }
+          try { __scSnap(); } catch (_) {}
         } catch (_) {}
       }
       window.__scFitKeep = keep;
@@ -5065,8 +5091,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (dk0) dk0.classList.toggle('sc-dock-pass-gap', stripOff);
     var rb = document.querySelector('.top-ribbon'), r3 = document.querySelector('.ribbon-row3');
 
-    if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: (y3 + R3H) + 'px', 'min-height': (y3 + R3H) + 'px', 'clip-path': stripOff ? 'inset(0 0 ' + (y3 + R3H - (M + Math.round(H1))) + 'px 0)' : 'none', 'z-index': '20' });
-    if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: (stripOff ? y2 : y3) + 'px', height: R3H + 'px', 'min-height': R3H + 'px', background: 'transparent', 'border-top': '0', 'box-shadow': 'none',
+    if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: Math.round(y3 + R3H) + 'px', 'min-height': Math.round(y3 + R3H) + 'px', 'clip-path': stripOff ? 'inset(0 0 ' + (y3 + R3H - (M + Math.round(H1))) + 'px 0)' : 'none', 'z-index': '20' });
+    if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: Math.round(stripOff ? y2 : y3) + 'px', height: Math.round(R3H) + 'px', 'min-height': Math.round(R3H) + 'px', background: 'transparent', 'border-top': '0', 'box-shadow': 'none',
       padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
     var rf = 11;
@@ -5129,6 +5155,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (_allLb.indexOf(b) < 0) _allLb.push(b);
       });
       fitLabels(_allLb); /* v3447: fitLabels is the ONLY writer of a bar label size - the stack pass below was a second writer and flipped 6.5 <-> 6.0 */
+      __scSnap();
     } catch (e) {}
     /* the owner's order: both hide buttons keep their box, their glyphs grow to 16 px */
     /* both hide buttons keep their box: the column arrow 16 px, the strip arrow 20 px (the most that fits a 20 px row) */

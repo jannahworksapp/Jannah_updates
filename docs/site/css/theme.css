@@ -1213,3 +1213,13 @@ html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb,
 html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb {
   margin-top: 5px !important;
 }
+
+/* v3447 (owner: "the edges shake / old borders"): the shell's top bar is 77.59 px tall and drew its 1 px border-bottom on
+   the row 76.59-77.59, a half pixel on a DPR-3 screen, right under the ribbon buttons. The line is drawn as a 1 px bar of
+   its own and nudged by the sub-pixel remainder, so it covers exactly one device row (77-78). Nothing moves, nothing is
+   resized: the bar is static and holds no fixed-position child, so position:relative is safe. */
+html body #scHome .sc-hm-top { position: relative !important; border-bottom: 0 !important; }
+html body #scHome .sc-hm-top::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: rgb(95, 120, 143); transform: translateY(0.41px); pointer-events: none;
+}
