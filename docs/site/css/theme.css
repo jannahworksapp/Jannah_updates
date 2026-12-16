@@ -537,7 +537,10 @@ body.sc-dock .top-ribbon { top: 50px !important; }
 body.sc-dock #scStrip { top: var(--sc-top, 130px) !important; left: 0 !important; right: 0 !important; bottom: auto !important; width: auto !important; max-height: 64px !important; flex-direction: row !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; border: 0 !important; border-bottom: 1px solid var(--sc-border) !important; padding: 6px 8px !important; }
 body.sc-dock #scStrip .sc-st { flex-direction: column !important; justify-content: center !important; min-height: 48px !important; max-width: 110px !important; padding: 2px 8px !important; }
 body.sc-dock #scStrip .sc-st-lb { text-align: center !important; font-size: 10px !important; }
-body.sc-dock #scStrip.sc-st-tall { max-height: 40vh !important; flex-wrap: wrap !important; overflow-y: auto !important; }
+/* v3455 (owner 16 Dec 12:19): the strip's "Close" button was position:sticky at the bottom, so it floated on top of the
+   row underneath it - "Delete Item / ID Tag" and "Close" shared 3094 px2 at 320/360/412. Close is a normal row at the end
+   of the list now: nothing overlaps, and it is still reached by scrolling the strip like every other row. */
+body.sc-dock #scStrip .sc-st-x, body.sc-dock #scStrip.sc-vs .sc-st-x { position: static !important; }
 body.sc-dock { --sc-side-top: max(20vh, calc(var(--sc-top, 130px) + 6px)); }
 body.sc-dock .sc-dk[data-i="0"], body.sc-dock .sc-dk[data-i="1"] { position: fixed !important; right: 0; width: 62px !important; min-width: 0 !important; min-height: 52px !important; background: #0d1117; border: 1px solid var(--sc-border) !important; border-right: 0 !important; border-radius: 10px 0 0 10px; z-index: 71; }
 body.sc-dock .sc-dk[data-i="0"] { top: var(--sc-side-top); }
