@@ -5114,7 +5114,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       try {
         var _gpsBtn = document.querySelector('#scDock .sc-dk[data-i="6"]');
         /* top, not transform: fitLabels writes transform:none on every label child, so a transform here is undone. */
-        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-4px', 'important');
+        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-8px', 'important');
         } }
         var _gpsFab = document.getElementById('scFabGps');
         if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } }
