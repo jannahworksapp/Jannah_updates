@@ -1235,3 +1235,8 @@ html body #scHome .sc-hm-top::after {
 html[data-sc-lang="ar"] [data-sc-ar-only="1"] .sc-en { display: none !important; }
 /* the Arabic line keeps a line box of its own so it sits under the icon instead of on top of it */
 html[data-sc-lang="ar"] [data-sc-ar-only="1"] { min-height: 13px !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+
+/* v3464 (reviewer, export dialog): the last row of the 18-format list slid under the Save / Cancel bar when the list was
+   scrolled to the end (957.6 px2 at 360, 1126.1 px2 at 412). The scroll area now ends where the bar begins: its own
+   padding-bottom reserves the bar's height, so no row can reach it in any scroll position. No button and no row changes. */
+#modalBody { padding-bottom: 56px; }
