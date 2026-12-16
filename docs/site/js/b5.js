@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3449';
+window.SC_VERSION = 'v3450';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4739,7 +4739,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var _pinH = parseFloat(el.style.height) || (el.__scFmtTarget && el.__scFmtTarget.h) || el.clientHeight || 40;
       /* v3447: a pinned width that is wider than the box the button actually renders in let a label keep 13 px while its
          glyphs crossed the border (measured at 360: Select, Undo). The smaller of the two is the only width a glyph may use. */
-      try { var _liveW = el.getBoundingClientRect().width; if (_liveW > 2 && _liveW < _pinW) _pinW = Math.round(_liveW); } catch (e) {}
+      /* v3450 (owner 16 Dec: "عالجها"): this read the button's RENDERED width inside the cache key, and the rendered width
+         is a function of the size this pass writes - so the key changed on every frame and every label was re-measured and
+         re-written for ever. The limit is the pinned box minus the interior, exactly as v3447 intended; nothing is read
+         from the live box any more, so the same inputs always give the same key and the pass settles. */
       /* v3446: nothing is measured before the layout has pinned the button's box. The first pass used to run against the
          unpinned box and cache a size under one key, then a second pass cached another under a different key - the button
          then flipped between the two values (tbFit: 9.5 -> 6.5 -> 9.5). The pinned box is the only input. */

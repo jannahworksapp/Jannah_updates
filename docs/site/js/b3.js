@@ -1036,7 +1036,12 @@
                 if (getComputedStyle(b).position !== 'fixed') return;
                 b.querySelectorAll('*').forEach(k => {
                     if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this label's size */
-                    set(k, 'font-weight', '600'); /* v3420: font-size owned by the v3386 engine */ set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
+                    /* v3450 (owner 16 Dec: "عالجها"): a label that fitLabels owns carries its size AND its line box. This tick
+                       ran every 300 ms and wrote line-height/letter-spacing/white-space over what fitLabels had just measured,
+                       which put the two in a loop that never settled. On a fitLabels label only the weight is written here. */
+                    set(k, 'font-weight', '600');
+                    if (k.dataset.fitLb === '1') return;
+                    set(k, 'line-height', '1.05'); set(k, 'letter-spacing', '0'); set(k, 'white-space', 'normal'); set(k, 'text-align', 'center');
                 });
             });
         } catch (_) { }
