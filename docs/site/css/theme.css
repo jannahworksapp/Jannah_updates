@@ -1239,4 +1239,4 @@ html[data-sc-lang="ar"] [data-sc-ar-only="1"] { min-height: 13px !important; dis
 /* v3464 (reviewer, export dialog): the last row of the 18-format list slid under the Save / Cancel bar when the list was
    scrolled to the end (957.6 px2 at 360, 1126.1 px2 at 412). The scroll area now ends where the bar begins: its own
    padding-bottom reserves the bar's height, so no row can reach it in any scroll position. No button and no row changes. */
-#modalBody { padding-bottom: 56px; }
+/* v3466: the v3464 padding-bottom pushed the sticky Save/Cancel row up into the middle of the dialog; the row is the last child of the scrolling body, so it sits at the bottom without any padding. */
