@@ -128,8 +128,11 @@ function updateLiveCoords(e, n, z) {
     const full = `E: ${e.toFixed(PRECISION)} | N: ${n.toFixed(PRECISION)} | Z: ${zTxt}`;
     coordDisplay.dataset.full = full; // copy always gets the full text
     // v274: on phones <=340 px wide the readout drops the separators and puts Z on a second line (same numbers, same digits)
-    coordDisplay.innerText = (window.innerWidth <= 340) ? `E${e.toFixed(PRECISION)} N${n.toFixed(PRECISION)}\nZ${zTxt}` : full;
-    { const L = coordDisplay.innerText.length; if (coordDisplay.__fl !== L) { coordDisplay.__fl = L; window.SC_fitCoord(); } }
+    /* v3463: this runs on every cursor move and on the idle tick; writing the same string again is a style mutation with
+       nothing on screen changing. Same text, no write - and no layout read, because the string is kept on the element. */
+    const _ct = (window.innerWidth <= 340) ? `E${e.toFixed(PRECISION)} N${n.toFixed(PRECISION)}\nZ${zTxt}` : full;
+    if (coordDisplay.__ct !== _ct) { coordDisplay.__ct = _ct; coordDisplay.innerText = _ct; }
+    { const L = _ct.length; if (coordDisplay.__fl !== L) { coordDisplay.__fl = L; window.SC_fitCoord(); } }
 }
 
 // v274: the readout size: largest size (CSS size down to 8px) at which the whole text is inside its box
