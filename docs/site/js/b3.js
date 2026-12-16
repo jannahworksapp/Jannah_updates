@@ -3302,6 +3302,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
   // v274 (Main 16:50): the dock buttons are display:none while Home is open, so at 1500/4000 ms they have no size yet and
   // the restore used to freeze them at width:0px (Home came back 4 px wide, its dock size is 65 px). An element with no size
   // is skipped and the restore repeats until every button has a settled size, then parks with the real one.
+  /* v3448 (Main 16 Dec 10:29, owner: one engine owns the board): the ten row-2 buttons and the coordinate row are laid out
+     from the screen size on every run by the format engine. A position saved in sc_layout by an older build must never
+     win over that, or two devices on the same version show two different boards. The saved arrangement is still honoured
+     for everything else, and nothing is deleted from sc_layout. */
+  const CORE = { tbSelect: 1, tbPan: 1, tbFit: 1, tbUndo: 1, tbRedo: 1, tbRedraw: 1, scFabGps: 1, scBtnColor: 1, scBtnSize: 1, scBtnText: 1,
+    coordDisplay: 1, scZoneChip: 1, snapStatus: 1 };
   let _watch = null, _tries = 0;
   function applyAll() {
     const L = load()[orient()] || {};
@@ -3311,6 +3317,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     const _els = [...document.querySelectorAll(SEL)];
     const _sz = _els.map(e => [e.offsetWidth, e.offsetHeight]);
     _els.forEach((el, _i) => {
+      if (el.id && CORE[el.id]) return;
       const v = savedFor(L, el);
       if (!v || el.dataset.scDrag || el.dataset.scParked === '1') return;
       const w0 = _sz[_i][0], h0 = _sz[_i][1];

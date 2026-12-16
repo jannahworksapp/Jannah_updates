@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3447';
+window.SC_VERSION = 'v3448';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4064,7 +4064,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var nar = window.innerWidth <= 260;
         var ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
         var word = function (t) { t = String(t || '').trim(); if (t.indexOf(':') > -1) t = t.slice(t.lastIndexOf(':') + 1).trim(); var p = t.split(/\s+/); return p.length > 1 ? p[p.length - 1] : t; };
-        var tw = function (txt, ref, arabic) { var pr = document.createElement('span'), cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null; pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + (af ? af.fontWeight : cs.fontWeight) + ';font-family:' + (af ? af.fontFamily : cs.fontFamily) + ';font-size:10px'; pr.textContent = txt; document.body.appendChild(pr); var q = pr.getBoundingClientRect().width; pr.remove(); return q; };
+        /* v3448 (owner 16 Dec: "عالجها"): this measured text by adding a span to <body> and removing it again, on every
+           label of every pass. The page watches <body> for added/removed nodes and re-ran the whole format pass for each
+           one - so the board re-laid itself out for ever with nothing moving on screen. One hidden probe is now created
+           once and reused; the numbers it returns are the same, and nothing is added to or removed from the page. */
+        var __twPr = null;
+        var tw = function (txt, ref, arabic) {
+            var cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null;
+            var pr = __twPr;
+            if (!pr || !pr.isConnected) { pr = document.createElement('span'); pr.id = 'scTwProbe'; pr.setAttribute('aria-hidden', 'true'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;pointer-events:none'; (document.documentElement || document.body).appendChild(pr); __twPr = pr; }
+            pr.style.fontWeight = (af ? af.fontWeight : cs.fontWeight);
+            pr.style.fontFamily = (af ? af.fontFamily : cs.fontFamily);
+            pr.style.fontSize = '10px';
+            if (pr.textContent !== txt) pr.textContent = txt;
+            return pr.getBoundingClientRect().width;
+        };
         document.querySelectorAll('#scDock .sc-dk,.fab-container .fab-btn').forEach(function (b) {
             try {
                 var lb = b.querySelector('.sc-dk-lb') || b.querySelector('.lb'); if (!lb) return;
@@ -4900,6 +4914,51 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
      1 px border-bottom on a half pixel; on a DPR-3 screen that line is repainted between two device rows and reads as a
      second, moving border under the ribbon buttons. The containers that hold no fixed-position child are nudged by the
      sub-pixel difference so their edges land on whole pixels. Nothing moves by a whole pixel and nothing is resized. */
+  /* v3448 (owner's order): a label is one BLOCK. The GPS Options button splits its text over two children, so fitting each
+     child on its own left three lines (GPS / Options / خيارات) in a 36 px button and cut the last one. The block pass
+     measures the icon plus every label child plus the Arabic line against the room inside the button, and shrinks them
+     together, never below 6.5 px. It reports the numbers it found so the deficit can be quoted instead of guessed. */
+  function __scBlockFit(els) {
+    try {
+      (els || []).forEach(function (el) {
+        if (!el || !el.getBoundingClientRect().width) return;
+        var br = el.getBoundingClientRect();
+        var cs = getComputedStyle(el);
+        var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        var ic = el.querySelector('.sc-dk-ic, .sc-tb-ic, svg');
+        var icH = ic ? ic.getBoundingClientRect().height : 0;
+        var kids = [].slice.call(el.querySelectorAll('span,div,b,i,em')).filter(function (c) {
+          return (c.innerText || '').trim() && !(c.classList && (c.classList.contains('sc-dk-ic') || c.classList.contains('sc-tb-ic'))) && !(c.querySelector && c.querySelector('.sc-dk-ic,.sc-tb-ic'));
+        });
+        if (!kids.length) return;
+        var avail = br.height - padY - icH - 2;
+        function needed() {
+          var h = 0;
+          kids.forEach(function (c) {
+            var r = c.getBoundingClientRect();
+            var fs = parseFloat(getComputedStyle(c).fontSize) || 10;
+            var ar = 0;
+            try { var a = getComputedStyle(c, '::after'); if (a && a.content && a.content !== 'none' && a.content !== 'normal') ar = (parseFloat(a.fontSize) || 6) * 1.05; } catch (e) {}
+            h += r.height + ar;
+          });
+          return h;
+        }
+        var n = 0, need = needed();
+        while (need > avail && n < 12) {
+          var shrunk = false;
+          kids.forEach(function (c) {
+            var fs = parseFloat(getComputedStyle(c).fontSize) || 10;
+            if (fs > 6.5) { sv(c, 'font-size', Math.max(6.5, fs - 0.5) + 'px', 'important'); shrunk = true; }
+          });
+          if (!shrunk) break;
+          n++; need = needed();
+        }
+        el.__scBlock = { avail: +avail.toFixed(1), need: +need.toFixed(1), deficit: +(need - avail).toFixed(1), steps: n };
+      });
+    } catch (e) {}
+  }
+  window.__scBlockFit = __scBlockFit;
+
   function __scSnap() {
     try {
       var sel = '#scHome .sc-hm-top, #scHome .sc-hm-tabs, #scHome .sc-hm-nav, .ribbon-row3, .ribbon-row1, .ribbon-row2';
@@ -5045,7 +5104,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
         var be = document.getElementById(bid); if (!be) return;
         var bl = be.querySelector('span, div, b, i, em'); if (!bl || !(bl.innerText || '').trim()) return;
-        bl.style.setProperty('transform', 'translateY(-2px)', 'important');
+        if (bl.style.getPropertyValue('transform') !== 'translateY(-2px)' || bl.style.getPropertyPriority('transform') !== 'important') bl.style.setProperty('transform', 'translateY(-2px)', 'important');
       });
     } catch (e) {}
     var r3e = [id('scZoneChip'), id('coordDisplay'), id('snapStatus')].filter(Boolean);
@@ -5076,7 +5135,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var stripOff = hidden(HK), colOff = hidden(CK);
     /* row 2: ten equal buttons, the leftover width shared equally between the nine gaps */
     if (r2.length >= 8) {
-      if (stripOff) r2.forEach(function (e) { set(e, { display: 'none' }); });
+      /* v3448 (owner 16 Dec 10:20: "ممنوع أي زر يختفي"): this branch hid all ten row-2 buttons when the strip state was
+         off - the row came back with four buttons on a device whose saved state differed. The ten buttons are always
+         placed now; no size, no colour, no position changes when the strip state is on. */
+      if (false) r2.forEach(function (e) { set(e, { display: 'none' }); });
       else {
         var g2 = (W - 2 * EDGE - r2.length * B2) / (r2.length - 1);
         if (g2 < GV) g2 = GV;
@@ -5156,6 +5218,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       });
       fitLabels(_allLb); /* v3447: fitLabels is the ONLY writer of a bar label size - the stack pass below was a second writer and flipped 6.5 <-> 6.0 */
       __scSnap();
+      try { __scBlockFit(_allLb); } catch (e) {}
     } catch (e) {}
     /* the owner's order: both hide buttons keep their box, their glyphs grow to 16 px */
     /* both hide buttons keep their box: the column arrow 16 px, the strip arrow 20 px (the most that fits a 20 px row) */
@@ -5231,7 +5294,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3445: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
     try { var _cdO = document.getElementById('coordDisplay'); if (_cdO && _cdO.style.getPropertyValue('overflow') !== 'visible') _cdO.style.setProperty('overflow', 'visible', 'important'); } catch (e) {}
 
-  function loop() { try { if (__dirty && !__load) { __dirty = false; rst(); apply(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  function loop() { try { if (__dirty && !__load) { __dirty = false; __pass(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
   var tog = document.getElementById('scQtTog');
   function wireTog() {
     var t = document.getElementById('scQtTog');
@@ -5253,8 +5316,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   window.addEventListener('resize', function () { setTimeout(function () { try { kick(); } catch (e) {} }, 60); });
   requestAnimationFrame(loop);
   try {
-    var mo = new MutationObserver(function (recs) { for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && t.closest('#scDwgProg')) continue; try { wireTog(); } catch (e) {} __dirty = true; return; } });
-    mo.observe(document.body, { childList: true, subtree: true });
+    var mo = new MutationObserver(function (recs) { if (window.__scBusy) return; for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && (t.closest('#scDwgProg') || t.closest('#scTwProbe'))) continue; try { wireTog(); } catch (e) {} __dirty = true; return; } });
+    /* v3448: watch only what the pass formats */ ['#scDock', '.top-ribbon', '.fab-container', '.sc-rail'].forEach(function (sel) { try { var el = document.querySelector(sel); if (el) mo.observe(el, { childList: true, subtree: true }); } catch (e) {} });
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
   function rst() { try { var a = document.querySelectorAll('[style]'); for (var i = 0; i < a.length; i++) { if (a[i].style) a[i].style.__scC = null; } } catch (e) {} }
@@ -5282,16 +5345,35 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
   } catch (e) {} }, 250);
   var __burst = 0;
+  /* v3448: MutationObserver delivers its records in a microtask AFTER the pass has returned, so a flag set during the
+     pass is already back to 0 when the observer runs and the pass re-armed itself for ever. takeRecords() throws the
+     pass's own records away before they are ever delivered: the loop can no longer feed itself. */
+  function __pass() { window.__scBusy = 1; try { rst(); apply(); } finally { try { if (mo && mo.takeRecords) mo.takeRecords(); } catch (e) {} window.__scBusy = 0; } }
   function kick() { __dirty = true; if (__burst) return; __burst = 1;
-    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { rst(); apply(); window.__lastPassEnd = performance.now(); } } catch (e) {} }, t); });
+    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { __pass(); window.__lastPassEnd = performance.now(); } } catch (e) {} }, t); });
     setTimeout(function () { __burst = 0; }, 1600); }
-  window.__scFlush = function () { if (__dirty) { __dirty = false; try { rst(); apply(); } finally { window.__lastPassEnd = performance.now(); } } };
-  function applyNow() { __dirty = false; try { rst(); apply(); } finally { window.__lastPassEnd = performance.now(); } }
+  window.__scFlush = function () { if (__dirty) { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } } };
+  function applyNow() { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } }
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(kick); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', kick); } catch (e) {}
-  try { new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'data-sc-dir', 'class'] }); } catch (e) {}
+  /* v3448: only a real change of these attributes kicks - a rewrite of the same value is not a change */
+  try { var __aSig = ''; new MutationObserver(function () { var s = (document.documentElement.getAttribute('data-sc-lang') || '') + '|' + (document.documentElement.getAttribute('data-sc-dir') || '') + '|' + (document.documentElement.className || ''); if (s === __aSig) return; __aSig = s; kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'data-sc-dir', 'class'] }); } catch (e) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', kick); } catch (e) {}
-  try { var __md = document.getElementById('universalModal'); if (__md) new MutationObserver(kick).observe(__md, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
-  try { if (window.ResizeObserver) { var __ro = new ResizeObserver(kick); var __dk = document.getElementById('scDock'); if (__dk) __ro.observe(__dk); var __rb = document.querySelector('.top-ribbon'); if (__rb) __ro.observe(__rb); } } catch (e) {}
+  /* v3448: the pass writes the modal's own style, so watching that attribute kicked the pass again for ever.
+     Now only a change of the modal's shown/hidden state kicks. */
+  try { var __md = document.getElementById('universalModal'); if (__md) { var __mSig = ''; var __mShown = function () { var s = (__md.getAttribute('style') || ''); var disp = /display\s*:\s*none/.test(s) ? 'none' : 'shown'; return disp + '|' + (__md.className || ''); }; __mSig = __mShown();
+    new MutationObserver(function () { var s = __mShown(); if (s === __mSig) return; __mSig = s; kick(); }).observe(__md, { attributes: true, attributeFilter: ['style', 'class'] }); } } catch (e) {}
+  /* v3448 (owner 16 Dec: "عالجها"): the observer watched the dock and the ribbon, and the format pass itself changes their
+     size by a fraction of a pixel - so the pass kicked itself every frame and the board never rested. It now compares the
+     rounded size and only kicks when the size really changed. No visual value changes: same pass, same triggers. */
+  try { if (window.ResizeObserver) {
+    var __roLast = '';
+    var __ro = new ResizeObserver(function (es) {
+      var s = '';
+      try { for (var i = 0; i < es.length; i++) { var t = es[i].target, r = es[i].contentRect || {}; s += (t.id || t.className || '?') + ':' + Math.round(r.width) + 'x' + Math.round(r.height) + ';'; } } catch (e) { s = 'x'; }
+      if (s === __roLast) return;
+      __roLast = s; kick();
+    });
+    var __dk = document.getElementById('scDock'); if (__dk) __ro.observe(__dk); var __rb = document.querySelector('.top-ribbon'); if (__rb) __ro.observe(__rb); } } catch (e) {}
   /* v3423: this used to kick the whole format pass every 400 ms whatever happened, so an idle board re-measured every button
      forever (21 passes and 4,180 rect reads in three seconds). The pass depends on a handful of inputs only - the viewport, the
      number of layout buttons, the language and the drawing - so the timer now kicks only when one of them changed. Every real

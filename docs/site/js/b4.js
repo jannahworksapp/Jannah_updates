@@ -289,7 +289,7 @@
             let a = AR[t] || { Brightness: 'السطوع', Contrast: 'التباين' }[t] || '';
             if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
-        document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t]) e.setAttribute('data-ar', AR[t]); });
+        document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t] && e.getAttribute('data-ar') !== AR[t]) e.setAttribute('data-ar', AR[t]); }); /* v3448: compare before write - an unchanged write woke the observers and the pass re-ran for ever */
         document.querySelectorAll(SEL).forEach(e => {
             if (e.children.length) return;
             if (e.tagName === 'TD' && !/^[A-Za-z]/.test((e.textContent || '').trim())) { e.removeAttribute('data-ar'); return; }
@@ -321,8 +321,9 @@
             } else if (e.hasAttribute('data-ar') && !(e.closest && e.closest('#scStrip,.sc-cas,#scDock,.sc-hm-dlg'))) e.removeAttribute('data-ar');
         });
     }
-    let timer = 0; const sched = () => { if (!timer) timer = setTimeout(() => { timer = 0; try { pass(); } catch (_) {} }, 120); };
-    const start = () => { pass(); try { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (_) {} };
+    let timer = 0; const sched = () => { if (!timer) timer = setTimeout(() => { timer = 0; try { pass(); } catch (_) {} try { if (window.__scB4ob && window.__scB4ob.takeRecords) window.__scB4ob.takeRecords(); } catch (_) {} }, 120); };
+    /* v3448: the pass's own writes are thrown away before the observer sees them, so it cannot re-schedule itself */
+    const start = () => { let __ob = null; try { __ob = new MutationObserver(sched); } catch (_) {} const __run = () => { pass(); try { if (__ob && __ob.takeRecords) __ob.takeRecords(); } catch (_) {} }; __run(); try { __ob.observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (_) {} };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 

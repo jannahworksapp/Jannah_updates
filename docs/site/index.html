@@ -244,7 +244,31 @@ Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        /* v3448 (owner 16 Dec): a new version used to wait for a tap, so a phone could sit on old code for days with a new
+           index.html on top. On open, a waiting worker is now activated at once - and the reload that follows is the same
+           guarded path the update button uses (it saves first and only reloads when no drawing or edit is open; otherwise
+           it shows the banner and tries again next open). */
+        (function () {
+          var __swIdle = function () {
+            try {
+              if (window.activeTool && window.activeTool !== 'select' && window.activeTool !== 'pan') return false;
+              if (window.stepPoints && window.stepPoints.length) return false;
+              var m = document.getElementById('universalModal');
+              if (m && getComputedStyle(m).display !== 'none') return false;
+            } catch (e) {}
+            return true;
+          };
+          var __swSkip = function (w) { try { if (w && w.state === 'installed' && __swIdle()) w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} };
+          navigator.serviceWorker.register('sw.js').then(function (reg) {
+            try {
+              __swSkip(reg.waiting);
+              reg.addEventListener('updatefound', function () {
+                var nw = reg.installing; if (!nw) return;
+                nw.addEventListener('statechange', function () { if (nw.state === 'installed') __swSkip(nw); });
+              });
+              if (reg.active && !reg.waiting) { try { reg.update(); } catch (e) {} }
+            } catch (e) {}
+          }).catch(() => {});
     });
 }
 </script>

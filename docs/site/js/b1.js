@@ -1,5 +1,34 @@
 // v273 bundle 1/5 - concatenated in index.html order; each file below is unchanged.
 
+/* v3448 (owner 16 Dec: "عالجها"): no style write that changes nothing. One guard in front of every
+   style write in the app: if the property already holds the value being written (after the browser's own
+   normalisation) with the same priority, the write is dropped before it can invalidate style or layout.
+   This is what kept the board busy every frame while nothing was moving. */
+(function () {
+  try {
+    var P = window.CSSStyleDeclaration && CSSStyleDeclaration.prototype;
+    if (!P || P.__scGuard) return;
+    var orig = P.setProperty, scratch = null, cache = Object.create(null);
+    function norm(k, v) {
+      var key = k + '\u0001' + v, n = cache[key];
+      if (n !== undefined) return n;
+      try { if (!scratch) scratch = document.createElement('div'); var s = scratch.style; s.cssText = ''; s.setProperty(k, v, ''); n = s.getPropertyValue(k); }
+      catch (e) { n = v; }
+      cache[key] = n; return n;
+    }
+    P.setProperty = function (k, v, pr) {
+      try {
+        pr = pr || '';
+        var cur = this.getPropertyValue(k);
+        if (cur !== '' && (cur === v || cur === norm(k, v)) && this.getPropertyPriority(k) === pr) { P.__scSkipped = (P.__scSkipped || 0) + 1; return; }
+      } catch (e) {}
+      return orig.apply(this, arguments);
+    };
+    P.__scGuard = 1;
+  } catch (e) {}
+})();
+
+
 // ===== js/flags.js =====
 // StakeCAD Survey - BUILD FLAGS + FEATURE FLAGS (v179). FREE build: every feature is ON, no server needed.
 // Defaults are below. The owner can change them WITHOUT a new app release by editing config/flags.json on his site:
