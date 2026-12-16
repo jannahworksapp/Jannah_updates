@@ -5323,7 +5323,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   window.addEventListener('resize', function () { setTimeout(function () { try { kick(); } catch (e) {} }, 60); });
   requestAnimationFrame(loop);
   try {
-    var mo = new MutationObserver(function (recs) { if (window.__scBusy) return; for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && (t.closest('#scDwgProg') || t.closest('#scTwProbe'))) continue; try { wireTog(); } catch (e) {} __dirty = true; return; } });
+    var mo = new MutationObserver(function (recs) { if (window.__scBusy) return; for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && (t.closest('#scDwgProg') || t.closest('#scTwProbe'))) continue;
+      /* v3453 (owner 16 Dec): a label's text is written by the text pass, not by the layout. Swapping that text node re-armed
+         the whole format pass ~6 times a second for ever (the pass rewrote it, the observer saw it, the pass ran again). The
+         label's own size is measured in the same pass that writes the text, so nothing goes stale by ignoring it here. */
+      if (t && t.closest && t.closest('.lb,.sc-dk-lb')) continue;
+      try { wireTog(); } catch (e) {} __dirty = true; return; } });
     /* v3448: watch only what the pass formats */ ['#scDock', '.top-ribbon', '.fab-container', '.sc-rail'].forEach(function (sel) { try { var el = document.querySelector(sel); if (el) mo.observe(el, { childList: true, subtree: true }); } catch (e) {} });
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
