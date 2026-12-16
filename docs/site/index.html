@@ -249,6 +249,8 @@ if ('serviceWorker' in navigator) {
            guarded path the update button uses (it saves first and only reloads when no drawing or edit is open; otherwise
            it shows the banner and tries again next open). */
         (function () {
+          var LOG = function (m) { try { console.log('[sc-sw] ' + m); } catch (e) {} };
+          var sent = false;
           var __swIdle = function () {
             try {
               if (window.activeTool && window.activeTool !== 'select' && window.activeTool !== 'pan') return false;
@@ -258,17 +260,60 @@ if ('serviceWorker' in navigator) {
             } catch (e) {}
             return true;
           };
-          var __swSkip = function (w) { try { if (w && w.state === 'installed' && __swIdle()) w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} };
-          navigator.serviceWorker.register('sw.js').then(function (reg) {
+          var skip = function (reg, why) {
             try {
-              __swSkip(reg.waiting);
+              if (!reg || !reg.waiting) return false;
+              if (sent) return true;
+              if (!__swIdle()) { LOG('deferred (' + why + '): a drawing or an edit is open'); return false; }
+              sent = true;
+              LOG('SKIP_WAITING sent (' + why + ') for ' + (reg.waiting.scriptURL || 'sw.js'));
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              return true;
+            } catch (e) { LOG('skip failed ' + e); return false; }
+          };
+          try {
+            navigator.serviceWorker.register('sw.js').then(function (reg) {
+              LOG('registered, waiting=' + !!reg.waiting + ', controller=' + !!navigator.serviceWorker.controller);
+              skip(reg, 'at register');
               reg.addEventListener('updatefound', function () {
-                var nw = reg.installing; if (!nw) return;
-                nw.addEventListener('statechange', function () { if (nw.state === 'installed') __swSkip(nw); });
+                LOG('updatefound');
+                var nw = reg.installing;
+                if (!nw) return;
+                nw.addEventListener('statechange', function () {
+                  LOG('installing state=' + nw.state);
+                  if (nw.state === 'installed') skip(reg, 'installed');
+                });
               });
-              if (reg.active && !reg.waiting) { try { reg.update(); } catch (e) {} }
-            } catch (e) {}
-          }).catch(() => {});
+              try { reg.update(); } catch (e) {}
+              /* the worker can reach "waiting" without an updatefound the page can see (it is installed before this
+                 script runs, or the statechange fires first). Poll for a minute: the first tick that finds a waiting
+                 worker sends SKIP_WAITING in the same session. */
+              var n = 0;
+              var t = setInterval(function () {
+                n++;
+                if (skip(reg, 'poll')) { clearInterval(t); return; }
+                /* ask the browser to re-check sw.js as well: a worker that is waiting can only be found after an
+                   update check, and the automatic one does not always happen on a plain open. */
+                if (n % 3 === 0) { try { reg.update(); } catch (e) {} }
+                if (n >= 60) clearInterval(t);
+              }, 1000);
+            }).catch(function (e) { LOG('register failed ' + e); });
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+              LOG('controllerchange -> reload path');
+              var go = function (why) {
+                if (!__swIdle()) { LOG('reload deferred (' + why + '): a drawing or an edit is open'); return; }
+                try { if (typeof window.SC_hasUnsaved === 'function' && window.SC_hasUnsaved()) { LOG('reload deferred (' + why + '): unsaved work'); return; } } catch (e) {}
+                LOG('reloading now (' + why + ')');
+                try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { try { location.reload(); } catch (e2) {} }
+              };
+              /* the app's own update path saves first and refuses when the save cannot be confirmed. On an idle board
+                 there is nothing to save, so it must not be able to block the update: if nothing has happened 1.2 s
+                 after the new worker took control, reload here under the same guard. */
+              try { if (window.SC_reloadForUpdate) window.SC_reloadForUpdate(); } catch (e) {}
+              setTimeout(function () { go('fallback'); }, 1200);
+            });
+          } catch (e) { LOG('sw setup failed ' + e); }
+        })();
     });
 }
 </script>
