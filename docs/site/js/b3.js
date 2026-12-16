@@ -1033,6 +1033,11 @@
                 if (!vis(b) || (pb && pb.contains(b))) return;
                 const r = b.getBoundingClientRect();
                 if (r.left < innerWidth - 62 || r.width > 60 || r.top < 120 || r.height < 24 || r.height > 70) return;
+                /* v3452 (owner 16 Dec: "عالجها"): this tick runs every 300 ms and re-wrote the same properties on the same
+                   labels for ever. A button whose box did not move or resize has nothing to settle, so it is skipped. */
+                const _tk = Math.round(r.left) + 'x' + Math.round(r.top) + 'x' + Math.round(r.width) + 'x' + Math.round(r.height);
+                if (b.__scTickKey === _tk) return;
+                b.__scTickKey = _tk;
                 if (getComputedStyle(b).position !== 'fixed') return;
                 b.querySelectorAll('*').forEach(k => {
                     if (k.children.length) return; const tx = (k.textContent || '').trim(); if (tx.length < 2) return; if (k.dataset.fitN !== undefined) return; /* v193: fittext.js owns this label's size */
