@@ -72,6 +72,35 @@
     const p = document.getElementById('scPrompt'), s = document.getElementById('scStrip'); if (!p) return;
     const vis = e => e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
     // v296: in portrait the strip stands on the right and the hint (left 62 .. right 76) crossed its rows (164x21 px over the first row at 390). While the strip is open the hint goes under it (it stays visible where the strip is not, and the command bar shows the same text).
+    /* v3462 (reviewer, 412 px, Draw panel open): the hint's box sat on the Draw rows and covered "Rectangle (2-Pts)".
+       While a folder strip is open in dock mode the hint now takes the free column between the strip and the right rail,
+       and the position is computed from the STRIP's box - not from the hint's own - so it is already right on the frames
+       where the hint is hidden. If that column is too narrow to read, the hint is hidden (the command bar has the text). */
+    if (document.body.classList.contains('sc-dock')) {
+      let l = 0, r = 0;
+      if (vis(s)) {
+        const sr = s.getBoundingClientRect();
+        /* the right limit is the leftmost button that shares the hint's own vertical band (the top icon row sits higher and
+           must not count, or the free column looks 24 px wide when it is really 150). */
+        const bandT = p.getBoundingClientRect().top || 0, bandB = bandT + 70;
+        let railLeft = innerWidth;
+        document.querySelectorAll('button').forEach(function (b) { const q = b.getBoundingClientRect(); if (q.width > 0 && q.height > 0 && q.left > sr.right + 8 && q.top < bandB && q.bottom > bandT && q.left < railLeft) railLeft = q.left; });
+        l = Math.ceil(sr.right + 6); r = Math.floor(railLeft - 6);
+        if (r - l < 130) { l = 0; r = 0; }
+      }
+      const want = l ? (l + ',' + r) : '';
+      if ((p.dataset.scDodge || '') !== want) {
+        if (want) { p.dataset.scDodge = want; p.style.setProperty('left', l + 'px', 'important'); p.style.setProperty('right', (innerWidth - r) + 'px', 'important'); }
+        else { delete p.dataset.scDodge; p.style.removeProperty('left'); p.style.removeProperty('right'); }
+      }
+      if (l && vis(p)) {
+        const pq = p.getBoundingClientRect();
+        const hit = [...document.querySelectorAll('button')].some(function (e) { if (p.contains(e) || !e.getClientRects().length) return false; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') return false; const q = e.getBoundingClientRect(); return q.width > 2 && Math.min(q.right, pq.right) - Math.max(q.left, pq.left) > 1 && Math.min(q.bottom, pq.bottom) - Math.max(q.top, pq.top) > 1; });
+        if (hit) { if (!p.dataset.scHide) { p.dataset.scHide = '1'; p.style.setProperty('visibility', 'hidden', 'important'); } }
+        else if (p.dataset.scHide) { delete p.dataset.scHide; p.style.removeProperty('visibility'); }
+      } else if (p.dataset.scHide) { delete p.dataset.scHide; p.style.removeProperty('visibility'); }
+      return;
+    }
     const open = vis(s) && vis(p);
     if (innerWidth <= innerHeight) {
       // v297: strip open in portrait -> hide the hint completely (no clipped half behind the strip).
