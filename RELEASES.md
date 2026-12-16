@@ -1,10 +1,11 @@
 # JannahCAD — published versions (2026-12-16)
 
-Each line: version · commit · what changed. Every published version is also tagged `vNNNN` so it can be checked out exactly:
-`git fetch --tags && git checkout v3465 -- docs/site`  ·  `git log --oneline v3463..v3465 -- docs/site`
+Each line: version · commit · what changed. Every published version is tagged `vNNNN`:
+`git fetch --tags && git checkout v3466 -- docs/site`  ·  `git log --oneline v3463..v3466 -- docs/site`
 
 | Version | Commit | Change |
 |---|---|---|
+| v3466 | `c9d5762` | 21:05 · drop the v3464 modalBody padding-bottom — the sticky Save/Cancel row sits at the bottom of the scroll area again (no button or row metrics changed) |
 | v3465 | `1d1ad13` | 19:46 · GPS fab label stops flickering (upd writes the existing .sc-en span + Arabic data-ar from the app's own menu words); no visual change to the button |
 | v3464 | `466d781` | 16:10 · the export dialog's scroll area ends above the Save/Cancel bar (0 px overlap at 320/360/412) |
 | v3463 | `46ea550` | 15:44 · coordDisplay writes only when the coordinate string changes (0 diffs on the 69-element dump, live update proven) |
@@ -27,6 +28,6 @@ Each line: version · commit · what changed. Every published version is also ta
 | v3446 | `4b4714d` | 09:07 · one writer for every bar label size - fitLabels owns the dock/ribbon/topbar labels, the Arabic line is 0.6em and the text box starts below the icon... |
 | v3445 | `ede1714` | 06:23 · button content stays inside its button - the label height budget counts the Arabic line, ribbon icons sit 4 px lower inside the button, and any lab... |
 
-Earlier versions (before 2026-12-16) are not listed here; use `git log --oneline` — every commit subject starts with its version number.
+Earlier versions (before 2026-12-16) are not listed; every commit subject starts with its version number.
 
-How a version is published: bump the version in `js/b5.js` (SC_VERSION), `js/version.js`, `sw.js` (CACHE_NAME) and `update.json`, then push `docs/site`. GitHub Pages serves it and the service worker updates open clients within ~2 s.
+How a version is published: bump the version in `js/b5.js` (SC_VERSION), `js/version.js`, `sw.js` (CACHE_NAME) and `update.json`, then push `docs/site`. Pages serves it and the service worker updates open clients within ~2 s.
