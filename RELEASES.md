@@ -1,0 +1,32 @@
+# JannahCAD — published versions (2026-12-16)
+
+Each line: version · commit · what changed. Every published version is also tagged `vNNNN` so it can be checked out exactly:
+`git fetch --tags && git checkout v3465 -- docs/site`  ·  `git log --oneline v3463..v3465 -- docs/site`
+
+| Version | Commit | Change |
+|---|---|---|
+| v3465 | `1d1ad13` | 19:46 · GPS fab label stops flickering (upd writes the existing .sc-en span + Arabic data-ar from the app's own menu words); no visual change to the button |
+| v3464 | `466d781` | 16:10 · the export dialog's scroll area ends above the Save/Cancel bar (0 px overlap at 320/360/412) |
+| v3463 | `46ea550` | 15:44 · coordDisplay writes only when the coordinate string changes (0 diffs on the 69-element dump, live update proven) |
+| v3462 | `7d74b18` | 14:41 · the yellow hint never sits on an open folder strip's rows (free column right of the strip, or hidden); 0 px overlap measured |
+| v3461 | `4ac2bb8` | 14:09 · fit() no longer refits an unchanged button (Home style writes 33/s -> 0.5/s, dump 0 diffs) |
+| v3460 | `a6d0ee9` | 13:49 · GPS dock colour guard compares against its own last write (Chrome serialises #6e7681 to rgb()), idle setProperty 1.4/s -> 0 |
+| v3459 | `a014cbb` | 13:40 · the move-hint pass no longer writes the cached size back (idle 5.6 -> 1.4 writes/s) and --sc-fit-dock is written only when it changes; zero visual ... |
+| v3458 | `dc26c34` | 13:28 · option 3 for the GPS Options dock button with a real span (English takes no space, Arabic line centred under the icon); zero visual diff on the 69-... |
+| v3457 | `b5b37dc` | 12:43 · drop the leftover transparent rule |
+| v3456 | `69d933b` | 12:37 · version bump |
+| v3455 | `8c292af` | 12:24 · version bump |
+| v3454 | `ad847cc` | 12:14 · GPS Options label raised 8px inside its button (English -5.9, Arabic +0.9 vs +2.1/+4.9 before); scFabGps left as it was |
+| v3453 | `065f7d7` | 12:01 · version bump for the label-observer fix |
+| v3452 | `5360723` | 11:46 · b3 right-column tick settles once per button box (idle writes 20.3 -> 13.5/s, zero visual diff) |
+| v3451 | `0fb3b1b` | 11:44 · block-fit no longer shrinks a label fitLabels owns (write storm at rest 58 -> 20 per second, zero visual diff on the 69-element dump) |
+| v3450 | `a0bdc21` | 11:34 · fitLabels is the only owner of a dock label's line box (b3 tick no longer writes over it); fitLabels cache key no longer reads the rendered box |
+| v3449 | `3add2ad` | 10:48 · service worker auto-update in the same session (poll + update check + guarded reload fallback) |
+| v3448 | `cb4ec1b` | 10:41 · single-owner board layout (saved positions no longer override core row), no button hidden, idle-loop fixes, SW auto-update |
+| v3447 | `ae0a977` | 09:34 · the ribbon row sits on a whole pixel and the shell top bar draws its 1px line on a whole pixel - the half-pixel edges that read as shaking borders ... |
+| v3446 | `4b4714d` | 09:07 · one writer for every bar label size - fitLabels owns the dock/ribbon/topbar labels, the Arabic line is 0.6em and the text box starts below the icon... |
+| v3445 | `ede1714` | 06:23 · button content stays inside its button - the label height budget counts the Arabic line, ribbon icons sit 4 px lower inside the button, and any lab... |
+
+Earlier versions (before 2026-12-16) are not listed here; use `git log --oneline` — every commit subject starts with its version number.
+
+How a version is published: bump the version in `js/b5.js` (SC_VERSION), `js/version.js`, `sw.js` (CACHE_NAME) and `update.json`, then push `docs/site`. GitHub Pages serves it and the service worker updates open clients within ~2 s.
