@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3457';
+window.SC_VERSION = 'v3458';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4087,6 +4087,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var orig = lb.dataset.n1t || (lb.textContent || '').trim(), arO = lb.dataset.ar0 || (lb.getAttribute('data-ar') || '');
                 var gpsOpt = b.matches('#scDock .sc-dk[data-i="6"]');
                 var arOnly = ar && (nar || gpsOpt), enOne = !ar && nar && !gpsOpt;
+                /* v3458 (owner 16 Dec 09:53, option 3 with a real element): on a narrow button the English text is wrapped in
+                   its own span so it can take NO space in Arabic - a raw text node can only be hidden, and hiding its ink kept
+                   its space. Applies to the GPS Options dock button and to GPS: OFF, whatever the one-line mode decides. */
+                try {
+                  if (ar && (gpsOpt || b.id === 'scFabGps')) {
+                    if (lb.getAttribute('data-sc-ar-only') !== '1') lb.setAttribute('data-sc-ar-only', '1');
+                    if (!lb.querySelector('.sc-en')) {
+                      var _en = document.createElement('span'); _en.className = 'sc-en';
+                      var _raw = [].slice.call(lb.childNodes).filter(function (n) { return n.nodeType === 3 && (n.nodeValue || '').trim(); });
+                      for (var _ri = 0; _ri < _raw.length; _ri++) _en.appendChild(_raw[_ri]);
+                      if (_en.firstChild) lb.insertBefore(_en, lb.firstChild);
+                    }
+                  }
+                } catch (e) {}
+
                 if (!arOnly && !enOne) {
                     if (!b.dataset.n1) return; /* v312: never touch a button the one-line mode does not own */
                     delete b.dataset.n1;
@@ -5114,10 +5129,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       try {
         var _gpsBtn = document.querySelector('#scDock .sc-dk[data-i="6"]');
         /* top, not transform: fitLabels writes transform:none on every label child, so a transform here is undone. */
-        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-8px', 'important');
+        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { if (_gl.getAttribute('data-sc-ar-only') === '1') { _gl.style.removeProperty('top'); _gl.style.removeProperty('position'); } else { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-8px', 'important'); }
         } }
         var _gpsFab = document.getElementById('scFabGps');
-        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } }
+        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { if (_fl2.getAttribute('data-sc-ar-only') === '1') { _fl2.style.removeProperty('top'); _fl2.style.removeProperty('position'); } else { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } } }
       } catch (e) {}
       /* v3456 (owner 16 Dec 12:27): the vertical command strip was pinned at the very top of the screen (inset 4px), so it
          covered the dock row and the coordinate readout - 2450 px2 over the readout and up to 1612 px2 over a dock button.

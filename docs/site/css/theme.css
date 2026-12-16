@@ -1229,3 +1229,9 @@ html body #scHome .sc-hm-top::after {
 /* v3456 (owner 16 Dec 09:53, option 3): in Arabic the narrow GPS button shows its Arabic line alone. The English text is
    made transparent rather than rewritten - a text write is what the other pass kept fighting (idle writes 5.4 -> 32.4/s),
    while a colour cannot fight anything. The Arabic line keeps its own colour and its own size. */
+
+/* v3458 (owner 16 Dec 09:53, option 3): in Arabic a narrow button shows its Arabic line alone. The English text lives in
+   .sc-en now, so it takes zero space instead of only hiding its ink. */
+html[data-sc-lang="ar"] [data-sc-ar-only="1"] .sc-en { display: none !important; }
+/* the Arabic line keeps a line box of its own so it sits under the icon instead of on top of it */
+html[data-sc-lang="ar"] [data-sc-ar-only="1"] { min-height: 13px !important; display: flex !important; align-items: center !important; justify-content: center !important; }
