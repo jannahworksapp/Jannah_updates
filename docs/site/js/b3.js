@@ -2275,12 +2275,19 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         // items: [{lb, btn}]; the longest unbreakable word of each label (English and Arabic) must fit the button width
         let fs = 10;
         const arOn = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        /* v3474: the button width and the word list of a label do not change while the size steps from 10 down to 6,
+           so each is read once per item instead of once per 0.25 px step (17 steps x items = 477 getBoundingClientRect
+           calls / 24.6 ms at 320). Same words, same widths, same chosen size. */
+        const prep = items.map(it => ({
+            lb: it.lb,
+            bw: it.btn.getBoundingClientRect().width - 2,
+            words: (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : [])
+        }));
         for (; fs >= 6; fs -= 0.25) {
             let ok = true;
-            for (const it of items) {
-                const bw = it.btn.getBoundingClientRect().width - 2; if (bw <= 0) continue;
-                const words = (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : []);
-                for (const w of words) if (w && width(w, it.lb, fs) > bw) { ok = false; break; }
+            for (const it of prep) {
+                const bw = it.bw; if (bw <= 0) continue;
+                for (const w of it.words) if (w && width(w, it.lb, fs) > bw) { ok = false; break; }
                 if (!ok) break;
             }
             if (ok) break;
