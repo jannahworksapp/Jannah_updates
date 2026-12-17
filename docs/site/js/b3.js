@@ -2241,12 +2241,33 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     window.SC_dockNodes = id => expand(findNodes(id));
     window.SC_dockSync = sync; window.SC_dockClose = close;
-    window.addEventListener('load', () => { sync(); setTimeout(sync, 1800); setTimeout(fixLabels, 600); setTimeout(fixLabels, 2200); setTimeout(fixLabels, 3600); });
+    window.addEventListener('load', () => { (window.__scBootPass || function (f) { f(); })(sync); setTimeout(sync, 1800); setTimeout(fixLabels, 600); setTimeout(fixLabels, 2200); setTimeout(fixLabels, 3600); });
     document.addEventListener('click', () => setTimeout(fixLabels, 300), true);
     try { new MutationObserver(() => setTimeout(fixLabels, 120)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang'] }); } catch (_) { }
 })();
 
 
+/* v3476 (path B): one boot pass instead of several. paint (outline), apply (ad layout) and sync (dock) each ran
+   synchronously while the bundles were still parsing, so the page paid separate forced layouts before it settled. They
+   now queue into a single animation frame and run once, in the order they used to run. */
+(function () {
+    if (window.__scBootPass) return;
+    var q = [];
+    window.__scBootQ = q;
+    window.__scBootPass = function (fn) {
+        try {
+            q.push(fn);
+            if (window.__scBootSched) return;
+            window.__scBootSched = 1;
+            var run = function () {
+                window.__scBootSched = 0;
+                var a = q; q = []; window.__scBootQ = q;
+                for (var i = 0; i < a.length; i++) { try { a[i](); } catch (e) {} }
+            };
+            if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 0);
+        } catch (e) { try { fn(); } catch (_) {} }
+    };
+})();
 // v274: ONE label size per bar on narrow phones. The size is the largest (10px down to 6px) at which every English
 // and Arabic label of that bar fits inside its button without breaking a word. Applied as a CSS variable.
 (function () {
@@ -2459,7 +2480,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         document.documentElement.style.setProperty('--sc-top', (rib.offsetHeight + (document.body.classList.contains('sc-dock') ? 48 : 0) + (window.SC_dy || 0)) + 'px');
     }
     window.SC_openSave = openSave; window.SC_boardInfo = boardInfo;
-    window.addEventListener('load', () => { sync(); setTimeout(sync, 1800); setTimeout(sync, 3500); });
+    window.addEventListener('load', () => { (window.__scBootPass || function (f) { f(); })(sync); setTimeout(sync, 1800); setTimeout(sync, 3500); });
     window.addEventListener('resize', sync);
 })();
 

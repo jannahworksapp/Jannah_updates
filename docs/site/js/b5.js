@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3475';
+window.SC_VERSION = 'v3476';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4547,7 +4547,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (e) {}
     }
     window.SC_adLayout = apply;
-    apply(); setTimeout(apply, 600); setTimeout(apply, 1500); setTimeout(apply, 3000); setTimeout(apply, 6000);
+    (window.__scBootPass || function (f) { f(); })(apply); setTimeout(apply, 600); setTimeout(apply, 1500); setTimeout(apply, 3000); setTimeout(apply, 6000);
     window.addEventListener('resize', function () { setTimeout(apply, 50); });
 })();
 
@@ -4576,7 +4576,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             }
         } catch (e) {}
     }
-    paint();
+    (window.__scBootPass || function (f) { f(); })(paint);
     [300, 900, 1800, 3200, 6000].forEach(function (t) { setTimeout(paint, t); });
     try { new MutationObserver(paint).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 })();
