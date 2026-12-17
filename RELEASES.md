@@ -5,7 +5,7 @@ Each line: version · commit · what changed. Every published version is tagged 
 
 | Version | Commit | Change |
 |---|---|---|
-| v3470 | `PENDING` | 11:02 · سرعة التحميل: قياس عرض كلمة الليبل في b3.js:2256 بقى بـcanvas بدل إنشاء span وقياسه وإزالته — قراءات getBoundingClientRect نزلت من 18109/441.9ms لـ14639/136.2ms عند 320، ومقاسات كل الليبلات ومتغيّرات --sc-fit زي ما هي بالحرف (0 فرق) |
+| v3470 | `bd9c357` | 11:02 · سرعة التحميل: قياس عرض كلمة الليبل في b3.js:2256 بقى بـcanvas بدل إنشاء span وقياسه وإزالته — قراءات getBoundingClientRect نزلت من 18109/441.9ms لـ14639/136.2ms عند 320، ومقاسات كل الليبلات ومتغيّرات --sc-fit زي ما هي بالحرف (0 فرق) |
 | v3469 | `301b2bf` | 09:52 · الصف الثاني من أيقونات الشريط +1px: `scale(r2[i], 42*k, 40, I2+1)` في b5.js:5227 — الأيقونات 13.2→14.2 (320) و14.84→15.84 (360) و17→18 (412)، ومستطيلات الأزرار والليبلات زي ما هي بالظبط، 0 تداخل و0 قصّ |
 | v3468 | `11c1f4e` | 09:12 · PAN hint shortened so it stops clipping at 360: «تحريك: اسحب لنقل العرض. اضغط لتحديد عنصر.» (182→164px في صندوق 174px، والخط التلقائي 7.7→8.25px عند 360 و8.25→9.9px عند 412) — b4.js + bilabel.js + i18n/ar.json، بدون أي تغيير في أي عنصر |
 | v3467 | `5de440c` | 08:45 · MSA language pass: 83 Egyptian-colloquial strings replaced with فصحى across i18n/ar.json, lang/ar.js, b4/bilabel/b5/b1/b3/draw/dock/freshness — gate 7 = 0، بدون أي تغيير في المقاس أو المكان أو اللون |
