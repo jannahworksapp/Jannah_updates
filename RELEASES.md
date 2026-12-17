@@ -5,6 +5,7 @@ Each line: version · commit · what changed. Every published version is tagged 
 
 | Version | Commit | Change |
 |---|---|---|
+| v3467 | `5de440c` | 08:45 · MSA language pass: 83 Egyptian-colloquial strings replaced with فصحى across i18n/ar.json, lang/ar.js, b4/bilabel/b5/b1/b3/draw/dock/freshness — gate 7 = 0، بدون أي تغيير في المقاس أو المكان أو اللون |
 | v3466 | `c9d5762` | 21:05 · drop the v3464 modalBody padding-bottom — the sticky Save/Cancel row sits at the bottom of the scroll area again (no button or row metrics changed) |
 | v3465 | `1d1ad13` | 19:46 · GPS fab label stops flickering (upd writes the existing .sc-en span + Arabic data-ar from the app's own menu words); no visual change to the button |
 | v3464 | `466d781` | 16:10 · the export dialog's scroll area ends above the Save/Cancel bar (0 px overlap at 320/360/412) |
