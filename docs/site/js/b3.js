@@ -1256,7 +1256,19 @@
             ['pointerdown', 'touchstart'].forEach(n => bar.addEventListener(n, () => { window.SC_optBarDown = Date.now(); }, true));
             bar.querySelector('.sc-opt-pu').onclick = () => { if (activeTool === 'pline' && stepPoints.length) { stepPoints.pop(); cmdPrompt.innerText = 'POLYLINE: last vertex removed, ' + stepPoints.length + ' pts'; if (stepPoints.length < 2) btnFinish.style.display = 'none'; render(); refreshBarChrome(); } };
             bar.querySelector('.sc-opt-pc').onclick = () => { if (activeTool === 'pline' && stepPoints.length >= 3) { const f = stepPoints[0]; toolHandlers.get('pline')({ e: f.e, n: f.n, z: f.z || 0 }); render(); refreshBarChrome(); } };
-            setInterval(() => { try { refreshBarChrome(); if (!activeTool && /^Options hidden/.test(cmdPrompt.innerText || '')) cmdPrompt.innerText = 'PAN: drag to move the view. Tap an item to select it.'; } catch (_) {} }, 300);
+            /* v3479: the options bar polled 3.3 times a second. It now runs on the frame and only when the tool or the
+               prompt text changed - the two things it reads. */
+            (function () {
+                var _last = '';
+                function _tick() {
+                    try {
+                        var s = (typeof activeTool !== 'undefined' ? activeTool : '') + '|' + ((cmdPrompt && cmdPrompt.innerText) ? cmdPrompt.innerText.slice(0, 40) : '');
+                        if (s !== _last) { _last = s; refreshBarChrome(); if (!activeTool && /^Options hidden/.test(cmdPrompt.innerText || '')) cmdPrompt.innerText = 'PAN: drag to move the view. Tap an item to select it.'; }
+                    } catch (_) {}
+                    if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+                }
+                _tick(); if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+            })();
             bar.querySelector('.sc-opt-coll').onclick = () => { barCollapsed = !barCollapsed; refreshBarChrome(); };
             bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = 'Command cancelled. Nothing was changed.'; };
             // keep the in-bar FINISH in sync with the app's own FINISH button

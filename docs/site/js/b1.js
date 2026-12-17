@@ -3387,7 +3387,16 @@ initDrawAndEditMenus();
         document.addEventListener('focusout', e => { if (KB.locked && e.target.closest && e.target.closest('#scCmdBar')) setTimeout(() => { if (!inCmd()) kbUnlock(); }, 120); });
         window.__scKb = KB;
     }
-    function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); setInterval(() => { sync(); colStyle(); }, 400); window.SC_bottomBars = 74; }
+    function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); /* v3479: the bottom strip and its colours polled 2.5 times a second. They now run on the frame and only when the tab
+       signature or the layout flag changed - the same two things the poll recomputed. */
+    (function () {
+        var _last = '';
+        function _sig() {
+            try { return (document.getElementById('scDwgTabs') ? (document.getElementById('scDwgTabs').textContent || '').replace(/\s+/g, ' ').slice(0, 80) : '') + '|' + (window.__scFmt3386 ? 1 : 0) + '|' + (document.documentElement.clientWidth || 0); } catch (e) { return ''; }
+        }
+        function _tick() { try { var s = _sig(); if (s !== _last) { _last = s; sync(); colStyle(); } } catch (e) {} if (window.requestAnimationFrame) requestAnimationFrame(_tick); }
+        _tick(); if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+    })(); window.SC_bottomBars = 74; }
     setTimeout(init, 1500);
 })();
 

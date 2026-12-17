@@ -359,13 +359,33 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         });
     }
     window.SC_fillRows = fillRows;
-    setInterval(() => { try { fillRows(); } catch (_) { } }, 250);
+    /* v3479: this scanned six selectors four times a second for the whole session to catch elements that appear later.
+       A frame-debounced child-list observer plus the language attribute does the same job when it actually changes. */
+    (function () {
+        var _t = 0;
+        function _run() { _t = 0; try { fillRows(); } catch (e) {} }
+        function _sched() { if (_t) return; _t = setTimeout(_run, 16); }
+        try {
+            new MutationObserver(_sched).observe(document.body, { childList: true, subtree: true });
+            new MutationObserver(_sched).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'data-sc-dir'] });
+        } catch (e) { setInterval(_run, 250); }
+        _run();
+    })();
     setInterval(() => { try { splitSlash(); } catch (_) { } }, 600);
     // v273 (Main, 10:45): the command bar message gets its Arabic line under the English one, from the same prompt
     // translator the other prompts use (the pattern for 'COMMAND: X. Tap on the drawing' is already in PR).
-    setInterval(() => { try {
-        ['cmdPrompt', 'scPrompt'].forEach(id => { const p = document.getElementById(id); if (p) arPromptLine(p); });
-    } catch (_) { } }, 400);
+    /* v3479: the Arabic line under the command prompt polled four times a second; it now runs when the prompt text
+       actually changes (characterData + childList on the two prompt nodes). */
+    (function () {
+        var _t = 0;
+        function _run() { _t = 0; try { ['cmdPrompt', 'scPrompt'].forEach(id => { const p = document.getElementById(id); if (p) arPromptLine(p); }); } catch (e) {} }
+        function _sched() { if (_t) return; _t = setTimeout(_run, 16); }
+        try {
+            ['cmdPrompt', 'scPrompt'].forEach(id => { const p = document.getElementById(id); if (p) new MutationObserver(_sched).observe(p, { childList: true, subtree: true, characterData: true }); });
+            new MutationObserver(_sched).observe(document.body, { childList: true, subtree: true });
+        } catch (e) { setInterval(_run, 400); }
+        _run();
+    })();
     function arPromptLine(p) { try {
         const t = String(p.innerText || '').trim();
         if (!t || /[\u0600-\u06FF]/.test(t)) { if (p.hasAttribute('data-ar')) p.removeAttribute('data-ar'); return; }
