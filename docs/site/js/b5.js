@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3483';
+window.SC_VERSION = 'v3484';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3265,7 +3265,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const saveView = () => { try { sessionStorage.setItem('sc_view', root && root.style.display === 'flex' ? 'home' : 'board'); } catch (e) { } };
     window.addEventListener('pagehide', saveView); document.addEventListener('visibilitychange', saveView);
     window.addEventListener('load', () => {
-        setTimeout(addHomeBtn, 1900);
+        /* v3484: the Home button used to be created 1.9 s after load - 400 ms AFTER the layout pass had already pinned the
+           dock. It entered with no geometry, took flex:1 (320 px wide at a 320 px screen) and pushed every neighbour 1-2 px
+           until the next pass pinned it. It is now inserted the moment the dock exists, so the very first pass that sees the
+           dock pins it in its final place and nothing moves. */
+        (function () { var n = 0; (function t() { if (document.getElementById('scDock')) { try { addHomeBtn(); } catch (e) {} return; } if (++n < 80) setTimeout(t, 50); })(); })();
         // Home ALWAYS opens on launch (waits for the app + splash to be ready, then shows once).
         let tries = 0; const _rs = window.SC_resume === 'home'; const iv = setInterval(() => {
             tries++; const sp = document.getElementById('scSplash') || document.querySelector('[id*=plash]');
