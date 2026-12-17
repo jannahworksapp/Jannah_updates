@@ -5,6 +5,7 @@ Each line: version · commit · what changed. Every published version is tagged 
 
 | Version | Commit | Change |
 |---|---|---|
+| v3468 | `PENDING` | 09:12 · PAN hint shortened so it stops clipping at 360: «تحريك: اسحب لنقل العرض. اضغط لتحديد عنصر.» (182→164px في صندوق 174px، والخط التلقائي 7.7→8.25px عند 360 و8.25→9.9px عند 412) — b4.js + bilabel.js + i18n/ar.json، بدون أي تغيير في أي عنصر |
 | v3467 | `5de440c` | 08:45 · MSA language pass: 83 Egyptian-colloquial strings replaced with فصحى across i18n/ar.json, lang/ar.js, b4/bilabel/b5/b1/b3/draw/dock/freshness — gate 7 = 0، بدون أي تغيير في المقاس أو المكان أو اللون |
 | v3466 | `c9d5762` | 21:05 · drop the v3464 modalBody padding-bottom — the sticky Save/Cancel row sits at the bottom of the scroll area again (no button or row metrics changed) |
 | v3465 | `1d1ad13` | 19:46 · GPS fab label stops flickering (upd writes the existing .sc-en span + Arabic data-ar from the app's own menu words); no visual change to the button |
