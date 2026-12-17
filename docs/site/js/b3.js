@@ -1953,7 +1953,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         { id: 'Points', ic: '📍', en: 'Points', ar: '' },
         { id: 'Snap', ic: '🧲', en: 'Snap', ar: '' },
         { id: 'COGO', ic: '🧭', en: 'COGO', ar: '' },
-        { id: 'GPS & Location', ic: '🛰️', en: 'GPS', ar: '' },
+        { id: 'GPS & Location', ic: '🛰️', en: 'GPS Options', ar: '' }, /* v3472: the dock label is "GPS Options"; the tab name was the short "GPS", so every GPS tap rewrote the label to "GPS" for ~650 ms and the label fitter sized that shorter text at 6.5 px - the 6 flips in 60 s the owner sees. The tab name now equals the label, so the write is the correct text. */
         { id: 'Field Modules', ic: '📊', en: 'Field', ar: '' },
         { id: 'Save', ic: '💾', en: 'Data', ar: '' },
         { id: 'Files', ic: '📁', en: 'Files', ar: '' },
