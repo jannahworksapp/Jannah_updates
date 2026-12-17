@@ -3387,7 +3387,19 @@ initDrawAndEditMenus();
         document.addEventListener('focusout', e => { if (KB.locked && e.target.closest && e.target.closest('#scCmdBar')) setTimeout(() => { if (!inCmd()) kbUnlock(); }, 120); });
         window.__scKb = KB;
     }
-    function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); setInterval(() => { sync(); colStyle(); }, 400); /* v3480: reverted the v3479 change - the strip's own text was used as the change signature, so sync() could never fire and a new drawing never appeared in the bottom strip. Back to the v3478 poll. */ window.SC_bottomBars = 74; }
+    function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); /* v3481: the strip polls 2.5 times a second. It now runs on the frame, and only when the DRAWING STATE changed -
+       signature taken from the store (open drawings + the active one), never from the strip's own text, which was the
+       v3479 mistake: the function's output can never be its own trigger. */
+    (function () {
+        var _last = null;
+        function _sig() { try { var s = st(); return Object.keys(s.list || {}).join(',') + '|' + (s.current || '') + '|' + (s.list && s.current && s.list[s.current] ? '1' : '0'); } catch (e) { return ''; } }
+        function _tick() {
+            try { var g = _sig(); if (g !== _last) { _last = g; sync(); colStyle(); } } catch (e) {}
+            if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+        }
+        _tick();
+        if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+    })(); window.SC_bottomBars = 74; }
     setTimeout(init, 1500);
 })();
 
