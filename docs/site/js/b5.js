@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3470';
+window.SC_VERSION = 'v3471';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4923,12 +4923,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             _probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;' +
               'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';font-style:' + cs.fontStyle +
               ';letter-spacing:' + (cs.letterSpacing || 'normal') + ';';
+            /* v3471 (speed): this probe loop is the second largest getBoundingClientRect source in the page (718 calls,
+               30.9 ms on load): for every label it appends a span and reads its width up to 18 times. The answer depends
+               only on the text, the computed font, the letter spacing, the room and the starting size, so it is remembered
+               under exactly those and a repeated pass reuses it - the same number the loop would have found, without the
+               layout reads. A resize, a language change or a different label produces a different key, so nothing stale
+               is ever applied; the table is capped and reset when it grows. */
+            var _pk = t + '\u0001' + cs.fontFamily + '\u0001' + cs.fontWeight + '\u0001' + cs.fontStyle + '\u0001' + (cs.letterSpacing || 'normal') + '\u0001' + lim + '\u0001' + best;
+            var _pc = window.__scProbeC || (window.__scProbeC = {});
+            if (_pc[_pk] !== undefined) { best = _pc[_pk]; sv(c, 'font-size', best + 'px', 'important'); }
+            else {
             _probe.textContent = t;
             document.body.appendChild(_probe);
             var _g4 = 0;
             while (best > 6.5 && _g4 < 18) { _probe.style.fontSize = best + 'px'; if (_probe.getBoundingClientRect().width <= lim * 0.9) break; best -= 0.5; _g4++; }
             _probe.remove();
+            if (Object.keys(_pc).length > 600) { window.__scProbeC = {}; _pc = window.__scProbeC; }
+            _pc[_pk] = best;
             sv(c, 'font-size', best + 'px', 'important');
+            }
             /* vertical: the label (English line + Arabic ::after line) has to end inside the room under the icon */
             var _g5 = 0;
             while (best > 7 && _g5 < 16 && (best * 1.05) > availH) { best -= 0.5; _g5++; }
