@@ -3390,15 +3390,30 @@ initDrawAndEditMenus();
     function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); /* v3481: the strip polls 2.5 times a second. It now runs on the frame, and only when the DRAWING STATE changed -
        signature taken from the store (open drawings + the active one), never from the strip's own text, which was the
        v3479 mistake: the function's output can never be its own trigger. */
+    /* v3483: ONE shared frame driver for every signature check. Before this there were six continuous frame chains
+       (b1 strip, b3 unsaved marker, b3 options bar, b4 GPS dock, plus the two b5 paint loops), two of them registered
+       twice: 1049 animation-frame callbacks in 3 s against 363 on v3477. Each registered check now runs at most four
+       times a second - still faster than the 400-700 ms intervals it replaced - and all of them share a single chain. */
+    window.__scSlow = window.__scSlow || (function () {
+        var q = [], t = -1e9, on = false;
+        function pump(ts) {
+            on = false; ts = (typeof ts === 'number') ? ts : 0;
+            if (ts - t >= 250) { t = ts; for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} } }
+            if (q.length) go();
+        }
+        function go() {
+            if (on) return; on = true;
+            if (window.requestAnimationFrame) requestAnimationFrame(pump);
+            else setTimeout(function () { pump((window.performance && performance.now) ? performance.now() : Date.now()); }, 250);
+        }
+        return { add: function (fn) { q.push(fn); go(); } };
+    })();
     (function () {
         var _last = null;
         function _sig() { try { var s = st(); return Object.keys(s.list || {}).join(',') + '|' + (s.current || '') + '|' + (s.list && s.current && s.list[s.current] ? '1' : '0'); } catch (e) { return ''; } }
-        function _tick() {
-            try { var g = _sig(); if (g !== _last) { _last = g; sync(); colStyle(); } } catch (e) {}
-            if (window.requestAnimationFrame) requestAnimationFrame(_tick);
-        }
-        _tick();
-        if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+        function _run() { try { var g = _sig(); if (g !== _last) { _last = g; sync(); colStyle(); } } catch (e) {} }
+        try { _last = _sig(); } catch (e) {}
+        window.__scSlow.add(_run);
     })(); window.SC_bottomBars = 74; }
     setTimeout(init, 1500);
 })();

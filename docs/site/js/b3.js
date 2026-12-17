@@ -704,10 +704,8 @@
                     if (t && window.SC_dirty) { t.classList.add('scU'); t.title = 'Unsaved / غير محفوظ'; }
                 }
             } catch (_) {}
-            if (window.requestAnimationFrame) requestAnimationFrame(_tick);
         }
-        _tick();
-        if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+        if (window.__scSlow) window.__scSlow.add(_tick); else { _tick(); setInterval(_tick, 250); }
     })();
 })();
 (function () { const r = window.SC_resetHistory; if (typeof r === 'function') window.SC_resetHistory = function () { const x = r.apply(this, arguments); window.SC_dirty = false; return x; }; })();
@@ -1265,9 +1263,8 @@
                         var s = (typeof activeTool !== 'undefined' ? activeTool : '') + '|' + ((cmdPrompt && cmdPrompt.innerText) ? cmdPrompt.innerText.slice(0, 40) : '');
                         if (s !== _last) { _last = s; refreshBarChrome(); if (!activeTool && /^Options hidden/.test(cmdPrompt.innerText || '')) cmdPrompt.innerText = 'PAN: drag to move the view. Tap an item to select it.'; }
                     } catch (_) {}
-                    if (window.requestAnimationFrame) requestAnimationFrame(_tick);
                 }
-                _tick(); if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+                if (window.__scSlow) window.__scSlow.add(_tick); else { _tick(); setInterval(_tick, 250); }
             })();
             bar.querySelector('.sc-opt-coll').onclick = () => { barCollapsed = !barCollapsed; refreshBarChrome(); };
             bar.querySelector('.sc-opt-cancel').onclick = () => { cancelOnly = false; try { setPanMode(); } catch (_) { hideBar(); } cmdPrompt.innerText = 'Command cancelled. Nothing was changed.'; };

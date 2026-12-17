@@ -3244,9 +3244,9 @@ window.SC_acadText = function (t) {
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   } catch (e) {}
   }
-  function _loop() { var s = _sig(); if (s !== _last) { _last = s; _sync(); } if (window.requestAnimationFrame) requestAnimationFrame(_loop); }
+  function _loop() { var s = _sig(); if (s !== _last) { _last = s; _sync(); } }
   _sync();
-  if (window.requestAnimationFrame) requestAnimationFrame(_loop); else setInterval(_loop, 250);
+  if (window.__scSlow) window.__scSlow.add(_loop); else { _loop(); setInterval(_loop, 250); }
   setInterval(function () { _last = ''; }, 2000);
   })();
   window.SC_sketchApply = apply;
