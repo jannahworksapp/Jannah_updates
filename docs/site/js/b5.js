@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3476';
+window.SC_VERSION = 'v3477';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5457,7 +5457,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
      pass's own records away before they are ever delivered: the loop can no longer feed itself. */
   function __pass() { window.__scBusy = 1; try { rst(); apply(); } finally { try { if (mo && mo.takeRecords) mo.takeRecords(); } catch (e) {} window.__scBusy = 0; } }
   function kick() { __dirty = true; if (__burst) return; __burst = 1;
-    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load) { __pass(); window.__lastPassEnd = performance.now(); } } catch (e) {} }, t); });
+    /* v3477: one kick scheduled six full format passes (0/100/250/500/900/1500 ms) and every one of them ran even when
+       nothing had changed since the previous one - measured at ~40 ms per pass. The burst now runs a pass only when the
+       dirty flag is still set, exactly like __scFlush; any real change re-kicks and re-arms the burst. */
+    [0, 100, 250, 500, 900, 1500].forEach(function (t) { setTimeout(function () { try { if (!__load && __dirty) { __dirty = false; __pass(); window.__lastPassEnd = performance.now(); } } catch (e) {} }, t); });
     setTimeout(function () { __burst = 0; }, 1600); }
   window.__scFlush = function () { if (__dirty) { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } } };
   function applyNow() { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } }
