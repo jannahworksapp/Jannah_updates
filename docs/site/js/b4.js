@@ -371,7 +371,16 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         } catch (e) { setInterval(_run, 250); }
         _run();
     })();
-    setInterval(() => { try { splitSlash(); } catch (_) { } }, 600);
+    /* v3483: this scanned eleven selectors every 600 ms for the whole session to catch labels that appear later.
+       A debounced child-list + text observer does the same job when something actually changes. */
+    (function () {
+        var _t = 0, _busy = false;
+        function _run() { _t = 0; if (_busy) return; _busy = true; try { splitSlash(); } catch (e) {} _busy = false; }
+        function _sched() { if (_t) return; _t = setTimeout(_run, 40); }
+        try { new MutationObserver(_sched).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+        catch (e) { setInterval(_run, 600); }
+        _run();
+    })();
     // v273 (Main, 10:45): the command bar message gets its Arabic line under the English one, from the same prompt
     // translator the other prompts use (the pattern for 'COMMAND: X. Tap on the drawing' is already in PR).
     /* v3479: the Arabic line under the command prompt polled four times a second; it now runs when the prompt text
