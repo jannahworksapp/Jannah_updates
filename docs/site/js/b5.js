@@ -1773,7 +1773,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3487';
+window.SC_VERSION = 'v3488';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2337,6 +2337,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.SC_dwg = {
         payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            // v3488 (data loss): a name that already holds a saved drawing is never replaced by an empty board.
+            // The boot / home tile for an existing name opens the stored drawing; nothing is written until a real edit.
+            try {
+                const s0 = store(), ex = s0 && s0.list ? s0.list[nm] : null;
+                if (ex && Array.isArray(ex.entities) && ex.entities.length) { openDrawing(nm); return; }
+            } catch (_) {}
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
             zoomExtents(); render();
@@ -4227,7 +4233,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function write() {
         try {
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
-            if (window.SC_dirty === false) { del(); return; } // saved properly: nothing to recover
+            // v3488 (data loss): the recovery slot is only cleared after a CONFIRMED save of this same board.
+            // Before, any moment with SC_dirty===false (including a boot that had not loaded the saved board yet) wiped it.
+            if (window.SC_dirty === false && window.SC_saveOK === true && !window.SC_cntMismatch) { del(); return; } // saved properly: nothing to recover
             if (window.SC_isBig && window.SC_isBig()) return;  // big drawings are already kept in IndexedDB
             const d = {
                 entities: entities,
@@ -4245,6 +4253,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function offer() {
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
+        // v3488: a slot that matches a saved drawing of the same name holds nothing unsaved - drop it instead of offering it
+        try { const s0 = (window.SC_dwg && window.SC_dwg.store) ? window.SC_dwg.store() : null; const ex = s0 && s0.list ? s0.list[d.cur] : null;
+          if (ex && Array.isArray(ex.entities) && ex.entities.length === d.entities.length) { del(); return; } } catch (_) {}
         if (document.getElementById('scRecYes')) return;
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
         const when = d.ts ? new Date(d.ts).toLocaleString() : '';

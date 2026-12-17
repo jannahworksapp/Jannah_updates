@@ -338,6 +338,12 @@
     window.SC_dwg = {
         payload: payloadOf, rename: renameDrawing, copy: copyDrawing, remove: deleteDrawing, recover: recoverOrphans, store: store, saveStore: saveStore, saveCurrent: saveCurrent, openDrawing: openDrawing,
         newBoard: function (nm) {
+            // v3488 (data loss): a name that already holds a saved drawing is never replaced by an empty board.
+            // The boot / home tile for an existing name opens the stored drawing; nothing is written until a real edit.
+            try {
+                const s0 = store(), ex = s0 && s0.list ? s0.list[nm] : null;
+                if (ex && Array.isArray(ex.entities) && ex.entities.length) { openDrawing(nm); return; }
+            } catch (_) {}
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
             zoomExtents(); render();
