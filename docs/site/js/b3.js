@@ -2058,7 +2058,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
                     if (got.length >= N || Date.now() - t0 > 20000 + N * 3000) {
                         clearInterval(tm); window.SC_gpsAvgBusy = false;
-                        if (!got.length) { say('GPS: no usable readings / مفيش قراءات صالحة'); return; }
+                        if (!got.length) { say('GPS: لا توجد قراءات صالحة'); return; }
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);

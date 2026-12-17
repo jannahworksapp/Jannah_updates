@@ -1772,7 +1772,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3466';
+window.SC_VERSION = 'v3467';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3534,7 +3534,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         setTimeout(() => { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (_) { try { location.reload(); } catch (_) {} } }, 250);
                     };
                     navigator.serviceWorker.addEventListener('controllerchange', land);
-                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لسه على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
+                    setTimeout(() => { if (!done) { done = true; nvFail('فشل التحديث — لا يزال على ' + (window.SC_VERSION || '') + '، ولم يتغير شيء.'); } }, 20000);
                     // v285 (Main 03:23): the new worker can already be ACTIVE before the tap (nothing is waiting then,
                     // and the old cache is already gone). That state is not a failure: the new build is here, so the tap
                     // reloads onto it and the version check confirms it. Only a tap with NO new build anywhere fails.
@@ -3577,7 +3577,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         }
                         const live = (await nvLive()) || m[1];
                         if (live && live !== (window.SC_VERSION || '') && await nvCacheOK(live)) return nvGo(live);
-                        return nvFail('فشل تحميل النسخة الجديدة — لسه على ' + (window.SC_VERSION || '') + '، والكاش القديم زي ما هو.');
+                        return nvFail('فشل تحميل النسخة الجديدة — لا يزال على ' + (window.SC_VERSION || '') + '، والكاش القديم زي ما هو.');
                     } catch (_) { nvFail('فشل التحديث، ولم يتغير شيء.'); }
                 };
                 // a real touch can be swallowed before it becomes a click: listen to all three
