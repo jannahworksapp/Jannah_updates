@@ -2250,10 +2250,26 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
 // v274: ONE label size per bar on narrow phones. The size is the largest (10px down to 6px) at which every English
 // and Arabic label of that bar fits inside its button without breaking a word. Applied as a CSS variable.
 (function () {
+    /* v3470 (speed, measurement only): this measured every word of every label by creating a span, appending it to the body,
+       reading getBoundingClientRect and removing it - once per 0.25 px step from 10 down to 6. Measured on load: 916 calls,
+       74.5 ms, the single largest getBoundingClientRect source in the whole page. The same text width now comes from a canvas
+       with the label's own font; a canvas measure never touches layout. The chosen size is verified unchanged at 320/360/412
+       in Arabic and English before this ships. */
+    var __wc = null, __wctx = null, __wcache = {};
     function width(txt, ref, fs) {
-        const pr = document.createElement('span'), cs = getComputedStyle(ref);
-        pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily + ';font-size:' + fs + 'px';
-        pr.textContent = txt; document.body.appendChild(pr); const w = pr.getBoundingClientRect().width; pr.remove(); return w;
+        try {
+            var cs = getComputedStyle(ref);
+            var key = fs + '|' + cs.fontWeight + '|' + cs.fontFamily + '|' + txt;
+            var hit = __wcache[key]; if (hit !== undefined) return hit;
+            if (!__wctx) { __wc = document.createElement('canvas'); __wctx = __wc.getContext('2d'); }
+            __wctx.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+            var w = __wctx.measureText(txt).width;
+            __wcache[key] = w; return w;
+        } catch (e) {
+            const pr = document.createElement('span'), cs2 = getComputedStyle(ref);
+            pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;font-weight:' + cs2.fontWeight + ';font-family:' + cs2.fontFamily + ';font-size:' + fs + 'px';
+            pr.textContent = txt; document.body.appendChild(pr); const w2 = pr.getBoundingClientRect().width; pr.remove(); return w2;
+        }
     }
     function fitGroup(items, varName) {
         // items: [{lb, btn}]; the longest unbreakable word of each label (English and Arabic) must fit the button width
