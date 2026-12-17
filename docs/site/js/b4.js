@@ -1010,7 +1010,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         try {
             const L = raw.split(/\r?\n/); let inEnt = false, cur = null, nT = 0, nA = 0;
             const num = v => { if (v === undefined || v === '') return 0; const x = parseFloat(v); return isNaN(x) ? NaN : x; };
-            const clean = t => t.replace(/%%%/g, '\u0001').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '').replace(/%%[uUoO]/g, '').replace(/%%[dD]/g, '\u00B0').replace(/%%[pP]/g, '\u00B1').replace(/%%[cC]/g, '\u00D8').replace(/\u0001/g, '%').trim();
+            const clean = t => t.replace(/%%%/g, '\u0001').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '').replace(/%%[uUoO]/g, '').replace(/%%[dD]/g, '\u00B0').replace(/%%[pP]/g, '\u00B1').replace(/%%[cC]/g, '\u00D8').replace(/\u0001/g, '%'); /* v3486: no trim - a DXF text keeps its leading and trailing spaces */
             const flush = () => {
                 if (!cur) return;
                 const lay = (cur['8'] || 'TEXT').toUpperCase();
@@ -1033,10 +1033,13 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
                 cur = null;
             };
             for (let i = 0; i + 1 < L.length; i += 2) {
-                const c = parseInt(L[i].trim(), 10); if (isNaN(c)) continue; const v = (L[i + 1] || '').trim();
+                const c = parseInt(L[i].trim(), 10); if (isNaN(c)) continue;
+                const rawV = (L[i + 1] || ''); const v = rawV.trim();
+                /* v3486: codes 1 and 3 are the text itself - they are stored exactly as the file holds them, spaces included.
+                   Every other code is a number, a name or a flag, where the trim is harmless and the old behaviour stays. */
                 if (!inEnt) { if (c === 2 && v === 'ENTITIES') inEnt = true; continue; }
                 if (c === 0) { flush(); if (v === 'ENDSEC') { inEnt = false; continue; } if (v === 'TEXT' || v === 'MTEXT' || v === 'ARC') cur = { k: v }; continue; }
-                if (cur && !(cur[String(c)] !== undefined && c !== 3)) cur[String(c)] = v;
+                if (cur && !(cur[String(c)] !== undefined && c !== 3)) cur[String(c)] = (c === 1 || c === 3) ? rawV : v;
             }
             flush();
             if (nT || nA) { render(); cmdPrompt.innerText += ' + ' + nT + ' TEXT, ' + nA + ' ARC'; }
