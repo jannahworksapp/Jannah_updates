@@ -690,7 +690,25 @@
     };
     const st = document.createElement('style'); st.textContent = '.t.on.scU .n::before{content:"\\25CF ";color:#f0883e}';
     document.head.appendChild(st);
-    setInterval(() => { try { const t = document.querySelector('.t.on'); document.querySelectorAll('.t.scU').forEach(x => { if (x !== t || !window.SC_dirty) x.classList.remove('scU'); }); if (t && window.SC_dirty) { t.classList.add('scU'); t.title = 'Unsaved / غير محفوظ'; } } catch (_) {} }, 500);
+    /* v3478: the unsaved marker polled twice a second. It now runs on the frame and only when the dirty flag or the
+       active tab changed - the two things it reads. */
+    (function () {
+        var _last = '';
+        function _tick() {
+            try {
+                var t = document.querySelector('.t.on');
+                var sig = (window.SC_dirty ? 1 : 0) + '|' + (t ? ((t.getAttribute('data-i') || '') + '#' + ((t.textContent || '').trim().slice(0, 12))) : '-');
+                if (sig !== _last) {
+                    _last = sig;
+                    document.querySelectorAll('.t.scU').forEach(x => { if (x !== t || !window.SC_dirty) x.classList.remove('scU'); });
+                    if (t && window.SC_dirty) { t.classList.add('scU'); t.title = 'Unsaved / غير محفوظ'; }
+                }
+            } catch (_) {}
+            if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+        }
+        _tick();
+        if (window.requestAnimationFrame) requestAnimationFrame(_tick);
+    })();
 })();
 (function () { const r = window.SC_resetHistory; if (typeof r === 'function') window.SC_resetHistory = function () { const x = r.apply(this, arguments); window.SC_dirty = false; return x; }; })();
 // ---- v173: timed Save prompt + emergency RECOVERY slot (never touches the manual save) ----

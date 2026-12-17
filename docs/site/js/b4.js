@@ -3194,12 +3194,23 @@ window.SC_acadText = function (t) {
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
-  setInterval(() => {
+  /* v3478: these two polls ran 5.4 times a second for the whole session to repaint state that only changes on a tap, a
+     GPS event or a command. They now run on the animation frame and only when one of the values they read has changed,
+     plus one slow safety tick every 2 s for a dock that was re-rendered. Same classes, same colour, same label, same frame. */
+  (function () {
+  var _last = '';
+  function _sig() {
+    return ((typeof activeTool !== 'undefined') ? activeTool : '') + '|' + (window.SC_dragMode || '') + '|' +
+           (window.SC_panOn ? 1 : 0) + '|' + ((typeof gpsWatchId !== 'undefined' && gpsWatchId !== null) ? 1 : 0) + '|' +
+           ((typeof liveGpsPos !== 'undefined' && liveGpsPos) ? 1 : 0);
+  }
+  function _sync() {
+  try {
     const rest = typeof activeTool !== 'undefined' && activeTool === 'select', tp = document.getElementById('tbPan'), ts = document.getElementById('tbSelect');
     if (tp) tp.classList.toggle('on', (rest && window.SC_dragMode === 'pan') || !!window.SC_panOn);
     if (ts) ts.classList.toggle('on', rest && window.SC_dragMode === 'window' && !window.SC_panOn);
-  }, 250);
-  setInterval(() => {
+  } catch (e) {}
+  try {
     const el = q.dk(6); if (!el) return;
     const on = typeof gpsWatchId !== 'undefined' && gpsWatchId !== null, fix = on && typeof liveGpsPos !== 'undefined' && !!liveGpsPos;
     const col = !on ? '#6e7681' : (fix ? '#3fb950' : '#d29922');
@@ -3211,7 +3222,13 @@ window.SC_acadText = function (t) {
     if (on && el.__scGpsSh !== _sh) { el.style.setProperty('box-shadow', _sh, 'important'); el.__scGpsSh = _sh; }
     const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT');
     if (lb && lb.textContent !== txt) lb.textContent = txt;
-  }, 700);
+  } catch (e) {}
+  }
+  function _loop() { var s = _sig(); if (s !== _last) { _last = s; _sync(); } if (window.requestAnimationFrame) requestAnimationFrame(_loop); }
+  _sync();
+  if (window.requestAnimationFrame) requestAnimationFrame(_loop); else setInterval(_loop, 250);
+  setInterval(function () { _last = ''; }, 2000);
+  })();
   window.SC_sketchApply = apply;
   [1600, 3500, 6000].forEach(t => setTimeout(apply, t));
   window.addEventListener('resize', () => setTimeout(apply, 250));

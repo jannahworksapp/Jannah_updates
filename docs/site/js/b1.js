@@ -2989,7 +2989,17 @@ initDrawAndEditMenus();
         } catch (_) { }
     }
     window.SC_pastel = run;
-    setInterval(run, 500);
+    /* v3478: this repainted every Close button twice a second for the whole session to catch buttons that appear later.
+       A frame-debounced child-list observer does the same job at the moment a button is added. */
+    (function () {
+        var _t = 0;
+        try {
+            new MutationObserver(function () {
+                if (_t) return;
+                _t = setTimeout(function () { _t = 0; try { run(); } catch (e) {} }, 16);
+            }).observe(document.body, { childList: true, subtree: true });
+        } catch (e) { setInterval(run, 500); }
+    })();
     document.addEventListener('DOMContentLoaded', run);
 })();
 
