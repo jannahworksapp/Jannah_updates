@@ -59,17 +59,40 @@
     // reads as a real answer. The edges are tested first: two non-adjacent edges that cross mean no area at all.
     function selfX(pts) {
         const n = pts.length; if (n < 4) return false;
+        const o = (p, q, r) => (q.e - p.e) * (r.n - p.n) - (q.n - p.n) * (r.e - p.e);
         const seg = (a, b, c, d) => {
-            const o = (p, q, r) => (q.e - p.e) * (r.n - p.n) - (q.n - p.n) * (r.e - p.e);
             const d1 = o(a, b, c), d2 = o(a, b, d), d3 = o(c, d, a), d4 = o(c, d, b);
             return ((SC_tol.above(d1, SC_tol.M.CROSS9) && SC_tol.below(d2, -SC_tol.M.CROSS9)) || (SC_tol.below(d1, -SC_tol.M.CROSS9) && SC_tol.above(d2, SC_tol.M.CROSS9))) && ((SC_tol.above(d3, SC_tol.M.CROSS9) && SC_tol.below(d4, -SC_tol.M.CROSS9)) || (SC_tol.below(d3, -SC_tol.M.CROSS9) && SC_tol.above(d4, SC_tol.M.CROSS9)));
         };
+        // v3487: same test, same answer, without comparing every edge against every other edge.
+        // The edges are swept in order of their smallest e; an edge is only tested against edges still open at
+        // that e whose n ranges also overlap. Two edges that properly cross always overlap in both ranges, so no
+        // crossing pair is skipped: the boolean is identical, the cost is O(n log n + candidates) not O(n^2).
+        // The adjacency exclusions are exactly the old ones.
+        const S = new Array(n);
+        let eMin = Infinity, eMax = -Infinity, nMin = Infinity, nMax = -Infinity;
         for (let i = 0; i < n; i++) {
             const a = pts[i], b = pts[(i + 1) % n];
-            for (let j = i + 2; j < n; j++) {
-                if (i === 0 && j === n - 1) continue; // neighbours through the closing edge
-                if (seg(a, b, pts[j], pts[(j + 1) % n])) return true;
+            const x0 = a.e < b.e ? a.e : b.e, x1 = a.e < b.e ? b.e : a.e;
+            const y0 = a.n < b.n ? a.n : b.n, y1 = a.n < b.n ? b.n : a.n;
+            S[i] = { i: i, x0: x0, x1: x1, y0: y0, y1: y1 };
+            if (x0 < eMin) eMin = x0; if (x1 > eMax) eMax = x1;
+            if (y0 < nMin) nMin = y0; if (y1 > nMax) nMax = y1;
+        }
+        const span = Math.max(eMax - eMin, nMax - nMin) || 1, eps = span * 1e-9;
+        S.sort((p, q) => (p.x0 - q.x0) || (p.i - q.i));
+        const active = [];
+        for (let k = 0; k < n; k++) {
+            const s = S[k];
+            for (let t = active.length - 1; t >= 0; t--) if (active[t].x1 < s.x0 - eps) active.splice(t, 1);
+            for (let t = 0; t < active.length; t++) {
+                const u = active[t], i = s.i, j = u.i;
+                if (j === i + 1 || i === j + 1) continue;
+                if ((i === 0 && j === n - 1) || (j === 0 && i === n - 1)) continue; // neighbours through the closing edge
+                if (u.y1 < s.y0 - eps || s.y1 < u.y0 - eps) continue;
+                if (seg(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
             }
+            active.push(s);
         }
         return false;
     }
