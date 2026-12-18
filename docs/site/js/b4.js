@@ -3065,7 +3065,7 @@ window.SC_acadText = function (t) {
        (a crosshair, a step point, a grip drag, a new or changed entity) changes the signature and gets a full frame.
        The full frame is rebuilt 200 ms after the last move, so the settled picture is always a real render. */
     const _snap = document.createElement('canvas');
-    let _snapSig = null, _snapX = 0, _snapY = 0, _snapS = 0, _settleT = null;
+    let _snapSig = null, _snapX = 0, _snapY = 0, _snapS = 0, _settleT = null, _snapTimer = null;
     const _sig = function () {
         try {
             /* the crosshair is not part of the picture during a pan (it is drawn only for a draw tool with a step point),
@@ -3171,7 +3171,10 @@ window.SC_acadText = function (t) {
                     window.__fullWhy = !_snapSig ? 'nosnap' : (sg !== _snapSig ? 'sig' : (_snapS !== scale ? 'scale' : 'off'));
                     if (sg && _snapSig && sg !== _snapSig) { window.__sigA = sg; window.__sigB = _snapSig; }
                     base();
-                    _takeSnap();
+                    /* v3492: the copy of the finished frame is off the command's critical path. It is prepared 120 ms
+                       later; a pan that starts before it is ready simply takes the full-frame path. */
+                    if (_snapTimer) clearTimeout(_snapTimer);
+                    _snapTimer = setTimeout(function () { _snapTimer = null; _takeSnap(); }, 120);
                 }
             } catch (e) { console.error(e); } finally { inside = false; }
         });
@@ -3719,9 +3722,40 @@ window.SC_acadText = function (t) {
 // the entity is created (render runs after every change) and again before every save and every undo snapshot.
 (function () {
     const PFX = { point: 'P', line: 'L', pline: 'PL', rect: 'R', circle: 'C', arc: 'A', text: 'T', leader: 'LD', insert: 'B', block: 'B' };
+    /* v3492: the pass is incremental. When the same entities array only grew (the usual case: a command appended a few
+       entities), only the new ones are examined; the used/seen/max maps from the last full pass are reused. Any other
+       change (a different array, a shrink, a restore) runs the full pass exactly as before. */
+    const _inc = { arr: null, len: -1, used: null, seen: null, mx: null };
     window.SC_ensureIds = function () {
         try {
             if (typeof entities === 'undefined' || !entities) return 0;
+            if (_inc.used && _inc.arr === entities && entities.length >= _inc.len && entities.length - _inc.len < 500) {
+                const used = _inc.used, seen = _inc.seen, mx = _inc.mx;
+                let added = 0;
+                for (let i = _inc.len; i < entities.length; i++) {
+                    const e = entities[i]; if (!e) continue;
+                    if (e.id == null || e.id === '') {
+                        const p = PFX[e.type] || String(e.type || 'E').toUpperCase().slice(0, 3);
+                        let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
+                        mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
+                    } else if (e.type !== 'point') {
+                        const _m = /^([A-Za-z]+)\d+$/.exec(String(e.id));
+                        if (_m && PFX[e.type] && _m[1] !== PFX[e.type] && Object.keys(PFX).some(t => PFX[t] === _m[1])) {
+                            const p = PFX[e.type]; let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
+                            mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
+                        } else {
+                            const kk = e.type + '|' + e.id;
+                            if (seen.has(kk)) {
+                                const p = PFX[e.type] || String(e.type || 'E').toUpperCase().slice(0, 3);
+                                let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
+                                mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
+                            } else { seen.add(kk); used.add(String(e.id)); const m2 = /^([A-Za-z]+)(\d+)$/.exec(String(e.id)); if (m2) mx[m2[1]] = Math.max(mx[m2[1]] || 0, +m2[2]); }
+                        }
+                    }
+                }
+                _inc.len = entities.length;
+                return added;
+            }
             let miss = null; const seen = new Set();
             // a COPY / MIRROR / TRIM piece is a clone of its source and carries the same id: for non-point entities the later one gets a new id.
             // Points keep their ids verbatim (duplicate point numbers in survey files are the user's data and are reported elsewhere).
@@ -3734,6 +3768,7 @@ window.SC_acadText = function (t) {
                 let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
                 mx[p] = k; e.id = p + k; used.add(e.id);
             });
+            try { _inc.arr = entities; _inc.len = entities.length; _inc.used = used; _inc.mx = mx; const sn = new Set(); for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '' && e.type !== 'point') sn.add(e.type + '|' + e.id); } _inc.seen = sn; } catch (_) { _inc.used = null; }
             return miss.length;
         } catch (_) { return 0; }
     };
@@ -3741,6 +3776,7 @@ window.SC_acadText = function (t) {
        It is skipped when the drawing is unchanged since the last pass that found nothing missing; SAVE and the undo snapshot
        always run the full pass, so no id is ever missed where it matters. Nothing about the ids themselves changed. */
     const _idCache = { arr: null, len: -1, clean: false };
+    window.SC_ensureIdsReset = function () { _inc.arr = null; _inc.len = -1; _inc.used = null; _idCache.clean = false; };
     const wrap = name => { const o = window[name]; if (typeof o !== 'function' || o.__ids) return; const w = function () {
         try {
             const arr = (typeof entities !== 'undefined') ? entities : null;
