@@ -4034,6 +4034,10 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             try { out = f.gen(); } finally { window.SC_exportScope = null; }
             if (!out || out.length === 0) { cmdPrompt.innerText = 'Nothing to export (this scope/format)'; try { if (window.SC_toast) SC_toast(window.SC_t('Nothing to export in this scope/format'), 5000); } catch (_) { } return; }
             showPreview(out, name + '.' + (f.ext || fmt), f.mime);
+            // v3498 (reviewer, v3497): pressing SAVE opens the review step and the SAVE button becomes CONFIRM SAVE. That read
+            // as "the button did nothing": no file, no message. The command line and a short toast now say what it waits for.
+            try { cmdPrompt.innerText = 'REVIEW: ' + name + '.' + (f.ext || fmt) + ' - press CONFIRM SAVE / \u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638'; } catch (_) {}
+            try { if (window.SC_toast) SC_toast('REVIEW: press CONFIRM SAVE to save the file / \u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638 \u0644\u062d\u0641\u0638 \u0627\u0644\u0645\u0644\u0641', 5000); } catch (_) {}
         } catch (e) { const m = 'SAVE FAILED: ' + ((e && e.message) || e); try { cmdPrompt.innerText = m; } catch (_) {} try { if (window.SC_toast) SC_toast(m, 8000); } catch (_) {} } };
     }
     // v274 (Main 19:35): remember which coordinate system the drawing in memory was in. Changing the system afterwards does NOT convert
@@ -4075,6 +4079,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         { const oi = document.getElementById('scSaOpenIn'); if (oi) oi.onclick = async () => { const r = await window.SC_nativeOpen(new Blob([out], { type: mime }), fname, mime); cmdPrompt.innerText = String(r || ('OPEN IN APP: ' + fname)); closeModal(); }; }
         document.getElementById('scSaConfirm').onclick = async () => {
             let res; // v3497: the confirm can never end with the dialog open and no message
+            try { cmdPrompt.innerText = 'SAVING: ' + fname; } catch (_) {} // v3498: the line changes on the tap, before any await
             try { res = await window.SC_saveFile(out, fname, mime, PICK() ? (loc === 'share' ? 'share' : 'dl') : (window.SCAndroid && SCAndroid.saveFile) ? 'dl' : loc); }
             catch (e) { res = 'SAVE FAILED: ' + ((e && e.message) || e); }
             try { cmdPrompt.innerText = res; } catch (_) {} try { if (window.SC_toast) SC_toast(res, 7000); } catch (_) {}

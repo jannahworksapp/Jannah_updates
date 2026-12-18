@@ -1840,8 +1840,9 @@ window.SC_acadText = function (t) {
     window.SC_openFileObj = openFileObj;
 
     // explicit picker (phone file picker, any file type)
-    window.SC_openFile = function () {
-        let inp = document.getElementById('scOpenInput');
+    window.SC_openFile = function (input) {
+        // v3498 (reviewer, v3497): a caller or a wrapper that forwards arguments may hand the input in. Use it, never ignore it.
+        let inp = (input && input.tagName === 'INPUT') ? input : document.getElementById('scOpenInput');
         if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'scOpenInput'; inp.style.display = 'none'; document.body.appendChild(inp); }
         inp.value = '';
         inp.onchange = () => {
@@ -1855,6 +1856,7 @@ window.SC_acadText = function (t) {
                     window.SC_sessionFiles.push(rec);
                     setTimeout(() => { try { rec.pts = (typeof entities !== 'undefined' && entities.filter(x => x.type === 'point').length) || 0; } catch (_) {} }, 2500);
                 } catch (_) {}
+                try { cmdPrompt.innerText = 'FILE PICKED: ' + f.name; } catch (_) {} // v3498: proves the picker's change handler ran, whatever the file is
                 window.SC_openExternal(f); try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
             }
         };
@@ -2155,7 +2157,7 @@ window.SC_acadText = function (t) {
     }
     window.SC_readText = readText;
     let busy = Promise.resolve();
-    window.SC_openExternal = function (file) { try { const old = document.getElementById('scImpOpts'); if (old) { const c = old.querySelector('#scIoNo'); if (c) c.click(); else old.remove(); } } catch (_) {} /* B18: a new Open cancels an import dialog left open by an earlier file, so the queue does not wait on it forever */ busy = busy.then(() => openExternal(file)).catch(e => say('OPEN FAILED: ' + (e && e.message))); return busy; };
+    window.SC_openExternal = function (file) { try { const old = document.getElementById('scImpOpts'); if (old) { const c = old.querySelector('#scIoNo'); if (c) c.click(); else old.remove(); } } catch (_) {} /* B18: a new Open cancels an import dialog left open by an earlier file, so the queue does not wait on it forever */ busy = Promise.race([busy.catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(() => openExternal(file)).catch(e => say('OPEN FAILED: ' + (e && e.message))); return busy; }; /* v3498: the queue is bounded - an earlier open still waiting on a dialog must never make the next file do nothing */
     async function openExternal(file) {
         if (!file) return;
         // #368: no state leaks between files - reset import counters at the start of every open
@@ -2967,7 +2969,7 @@ window.SC_acadText = function (t) {
         const d = overlay('scOpenDwg', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('OPEN', 'فتح') + '</div><div style="font-size:12px;color:#8b949e;margin-top:6px;">' + BI('Recent drawings', 'الرسومات الأخيرة') + '</div>' + rows + BTN('scOdDev', BI('From device', 'من الجهاز'), '#1f6feb') + BTN('scOdNo', BI('Cancel', 'إلغاء'), '#21262d'));
         d.querySelectorAll('.scOdRow').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) { toast('Already open: ' + n, 2500); return; } if (cur() && entities.length) D().saveCurrent(cur()); D().openDrawing(n); addOpen(n); try { SC_hideHome && SC_hideHome(); } catch (_) {} toast('OPENED: ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')', 3000); });
         document.getElementById('scOdNo').onclick = () => d.remove();
-        document.getElementById('scOdDev').onclick = () => { d.remove(); if (window.SC_openFile) window.SC_openFile(); };
+        document.getElementById('scOdDev').onclick = () => { try { if (window.SC_openFile) window.SC_openFile(); else { cmdPrompt.innerText = 'OPEN FAILED: the file picker is not available'; } } catch (e) { try { cmdPrompt.innerText = 'OPEN FAILED: ' + ((e && e.message) || e); } catch (_) {} } d.remove(); }; // v3498: picker first, dialog second, and a failure is never silent
     };
     // ---------- DRAWINGS (switch / close) ----------
     window.SC_drawingsList = function () {
