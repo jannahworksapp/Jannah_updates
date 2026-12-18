@@ -1045,7 +1045,7 @@ function saveHistory() {
 window.SC_cow = function (i) {
     try {
         const cur = entities[i];
-        try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: JSON.parse(JSON.stringify(cur)) }); if (window.__scDmg.length > 40) window.__scDmg.shift(); } } } catch (_) { }
+        try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: JSON.parse(JSON.stringify(cur)) }); if (window.__scDmg.length > 2000) window.__scDmg.shift(); } } } catch (_) { }
         for (const st of [undoStack, redoStack]) {
             for (let k = st.length - 1; k >= 0; k--) {
                 const sn = st[k];
@@ -1071,8 +1071,8 @@ function restoreSnap(s) {
         const old = entities, next = (o && o.__h === 2) ? o.e : null;
         if (next && Array.isArray(next)) {
             const rec = [], n = Math.max(old.length, next.length);
-            for (let i = 0; i < n; i++) { if (old[i] !== next[i]) { rec.push([old[i] || null, next[i] || null]); if (rec.length > 12) break; } }
-            if (rec.length && rec.length <= 12) window.__scDmgRestore = rec;
+            for (let i = 0; i < n; i++) { if (old[i] !== next[i]) { rec.push([old[i] || null, next[i] || null]); if (rec.length > 2000) break; } }
+            if (rec.length) window.__scDmgRestore = rec;
         }
     } catch (_) { }
     if (o && o.__h === 2) { entities = o.e; idTags = o.t || new Array(); }

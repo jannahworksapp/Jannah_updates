@@ -3171,13 +3171,13 @@ window.SC_acadText = function (t) {
         if (!prev || !prev.length) return null;
         const out = [];
         if (entities.length === prev.length) {
-            for (let i = 0; i < entities.length; i++) if (entities[i] !== prev[i]) { out.push([prev[i], entities[i]]); if (out.length > 12) return null; }
-            if (!out.length) { const rec = window.__scDmg; if (rec && rec.length && rec.length <= 12) return rec.map(x => [x.before, entities[x.idx]]); return null; }
+            for (let i = 0; i < entities.length; i++) if (entities[i] !== prev[i]) { out.push([prev[i], entities[i]]); if (out.length > 2000) return null; }
+            if (!out.length) { const rec = window.__scDmg; if (rec && rec.length) return rec.map(x => [x.before, entities[x.idx]]); return null; }
             return out;
         }
         if (entities.length < prev.length) {
             const set = new Set(entities);
-            for (let i = 0; i < prev.length; i++) if (!set.has(prev[i])) { out.push([prev[i], null]); if (out.length > 12) return null; }
+            for (let i = 0; i < prev.length; i++) if (!set.has(prev[i])) { out.push([prev[i], null]); if (out.length > 2000) return null; }
             return out.length ? out : null;
         }
         return null;
