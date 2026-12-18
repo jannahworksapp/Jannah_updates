@@ -1560,6 +1560,9 @@ function render() {
         window.__scCur = ent;
         const lay = layers.get(ent.layer) || { color: '#58a6ff', visible: true };
         if (!lay.visible) return;
+        /* v3494: during a damage-rect redraw the canvas is clipped to that rectangle, so an entity whose box misses it
+           needs no canvas calls at all. Same test, same order, only the skip is earlier. */
+        if (window.__scClipRect) { const _r = window.__scClipRect; const _b = bbOf(ent); if (_b && (_b.x1 < _r.x0 || _b.x0 > _r.x1 || _b.y1 < _r.y0 || _b.y0 > _r.y1)) return; }
         if (BIGR) { const bb = bbOf(ent); if (bb) { if (bb.x1 < vx0 || bb.x0 > vx1 || bb.y1 < vy0 || bb.y0 > vy1) return; if (ent.type !== 'point' && ent.type !== 'text' && Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) * scale < 0.7) return; } }
         const col = ent.color || lay.color;
         let _lwv = SC_LW(ent.dw ? 1 : 1.8); // imported DWG objects: 1 px like AutoCAD with line weights off

@@ -3158,6 +3158,51 @@ window.SC_acadText = function (t) {
             return true;
         } catch (_) { return false; }
     };
+    /* v3494: a command that changed one or two entities does not need the whole board rasterised. The rectangle those
+       entities covered is cleared and the SAME render runs again under a clip to that rectangle: everything inside is
+       drawn by the same code in the same order (so the pixels are identical), and everything outside is skipped by the
+       rasteriser. No drawing function is duplicated. */
+    const _bbOfE = e => { try { return window.SC_bbOf ? SC_bbOf(e) : null; } catch (_) { return null; } };
+    const _scrRect = (bb) => { if (!bb) return null; const a = worldToScreen(bb.x0, bb.y0), b = worldToScreen(bb.x1, bb.y1);
+        return { x0: Math.min(a.x, b.x) - 20, y0: Math.min(a.y, b.y) - 20, x1: Math.max(a.x, b.x) + 20, y1: Math.max(a.y, b.y) + 20 }; };
+    const _smallDiff = function () {
+        const prev = window.__scSnapEnts;
+        if (!prev || !prev.length) return null;
+        const out = [];
+        if (entities.length === prev.length) {
+            for (let i = 0; i < entities.length; i++) if (entities[i] !== prev[i]) { out.push([prev[i], entities[i]]); if (out.length > 12) return null; }
+            if (!out.length) { const rec = window.__scDmg; if (rec && rec.length && rec.length <= 12) return rec.map(x => [x.before, entities[x.idx]]); return null; }
+            return out;
+        }
+        if (entities.length < prev.length) {
+            const set = new Set(entities);
+            for (let i = 0; i < prev.length; i++) if (!set.has(prev[i])) { out.push([prev[i], null]); if (out.length > 12) return null; }
+            return out.length ? out : null;
+        }
+        return null;
+    };
+    const _clipRedraw = function (rect) {
+        try {
+            if (!rect) return false;
+            const dpr = window.SC_dpr || 1;
+            const cw = canvas.width / dpr, ch = canvas.height / dpr;
+            const x0 = Math.max(0, Math.floor(rect.x0)), y0 = Math.max(0, Math.floor(rect.y0));
+            const x1 = Math.min(cw, Math.ceil(rect.x1)), y1 = Math.min(ch, Math.ceil(rect.y1));
+            if (!(x1 > x0 && y1 > y0)) return false;
+            if ((x1 - x0) * (y1 - y0) > cw * ch * 0.6) return false; // almost the whole screen: a normal frame is simpler
+            ctx.save();
+            ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+            ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+            const _r0 = x0 - 20, _n0 = y0 - 20, _r1 = x1 + 20, _n1 = y1 + 20;
+            const _sx = worldToScreen(_r0, _n1), _sx2 = worldToScreen(_r1, _n0);
+            window.__scClipRect = { x0: Math.min(_sx.x, _sx2.x), y0: Math.min(_sx.y, _sx2.y), x1: Math.max(_sx.x, _sx2.x), y1: Math.max(_sx.y, _sx2.y) };
+            try { base(); } finally { window.__scClipRect = null; }
+            ctx.restore();
+            window.__clipN = (window.__clipN || 0) + 1;
+            try { window.__scSnapEnts = entities.slice(); } catch (_) { }
+            return true;
+        } catch (_) { try { ctx.restore(); } catch (_) { } return false; }
+    };
     const wrapped = function () {
         if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) return base.apply(this, arguments);
         if (pending) return;
@@ -3179,6 +3224,13 @@ window.SC_acadText = function (t) {
                         return;
                     } catch (_) { }
                 }
+                const _sd = _smallDiff();
+                if (_sd && _sd.length && window.__scOffT !== 1) {
+                    let big = null;
+                    _sd.forEach(([o, n]) => { const a = o ? _scrRect(_bbOfE(o)) : null, b = n ? _scrRect(_bbOfE(n)) : null;
+                        [a, b].forEach(r => { if (!r) return; big = big ? { x0: Math.min(big.x0, r.x0), y0: Math.min(big.y0, r.y0), x1: Math.max(big.x1, r.x1), y1: Math.max(big.y1, r.y1) } : r; }); });
+                    if (_clipRedraw(big)) { inside = false; return; }
+                }
                 const sg = _sig();
                 if (_snapSig && sg && sg === _snapSig && _snapS === scale && (offsetX !== _snapX || offsetY !== _snapY) && !window.SC_gripDragActive) {
                     /* v3491: the picture is only translated, so the canvas element itself is moved by the compositor
@@ -3196,10 +3248,11 @@ window.SC_acadText = function (t) {
                     window.__fullWhy = !_snapSig ? 'nosnap' : (sg !== _snapSig ? 'sig' : (_snapS !== scale ? 'scale' : 'off'));
                     if (sg && _snapSig && sg !== _snapSig) { window.__sigA = sg; window.__sigB = _snapSig; }
                     base();
+                    try { window.__scSnapEnts = entities.slice(); } catch (_) { }
                     /* v3492: the copy of the finished frame is off the command's critical path. It is prepared 120 ms
                        later; a pan that starts before it is ready simply takes the full-frame path. */
                     if (_snapTimer) clearTimeout(_snapTimer);
-                    _snapTimer = setTimeout(function () { _snapTimer = null; _takeSnap(); }, 120);
+                    _snapTimer = setTimeout(function () { _snapTimer = null; _takeSnap(); }, 450);
                 }
             } catch (e) { console.error(e); } finally { inside = false; }
         });
