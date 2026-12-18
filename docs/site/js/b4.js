@@ -3133,6 +3133,31 @@ window.SC_acadText = function (t) {
             }
         });
     };
+    /* v3493: pinch-zoom preview. The mapping from the old view to the new one is an affine scale about the canvas centre
+       plus a translation, which is exactly what a CSS transform does, so the compositor shows the zoom immediately.
+       A real frame is rebuilt 200 ms after the last move. */
+    let _zoomT = null;
+    window.SC_zoomVisual = function (oldS, oldOX, oldOY) {
+        try {
+            if (!(oldS > 0) || !(scale > 0) || scale === oldS) return false;
+            const dpr = window.SC_dpr || 1;
+            const vcOe = (width / 2 - oldOX) / oldS, vcOn = (oldOY - height / 2) / oldS;
+            const vcNe = (width / 2 - offsetX) / scale, vcNn = (offsetY - height / 2) / scale;
+            const k = scale / oldS;
+            const tx = (vcOe - vcNe) * scale, ty = -(vcOn - vcNn) * scale;
+            if (window.__scOrigTf === undefined) window.__scOrigTf = canvas.style.transform || '';
+            canvas.style.transformOrigin = '50% 50%';
+            canvas.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + k.toFixed(6) + ')';
+            window.__zoomVis = (window.__zoomVis || 0) + 1;
+            if (_zoomT) clearTimeout(_zoomT);
+            _zoomT = setTimeout(function () {
+                _zoomT = null;
+                canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined;
+                try { window.SC_renderNow ? window.SC_renderNow() : base(); } catch (_) { }
+            }, 200);
+            return true;
+        } catch (_) { return false; }
+    };
     const wrapped = function () {
         if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) return base.apply(this, arguments);
         if (pending) return;

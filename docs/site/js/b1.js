@@ -1045,6 +1045,7 @@ function saveHistory() {
 window.SC_cow = function (i) {
     try {
         const cur = entities[i];
+        try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: JSON.parse(JSON.stringify(cur)) }); if (window.__scDmg.length > 40) window.__scDmg.shift(); } } } catch (_) { }
         for (const st of [undoStack, redoStack]) {
             for (let k = st.length - 1; k >= 0; k--) {
                 const sn = st[k];
@@ -1548,6 +1549,11 @@ function render() {
     };
     /* v3491: the view transform is constant for the whole frame, so it is read once and the projection is inlined.
        The arithmetic is the same expression in the same order as worldToScreen(), so every pixel is unchanged. */
+    /* v3493: a canvas style write costs a call and most neighbours share the style. The cache is per frame and is
+       cleared whenever a helper (point symbol, hatch, label, text) writes the style itself, so the state at every draw
+       is exactly what it was before. */
+    let _lCol = null, _lLW = -1;
+    const _resetStyle = () => { _lCol = null; _lLW = -1; };
     const _w2 = width / 2, _h2 = height / 2, _vcE = viewCenterE(), _vcN = viewCenterN(), _sc = scale;
     const _sx = (e) => _w2 + (e - _vcE) * _sc, _sy = (n) => _h2 - (n - _vcN) * _sc;
     (BIGR ? lodList() : entities).forEach(ent => {
@@ -1556,15 +1562,15 @@ function render() {
         if (!lay.visible) return;
         if (BIGR) { const bb = bbOf(ent); if (bb) { if (bb.x1 < vx0 || bb.x0 > vx1 || bb.y1 < vy0 || bb.y0 > vy1) return; if (ent.type !== 'point' && ent.type !== 'text' && Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) * scale < 0.7) return; } }
         const col = ent.color || lay.color;
-        ctx.strokeStyle = col;
-        ctx.fillStyle = col;
-        ctx.lineWidth = SC_LW(ent.dw ? 1 : 1.8); // imported DWG objects: 1 px like AutoCAD with line weights off
-        if (window.SC_lwt) ctx.lineWidth = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
+        let _lwv = SC_LW(ent.dw ? 1 : 1.8); // imported DWG objects: 1 px like AutoCAD with line weights off
+        if (window.SC_lwt) _lwv = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
+        if (_lCol !== col) { ctx.strokeStyle = col; ctx.fillStyle = col; _lCol = col; }
+        if (_lLW !== _lwv) { ctx.lineWidth = _lwv; _lLW = _lwv; }
         if (ent.lt) { let per = 0; const dl = ent.lt.map(v => { per += Math.abs(v); return Math.max(Math.abs(v) * scale, v === 0 ? 1 : 0.5); }); if (per * scale >= 4) { ctx.setLineDash(dl.length % 2 ? dl.concat(dl) : dl); window.__scDash = 1; } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; } } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
 
         if (ent.type === 'point') {
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
-            drawPointSymbol(s.x, s.y, col);
+            drawPointSymbol(s.x, s.y, col); _resetStyle();
             if (showLabels) ptLabelQueue.push({ ent: ent, lines: window.SC_ptLabelLines ? window.SC_ptLabelLines(ent) : [{ t: String(ent.id || ''), col }], x: s.x + 7, y: s.y });
         } else if (ent.type === 'line') {
             const s1 = { x: _sx(ent.p1.e), y: _sy(ent.p1.n) };
@@ -1572,7 +1578,7 @@ function render() {
             ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
         } else if (ent.type === 'pline' || ent.type === 'rect') {
             if (ent.pts.length > 1) {
-                if (ent.hatch) { try { SC_drawHatch(ent, col); } catch (_) { } } // before the outline path: the hatch stripes must not be re-stroked unclipped
+                if (ent.hatch) { try { SC_drawHatch(ent, col); } catch (_) { } _resetStyle(); } // before the outline path: the hatch stripes must not be re-stroked unclipped
                 ctx.beginPath();
                 ent.pts.forEach((p, i) => {
                     const s = { x: _sx(p.e), y: _sy(p.n) };
@@ -1592,7 +1598,7 @@ function render() {
             const s1 = { x: _sx(ent.p1.e), y: _sy(ent.p1.n) };
             const s2 = { x: _sx(ent.p2.e), y: _sy(ent.p2.n) };
             ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); const _ll = txtMode === 'auto' ? Math.max(3, txtHeightM * scale * 2.3) : 28; ctx.lineTo(s2.x + _ll, s2.y); ctx.stroke();
-            drawLabel(ent.text, s2.x + _ll + 4, s2.y + 4, lblPx(11), col, 0);
+            drawLabel(ent.text, s2.x + _ll + 4, s2.y + 4, lblPx(11), col, 0); _resetStyle();
         } else if (ent.type === 'text') {
             const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
@@ -1791,11 +1797,16 @@ canvas.addEventListener('touchmove', e => {
         const cx = (t0.clientX + t1.clientX) / 2;
         const cy = (t0.clientY + t1.clientY) / 2;
         const wBefore = screenToWorld(cx, cy);
+        const _s0 = scale, _ox0 = offsetX, _oy0 = offsetY;
         scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, initialScale * (dist / initialPinchDist)));
         const sAfter = worldToScreen(wBefore.e, wBefore.n);
         offsetX += (cx - sAfter.x);
         offsetY += (cy - sAfter.y);
-        render();
+        /* v3493: a pinch is a zoom of the picture that is already on screen, so the canvas element is scaled and moved by
+           the compositor instead of being redrawn (a full frame is 460 ms on a 25k board). The real frame is rebuilt
+           200 ms after the last pinch move, which is also when the transform is cleared. */
+        if (window.SC_zoomVisual && window.SC_zoomVisual(_s0, _ox0, _oy0)) { /* visual only */ }
+        else render();
     }
 });
 
