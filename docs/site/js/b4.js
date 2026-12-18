@@ -1672,7 +1672,7 @@ window.SC_acadText = function (t) {
         if (S.started && !S.ttff) S.ttff = Date.now() - S.started;
         if(liveGpsPos&&liveGpsPos.sys&&liveGpsPos.sys!==activeCoordSys){S.win=[];S.cur=null;}
         const sm = smooth(g.e, g.n, pos.coords.accuracy, pos.coords.speed);
-        liveGpsPos = { e: sm.e, n: sm.n, z: pos.coords.altitude || 0, acc: sm.acc, rawE: g.e, rawN: g.n, rawAcc: pos.coords.accuracy, sys: activeCoordSys };
+        liveGpsPos = { e: sm.e, n: sm.n, z: pos.coords.altitude || 0, acc: sm.acc, rawE: g.e, rawN: g.n, rawAcc: pos.coords.accuracy, sys: activeCoordSys, t: Date.now() };
         updateLiveCoords(liveGpsPos.e, liveGpsPos.n, liveGpsPos.z);
         say('GPS [' + activeCoordSys + '] \u00b1' + liveGpsPos.acc.toFixed(1) + 'm' + (mode === 'low' ? ' (low-accuracy mode: network/Wi-Fi)' : ''));
         if (first) centerOnGps(false);
@@ -1685,7 +1685,7 @@ window.SC_acadText = function (t) {
         const f=S.lastFix,g=latLonToGrid(f.lat,f.lon,activeCoordSys);
         if(!Number.isFinite(g.e)||!Number.isFinite(g.n)){liveGpsPos=null;return;}
         S.cur=null; S.win=[];
-        liveGpsPos={e:g.e,n:g.n,z:f.altitude||0,acc:f.acc,rawE:g.e,rawN:g.n,rawAcc:f.acc,sys:activeCoordSys};
+        liveGpsPos={e:g.e,n:g.n,z:f.altitude||0,acc:f.acc,rawE:g.e,rawN:g.n,rawAcc:f.acc,sys:activeCoordSys,t:Date.now()};
         updateLiveCoords(g.e,g.n,liveGpsPos.z);render();
     };
     async function onErr(err, ctx) {
@@ -1707,6 +1707,8 @@ window.SC_acadText = function (t) {
         note('watch start ' + mode);
         gpsWatchId = navigator.geolocation.watchPosition(p => onFix(p, mode), e => {
             onErr(e, 'watch/' + mode);
+            // v3489 (Main): a failed fix invalidates the live one, so the record button cannot save it as current.
+            if (liveGpsPos) { liveGpsPos.t = 0; liveGpsPos.stale = true; }
             if (e.code === 1) { clear(); return; }                  // denied: stop, nothing to retry
             if (high) { startWatch(false); return; }                // code 2/3 on high: fall back to low accuracy
             // low accuracy also failed: keep the watch, retry in 8s (clears stale watcher first)

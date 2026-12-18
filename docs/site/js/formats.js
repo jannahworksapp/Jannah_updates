@@ -160,7 +160,10 @@
                 const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates;
                 const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: 0 } : null; }).filter(Boolean); if (pts.length < ring.length) { nBad++; return; }
                 if (g.type === 'Polygon' && pts.length > 1) pts.pop();
-                out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
+                // v3489 (Main): the same element must come back as the same type - a 2-point LineString is a line,
+                // exactly as the KML parser already does, not a 2-point polyline.
+                if (g.type === 'LineString' && pts.length === 2) out.push({ type: 'line', p1: pts[0], p2: pts[1], layer: lay });
+                else out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
             }
         });
         try { if (window.SC_toast && (nProj || nBad)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported.' : ''), 9000); } catch (_) { }
@@ -225,7 +228,9 @@
                     const gr = latLonToGrid(lat, lon, activeCoordSys);
                     pts.push({ e: gr.e, n: gr.n, z: eleOf(t[2] || '') });
                 }
-                if (pts.length > 1) out.push({ type: 'pline', pts: pts, closed: false, layer: 'IMPORT' });
+                // v3489 (Main): a 2-point track is a line, matching KML/KMZ and the GeoJSON parser.
+                if (pts.length === 2) out.push({ type: 'line', p1: pts[0], p2: pts[1], layer: 'IMPORT' });
+                else if (pts.length > 1) out.push({ type: 'pline', pts: pts, closed: false, layer: 'IMPORT' });
             }
         };
         seg('rte', 'rtept'); seg('trkseg', 'trkpt');

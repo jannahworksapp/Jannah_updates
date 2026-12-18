@@ -7,6 +7,33 @@ window.SC_layName = function (k) { return (window.SC_layerCase && window.SC_laye
 function scEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 window.scEsc = scEsc;
 let activeCoordSys = 'UTM36N';
+// v3489 (Main): changing the zone on a drawing that already holds elements keeps every E/N number as it is,
+// so the whole drawing moves on the ground. Say it with numbers and wait for a yes before applying.
+window.SC_zoneAsk = function (newSys, apply) {
+    if (!newSys || newSys === activeCoordSys) { if (apply) apply(); return; }
+    const n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+    if (!n) { if (apply) apply(); return; }
+    let de = 0, dn = 0, okNum = false;
+    try {
+        let ce = 0, cn = 0, c = 0;
+        entities.forEach(e => { const p = e && (e.type === 'point' ? e : (e.p1 || (e.pts && e.pts[0]))); if (p && isFinite(p.e) && isFinite(p.n)) { ce += p.e; cn += p.n; c++; } });
+        if (c) {
+            ce /= c; cn /= c;
+            const ll = gridToLatLon(ce, cn, activeCoordSys);
+            const g2 = latLonToGrid(ll.lat, ll.lon, newSys);
+            if (isFinite(g2.e) && isFinite(g2.n)) { de = g2.e - ce; dn = g2.n - cn; okNum = true; }
+        }
+    } catch (_) {}
+    const dist = okNum ? Math.round(Math.hypot(de, dn)) : 0;
+    const arN = n === 1 ? '\u0639\u0646\u0635\u0631 \u0648\u0627\u062d\u062f' : (n === 2 ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (n >= 3 && n <= 10 ? n + ' \u0639\u0646\u0627\u0635\u0631' : n + ' \u0639\u0646\u0635\u0631\u064b\u0627'));
+    const msg = 'ZONE CHANGE ' + activeCoordSys + ' -> ' + newSys + '\n\n' +
+        n + (n === 1 ? ' element' : ' elements') + ' in this drawing.\n' +
+        (okNum ? 'The E/N numbers stay as they are, so the whole drawing lands about ' + dist + ' m from its real position (' + Math.round(de) + ' m east, ' + Math.round(dn) + ' m north).\n\n' : '') +
+        'Change the zone anyway? / \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0646\u0637\u0627\u0642: \u0627\u0644\u0631\u0633\u0645\u0629 \u062a\u062d\u062a\u0648\u064a ' + arN + '\u060c \u0648\u0633\u062a\u062a\u062d\u0631\u0643 \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a ' + dist + ' \u0645\u062a\u0631 \u0639\u0646 \u0645\u0648\u0642\u0639\u0647\u0627 \u0627\u0644\u062d\u0642\u064a\u0642\u064a. \u0647\u0644 \u062a\u0631\u064a\u062f \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0646\u0637\u0627\u0642\u061f';
+    const go = yes => { if (yes && apply) apply(); };
+    try { window.SC_confirm(msg).then(go).catch(() => {}); } catch (_) { go(window.confirm(msg)); }
+};
+
 let gpsWatchId = null;
 let liveGpsPos = null;
 let locatePending = false;
@@ -462,6 +489,8 @@ function toggleOfflineGPS() {
         }
         render();
     }, err => {
+        // v3489 (Main): a failed fix invalidates the live one (see recordGpsPoint).
+        if (liveGpsPos) { liveGpsPos.t = 0; liveGpsPos.stale = true; }
         // honest, specific, and the watch stays alive (timeout recovers on its own)
         if (err && err.code === 1) cmdPrompt.innerText = 'GPS PERMISSION DENIED: allow Location for this app in phone settings';
         else if (err && err.code === 2) cmdPrompt.innerText = 'GPS UNAVAILABLE: turn on Location on the phone';
@@ -470,13 +499,32 @@ function toggleOfflineGPS() {
 }
 
 function recordGpsPoint() {
-    if (!liveGpsPos) { alert('Enable Offline GPS first.'); return; }
+    if (!liveGpsPos) { alert('Enable Offline GPS first.'); return false; }
+    // v3489 (Main): a dropped signal leaves the last fix sitting in liveGpsPos, so an old or weak
+    // reading must never be saved as if it were live. Returns true only when a point was recorded.
+    const _age = liveGpsPos.t ? (Date.now() - liveGpsPos.t) : Infinity;
+    if (!(_age <= SC_GPS_MAXAGE_MS)) {
+        cmdPrompt.innerText = 'GPS: NO RECENT FIX - last reading is ' + (isFinite(_age) ? Math.round(_age / 1000) + 's old' : 'of unknown age') + ' / \u0644\u0627 \u062a\u0648\u062c\u062f \u0625\u0634\u0627\u0631\u0629 \u062d\u062f\u064a\u062b\u0629';
+        return false;
+    }
+    const _acc = Number(liveGpsPos.rawAcc || liveGpsPos.acc) || 0;
+    const _lim = (typeof window.SC_gpsGetOpts === 'function') ? (window.SC_gpsGetOpts().minAcc || 0) : 0;
+    if (_lim && _acc > _lim) {
+        cmdPrompt.innerText = 'GPS: accuracy \u00b1' + _acc.toFixed(1) + 'm is worse than your \u00b1' + _lim + 'm filter / \u0627\u0644\u062f\u0642\u0629 \u0623\u0633\u0648\u0623 \u0645\u0646 \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u062d\u062f\u062f';
+        return false;
+    }
     saveHistory();
     const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
-    entities.push({ type: 'point', id: id, e: liveGpsPos.e, n: liveGpsPos.n, z: liveGpsPos.z, gpsAcc: liveGpsPos.acc, gpsSys: activeCoordSys, code: 'GPS', layer: 'POINTS' });
-    cmdPrompt.innerText = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`;
+    const pt = { type: 'point', id: id, e: liveGpsPos.e, n: liveGpsPos.n, z: liveGpsPos.z, gpsAcc: liveGpsPos.acc, gpsSys: activeCoordSys, code: 'GPS', layer: 'POINTS', ts: Date.now() };
+    if (liveGpsPos.rawAcc != null && Number(liveGpsPos.rawAcc) !== Number(liveGpsPos.acc)) pt.gpsAccRaw = Number(liveGpsPos.rawAcc);
+    if (_acc > SC_GPS_WEAK_ACC) pt.gpsWeak = true;
+    entities.push(pt);
+    cmdPrompt.innerText = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)` + (pt.gpsWeak ? ' - WEAK SIGNAL' : '');
     render();
+    return true;
 }
+const SC_GPS_MAXAGE_MS = 10000; // a fix older than 10 s is not live
+const SC_GPS_WEAK_ACC = 10;     // worse than 10 m is marked weak on the point
 // =========================================================================
 // [END IO_DATA PART 1]
 // =========================================================================
@@ -664,7 +712,7 @@ function openDataModal() {
 
     const html =
         `<label style="font-size:11px;color:#8b949e;">Coordinate System / Zone:</label>` +
-        `<select id="sysSelect" onchange="activeCoordSys=this.value; cmdPrompt.innerText='ZONE: '+this.value;">${sysOpts}</select>` +
+        `<select id="sysSelect" onchange="var el=this,v=el.value;el.value=activeCoordSys;SC_zoneAsk(v,function(){activeCoordSys=v;el.value=v;cmdPrompt.innerText='ZONE: '+v;});">${sysOpts}</select>` +
         `<div class="m-row">` +
         `<button class="m-btn blue" onclick="saveProjectLocal()">Save</button>` +
         `<button class="m-btn blue" onclick="saveProjectAsFile()">Save As (.scad)</button>` +
@@ -680,8 +728,56 @@ function openDataModal() {
 modalHandlers.set('data', openDataModal);
 
 function saveProjectLocal() {
-    if (window.SC_isBig && SC_isBig()) { cmdPrompt.innerText = 'SAVING... / \u062C\u0627\u0631\u064D \u0627\u0644\u062D\u0641\u0638 (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - confirmed by the SAVED message'; closeModal(); return; }
-    localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers) }));
+    // v3489 (Main): a large drawing is written to device storage asynchronously (IndexedDB). The save line must
+    // wait for that write and report its real result, never print a success line before the device confirms it.
+    if (window.SC_isBig && SC_isBig()) {
+        const _n = entities.length;
+        cmdPrompt.innerText = 'SAVING... / \u062C\u0627\u0631\u064D \u0627\u0644\u062D\u0641\u0638 (' + _n + ' items)';
+        closeModal();
+        let _nm = null;
+        try { _nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || null; } catch (_) { }
+        if (!_nm || !window.SC_dwg || typeof window.SC_dwg.saveCurrent !== 'function') {
+            cmdPrompt.innerText = 'NOT SAVED: this drawing is too large for the quick slot and has no saved name yet. Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u062D\u062C\u0645\u0647\u0627 \u0643\u0628\u064A\u0631 \u0648\u0644\u064A\u0633 \u0644\u0647\u0627 \u0627\u0633\u0645 \u0645\u062D\u0641\u0648\u0638. \u0627\u0633\u062A\u062E\u062F\u0645 \u00AB\u062D\u0641\u0638 \u0628\u0627\u0633\u0645\u00BB \u0644\u062D\u0641\u0638\u0647\u0627 \u0641\u064A \u0645\u0644\u0641.';
+            return;
+        }
+        window.SC_bigLast = null;
+        try { window.SC_dwg.saveCurrent(_nm); } catch (err) {
+            cmdPrompt.innerText = 'NOT SAVED: ' + ((err && err.message) || err) + ' / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629.';
+            return;
+        }
+        const _t0 = Date.now();
+        (function _waitBig() {
+            const _busy = (window.SC_bigSaving || 0) > 0;
+            const _last = window.SC_bigLast;
+            if (_busy || !_last || _last.name !== _nm) {
+                if (Date.now() - _t0 < 120000) { setTimeout(_waitBig, 300); return; }
+                cmdPrompt.innerText = 'NOT SAVED: device storage did not confirm the write in 120 s. Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0644\u0645 \u064A\u0624\u0643\u062F \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u062D\u0641\u0638 \u062E\u0644\u0627\u0644 120 \u062B\u0627\u0646\u064A\u0629.';
+                return;
+            }
+            if (_last.ok) cmdPrompt.innerText = 'SAVED: device storage confirmed ' + _nm + ' (' + _last.items + ' items). / \u062A\u0645 \u0627\u0644\u062D\u0641\u0638: \u0623\u0643\u062F \u0627\u0644\u062C\u0647\u0627\u0632 \u062d\u0641\u0638 ' + _nm + ' (' + _last.items + ' \u0639\u0646\u0635\u0631).';
+            else cmdPrompt.innerText = 'NOT SAVED: device storage refused the write (' + (_last.err || 'unknown error') + '). Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0631\u0641\u0636 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0643\u062A\u0627\u0628\u0629.';
+        })();
+        return;
+    }
+    // v3489 (Main): a save that cannot fit must never look like a save. The drawing is reported as NOT saved,
+    // with the real size and the biggest item, instead of a "saved" line over a drawing that is already lost.
+    let _s = '';
+    try { _s = JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers) }); } catch (_) { }
+    const _MB = _s.length / 1048576;
+    if (_s.length > 4 * 1048576) {
+        let _b = 0, _bid = '';
+        entities.forEach(e => { let n = 0; try { n = JSON.stringify(e).length; } catch (_) { } if (n > _b) { _b = n; _bid = e.id || e.type; } });
+        cmdPrompt.innerText = 'NOT SAVED: the drawing is ' + _MB.toFixed(1) + ' MB, over the 4 MB device limit. Biggest item: ' + _bid + ' (' + (_b / 1048576).toFixed(1) + ' MB). Use Save As to save it as a file. / \u0644\u0645 \u062a\u064f\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u062d\u062c\u0645\u0647\u0627 ' + _MB.toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a \u0648\u0623\u0643\u0628\u0631 \u0639\u0646\u0635\u0631 ' + _bid + ' \u0628\u062d\u062c\u0645 ' + (_b / 1048576).toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a\u060c \u0648\u0647\u0630\u0627 \u064a\u062a\u062c\u0627\u0648\u0632 \u062d\u062f \u0627\u0644\u062c\u0647\u0627\u0632. \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u062d\u0641\u0638\u0647\u0627 \u0641\u064a \u0645\u0644\u0641.';
+        closeModal();
+        return;
+    }
+    try {
+        localStorage.setItem('SurveyCAD_Backup', _s);
+    } catch (err) {
+        cmdPrompt.innerText = 'NOT SAVED: device storage is full (' + _MB.toFixed(1) + ' MB needed). Use Save As to save the drawing as a file. / \u0644\u0645 \u062a\u064f\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 (\u0627\u0644\u0645\u0637\u0644\u0648\u0628 ' + _MB.toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a). \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629 \u0641\u064a \u0645\u0644\u0641.';
+        closeModal();
+        return;
+    }
     cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
     closeModal();
 }
@@ -1177,7 +1273,7 @@ function openExportModal() {
 
     const html =
         `<label style="font-size:11px;color:#8b949e;">Target Map Zone (For Google Earth / Maps.me):</label>` +
-        `<select id="expSysSel" onchange="activeCoordSys=this.value;">${sysOpts}</select>` +
+        `<select id="expSysSel" onchange="var el=this,v=el.value;el.value=activeCoordSys;SC_zoneAsk(v,function(){activeCoordSys=v;el.value=v;});">${sysOpts}</select>` +
         `<label style="font-size:11px;color:#ffd54f;"><input type="checkbox" id="expOnlySel" style="width:auto;"> Export Selected Items Only (${selectedIndices.size})${_arUI() ? ' / \u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u0645\u062d\u062f\u062f\u0629 \u0641\u0642\u0637 (' + selectedIndices.size + ')' : ''}</label>` +
         `<div class="m-row"><button class="m-btn ok" onclick="exportKML()">Google Earth / Maps.me (.KML)</button></div>` +
         `<div class="m-row">` +
@@ -1330,9 +1426,9 @@ function SC_fix3(v) { if (v == null || v === '' || !isFinite(Number(v))) return 
 function exportCSV() {
     const list = getExportEntities().filter(x => x.type === 'point');
     if (!list.length) { SC_nothingToExport(); return; }
-    let out = '\uFEFFPoint_ID,Easting,Northing,Elevation,Code\n'; // UTF-8 BOM so Excel and ANSI-default apps read Arabic codes correctly
+    let out = '\uFEFFPoint_ID,Easting,Northing,Elevation,Code,Time\n'; // UTF-8 BOM so Excel and ANSI-default apps read Arabic codes correctly
     list.forEach(p => {
-        out += [SC_csvCell(p.id), SC_fix3(p.e), SC_fix3(p.n), SC_fix3(p.z), SC_csvCell(p.code)].join(',') + '\n';
+        out += [SC_csvCell(p.id), SC_fix3(p.e), SC_fix3(p.n), SC_fix3(p.z), SC_csvCell(p.code), SC_csvCell(p.ts ? new Date(p.ts).toISOString() : '')].join(',') + '\n';
     });
     triggerDownload(out, 'JannahCAD_Points.csv');
     closeModal();
@@ -1544,7 +1640,10 @@ window.addEventListener('load', () => {
                 const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates;
                 const pts = ring.map(c => { const gr = toGrid(c); return gr ? { e: gr.e, n: gr.n, z: (c && Number.isFinite(c[2])) ? +c[2] : 0 } : null; }).filter(Boolean); /* v310 (Main 13:54): a third coordinate is the vertex z, none stays 0 */ if (pts.length < ring.length) { nBad++; return; }
                 if (g.type === 'Polygon' && pts.length > 1) pts.pop();
-                out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
+                // v3489 (Main): the same element must come back as the same type - a 2-point LineString is a line,
+                // exactly as the KML parser already does, not a 2-point polyline.
+                if (g.type === 'LineString' && pts.length === 2) out.push({ type: 'line', p1: pts[0], p2: pts[1], layer: lay });
+                else out.push({ type: 'pline', pts: pts, closed: g.type === 'Polygon', layer: lay });
             }
         });
         try { if (window.SC_toast && (nProj || nBad)) window.SC_toast('GeoJSON: ' + (nProj ? nProj + ' coordinate(s) are outside longitude/latitude range and were read as projected E,N as they are. ' : '') + (nBad ? nBad + ' feature(s) had invalid coordinates and were not imported.' : ''), 9000); } catch (_) { }
@@ -1609,7 +1708,9 @@ window.addEventListener('load', () => {
                     const gr = latLonToGrid(lat, lon, activeCoordSys);
                     pts.push({ e: gr.e, n: gr.n, z: eleOf(t[2] || '') });
                 }
-                if (pts.length > 1) out.push({ type: 'pline', pts: pts, closed: false, layer: 'IMPORT' });
+                // v3489 (Main): a 2-point track is a line, matching KML/KMZ and the GeoJSON parser.
+                if (pts.length === 2) out.push({ type: 'line', p1: pts[0], p2: pts[1], layer: 'IMPORT' });
+                else if (pts.length > 1) out.push({ type: 'pline', pts: pts, closed: false, layer: 'IMPORT' });
             }
         };
         seg('rte', 'rtept'); seg('trkseg', 'trkpt');
@@ -3146,7 +3247,7 @@ window.SC_pickLayout = function (v) {
             };
         });
         // coord system
-        document.getElementById('scSetSys').onchange = e => { activeCoordSys = e.target.value; setPref('coordSys', activeCoordSys); };
+        document.getElementById('scSetSys').onchange = e => { const el = e.target, v = el.value; el.value = activeCoordSys; window.SC_zoneAsk(v, () => { activeCoordSys = v; el.value = v; setPref('coordSys', activeCoordSys); }); };
         // snap chips
         const sec3 = document.querySelectorAll('.sc-set-section')[2].querySelector('.sc-chips');
         sec3.querySelectorAll('.sc-chip').forEach(b => {
@@ -3442,7 +3543,7 @@ window.SC_pickLayout = function (v) {
             cr.oninput = () => { document.getElementById('scDrwCVal').innerText = cr.value + '%'; setPref('contrast', parseInt(cr.value, 10)); applyDisplayPrefs(readPrefs()); };
         }
         const sys = document.getElementById('scDrwSys');
-        if (sys) sys.onchange = e => { activeCoordSys = e.target.value; setPref('coordSys', activeCoordSys); };
+        if (sys) sys.onchange = e => { const el = e.target, v = el.value; el.value = activeCoordSys; window.SC_zoneAsk(v, () => { activeCoordSys = v; el.value = v; setPref('coordSys', activeCoordSys); }); };
         body.querySelectorAll('[data-delzone]').forEach(b => {
             b.onclick = async () => {
                 if (!(await SC_confirm('Delete custom zone "' + b.getAttribute('data-delzone') + '"?'))) return;
@@ -3515,7 +3616,7 @@ window.SC_pickLayout = function (v) {
             if (isNaN(lon0) || lon0 < -180 || lon0 > 180) { alert('Central meridian must be between -180 and 180.'); return; }
             if (isNaN(k0) || k0 <= 0 || k0 > 2) { alert('Scale factor must be between 0 and 2.'); return; }
             const key = window.SC_addCustomZone({ name, lon0, lat0, fe, fn, k0, datum });
-            activeCoordSys = key; setPref('coordSys', key);
+            window.SC_zoneAsk(key, () => { activeCoordSys = key; setPref('coordSys', key); });
             closeModal();
             cmdPrompt.innerText = 'CUSTOM ZONE ADDED: ' + name;
             renderDrawer(true);

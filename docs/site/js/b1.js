@@ -874,7 +874,7 @@ window.SC_textAlign = function (ent) {
 const FINGER_OFFSET_Y = 42;
 // Tools that pick an existing shape act on the finger itself; point-placing tools keep the crosshair above the finger.
 window.SC_FINGER_PICK = { areaBound: 1, areaMulti: 1, areaSub: 1, offset: 1, offArea: 1, offInterval: 1, divide: 1, soLineSta: 1 }; // v266: Delete / Trim / Extend / Modify now aim with the same visible crosshair as Select
-function scFingerOff() { return (window.SC_FINGER_PICK && window.SC_FINGER_PICK[activeTool]) ? 0 : FINGER_OFFSET_Y; }
+function scFingerOff() { return 0; /* v3490: a tap lands exactly where the finger lands. The old 42 px lift moved the pick far from the touch on any zoomed-out board. */ }
 
 let entities = new Array();
 let idTags = new Array();

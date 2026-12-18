@@ -1687,13 +1687,13 @@
             '<div class="sc-note">Live GPS works fully offline using the phone sensor. Recorded points are converted to the selected UTM zone.</div>' +
             '</div>';
 
-        document.getElementById('scGpsZone').onchange = e => { activeCoordSys = e.target.value; cmdPrompt.innerText = 'ZONE: ' + e.target.value; };
+        document.getElementById('scGpsZone').onchange = e => { const el = e.target, v = el.value; el.value = activeCoordSys; window.SC_zoneAsk(v, () => { activeCoordSys = v; el.value = v; cmdPrompt.innerText = 'ZONE: ' + v; }); };
         document.getElementById('scGpsToggle').onclick = () => { toggleOfflineGPS(); setTimeout(renderPanel, 800); };
         document.getElementById('scGpsTest').onclick = () => { if (window.SC_openGpsTest) window.SC_openGpsTest(); };
         document.getElementById('scGpsRec').onclick = () => {
             if (!liveGpsPos) { alert('Start GPS and wait for a fix first.'); return; }
             if (gpsOpts.minAcc && (liveGpsPos.rawAcc || liveGpsPos.acc) > gpsOpts.minAcc) { alert('Accuracy ±' + (liveGpsPos.rawAcc || liveGpsPos.acc).toFixed(1) + 'm is worse than your ±' + gpsOpts.minAcc + 'm filter.'); return; }
-            recordGpsPoint();
+            if (!recordGpsPoint()) { setTimeout(renderPanel, 300); return; }
             setTimeout(renderPanel, 300);
         };
         host.querySelectorAll('.sc-gps-chip').forEach(b => {
@@ -2055,7 +2055,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dl.innerHTML = '<div class="sc-hm-box"><div style="font-weight:bold;margin-bottom:8px">Zone / النطاق</div><select id="zpSel" style="width:100%;min-width:0;min-height:40px;box-sizing:border-box;padding:8px;font-size:8px;background:#0d1117;color:#58a6ff;border:1px solid #30363d">' + window.SC_zoneOptsHtml(activeCoordSys) + '</select><div style="margin-top:10px;display:flex;gap:8px"><button class="sc-hm-btn" id="zpOk" style="flex:1">OK</button><button class="sc-hm-btn" id="zpNo" style="flex:1">Cancel</button></div></div>';
         document.body.appendChild(dl);
         dl.querySelector('#zpNo').onclick = () => dl.remove();
-        dl.querySelector('#zpOk').onclick = () => { activeCoordSys = dl.querySelector('#zpSel').value;if(window.SC_gpsReproject)SC_gpsReproject(); dl.remove(); say('ZONE: ' + activeCoordSys); try { window.render(); } catch (e) {} };
+        dl.querySelector('#zpOk').onclick = () => { const _v = dl.querySelector('#zpSel').value; dl.remove(); window.SC_zoneAsk(_v, () => { activeCoordSys = _v; if(window.SC_gpsReproject)SC_gpsReproject(); say('ZONE: ' + activeCoordSys); try { window.render(); } catch (e) {} }); };
     };
     function readings() { try { return Math.max(1, parseInt(localStorage.getItem('SC_gpsReadings') || '1', 10) || 1); } catch (e) { return 1; } }
     function render2() { if (cur >= 0) render(); }
@@ -2073,13 +2073,16 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 const bad = p => o().minAcc && (p.rawAcc || p.acc) > o().minAcc; // v284 (Main): the sensor's accuracy, not the averaged one
                 if (N <= 1) {
                     if (bad(liveGpsPos)) { say('GPS: accuracy ±' + (liveGpsPos.rawAcc || liveGpsPos.acc).toFixed(1) + 'm is worse than filter ±' + o().minAcc + 'm'); return; }
-                    recordGpsPoint(); const _m = 'SAVED ' + entities[entities.length-1].id + '  E ' + liveGpsPos.e.toFixed(2) + '  N ' + liveGpsPos.n.toFixed(2) + '  Z ' + (liveGpsPos.z||0).toFixed(3); say(_m); setTimeout(() => { cmdPrompt.innerText = _m; }, 80); return;
+                    if (!recordGpsPoint()) return; const _m = 'SAVED ' + entities[entities.length-1].id + '  E ' + liveGpsPos.e.toFixed(2) + '  N ' + liveGpsPos.n.toFixed(2) + '  Z ' + (liveGpsPos.z||0).toFixed(3); say(_m); setTimeout(() => { cmdPrompt.innerText = _m; }, 80); return;
                 }
                 if (window.SC_gpsAvgBusy) return; window.SC_gpsAvgBusy = true;
                 const got = []; const sampleZone=activeCoordSys;let last = null, t0 = Date.now();
                 const tm = setInterval(() => {
                     if(activeCoordSys!==sampleZone){clearInterval(tm);window.SC_gpsAvgBusy=false;say('GPS averaging stopped: zone changed. Nothing recorded. / توقف المتوسط: تغير النطاق. لم تسجل نقطة.');return;}
                     const p = liveGpsPos;
+                    // v3489 (Main): if the signal drops mid-average the samples stop arriving; stop and record nothing
+                    // instead of averaging the last old readings into a fresh-looking point.
+                    if (p && !(p.t && Date.now() - p.t <= 10000)) { clearInterval(tm); window.SC_gpsAvgBusy = false; say('GPS: \u0644\u0627 \u062a\u0648\u062c\u062f \u0625\u0634\u0627\u0631\u0629 \u062d\u062f\u064a\u062b\u0629 - NO RECENT FIX, nothing recorded'); return; }
                     if (p && p !== last && !bad(p)) { got.push({ e: p.e, n: p.n, z: p.z || 0, acc: p.acc }); }
                     last = p;
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
@@ -2089,7 +2092,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
-                        entities.push({ type: 'point', id: id, e: m('e'), n: m('n'), z: m('z'), code: 'GPS x' + got.length, gpsAcc: m('acc'), gpsSys: activeCoordSys, layer: 'POINTS' });
+                        const _ap = { type: 'point', id: id, e: m('e'), n: m('n'), z: m('z'), code: 'GPS x' + got.length, gpsAcc: m('acc'), gpsSys: activeCoordSys, layer: 'POINTS', ts: Date.now() };
+                        if (m('acc') > 10) _ap.gpsWeak = true;
+                        entities.push(_ap);
                         window.render(); say('RECORDED ' + id + ' from ' + got.length + ' readings');
                     }
                 }, 1000);
