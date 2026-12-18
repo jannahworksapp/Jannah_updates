@@ -419,6 +419,8 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
 
     // ---------- shared helpers ----------
     function setGrip(ent, i, e, n) {
+        // v3491: the undo snapshot holds the entity list only, so an entity about to change in place is copied first
+        try { if (window.SC_cow) { const _k = entities.indexOf(ent); if (_k >= 0) { window.SC_cow(_k); ent = entities[_k]; } } } catch (_) { }
         if (ent.type === 'point' || ent.type === 'text') { ent.e = e; ent.n = n; return; }
         if (ent.type === 'line' || ent.type === 'leader') { (i === 0 ? ent.p1 : ent.p2).e = e; (i === 0 ? ent.p1 : ent.p2).n = n; return; }
         if (ent.type === 'pline' || ent.type === 'rect') { if (ent.pts[i]) { ent.pts[i].e = e; ent.pts[i].n = n; } return; }
@@ -3058,11 +3060,121 @@ window.SC_acadText = function (t) {
     if (typeof base !== 'function') return;
     let pending = false, inside = false;
     window.SC_renderNow = function () { pending = false; inside = true; try { return base.apply(this, arguments); } finally { inside = false; } };
+    /* v3491: a pan only translates the picture. The frame that was drawn last is kept, and a render that changes nothing
+       but the view offsets is that frame moved by one drawImage, instead of drawing every entity again. Anything else
+       (a crosshair, a step point, a grip drag, a new or changed entity) changes the signature and gets a full frame.
+       The full frame is rebuilt 200 ms after the last move, so the settled picture is always a real render. */
+    const _snap = document.createElement('canvas');
+    let _snapSig = null, _snapX = 0, _snapY = 0, _snapS = 0, _settleT = null;
+    const _sig = function () {
+        try {
+            /* the crosshair is not part of the picture during a pan (it is drawn only for a draw tool with a step point),
+               so it is part of the signature only when a step is actually armed. */
+            return scale + '|' + entities.length + '|' + selectedIndices.size + '|' + stepPoints.length + '|' + activeTool + '|' +
+                (stepPoints.length && cursorWorld ? (cursorWorld.e + ',' + cursorWorld.n) : '') + '|' + idTags.length + '|' +
+                (window.SC_gripDragActive ? 1 : 0) + '|' + layers.size;
+        } catch (e) { return null; }
+    };
+    const _takeSnap = function () {
+        try {
+            if (_snap.width !== canvas.width || _snap.height !== canvas.height) { _snap.width = canvas.width; _snap.height = canvas.height; }
+            _snap.getContext('2d').drawImage(canvas, 0, 0);
+            _snapSig = _sig(); _snapX = offsetX; _snapY = offsetY; _snapS = scale;
+            window.__scSnapEnts = entities.slice();
+        } catch (e) { _snapSig = null; }
+    };
+    /* v3491: an entity that was just added does not need the whole board redrawn. The frame already on screen is
+       correct, so the new entities are drawn on top of it (and on top of the cached frame, so a later pan is still
+       right). Types that carry labels or hatch fills fall back to a full frame, and so does anything that is not a
+       pure append (a delete, an edit, a zoom). */
+    const _appendOnly = function () {
+        try {
+            const prev = window.__scSnapEnts;
+            if (!prev || !prev.length) return null;
+            if (entities.length <= prev.length) return null;
+            for (let i = 0; i < prev.length; i++) if (entities[i] !== prev[i]) return null; // not a pure append
+            for (let i = prev.length; i < entities.length; i++) {
+                const e = entities[i];
+                if (!e) return null;
+                if (e.type === 'text' || e.type === 'leader' || e.hatch) return null;
+            }
+            return entities.slice(prev.length);
+        } catch (_) { return null; }
+    };
+    const _drawNew = function (c, list) {
+        const w2 = width / 2, h2 = height / 2, vcE = viewCenterE(), vcN = viewCenterN(), sc = scale;
+        const sx = e => w2 + (e - vcE) * sc, sy = n => h2 - (n - vcN) * sc;
+        list.forEach(ent => {
+            const lay = layers.get(ent.layer) || { color: '#58a6ff', visible: true };
+            if (lay.visible === false) return;
+            const col = ent.color || lay.color;
+            let lw = SC_LW(ent.dw ? 1 : 1.8);
+            if (window.SC_lwt) lw = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4));
+            c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw;
+            c.setLineDash([]);
+            if (ent.type === 'point') {
+                const px = sx(ent.e), py = sy(ent.n);
+                if (window.drawPointSymbol) window.drawPointSymbol(px, py, col);
+                else { c.beginPath(); c.arc(px, py, 3, 0, Math.PI * 2); c.fill(); }
+            } else if (ent.type === 'line') {
+                c.beginPath(); c.moveTo(sx(ent.p1.e), sy(ent.p1.n)); c.lineTo(sx(ent.p2.e), sy(ent.p2.n)); c.stroke();
+            } else if (ent.type === 'pline' || ent.type === 'rect') {
+                if (!ent.pts || ent.pts.length < 2) return;
+                c.beginPath();
+                ent.pts.forEach((q, i) => { const x = sx(q.e), y = sy(q.n); if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); });
+                if (ent.closed) c.closePath();
+                c.stroke();
+            } else if (ent.type === 'circle' || ent.type === 'arc') {
+                if (!ent.center || !(ent.radius > 0)) return;
+                c.beginPath();
+                if (ent.type === 'circle') c.arc(sx(ent.center.e), sy(ent.center.n), ent.radius * sc, 0, Math.PI * 2);
+                else c.arc(sx(ent.center.e), sy(ent.center.n), ent.radius * sc, ent.startAngle, ent.endAngle, ent.ccw);
+                c.stroke();
+            }
+        });
+    };
     const wrapped = function () {
         if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) return base.apply(this, arguments);
         if (pending) return;
         pending = true;
-        requestAnimationFrame(() => { if (!pending) return; pending = false; inside = true; try { base(); } catch (e) { console.error(e); } finally { inside = false; } });
+        requestAnimationFrame(() => {
+            if (!pending) return; pending = false; inside = true;
+            try {
+                const _new = _appendOnly();
+                if (_new && _new.length && window.__scOffT !== 1) {
+                    /* append: draw the new entities over the frame that is already correct, then over the cached frame */
+                    try {
+                        _drawNew(ctx, _new);
+                        if (_snap.getContext) _drawNew(_snap.getContext('2d'), _new);
+                        window.__scSnapEnts = entities.slice();
+                        _snapSig = _sig();
+                        window.__blitN = (window.__blitN || 0) + 1;
+                        window.__overlayN = (window.__overlayN || 0) + 1;
+                        inside = false;
+                        return;
+                    } catch (_) { }
+                }
+                const sg = _sig();
+                if (_snapSig && sg && sg === _snapSig && _snapS === scale && (offsetX !== _snapX || offsetY !== _snapY) && !window.SC_gripDragActive) {
+                    /* v3491: the picture is only translated, so the canvas element itself is moved by the compositor
+                       (a CSS transform costs no drawing at all). The full frame is rebuilt 200 ms after the last move
+                       and the transform is cleared with it, so the settled picture is a real render at the real view. */
+                    const dpr = window.SC_dpr || 1;
+                    if (window.__scOrigTf === undefined) window.__scOrigTf = canvas.style.transform || '';
+                    canvas.style.transform = 'translate(' + Math.round((offsetX - _snapX)) + 'px,' + Math.round((offsetY - _snapY)) + 'px)';
+                    window.__blitN = (window.__blitN || 0) + 1;
+                    if (_settleT) clearTimeout(_settleT);
+                    _settleT = setTimeout(function () { _settleT = null; canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; try { base(); } catch (e) { } _takeSnap(); }, 200);
+                } else {
+                    if (canvas.style.transform) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; }
+                    window.__fullN = (window.__fullN || 0) + 1;
+                    window.__fullWhy = !_snapSig ? 'nosnap' : (sg !== _snapSig ? 'sig' : (_snapS !== scale ? 'scale' : 'off'));
+                    if (sg && _snapSig && sg !== _snapSig) { window.__sigA = sg; window.__sigB = _snapSig; }
+                    base();
+                    _takeSnap();
+                }
+            } catch (e) { console.error(e); } finally { inside = false; }
+        });
     };
     try { render = wrapped; } catch (_) {}
     window.render = wrapped;

@@ -5,6 +5,8 @@
 
     // ---------- shared helpers ----------
     function setGrip(ent, i, e, n) {
+        // v3491: the undo snapshot holds the entity list only, so an entity about to change in place is copied first
+        try { if (window.SC_cow) { const _k = entities.indexOf(ent); if (_k >= 0) { window.SC_cow(_k); ent = entities[_k]; } } } catch (_) { }
         if (ent.type === 'point' || ent.type === 'text') { ent.e = e; ent.n = n; return; }
         if (ent.type === 'line' || ent.type === 'leader') { (i === 0 ? ent.p1 : ent.p2).e = e; (i === 0 ? ent.p1 : ent.p2).n = n; return; }
         if (ent.type === 'pline' || ent.type === 'rect') { if (ent.pts[i]) { ent.pts[i].e = e; ent.pts[i].n = n; } return; }

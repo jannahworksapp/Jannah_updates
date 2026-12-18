@@ -2705,7 +2705,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         document.getElementById('scTsOk').onclick = () => {
             const v = parseFloat(document.getElementById('scTsH').value);
             if (!(v > 0)) { cmdPrompt.innerText = 'Text height must be more than 0'; return; }
-            saveHistory(); ids.forEach(i => { entities[i].h = v; }); closeModal(); render(); cmdPrompt.innerText = ids.length + ' text(s): height = ' + v + ' m';
+            saveHistory(); ids.forEach(i => { if (window.SC_cow) window.SC_cow(i); entities[i].h = v; }); closeModal(); render(); cmdPrompt.innerText = ids.length + ' text(s): height = ' + v + ' m';
         };
     }
     // v121: Layer / Color of the selection (AutoCAD Properties: same entities, new layer or color)

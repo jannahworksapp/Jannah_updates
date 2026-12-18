@@ -37,7 +37,8 @@
         vx = 0.8 * vx + 0.2 * (dx / dt * 16); vy = 0.8 * vy + 0.2 * (dy / dt * 16);
         lastT = now; st.x = t.clientX; st.y = t.clientY;
         try { followGps = false; } catch (_) {}
-        render();
+        /* v3491: a pan only translates the picture, so the cached frame is moved instead of redrawing the board */
+        if (window.panBlit) window.panBlit(); else render();
     }, { passive: true });
     canvas.addEventListener('touchend', e => {
         if (e.touches.length === 0) {
@@ -48,7 +49,7 @@
                     vx *= 0.93; vy *= 0.93;
                     if (Math.abs(vx) < 0.3 && Math.abs(vy) < 0.3) { raf = 0; return; }
                     run += Math.hypot(vx, vy); if (run > cap) { raf = 0; return; }
-                    offsetX += vx; offsetY += vy; render();
+                    offsetX += vx; offsetY += vy; if (window.panBlit) window.panBlit(); else render();
                     raf = requestAnimationFrame(step);
                 };
                 raf = requestAnimationFrame(step);
