@@ -212,11 +212,13 @@
     window.SC_IMPV = 184;
     window.SC_routeFile = async function (file, phase) {
         const nm = file.name || '';
-        let head = ''; try { head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 6).arrayBuffer())); } catch (_) {}
+        let head = ''; try { head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 20).arrayBuffer())); } catch (_) {} // v3497: 20 bytes so a binary DXF header ('AutoCAD Binary DXF') can be told apart from an ASCII DXF
         const isDwg = /\.dwg$/i.test(nm) || /^AC10\d\d/.test(head);
         if (phase === 'pre') {
             if (/\.(dwf|dwfx|dgn|rvt|skp|ifc|pdf|jpe?g|png|gif|webp|heic|docx?|pptx?|mp4|mov|apk)$/i.test(nm)) { window.SC_toast(window.SC_tv('Format not supported: {name}\nSupported: TXT CSV XYZ PTS PNT DAT NEZ SDR GSI DXF DWG SCAD KML GPX GeoJSON SHP(zip).', { name: nm }) + (/\.dwf/i.test(nm) ? '\n' + window.SC_t('DWF: export DXF or DWG.') : ''), 9000); return true; }
             if (/\.xlsx?$/i.test(nm)) { window.SC_toast(window.SC_tv('Excel files ({name}) are not read.\nSave the sheet as CSV (Save As > CSV UTF-8) and open that.', { name: nm }), 10000); return true; }
+            // v3497: a BINARY DXF is not text; the ASCII parser reads nothing from it, so say that instead of importing 0 items in silence.
+            if (/\.dxf$/i.test(nm) && /^AutoCAD Binary DXF/.test(head)) { const m = 'DXF not read: ' + nm + ' is a BINARY DXF - save it as ASCII DXF and open it again'; try { if (window.cmdPrompt) cmdPrompt.innerText = m; } catch (_) {} if (window.SC_toast) window.SC_toast(window.SC_t('DXF not read: this is a binary DXF - save it as ASCII DXF and open it again'), 9000); return true; }
             return false;
         }
         if (phase === 'import' && isDwg) {

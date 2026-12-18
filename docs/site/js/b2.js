@@ -4023,7 +4023,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         });
         window.SC_saNameHint = null; document.getElementById('scSaName').oninput = e => { updCount(); };
 
-        document.getElementById('scSaGo').onclick = () => {
+        document.getElementById('scSaGo').onclick = () => { try { // v3497: any error inside SAVE is now said out loud, never swallowed
             const name = (document.getElementById('scSaName').value || 'JannahCAD_Project').trim().replace(/[\\/:*?"<>|]/g, '_');
             const f = FMTS.find(x => x.v === fmt);
             if (PT_ONLY.indexOf(fmt) >= 0 && !getScoped().some(e => e.type === 'point')) { // v274: no points = no file and a clear message, never silence or a header-only file
@@ -4034,7 +4034,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             try { out = f.gen(); } finally { window.SC_exportScope = null; }
             if (!out || out.length === 0) { cmdPrompt.innerText = 'Nothing to export (this scope/format)'; try { if (window.SC_toast) SC_toast(window.SC_t('Nothing to export in this scope/format'), 5000); } catch (_) { } return; }
             showPreview(out, name + '.' + (f.ext || fmt), f.mime);
-        };
+        } catch (e) { const m = 'SAVE FAILED: ' + ((e && e.message) || e); try { cmdPrompt.innerText = m; } catch (_) {} try { if (window.SC_toast) SC_toast(m, 8000); } catch (_) {} } };
     }
     // v274 (Main 19:35): remember which coordinate system the drawing in memory was in. Changing the system afterwards does NOT convert
     // the coordinates, so a KML/KMZ/GPX/GeoJSON written after the change would put every point in the wrong place. The decision on
@@ -4074,8 +4074,10 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         document.getElementById('scSaBack').onclick = () => openSaveAsModal();
         { const oi = document.getElementById('scSaOpenIn'); if (oi) oi.onclick = async () => { const r = await window.SC_nativeOpen(new Blob([out], { type: mime }), fname, mime); cmdPrompt.innerText = String(r || ('OPEN IN APP: ' + fname)); closeModal(); }; }
         document.getElementById('scSaConfirm').onclick = async () => {
-            const res = await window.SC_saveFile(out, fname, mime, PICK() ? (loc === 'share' ? 'share' : 'dl') : (window.SCAndroid && SCAndroid.saveFile) ? 'dl' : loc);
-            cmdPrompt.innerText = res;
+            let res; // v3497: the confirm can never end with the dialog open and no message
+            try { res = await window.SC_saveFile(out, fname, mime, PICK() ? (loc === 'share' ? 'share' : 'dl') : (window.SCAndroid && SCAndroid.saveFile) ? 'dl' : loc); }
+            catch (e) { res = 'SAVE FAILED: ' + ((e && e.message) || e); }
+            try { cmdPrompt.innerText = res; } catch (_) {} try { if (window.SC_toast) SC_toast(res, 7000); } catch (_) {}
             closeModal();
         };
     }
@@ -4089,8 +4091,9 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             try { const saved = localStorage.getItem('SC_SaveLoc'); if (saved && saved !== 'auto') where = saved; } catch (e) {}
         }
         if (where === 'auto' && window.SCAndroid && SCAndroid.saveFile) where = 'dl'; if (PICK() && where !== 'share') where = 'dl'; // installed app with the native picker: the user always chooses the place
-        if (PICK() && where === 'share') { try { return await window.SC_nativeShare(new Blob([text], { type: mime || 'application/octet-stream' }), filename, mime); } catch (e) { return 'SHARE FAILED: ' + (e && e.message || e); } }
-        if (PICK()) { try { return await window.SC_nativeSave(new Blob([text], { type: mime || 'application/octet-stream' }), filename, mime); } catch (e) { return 'SAVE FAILED: ' + (e && e.message || e); } } // v149: in the APK 'auto' always means: Internal storage > Download (the place we state)
+        const settleN = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => { const e = new Error('the save sheet did not answer'); e.name = 'TimeoutError'; rej(e); }, ms || 12000); Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); }); // v3497: a native bridge that never answers must not hang SAVE
+        if (PICK() && where === 'share') { try { return await settleN(window.SC_nativeShare(new Blob([text], { type: mime || 'application/octet-stream' }), filename, mime)); } catch (e) { return 'SHARE FAILED: ' + (e && e.message || e); } }
+        if (PICK()) { try { return await settleN(window.SC_nativeSave(new Blob([text], { type: mime || 'application/octet-stream' }), filename, mime)); } catch (e) { return 'SAVE FAILED: ' + (e && e.message || e); } } // v149: in the APK 'auto' always means: Internal storage > Download (the place we state)
         const isBin = (typeof Uint8Array !== 'undefined') && text instanceof Uint8Array;
         const blob = new Blob([text], { type: isBin ? (mime || 'application/octet-stream') : (mime || 'text/plain') + ';charset=utf-8' });
         window.SC_lastSave = { text, filename, mime }; // testability hook
@@ -4121,14 +4124,18 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             return (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
         }
 
+        // v3497 (reviewer, v3496): a folder picker, a share sheet or the APK bridge that never answers left SAVE doing nothing
+        // at all - no file, no message, the dialog still open. Every delivery method now has a deadline, and a method that
+        // misses it falls through to the plain download below and says so.
+        const settle = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => { const e = new Error('the save sheet did not answer'); e.name = 'TimeoutError'; rej(e); }, ms || 12000); Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
         try {
             if (where === 'picker' || (where === 'auto' && canPicker)) {
                 if (!canPicker) return viaDownload() + ' - note: folder picker not supported on this browser';
-                return await viaPicker();
+                return await settle(viaPicker());
             }
             if (where === 'share' || (where === 'auto' && !canPicker && canShare)) {
                 if (!canShare) return viaDownload() + ' - note: share sheet not supported on this browser';
-                return await viaShare();
+                return await settle(viaShare());
             }
             return viaDownload();
         } catch (e) {

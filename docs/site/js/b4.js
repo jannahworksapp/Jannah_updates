@@ -2192,11 +2192,22 @@ window.SC_acadText = function (t) {
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
         if (isText && !ord0) { const m = 'IMPORT STOPPED: ' + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
         if (isText && ord0) { const chk2 = commitCheck(txt, ord0, o.delim, o.unit); if (!chk2.ok) { say(chk2.msg); if (window.SC_toast) SC_toast(chk2.msg, 8000); return; } const r0 = chk2.res; saveHistory(); try { if (window.SC_guardArm) SC_guardArm(); } catch (_) {} r0.pts.forEach(p => entities.push(p)); how = 'route'; window.__scSkipLines = r0.skipped; }
+        // v3497 (reviewer, v3496): Data > Open > From device with a DXF could end with zero items and nothing said.
+        // DXF now runs through the very parser Points > Import Points runs (parseDXF), and every outcome says something.
+        if (how === 'handleFileImport' && /\.dxf$/i.test(file.name)) {
+            let dxfTxt = '';
+            try { dxfTxt = await readText(file); } catch (e) { dxfTxt = ''; }
+            if (/^AutoCAD Binary DXF/.test(dxfTxt)) { const m = 'DXF not read: ' + file.name + ' is a BINARY DXF - save it as ASCII DXF and open it again'; say(m); if (window.SC_toast) SC_toast(window.SC_t('DXF not read: this is a binary DXF - save it as ASCII DXF and open it again'), 9000); return; }
+            if (!dxfTxt || !/\bSECTION\b/.test(dxfTxt)) { const m = 'DXF not read: ' + file.name + ' is not a DXF file (no SECTION found) - nothing imported'; say(m); if (window.SC_toast) SC_toast(m, 9000); return; }
+            try { window.parseDXF(dxfTxt); how = 'route'; }
+            catch (e) { const m = 'DXF could not be read: ' + file.name + ' - ' + ((e && e.message) || e); say(m); if (window.SC_toast) SC_toast(m, 9000); return; }
+        }
         if (how === 'handleFileImport' && /\.xml$/i.test(file.name) && /<LandXML/i.test(txt) && window.SC_parseLandXML) { const lx = window.SC_parseLandXML(txt); if (lx.length) { saveHistory(); lx.forEach(e => entities.push(e)); } how = 'route'; }
         if (how === 'handleFileImport' && window.SC_routeFile) { const h2 = await window.SC_routeFile(file, 'import'); if (h2) how = 'route'; }
         if (how !== 'route') handleFileImport({ files: { item: () => file, length: 1 } });
         let r;
         if (entities.length > before) r = await waitImport(before);
+        else if (/\.dxf$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // v3497: the DXF parse is synchronous - it is finished here, so do not sit 25 s waiting for items that are not coming
         else if (isText || !/\.(scad|zip|kmz|dxf|dwg|geojson|json|kml|gpx|sdr|gsi|xml)$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // text-like files parse synchronously: nothing more is coming, do not wait 25s
         else r = await waitImport(before);
         clearInterval(opIv);
@@ -2487,11 +2498,13 @@ window.SC_acadText = function (t) {
     window.SC_IMPV = 184;
     window.SC_routeFile = async function (file, phase) {
         const nm = file.name || '';
-        let head = ''; try { head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 6).arrayBuffer())); } catch (_) {}
+        let head = ''; try { head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 20).arrayBuffer())); } catch (_) {} // v3497: 20 bytes so a binary DXF header ('AutoCAD Binary DXF') can be told apart from an ASCII DXF
         const isDwg = /\.dwg$/i.test(nm) || /^AC10\d\d/.test(head);
         if (phase === 'pre') {
             if (/\.(dwf|dwfx|dgn|rvt|skp|ifc|pdf|jpe?g|png|gif|webp|heic|docx?|pptx?|mp4|mov|apk)$/i.test(nm)) { window.SC_toast(window.SC_tv('Format not supported: {name}\nSupported: TXT CSV XYZ PTS PNT DAT NEZ SDR GSI DXF DWG SCAD KML GPX GeoJSON SHP(zip).', { name: nm }) + (/\.dwf/i.test(nm) ? '\n' + window.SC_t('DWF: export DXF or DWG.') : ''), 9000); return true; }
             if (/\.xlsx?$/i.test(nm)) { window.SC_toast(window.SC_tv('Excel files ({name}) are not read.\nSave the sheet as CSV (Save As > CSV UTF-8) and open that.', { name: nm }), 10000); return true; }
+            // v3497: a BINARY DXF is not text; the ASCII parser reads nothing from it, so say that instead of importing 0 items in silence.
+            if (/\.dxf$/i.test(nm) && /^AutoCAD Binary DXF/.test(head)) { const m = 'DXF not read: ' + nm + ' is a BINARY DXF - save it as ASCII DXF and open it again'; try { if (window.cmdPrompt) cmdPrompt.innerText = m; } catch (_) {} if (window.SC_toast) window.SC_toast(window.SC_t('DXF not read: this is a binary DXF - save it as ASCII DXF and open it again'), 9000); return true; }
             return false;
         }
         if (phase === 'import' && isDwg) {
