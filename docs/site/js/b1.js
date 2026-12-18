@@ -1065,6 +1065,16 @@ function SC_capHist(st) {
 function restoreSnap(s) {
     // v3491: a shallow snapshot is deep-copied on restore, so the restored objects are never shared with a later step
     const o = (typeof s === 'string') ? JSON.parse(s) : s;
+    /* v3495: an undo/redo is a small change to a few entities, so the entities that differ between the current list and
+       the restored one are recorded here; the damage-rect path repairs only their rectangles instead of the whole board. */
+    try {
+        const old = entities, next = (o && o.__h === 2) ? o.e : null;
+        if (next && Array.isArray(next)) {
+            const rec = [], n = Math.max(old.length, next.length);
+            for (let i = 0; i < n; i++) { if (old[i] !== next[i]) { rec.push([old[i] || null, next[i] || null]); if (rec.length > 12) break; } }
+            if (rec.length && rec.length <= 12) window.__scDmgRestore = rec;
+        }
+    } catch (_) { }
     if (o && o.__h === 2) { entities = o.e; idTags = o.t || new Array(); }
     else if (o && o.__h === 1) { entities = o.e; idTags = o.t || new Array(); }
     else { entities = o; }

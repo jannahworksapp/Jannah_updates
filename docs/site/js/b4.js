@@ -3166,6 +3166,7 @@ window.SC_acadText = function (t) {
     const _scrRect = (bb) => { if (!bb) return null; const a = worldToScreen(bb.x0, bb.y0), b = worldToScreen(bb.x1, bb.y1);
         return { x0: Math.min(a.x, b.x) - 20, y0: Math.min(a.y, b.y) - 20, x1: Math.max(a.x, b.x) + 20, y1: Math.max(a.y, b.y) + 20 }; };
     const _smallDiff = function () {
+        try { const rr = window.__scDmgRestore; if (rr && rr.length) { window.__scDmgRestore = null; return rr; } } catch (_) { }
         const prev = window.__scSnapEnts;
         if (!prev || !prev.length) return null;
         const out = [];
