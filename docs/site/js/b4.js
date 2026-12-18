@@ -2323,7 +2323,7 @@ window.SC_acadText = function (t) {
     // v283 (Main 02:28): every text that reaches the board is decoded once here - %%C diameter, %%D degree,
     // %%P plus/minus, %%% percent, %%u / %%o toggles - whichever reader produced it (cadkit, MTEXT, multileader, table).
     const ACADT = t => (window.SC_acadText ? window.SC_acadText(t) : t);
-    function importDb(db, fileName) {
+    async function importDb(db, fileName) { // v3499: built in chunks so a big drawing can be painted while it builds
         const _before = entities.length, _UC = { inch: 1, foot: 2, millimeter: 4, centimeter: 5 }; let _conv = null, _rawUnk = '';
         if (db.meta) { const _u = db.meta.unit || ''; if (_UC[_u] && window.SC_unitFactors && window.SC_unitFactors[_UC[_u]]) { _conv = window.SC_unitFactors[_UC[_u]]; window.SC_dwgUnit = 'meter'; } else { window.SC_dwgUnit = ''; const _r = db.meta.units && typeof db.meta.units.unit === 'string' ? db.meta.units.unit : ''; if (_r && !/^(meter|metre|m|unitless|undefined|none|unknown)$/i.test(_r)) _rawUnk = _r; } } // v274 (Main 15:10): the same factor table as DXF (SC_unitFactors); the four units the reader passes are converted to metres, any other declared unit is left as stored and said so. UNVERIFIED end to end: no real DWG in a non-metre unit was available if (db.meta && db.meta.pdmode != null && !isNaN(+db.meta.pdmode)) { const pm = +db.meta.pdmode, ps = +db.meta.pdsize || 0; window.SC_dwgPd = { mode: pm, size: ps }; }
         const rep = { read: {}, got: {}, skipped: {}, notes: {}, layers: 0 };
@@ -2399,7 +2399,14 @@ window.SC_acadText = function (t) {
             }
         }
         const ID = { ident: true, s: 1, r: 0, f: (x, y) => ({ e: x, n: y }) };
-        (db.entities || []).forEach(e => { try { ent(e, ID, 0); } catch (err) { skip(e.type, 'error: ' + err.message); } });
+        { // v3499 (owner): build in chunks and paint while building; the duplicate guard runs on each chunk before it is painted.
+          const _list = (db.entities || []), _tot = _list.length, _hook = window.SC_dwgChunk; const CH = 4000;
+          for (let _i = 0; _i < _tot; _i++) {
+            try { ent(_list[_i], ID, 0); } catch (err) { skip(_list[_i].type, 'error: ' + err.message); }
+            if (_hook && ((_i + 1) % CH === 0)) { try { await _hook(_i + 1, _tot); } catch (_) { } }
+          }
+          if (_hook && _tot % CH) { try { await _hook(_tot, _tot); } catch (_) { } }
+        }
         try {
             if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); }
             else if (_rawUnk) setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file declares the unit {unit}, which JannahCAD cannot convert. The numbers were used exactly as stored (nothing was scaled).', { unit: _rawUnk }), 9000); } catch (_) { } }, 1500);
@@ -2515,6 +2522,14 @@ window.SC_acadText = function (t) {
             // opened silently with them all kept and no count. Arm it before the import so the same file gives the same
             // result from every path (STAIR: 56,555 -> 56,122, 433 skipped).
             try { if (window.SC_guardArm) window.SC_guardArm(); } catch (_) {}
+            // v3499: per-chunk hook - wait for the guard's own pass over this chunk, report progress, paint, breathe.
+            let _firstPaint = false;
+            window.SC_dwgChunk = async (done, tot) => {
+                { const _t0 = Date.now(); while (window.SC_guardDone && !SC_guardDone() && Date.now() - _t0 < 400) await new Promise(r => setTimeout(r, 30)); }
+                try { cmdPrompt.innerText = 'LOADING: ' + entities.length + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { }
+                try { if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; } render(); } catch (_) { }
+                await new Promise(r => requestAnimationFrame(() => r()));
+            };
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
@@ -2523,7 +2538,7 @@ window.SC_acadText = function (t) {
                 const db = await readInWorker(ab, ui);
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
-                saveHistory(); const before = entities.length; const rep = importDb(db, nm);
+                saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
                 const _dwgVer = _dwgVer0;
                 const _noObjs = !((db && db.entities) || []).length;
@@ -2535,7 +2550,7 @@ window.SC_acadText = function (t) {
                         const rdb = await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true });
                         if (rdb.entities && rdb.entities.length) {
                             const unitKeep = (window.SC_unitOf ? window.SC_unitOf() : window.SC_dwgUnit); // v256: the second stage has no unit of its own; keep the one the first stage read
-                            const rep2 = importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm);
+                            const rep2 = await importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm);
                             window.SC_dwgUnit = unitKeep;
                             rbKeys.forEach(k => { delete rep.skipped[k]; });
                             rep.notes.rbcrDrawn = Object.keys(rep2.got).reduce((n, k) => n + rep2.got[k], 0);
