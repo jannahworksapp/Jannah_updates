@@ -546,6 +546,11 @@
 #scAppBar button.on{background:#1f6feb;border-color:#58a6ff}
 #scAppBar button b{display:block;font-size:15px;font-weight:normal}
 .sc-shell .sys-btn.sc-hide{display:none}
+/* v3512: the legacy system buttons (OPEN/IMPORT/EXPORT/DATA/SETTINGS/HELP/LAYERS/ALL/0.000m) are hidden by a rule
+   scoped to .sc-shell, so on a device whose shell wrapper does not match they came back on top of the new toolbar
+   (owner, 19 Dec: 'the top row overlaps old icons'). The rule is unscoped now: a button that carries sc-hide is
+   hidden wherever it is, which is what the class already meant. Nothing that is visible today changes. */
+.sys-btn.sc-hide{display:none!important}
 .sc-shell .sys-btn{min-height:44px;padding:4px 10px;font-size:12px}
 .sc-shell .app-title{display:none}
 #scFileMenu{position:fixed;left:6px;right:6px;top:52px;z-index:120;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none}
