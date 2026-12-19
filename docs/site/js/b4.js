@@ -2505,6 +2505,25 @@ window.SC_acadText = function (t) {
             w.postMessage(Object.assign({ base: base, ab: ab }, xtra || {}), [ab]);
         });
     }
+    /* v3501: opening the same DWG twice should not read it twice. The reader's result is kept under a key made from the
+       file's own bytes (two independent 32-bit hashes + the exact byte length), so a changed file can never hit the old
+       entry: any edit changes the bytes, hence the key. Nothing is written to disk; the cache lives in this page only,
+       holds at most two files, and is dropped the moment the tab closes. */
+    const _dc = { m: new Map(), max: 2, maxBytes: 16 * 1024 * 1024 };
+    function _dhash(ab) {
+        const u = new Uint8Array(ab), n = u.length; let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+        for (let i = 0; i < n; i++) { const v = u[i]; h1 ^= v; h1 = (h1 * 16777619) >>> 0; h2 = ((h2 + v) >>> 0); h2 ^= (h2 << 13) >>> 0; h2 = (h2 >>> 17) ^ (h2 << 5); h2 = h2 >>> 0; }
+        return (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36) + '.' + n.toString(36);
+    }
+    function _dget(k) { const v = _dc.m.get(k); if (!v) return null; _dc.m.delete(k); _dc.m.set(k, v); return v; } // touch = most recently used
+    function _dput(k, db) {
+        try {
+            if (!db || !(db.entities || []).length) return;
+            if (db.entities.length > 60000) return; // a very large drawing is not kept: the memory it would hold is worth more than the wait
+            _dc.m.set(k, db); while (_dc.m.size > _dc.max) { const f = _dc.m.keys().next().value; _dc.m.delete(f); }
+        } catch (_) { }
+    }
+    window.SC_dwgCacheState = function () { return { files: _dc.m.size, keys: Array.from(_dc.m.keys()) }; };
     // router used by openall.js
     window.SC_IMPV = 184;
     window.SC_routeFile = async function (file, phase) {
@@ -2537,7 +2556,12 @@ window.SC_acadText = function (t) {
                 const ab = await file.arrayBuffer();
                 /* v3404: the worker takes ownership of the buffer (it is transferred), so the version is read here, before the post */
                 const _dwgVer0 = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
-                const db = await readInWorker(ab, ui);
+                /* v3501: the same file, opened again, is not read again */
+                let _ck = '', _hit = null;
+                try { if (ab.byteLength <= _dc.maxBytes) { _ck = _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
+                let db;
+                if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit; }
+                else { db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db); }
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
