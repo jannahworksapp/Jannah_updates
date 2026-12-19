@@ -40,7 +40,10 @@
             d.remove(); go();
         };
     }
-    function openFileObj(file) { if (!file) return; try { closeModal(); } catch (_) {} guardReplace(file, () => runImport(file)); cmdPrompt.innerText = 'OPENING: ' + file.name; }
+    /* v3512: the OPENING line was written AFTER guardReplace, so for a file whose import finishes in the same tick the
+       prompt kept saying OPENING after the OPENED line had already been printed (reviewer, 19 Dec). The text is set
+       before the import starts, so the OPENED line is always the last word. */
+    function openFileObj(file) { if (!file) return; try { closeModal(); } catch (_) {} cmdPrompt.innerText = 'OPENING: ' + file.name; guardReplace(file, () => runImport(file)); }
     window.SC_openFileObj = openFileObj;
 
     // explicit picker (phone file picker, any file type)
