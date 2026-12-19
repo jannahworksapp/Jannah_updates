@@ -18,6 +18,11 @@
         ctx.fillStyle = '#e6edf3'; lines.forEach((l, i) => ctx.fillText(l, bx + 5, by + 15 + i * 15)); ctx.restore();
     }
     function draw() {
+        /* v3513b: the board renderer of the dock layout leaves the context at the device-pixel scale when it finishes, so
+           the readout was drawn at 2x its screen coordinates and landed outside the line it measures (measured with the
+           reviewer's 80-point method: 0 of 80 points changed on board-1/board-3, 80 of 80 on an empty board). The readout
+           sets the same transform the board uses, so its screen coordinates are the pixels it paints. */
+        try { const _d = window.SC_dpr || 1; ctx.setTransform(_d, 0, 0, _d, 0, 0); } catch (_) {}
         marks.forEach(m => {
             const a = worldToScreen(m.a.e, m.a.n);
             // hide threshold: overlays keep a fixed screen size and simply disappear when zoomed out too far (DIST: line shorter than 30 px; ID: zoomed out 8x from the pick)
@@ -46,6 +51,25 @@
        nothing on the board. The hooks run at the end of every base frame, whoever owns render. */
     const _after = function () { try { if (marks.length) draw(); drawIdMarkers(); } catch (_) {} };
     (window.SC_afterRender = window.SC_afterRender || []).push(_after);
+    /* v3513b (owner order 4, measured with the reviewer's 80-point method): in dock mode the board is drawn by a render
+       that other modules keep REPLACING (b2.js assigns render, b3.js assigns render, bigperf assigns window.render), so a
+       hook placed inside one implementation never ran - 0 hook calls after a render, and the DIST line measured 0 of 80
+       sample points changed on board-1 and board-3 while an empty board measured 80 of 80. This wrapper installs itself on
+       whatever render is current and re-installs every second if another module took it, so the readouts always paint
+       after the last frame that was drawn. */
+    (function () {
+        function paint() { const h = window.SC_afterRender; if (!h) return; for (let i = 0; i < h.length; i++) { try { h[i](); } catch (_) {} } }
+        function install() {
+            const cur = window.render;
+            if (typeof cur !== 'function' || cur.__scReadoutHook) return;
+            const w = function () { const r = cur.apply(this, arguments); paint(); return r; };
+            w.__scReadoutHook = 1;
+            try { window.render = w; } catch (_) {}
+            try { render = w; } catch (_) {}
+        }
+        install();
+        try { setInterval(install, 1000); } catch (_) {}
+    })();
     window.SC_idPick = function (pt, snap) {
         let z = snap && typeof snap.z === 'number' && isFinite(snap.z) ? snap.z : (typeof pt.z === 'number' && isFinite(pt.z) ? pt.z : undefined);
         // v262 (Main 17:56): a picked point that carries a Z must show it, not "Z --".

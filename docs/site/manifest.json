@@ -110,11 +110,23 @@
     {
       "action": "./index.html",
       "accept": {
+        "application/octet-stream": [
+          ".dwg",
+          ".dxf",
+          ".dwt",
+          ".csv",
+          ".txt",
+          ".kml",
+          ".gpx",
+          ".geojson",
+          ".scad"
+        ],
         "application/acad": [
           ".dwg"
         ],
         "image/vnd.dwg": [
-          ".dwg"
+          ".dwg",
+          ".dwt"
         ],
         "application/x-dwg": [
           ".dwg"
