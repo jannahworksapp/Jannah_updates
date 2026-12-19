@@ -2229,6 +2229,9 @@ window.SC_acadText = function (t) {
             // v260 (Main, 10:09): if the duplicate check has not settled by the cap, do not print a number that can still
             // change. Say the check is running, wait for the guard's own window to close (bounded), then print once.
             let _gw = null;
+            /* v3502: one last duplicate pass, run right here and now - not on a timer - so the number OPENED prints is the
+               final one on a fast phone and on a slow one alike. */
+            try { if (window.SC_guardNudge) window.SC_guardNudge(); } catch (_) { }
             try {
                 if (window.SC_guardWait) {
                     _gw = await window.SC_guardWait(6000);
@@ -2523,6 +2526,22 @@ window.SC_acadText = function (t) {
             _dc.m.set(k, db); while (_dc.m.size > _dc.max) { const f = _dc.m.keys().next().value; _dc.m.delete(f); }
         } catch (_) { }
     }
+    /* v3501b: the same read, kept on the device so the FIRST open after the app is closed is fast too. Key = app version +
+       the file's own bytes, so a new version or an edited file can never reuse an old read. Only drawings up to 60k items
+       and 16 MB are kept, at most two, and the write happens 4 s after the drawing is already on screen (it never slows
+       the open itself). window.SC_dwgCacheClear() wipes it. */
+    const _idb = { name: 'scDwgRead', store: 'reads', ok: true };
+    function _idbOpen() { return new Promise((res, rej) => { try { const r = indexedDB.open(_idb.name, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore(_idb.store); } catch (_) { } }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('idb')); } catch (e) { rej(e); } }); }
+    function _idbTx(mode, fn) { return _idbOpen().then(d => new Promise(res => { try { const t = d.transaction(_idb.store, mode), st = t.objectStore(_idb.store); fn(st, res); t.onerror = () => res(null); } catch (e) { res(null); } })).catch(() => null); }
+    function _idbGet(k) { return _idbTx('readonly', (st, res) => { const q = st.get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
+    function _idbPut(k, db, bytes, items) {
+        return _idbTx('readwrite', (st, res) => {
+            st.put({ db: db, bytes: bytes, items: items, ts: Date.now(), ver: (window.SC_VERSION || '') }, k);
+            // keep at most two: drop the oldest entries of this store
+            const all = st.getAllKeys(); all.onsuccess = () => { const ks = all.result || []; if (ks.length > 2) ks.slice(0, ks.length - 2).forEach(x => { try { st.delete(x); } catch (_) { } }); res(1); };
+        });
+    }
+    window.SC_dwgCacheClear = function () { _dc.m.clear(); try { return _idbTx('readwrite', (st, res) => { const q = st.clear(); q.onsuccess = () => res(1); q.onerror = () => res(0); }); } catch (_) { return null; } };
     window.SC_dwgCacheState = function () { return { files: _dc.m.size, keys: Array.from(_dc.m.keys()) }; };
     // router used by openall.js
     window.SC_IMPV = 184;
@@ -2546,7 +2565,7 @@ window.SC_acadText = function (t) {
             // v3499: per-chunk hook - wait for the guard's own pass over this chunk, report progress, paint, breathe.
             let _firstPaint = false;
             window.SC_dwgChunk = async (done, tot) => {
-                { const _t0 = Date.now(); while (window.SC_guardDone && !SC_guardDone() && Date.now() - _t0 < 400) await new Promise(r => setTimeout(r, 30)); }
+                if (window.SC_guardNudge) { try { SC_guardNudge(); } catch (_) { } } /* v3502: run the guard's pass now instead of waiting up to 400 ms for its timer */
                 try { cmdPrompt.innerText = 'LOADING: ' + entities.length + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { }
                 try { if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; } render(); } catch (_) { }
                 await new Promise(r => requestAnimationFrame(() => r()));
@@ -2558,10 +2577,14 @@ window.SC_acadText = function (t) {
                 const _dwgVer0 = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
                 /* v3501: the same file, opened again, is not read again */
                 let _ck = '', _hit = null;
-                try { if (ab.byteLength <= _dc.maxBytes) { _ck = _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
+                try { if (ab.byteLength <= _dc.maxBytes) { _ck = (window.SC_VERSION || 'v0') + '|' + _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
                 let db;
+                if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r.db; _dput(_ck, _hit); } } catch (_) { } }
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit; }
-                else { db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db); }
+                else {
+                    db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
+                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { _idbPut(_k, _d, _b, _n); } catch (_) { } }, 4000); }
+                }
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;

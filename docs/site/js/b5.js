@@ -1773,7 +1773,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3501';
+window.SC_VERSION = 'v3502';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2514,12 +2514,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 window.SC_lastImportSkipped = skipped; window.SC_lastImportSkippedLines = lskip;
             }
         }
-        if (Date.now() > until) { clearInterval(timer); timer = 0; }
+        /* v3502: the timer used to stop 15 s after arm() no matter what. A phone that takes longer than that to build the
+           drawing (19 s on the 12.7 MB board) lost the guard before the last chunk arrived, so the last 8 duplicates stayed
+           and the count differed from device to device. Now the timer only stops once it has caught up with the drawing;
+           the 10-minute backstop is there so a stalled import cannot keep it alive for ever. */
+        if (base >= entities.length && Date.now() > until) { clearInterval(timer); timer = 0; }
     }
     function wrap(name) { const o = window[name]; if (typeof o !== 'function' || o.__g) return; const w = function () { let proj = false; try { const a = arguments[0]; const f = a && a.files && a.files.item && a.files.item(0); proj = !!(f && /\.scad$/i.test(f.name)); } catch (e) {} if (!proj) arm(); else { clearInterval(timer); timer = 0; base = 0; skipped = 0; lskip = 0; } /* a .scad project REPLACES the drawing: never drop its points */ return o.apply(this, arguments); }; w.__g = 1; window[name] = w; }
     function init() { ['parseImportedText', 'handleFileImport', 'SC_openFile'].forEach(wrap); }
     window.addEventListener('load', () => { init(); setTimeout(init, 2500); });
     window.SC_guardArm = arm;
+    /* v3502: the chunked import used to poll SC_guardDone for up to 400 ms after every chunk, waiting for the guard's own
+       250 ms timer to come round: on the 12.7 MB board that wait alone was seconds. The import now runs the guard's pass
+       itself, synchronously, at the moment the chunk is complete - same function, same order, same result (the guard's
+       dedupe does not depend on how many passes it takes), and no waiting. */
+    window.SC_guardNudge = function () { try { tick(); return true; } catch (_) { return false; } };
     window.SC_guardDone = function () { try { return base >= entities.length; } catch (_) { return true; } };
     // v260 (Main, 09:25): the OPENED line must not be written before this guard has finished, otherwise it prints the
     // pre-dedupe count (56,555 instead of 56,122) for a moment under load. SC_guardWait resolves when the drawing has
