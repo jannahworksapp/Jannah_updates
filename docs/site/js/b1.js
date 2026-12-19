@@ -1104,6 +1104,14 @@ window.SC_resetHistory = SC_resetHistory;
 // =========================================================================
 // [END CORE PART 1]
 // =========================================================================
+function segsOfEntity(ent) { /* v3506: the same segments getAllSegments would produce for this one entity */
+    const segs = new Array();
+    if (!ent) return segs;
+    const lay = layers.get(ent.layer); if (lay && !lay.visible) return segs;
+    if (ent.type === 'line' || ent.type === 'leader') segs.push({ p1: ent.p1, p2: ent.p2, ent: ent });
+    else if (ent.type === 'pline' || ent.type === 'rect') { const a2 = ent.pts || []; for (let i = 0; i < a2.length - 1; i++) segs.push({ p1: a2[i], p2: a2[i + 1], ent: ent }); if (ent.closed && a2.length > 2) segs.push({ p1: a2[a2.length - 1], p2: a2[0], ent: ent }); }
+    return segs;
+}
 function getAllSegments() {
     let segs = new Array();
     entities.forEach(ent => {
@@ -1169,7 +1177,29 @@ function findAutoSnap(screenX, screenY, force) {
         let sg = 0; for (let i = 0; i < entities.length; i += Math.ceil(entities.length / 64)) { const e = entities[i], q = e.p1 || (e.pts && e.pts[0]) || e.center || e; sg += (q.e || 0) + (q.n || 0); }
         for (const l of layers.values()) if (l.visible === false) sg += 1e-3;
         let c = window._scSegC;
-        if (!(c && c.ents === entities && c.len === entities.length && c.sg === sg && Date.now() - c.t < 1500)) {
+        /* v3506: a command that APPENDS items (draw a line, a point...) used to invalidate this grid, so the very next tap
+           rebuilt it over the whole drawing - 300-600 ms of snap work per command on 50,430 items. Growth now extends the
+           existing grid with just the new segments; anything else (deletion, a new drawing, a segment outside the cached
+           box) still rebuilds it exactly as before. */
+        let _inc = false;
+        if (c && c.ents === entities && entities.length > c.len && Date.now() - c.t < 30000) {
+            _inc = true;
+            for (let k = c.len; k < entities.length && _inc; k++) {
+                const e2 = entities[k]; if (!e2) continue;
+                if (e2.type === 'point' || e2.type === 'circle' || e2.type === 'arc' || e2.type === 'text') c.se.push(e2);
+                const gs = segsOfEntity(e2);
+                for (let q = 0; q < gs.length && _inc; q++) {
+                    const g = gs[q];
+                    const a0 = Math.floor((Math.min(g.p1.e, g.p2.e) - c.X0) / c.cw), a1 = Math.floor((Math.max(g.p1.e, g.p2.e) - c.X0) / c.cw), b0 = Math.floor((Math.min(g.p1.n, g.p2.n) - c.Y0) / c.ch), b1 = Math.floor((Math.max(g.p1.n, g.p2.n) - c.Y0) / c.ch);
+                    if (a0 < -1 || b0 < -1 || a1 > 200 || b1 > 200) { _inc = false; break; }
+                    if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { (c.cells.get('L') || c.cells.set('L', []).get('L')).push(g); continue; }
+                    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const key = a * 1000 + b; (c.cells.get(key) || c.cells.set(key, []).get(key)).push(g); }
+                }
+            }
+            if (_inc) { c.len = entities.length; c.sg = sg; c.t = Date.now(); }
+            else { try { window._scSegC = null; } catch (_) { } c = null; }
+        }
+        if (!_inc && !(c && c.ents === entities && c.len === entities.length && c.sg === sg && Date.now() - c.t < 1500)) {
             const all = getAllSegments(); let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
             for (let k = 0; k < all.length; k++) { const g = all[k]; X0 = Math.min(X0, g.p1.e, g.p2.e); X1 = Math.max(X1, g.p1.e, g.p2.e); Y0 = Math.min(Y0, g.p1.n, g.p2.n); Y1 = Math.max(Y1, g.p1.n, g.p2.n); }
             const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9), cells = new Map();
@@ -1190,9 +1220,15 @@ function findAutoSnap(screenX, screenY, force) {
         for (let k = 0; k < cand.length; k++) { const dd = d2(cand[k]); if (dd <= tl2) sc2.push([dd, cand[k]]); }
         sc2.sort((u, v) => u[0] - v[0]); segs = sc2.slice(0, 150).map(u => u[1]);
     } else segs = getAllSegments();
+    /* v3506: on a big drawing this loop used to project EVERY point/circle/arc/text to the screen (14,660 items on the
+       50,430-item board) and take a square root for each - 220-240 ms per tap. Only items whose own snap point is inside
+       the aperture box can possibly win, so the box is computed once in world units and the rest are skipped. */
+    let _sbox = null;
+    if (entities.length > 3000) { try { const _c0 = screenToWorld(screenX, screenY), _c1 = screenToWorld(screenX + minDist + 20, screenY); const _tol = Math.hypot(_c1.e - _c0.e, _c1.n - _c0.n); _sbox = { e0: _c0.e - _tol, e1: _c0.e + _tol, n0: _c0.n - _tol, n1: _c0.n + _tol }; } catch (_) { _sbox = null; } }
     SE.forEach(ent => {
         const lay = layers.get(ent.layer);
         if (lay && !lay.visible) return;
+        if (_sbox) { const pt = (ent.type === 'circle' || ent.type === 'arc') ? ent.center : ent; const ee = pt && pt.e, nn = pt && pt.n; if (typeof ee === 'number' && typeof nn === 'number' && (ee < _sbox.e0 || ee > _sbox.e1 || nn < _sbox.n0 || nn > _sbox.n1)) return; }
         if (snapConfig.node && ent.type === 'point') testPt(ent.e, ent.n, ent.z, 'NODE', (typeof ent.id === 'string' && /^DWG\d+$/.test(ent.id)) ? '' : ent.id);
         if (snapConfig.cen && (ent.type === 'circle' || ent.type === 'arc')) testPt(ent.center.e, ent.center.n, ent.center.z, 'CEN', 'CENTER');
     });
