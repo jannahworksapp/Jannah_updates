@@ -41,7 +41,11 @@
             ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 7); ctx.moveTo(q.x - 12, q.y); ctx.lineTo(q.x + 12, q.y); ctx.moveTo(q.x, q.y - 12); ctx.lineTo(q.x, q.y + 12); ctx.stroke(); }
         if (any) ctx.restore();
     }
-    const o = window.render; window.render = function () { const r = o.apply(this, arguments); try { if (marks.length) draw(); drawIdMarkers(); } catch (_) {} return r; };
+    /* v3513: paint through the core frame's after-render hooks (see b1.js), not by wrapping window.render: in dock mode
+       window.render is taken by another module after this file loads and the wrapper never ran, so a finished DIST drew
+       nothing on the board. The hooks run at the end of every base frame, whoever owns render. */
+    const _after = function () { try { if (marks.length) draw(); drawIdMarkers(); } catch (_) {} };
+    (window.SC_afterRender = window.SC_afterRender || []).push(_after);
     window.SC_idPick = function (pt, snap) {
         let z = snap && typeof snap.z === 'number' && isFinite(snap.z) ? snap.z : (typeof pt.z === 'number' && isFinite(pt.z) ? pt.z : undefined);
         // v262 (Main 17:56): a picked point that carries a Z must show it, not "Z --".

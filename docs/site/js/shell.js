@@ -12,6 +12,17 @@
    (owner, 19 Dec: 'the top row overlaps old icons'). The rule is unscoped now: a button that carries sc-hide is
    hidden wherever it is, which is what the class already meant. Nothing that is visible today changes. */
 .sys-btn.sc-hide{display:none!important}
+/* v3513 (owner order 4: 'the drawing goes far away'): the ribbon container and the prompt text are display-only, but
+   they carried pointer-events:auto, so a tap on them never reached the canvas: the point was dropped in silence and the
+   NEXT tap became point 1, which is why a line could land hundreds of pixels from the finger. Measured at 412x891 on the
+   50,430-item board: 3 of 10 taps were swallowed and the four finished lines landed 294.70 / 191.50 / 427.55 / 147.65 px
+   from the finger, while the pair whose taps both landed measured 0.00 / 0.00 px. The container and the prompt text are
+   transparent to touch now; every real control in them (buttons, inputs, the coordinate readout, the zone chip, the snap
+   chip) keeps pointer-events:auto, so nothing that can be tapped today stops working. Nothing visible changes. */
+.top-ribbon{pointer-events:none!important}
+.top-ribbon button,.top-ribbon input,.top-ribbon select,.top-ribbon textarea,.top-ribbon .sys-btn,.top-ribbon #coordDisplay,.top-ribbon #scZoneChip,.top-ribbon #snapStatus,.top-ribbon #scAppBar{pointer-events:auto!important}
+#scCmdBar{pointer-events:none!important}
+#scCmdBar input,#scCmdBar button{pointer-events:auto!important}
 .sc-shell .sys-btn{min-height:44px;padding:4px 10px;font-size:12px}
 .sc-shell .app-title{display:none}
 #scFileMenu{position:fixed;left:6px;right:6px;top:52px;z-index:120;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none}
@@ -122,6 +133,18 @@
 '#scOptBar .sc-opt-lbl{display:none!important}',
 '#scOptBar button,#scOptBar .sc-opt-btn{min-height:44px!important;min-width:44px!important;padding:2px 7px!important;font-size:10.5px!important;border-radius:6px!important}',
 '#scOptBar .sc-opt-cancel{min-width:44px!important}#scOptBar .sc-opt-coll{min-width:44px!important}',
+/* v3513 (reviewer matrix, 19 Dec): in the running-command state the option row's buttons were laid out past the row's
+   box and painted over the collapse button - 'Point ID' x the arrow = 1,848 px2 at 320, 'Dist+Az' x the arrow = 1,760 px2
+   at 360. The row is a scroller (4 x 44 px cannot fit in 90 px) but it was not clipping its own content, so the buttons
+   showed outside it. The row clips now and the two fixed controls (cancel, collapse) sit above it in z-order; no size,
+   no position and no gap of any button changes. */ 
+'#scOptBar{overflow:hidden!important}',
+'#scOptBar .sc-opt-row{overflow:auto!important;overflow-y:hidden!important;min-width:0!important;flex:1 1 0!important;position:relative;z-index:1}',
+'#scOptBar .sc-opt-coll,#scOptBar .sc-opt-cancel,#scOptBar .sc-opt-fin{position:relative;z-index:3}',
+/* v3513: the collapse arrow sat AFTER the scroller, so at 320/360 the scrolled-out 'Point ID' / 'Dist+Az' were laid out
+   on top of it (1,848 / 1,760 px2). The arrow moves to the LEFT end, next to the cancel X (order only - same size, same
+   style, same behaviour): the scroller then ends the bar and nothing can be laid out over it. */
+'#scOptBar .sc-opt-coll{order:-3!important}',
 '#scOptBar.collapsed{left:auto!important;right:6px!important}',
 '.sc-opt-on #scKpChip{display:none!important}',
 '.sc-opt-on .fab-container,.sc-opt-on #btnLocate{transition:none}'].join('');document.head.appendChild(s);})();

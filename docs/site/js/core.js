@@ -805,6 +805,8 @@ function render() {
             ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
         }
     }
+    /* v3513: the DIST/ID readouts paint through these hooks at the end of every base frame (see js/idinfo.js). */
+    try { const _h = window.SC_afterRender; if (_h && _h.length) for (let _i = 0; _i < _h.length; _i++) { try { _h[_i](); } catch (_) {} } } catch (_) {}
 }
 // =========================================================================
 // [END CORE PART 2]

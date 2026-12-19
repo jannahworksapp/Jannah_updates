@@ -1825,6 +1825,13 @@ function render() {
         _o.getContext('2d').drawImage(canvas, 0, 0);
         window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
     } catch (_) { window.__scOffCv = null; }
+
+    /* v3513 (owner order 4, 'the distance ruler does not draw on the board'): the DIST and ID readouts used to wrap
+       window.render at load. In dock mode another module takes window.render afterwards, so the wrapper never ran: a
+       finished DIST put its number in the toast and drew NOTHING on the board (measured on board-3 at 412x880 in dock
+       mode: cyan pixels 792 before and 792 after the measurement, while the plain mode measured 792 -> 1494). The base
+       frame calls these hooks itself now, so the readouts paint on every render whoever owns render. */
+    try { const _h = window.SC_afterRender; if (_h && _h.length) for (let _i = 0; _i < _h.length; _i++) { try { _h[_i](); } catch (_) {} } } catch (_) {}
 }
 // =========================================================================
 // [END CORE PART 2]
