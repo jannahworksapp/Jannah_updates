@@ -1937,13 +1937,16 @@ window.SC_acadText = function (t) {
     let lastReportAr = '';
     function report(file, before, nameUsed, txt) {
         const added = entities.slice(before), c = typeCounts(added), pts = added.filter(e => e.type === 'point');
+        /* v3508: the point statistics - min/max and the outlier count, whose median pass sorts the points three times -
+           were computed twice, once for the English report and again for the Arabic one. Computed once here, reused. */
+        let _e0 = Infinity, _e1 = -Infinity, _n0 = Infinity, _n1 = -Infinity, _out = 0;
+        if (pts.length) { for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.e < _e0) _e0 = p.e; if (p.e > _e1) _e1 = p.e; if (p.n < _n0) _n0 = p.n; if (p.n > _n1) _n1 = p.n; } _out = outliers(pts); }
         const parts = Object.keys(c).map(k => c[k] + ' ' + k).join(', ');
         let L = 'تم الفتح / Opened: ' + nameUsed + '\n' + added.length + (added.length === 1 ? ' item' : ' items') + ' (' + (parts || 'none') + ') from ' + file.name;
         if (pts.length) {
-            const E = pts.map(p => p.e), N = pts.map(p => p.n), f = v => v.toFixed(3);
-            let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity; for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.e < e0) e0 = p.e; if (p.e > e1) e1 = p.e; if (p.n < n0) n0 = p.n; if (p.n > n1) n1 = p.n; }
-            L += '\nE ' + f(e0) + ' .. ' + f(e1) + '\nN ' + f(n0) + ' .. ' + f(n1);
-            const o = outliers(pts); if (o) L += '\n⚠ ' + o + ' point(s) far from the rest (check the file: wrong column or 0,0?)';
+            const f = v => v.toFixed(3);
+            L += '\nE ' + f(_e0) + ' .. ' + f(_e1) + '\nN ' + f(_n0) + ' .. ' + f(_n1);
+            if (_out) L += '\n⚠ ' + _out + ' point(s) far from the rest (check the file: wrong column or 0,0?)';
         }
         if (txt) {
             const lines = txt.split(/\r?\n/).filter(l => l.trim());
@@ -1958,11 +1961,9 @@ window.SC_acadText = function (t) {
             const par = Object.keys(c).map(k => c[k] + ' ' + (TY[k] || k)).join('، ');
             let A = 'تم الفتح: ' + nameUsed + '\n' + added.length + ' عنصر (' + (par || 'لا شيء') + ') من ' + file.name;
             if (pts.length) {
-                let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
-                pts.forEach(p2 => { if (p2.e < e0) e0 = p2.e; if (p2.e > e1) e1 = p2.e; if (p2.n < n0) n0 = p2.n; if (p2.n > n1) n1 = p2.n; });
                 const f2 = v => v.toFixed(3);
-                A += '\nE ' + f2(e0) + ' .. ' + f2(e1) + '\nN ' + f2(n0) + ' .. ' + f2(n1);
-                const o2 = outliers(pts); if (o2) A += '\n⚠ ' + o2 + ' نقطة بعيدة عن الباقي (راجع الملف: عمود غلط أو 0,0؟)';
+                A += '\nE ' + f2(_e0) + ' .. ' + f2(_e1) + '\nN ' + f2(_n0) + ' .. ' + f2(_n1);
+                if (_out) A += '\n⚠ ' + _out + ' نقطة بعيدة عن الباقي (راجع الملف: عمود غلط أو 0,0؟)';
             }
             if (txt) {
                 const lines2 = txt.split(/\r\n|\r|\n/).filter(l => l.trim());
@@ -2208,7 +2209,11 @@ window.SC_acadText = function (t) {
         if (how === 'handleFileImport' && window.SC_routeFile) { const h2 = await window.SC_routeFile(file, 'import'); if (h2) how = 'route'; }
         if (how !== 'route') handleFileImport({ files: { item: () => file, length: 1 } });
         let r;
-        if (entities.length > before) r = await waitImport(before);
+        /* v3508: the DWG path finishes inside its own call (await importDb returned before this line), yet the caller
+           then ran waitImport, which polls for 600 ms and adds another 350 ms before answering - a fixed ~0.95 s wait
+           for items that were already on the board. It only runs now for imports that really are still running. */
+        if (window.SC_importDoneSync) { window.SC_importDoneSync = false; r = 'ok'; }
+        else if (entities.length > before) r = await waitImport(before);
         else if (/\.dxf$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // v3497: the DXF parse is synchronous - it is finished here, so do not sit 25 s waiting for items that are not coming
         else if (isText || !/\.(scad|zip|kmz|dxf|dwg|geojson|json|kml|gpx|sdr|gsi|xml)$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // text-like files parse synchronously: nothing more is coming, do not wait 25s
         else r = await waitImport(before);
@@ -2636,11 +2641,16 @@ window.SC_acadText = function (t) {
                 /* v3405: the duplicate guard removes repeated items after the import, so the number the report prints must be
                    the count after the guard has settled, with what it removed said out loud - never a pre-dedupe figure. */
                 let _dups = 0;
+                /* v3508: the guard ticks on a 250 ms timer, so waiting for its next quiet tick cost 0-500 ms of pure
+                   waiting. Its own pass is run here and now (the same pass the tick runs); the timer is only waited on
+                   when that pass leaves work behind. Same final count, no waiting. */
+                let _nudged = false;
+                try { if (window.SC_guardNudge) { window.SC_guardNudge(); _nudged = !!(window.SC_guardDone && window.SC_guardDone()); } } catch (_) { }
                 try { const _t0 = Date.now();
                     /* speed: settle on the duplicate guard's own completion instead of a fixed 1000 ms timer. The count
                        that goes into the report is the one after a full guard tick passed with no removal, which is the
                        same settled count the fixed window produced. Falls back to the old timer if the signal is absent. */
-                    if (typeof window.SC_guardState === 'function' && typeof window.SC_guardTickWait === 'function') {
+                    if (_nudged) { } else if (typeof window.SC_guardState === 'function' && typeof window.SC_guardTickWait === 'function') {
                         /* completion needs a full guard tick that removed nothing AND the guard's processed watermark
                            equal to the live length. The count alone is not proof: one addition plus one removal in the
                            same tick leaves it unchanged. If the guard is no longer armed it can do nothing more, so the
@@ -2692,6 +2702,7 @@ window.SC_acadText = function (t) {
                     } catch (_) {}
                     try { zoomExtents(); } catch (_) {} try { render(); } catch (_) {}
                 }
+                try { window.SC_importDoneSync = true; } catch (_) { }
                 window.SC_dwgReport = fmtReport(rep, nm) + note;
                 const seen = Object.keys(rep.read).map(k => rep.read[k] + ' ' + k).join(', ') || 'none';
                 // a DWG read has no comment lines and drops no text lines; objects it cannot draw are listed under the skipped line above,
@@ -2701,7 +2712,7 @@ window.SC_acadText = function (t) {
                 const arCard = fmtReportAr(rep, nm) + arNote + '\nالعناصر المقروءة من الملف: ' + seen + '\nالعناصر المضافة إلى اللوحة: ' + NAR(added) + (_dups ? ' (تم تخطي ' + NAR(_dups) + ' عنصراً مكرراً في الملف: نفس الهندسة على نفس الطبقة)' : '') + '\nأسطر التعليق المتخطاة: ' + NAR(cmtN) + '\nالأسطر الناقصة التي لم تُستورد: ' + NAR(incN) + (added ? '' : (_noObjs ? '\n0 عناصر: القارئ لم يُرجع أي كائن من هذا الملف' + (_dwgVer ? ' (إصدار ' + _dwgVer + ')' : '') + '. لم يُرسم شيء وملفك لم يتغيّر. إن كان الملف يفتح في أوتوكاد فاحفظه DXF وافتح ذلك الملف هنا؛ وإن لم يفتح هناك أيضاً فالملف تالف.' : '\n0 عناصر: لا شيء قابل للرسم في model space (ورق فقط، أو كائنات غير مدعومة). البديل: AutoCAD SAVEAS DXF.'));
                 window.SC_dwgReportAr = arCard;
                 ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + '\nEntities read from file: ' + seen + '\nItems added to the board: ' + added + (_dups ? ' (' + _dups + ' repeated item(s) in the file were skipped: same geometry on the same layer)' : '') + (added ? '' : (_noObjs ? '\n0 ITEMS: the reader returned no objects at all for this file' + (_dwgVer ? ' (DWG version ' + _dwgVer + ')' : '') + '. Nothing was drawn and your file was not changed. If the file opens in AutoCAD, SAVEAS DXF and open that file here; if it does not open there either, the file is damaged.' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.')), arCard);
-            } catch (e) { if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من AutoCAD ثم افتحه هنا.'); }
+            } catch (e) { try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من AutoCAD ثم افتحه هنا.'); }
             return true;
         }
         return false;
