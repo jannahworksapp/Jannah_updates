@@ -1345,7 +1345,9 @@ function findAutoSnap(screenX, screenY, force) {
         }
     });
     if (snapConfig.int) {
-        let circs = SE.filter(e => e.type === 'circle' && e.radius > 0 && !(layers.get(e.layer) && !layers.get(e.layer).visible));
+        /* v3506: the circle list is kept with the grid cache instead of being filtered out of 14,660 items on every tap */
+        let circs = (window._scSegC && window._scSegC.circs && window._scSegC.circsLen === SE.length) ? window._scSegC.circs : SE.filter(e => e.type === 'circle' && e.radius > 0 && !(layers.get(e.layer) && !layers.get(e.layer).visible));
+        try { if (window._scSegC) { window._scSegC.circs = circs; window._scSegC.circsLen = SE.length; } } catch (_) { }
         if (circs.length > 60) { const w = screenToWorld(screenX, screenY), w1 = screenToWorld(screenX + 120, screenY), tl = Math.hypot(w1.e - w.e, w1.n - w.n); circs = circs.filter(c => Math.abs(c.center.e - w.e) < tl + c.radius && Math.abs(c.center.n - w.n) < tl + c.radius); }
         circs.forEach(c => {
             segs.forEach(sg => { // segment / circle
@@ -1353,7 +1355,10 @@ function findAutoSnap(screenX, screenY, force) {
                 const A = dx * dx + dy * dy; if (SC_tol.below(A, SC_tol.M.TINY)) return;
                 const B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - c.radius * c.radius, D = B * B - 4 * A * C;
                 if (D < 0) return;
-                [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].forEach(t => { if (t >= 0 && t <= 1) testPt(sg.p1.e + t * dx, sg.p1.n + t * dy, 0, 'INT', 'INTERSECT'); });
+                /* v3506: two roots computed inline - the array + forEach allocated on every segment/circle pair */
+                const _sq = Math.sqrt(D), _t1 = (-B - _sq) / (2 * A), _t2 = (-B + _sq) / (2 * A);
+                if (_t1 >= 0 && _t1 <= 1) testPt(sg.p1.e + _t1 * dx, sg.p1.n + _t1 * dy, 0, 'INT', 'INTERSECT');
+                if (_t2 >= 0 && _t2 <= 1) testPt(sg.p1.e + _t2 * dx, sg.p1.n + _t2 * dy, 0, 'INT', 'INTERSECT');
             });
         });
         for (let i = 0; i < circs.length; i++) for (let j = i + 1; j < circs.length; j++) { // circle / circle
