@@ -2233,7 +2233,10 @@ window.SC_acadText = function (t) {
                final one on a fast phone and on a slow one alike. */
             try { if (window.SC_guardNudge) window.SC_guardNudge(); } catch (_) { }
             try {
-                if (window.SC_guardWait) {
+                /* v3503: the pass above is synchronous, so when it has nothing left to do there is nothing to wait for.
+                   SC_guardWait would otherwise sit out its 700 ms quiet window for a count that is already final. */
+                if (window.SC_guardDone && window.SC_guardDone()) _gw = { settled: true, skipped: window.SC_lastImportSkipped || 0, ms: 0 };
+                else if (window.SC_guardWait) {
                     _gw = await window.SC_guardWait(6000);
                     if (_gw && _gw.settled === false) { say('OPENED ' + nm + ': duplicate check still running...'); _gw = await window.SC_guardWait(12000); }
                 } else await new Promise(r => setTimeout(r, 450));
@@ -2567,7 +2570,13 @@ window.SC_acadText = function (t) {
             window.SC_dwgChunk = async (done, tot) => {
                 if (window.SC_guardNudge) { try { SC_guardNudge(); } catch (_) { } } /* v3502: run the guard's pass now instead of waiting up to 400 ms for its timer */
                 try { cmdPrompt.innerText = 'LOADING: ' + entities.length + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { }
-                try { if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; } render(); } catch (_) { }
+                /* v3503: paint the first chunk at once, then at most every 120 ms. Each paint is a full redraw of everything
+                   built so far, so painting every 4000-item chunk on a fast phone spent more time drawing than building;
+                   the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
+                try {
+                    if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; render(); window.__scLastPaint = Date.now(); }
+                    else if (Date.now() - (window.__scLastPaint || 0) >= 120) { render(); window.__scLastPaint = Date.now(); }
+                } catch (_) { }
                 await new Promise(r => requestAnimationFrame(() => r()));
             };
             const ui = progressUI(nm);

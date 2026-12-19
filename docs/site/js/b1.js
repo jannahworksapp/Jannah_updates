@@ -911,7 +911,7 @@ let modalHandlers = new Map();
 
 function resizeCanvas() {
     // v127: crisp text on high-density phones: backing store = CSS size x dpr (max 2), drawing code keeps using CSS pixels
-    window.SC_dpr = Math.min(2, window.devicePixelRatio || 1);
+    window.SC_dpr = Math.min(3, window.devicePixelRatio || 1); // v3503: the canvas is drawn at the screen's real density (2.625 on the owner's phone), not capped at 2 and then stretched 1.31x. Cap 3 keeps a 3x/4x screen from allocating an unreasonable backing store.
     canvas.width = Math.round(window.innerWidth * window.SC_dpr); canvas.height = Math.round(window.innerHeight * window.SC_dpr);
     /* v3436 EXPERIMENT: while a finger is moving, the board is drawn at one device pixel per CSS pixel; the full-resolution
        canvas comes back 250 ms after the last move, with a full redraw. Nothing about the settled picture changes. */
