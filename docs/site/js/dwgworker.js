@@ -11,6 +11,11 @@ self.onmessage = async ev => {
             const dxf = lib.L.dwg_write_dxf(d.ab);
             if (!dxf || !dxf.length) throw new Error('the second reader could not convert this file');
             const ad = await import(new URL('cadkit_adapt.js', self.location.href).href);
+            /* v3517 (owner 19 Dec: "the drawing opens complete"): rbcr.js decodes the rebar proxy graphics with arcFrom3,
+               which tests SC_tol.below(.., SC_tol.M.TINY). SC_tol is a MAIN-THREAD global (b1.js:844) and does not exist in
+               this worker, so every ARC3 record threw ReferenceError, was counted as "damaged" (1,416 of them on board-3)
+               and all 1,416 rebar arcs were lost. Same value as SC_tol.M.TINY, so nothing else changes. */
+            try { if (typeof self.SC_tol === 'undefined') self.SC_tol = { below: function (a, b) { return a < b; }, above: function (a, b) { return a > b; }, M: { TINY: 1e-12 } }; } catch (_) { }
             const rb = await import(new URL('rbcr.js', self.location.href).href);
             const r = rb.rbcrFromDxfBytes(dxf, ad.aciHex);
             self.postMessage({ stage: 'done', db: { tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: r.entities, meta: { rbcr: { proxyEntities: r.proxyEntities, prims: r.prims, drawn: r.entities.length, bad: r.stats && r.stats.bad, skip: r.stats && r.stats.skip } } } });
