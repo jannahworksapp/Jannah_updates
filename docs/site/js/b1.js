@@ -1145,6 +1145,9 @@ function calcLineIntersection(a, b, c, d, extend) {
 }
 
 try { document.addEventListener('touchstart', () => { window.__scTouchT = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+function SC_snapWarm() { /* v3506: build the snap grid while the board is idle, so the owner's first tap does not pay for it */
+    try { if (typeof entities === 'undefined' || entities.length < 3001) return; const _sv = (typeof snapConfig !== 'undefined') ? snapConfig.enabled : null; if (typeof snapConfig !== 'undefined') snapConfig.enabled = true; try { findAutoSnap(-99999, -99999, true); } finally { if (typeof snapConfig !== 'undefined' && _sv !== null) snapConfig.enabled = _sv; } } catch (_) { }
+}
 function findAutoSnap(screenX, screenY, force) {
     if (!snapConfig.enabled) return null;
     // v95: big drawings - snap runs only while a command needs a point (AutoCAD-literal); idle pan / zoom / tap-select do no snap work. Grips pass force.
@@ -1199,7 +1202,7 @@ function findAutoSnap(screenX, screenY, force) {
             if (_inc) { c.len = entities.length; c.sg = sg; c.t = Date.now(); }
             else { try { window._scSegC = null; } catch (_) { } c = null; }
         }
-        if (!_inc && !(c && c.ents === entities && c.len === entities.length && c.sg === sg && Date.now() - c.t < 1500)) {
+        if (!_inc && !(c && c.ents === entities && c.len === entities.length && c.sg === sg && Date.now() - c.t < 30000)) { /* v3506: 1.5 s expired between two taps and rebuilt the whole grid - 30 s, and any content change still invalidates it through sg/len */
             const all = getAllSegments(); let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
             for (let k = 0; k < all.length; k++) { const g = all[k]; X0 = Math.min(X0, g.p1.e, g.p2.e); X1 = Math.max(X1, g.p1.e, g.p2.e); Y0 = Math.min(Y0, g.p1.n, g.p2.n); Y1 = Math.max(Y1, g.p1.n, g.p2.n); }
             const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9), cells = new Map();

@@ -2232,6 +2232,8 @@ window.SC_acadText = function (t) {
             /* v3502: one last duplicate pass, run right here and now - not on a timer - so the number OPENED prints is the
                final one on a fast phone and on a slow one alike. */
             try { if (window.SC_guardNudge) window.SC_guardNudge(); } catch (_) { }
+            /* v3506: build the snap grid in the background 3 s after the drawing is on screen, so the first tap is instant */
+            try { setTimeout(function () { try { if (window.SC_snapWarm) window.SC_snapWarm(); } catch (_) { } }, 3000); } catch (_) { }
             try {
                 /* v3503: the pass above is synchronous, so when it has nothing left to do there is nothing to wait for.
                    SC_guardWait would otherwise sit out its 700 ms quiet window for a count that is already final. */
