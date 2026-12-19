@@ -2233,7 +2233,7 @@ window.SC_acadText = function (t) {
                final one on a fast phone and on a slow one alike. */
             try { if (window.SC_guardNudge) window.SC_guardNudge(); } catch (_) { }
             /* v3506: build the snap grid in the background 3 s after the drawing is on screen, so the first tap is instant */
-            try { setTimeout(function () { try { if (window.SC_snapWarm) window.SC_snapWarm(); } catch (_) { } }, 3000); } catch (_) { }
+            try { window.__warmSched = (window.__warmSched || 0) + 1; setTimeout(function () { window.__warmFired = (window.__warmFired || 0) + 1; try { if (window.SC_snapWarm) window.SC_snapWarm(); } catch (_) { } }, 3000); } catch (_) { }
             try {
                 /* v3503: the pass above is synchronous, so when it has nothing left to do there is nothing to wait for.
                    SC_guardWait would otherwise sit out its 700 ms quiet window for a count that is already final. */

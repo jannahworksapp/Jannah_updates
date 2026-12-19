@@ -1351,7 +1351,12 @@ function findAutoSnap(screenX, screenY, force) {
         /* v3506: the circle list is kept with the grid cache instead of being filtered out of 14,660 items on every tap */
         let circs = (window._scSegC && window._scSegC.circs && window._scSegC.circsLen === SE.length) ? window._scSegC.circs : SE.filter(e => e.type === 'circle' && e.radius > 0 && !(layers.get(e.layer) && !layers.get(e.layer).visible));
         try { if (window._scSegC) { window._scSegC.circs = circs; window._scSegC.circsLen = SE.length; } } catch (_) { }
-        if (circs.length > 60) { const w = screenToWorld(screenX, screenY), w1 = screenToWorld(screenX + 120, screenY), tl = Math.hypot(w1.e - w.e, w1.n - w.n); circs = circs.filter(c => Math.abs(c.center.e - w.e) < tl + c.radius && Math.abs(c.center.n - w.n) < tl + c.radius); }
+        /* v3506: the old test kept every circle whose CENTRE box reached the cursor, which on this board left hundreds of
+           big circles and made the circle/segment loop 800 ms. An intersection point lies on the circle, so the circle's
+           own ring has to pass within the aperture of the cursor - one hypot per circle, and typically 0-5 circles remain.
+           Nothing that could produce an accepted point is dropped. */
+        { const w = screenToWorld(screenX, screenY), w1 = screenToWorld(screenX + minDist + 20, screenY), tl = Math.hypot(w1.e - w.e, w1.n - w.n);
+          circs = circs.filter(c => Math.abs(Math.hypot(c.center.e - w.e, c.center.n - w.n) - c.radius) <= tl + 1e-9); }
         circs.forEach(c => {
             segs.forEach(sg => { // segment / circle
                 const dx = sg.p2.e - sg.p1.e, dy = sg.p2.n - sg.p1.n, fx = sg.p1.e - c.center.e, fy = sg.p1.n - c.center.n;
