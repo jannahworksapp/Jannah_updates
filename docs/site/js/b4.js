@@ -3819,14 +3819,29 @@ window.SC_acadText = function (t) {
             const a = worldToScreen(m.a.e, m.a.n);
             // hide threshold: overlays keep a fixed screen size and simply disappear when zoomed out too far (DIST: line shorter than 30 px; ID: zoomed out 8x from the pick)
             const off = q => q.x < -20 || q.y < -20 || q.x > width + 20 || q.y > height + 20;
-            if (m.b) { const bb = worldToScreen(m.b.e, m.b.n); if (Math.hypot(bb.x - a.x, bb.y - a.y) < 30 || (off(a) && off(bb))) return; } else if (off(a)) return;
-            ctx.save(); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 1.5;
-            const cross = (s) => { ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, 7); ctx.moveTo(s.x - 10, s.y); ctx.lineTo(s.x + 10, s.y); ctx.moveTo(s.x, s.y - 10); ctx.lineTo(s.x, s.y + 10); ctx.stroke(); };
-            cross(a);
-            if (m.b) { const b = worldToScreen(m.b.e, m.b.n); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); cross(b);
-                { const th = Math.atan2(b.y - a.y, b.x - a.x), L = Math.hypot(b.x - a.x, b.y - a.y), k = Math.min(12, L / 3); ctx.fillStyle = '#00e5ff'; [[a, th], [b, th + Math.PI]].forEach(q => { ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[0].x + k * Math.cos(q[1] + 0.35), q[0].y + k * Math.sin(q[1] + 0.35)); ctx.lineTo(q[0].x + k * Math.cos(q[1] - 0.35), q[0].y + k * Math.sin(q[1] - 0.35)); ctx.closePath(); ctx.fill(); }); }
-                let ang = Math.atan2(b.y - a.y, b.x - a.x); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
-                ctx.translate((a.x + b.x) / 2, (a.y + b.y) / 2); ctx.rotate(ang); ctx.font = 'bold 13px ' + (window.SC_fontFamily || 'Arial'); ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillStyle = '#00e5ff'; ctx.fillText(m.dist, 0, -5); }
+            /* v3512 (owner order 19 Dec, item 5): the two + marks are gone - the distance shows as an arrow only - and the
+               ruler and its label are screen-sized, so a measurement is always visible at any zoom. It used to disappear
+               completely when the two points fell within 30 px of each other, which is what a 12,730 m reading looks like
+               on a 50,000-item board at zoom x0.0008: the toast had the number, the board had nothing. */
+            const bb0 = m.b ? worldToScreen(m.b.e, m.b.n) : null;
+            if (m.b ? (off(a) && off(bb0)) : off(a)) return;
+            ctx.save(); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+            if (m.b) {
+                const b = bb0;
+                const px = Math.hypot(b.x - a.x, b.y - a.y);
+                let th = Math.atan2(b.y - a.y, b.x - a.x);
+                let ax = a.x, ay = a.y, bx = b.x, by = b.y;
+                const MINPX = 26; // the ruler never shrinks below this on screen
+                if (px < MINPX) { const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2; const h = MINPX / 2; ax = cx - h * Math.cos(th); ay = cy - h * Math.sin(th); bx = cx + h * Math.cos(th); by = cy + h * Math.sin(th); }
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+                { const L = Math.hypot(bx - ax, by - ay), k = Math.min(12, L / 3); ctx.fillStyle = '#00e5ff'; [[ax, ay, th], [bx, by, th + Math.PI]].forEach(q => { ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + k * Math.cos(q[2] + 0.35), q[1] + k * Math.sin(q[2] + 0.35)); ctx.lineTo(q[0] + k * Math.cos(q[2] - 0.35), q[1] + k * Math.sin(q[2] - 0.35)); ctx.closePath(); ctx.fill(); }); }
+                let ang = th; if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+                const mx = (ax + bx) / 2, my = (ay + by) / 2;
+                ctx.translate(mx, my); ctx.rotate(ang); ctx.font = 'bold 13px ' + (window.SC_fontFamily || 'Arial'); ctx.textAlign = 'center'; ctx.direction = 'ltr';
+                const tw = ctx.measureText(m.dist).width;
+                ctx.fillStyle = 'rgba(13,17,23,.85)'; ctx.fillRect(-tw / 2 - 4, -19, tw + 8, 17);
+                ctx.fillStyle = '#00e5ff'; ctx.fillText(m.dist, 0, -5);
+            }
             else box(m.text, a.x, a.y, '#00e5ff');
             ctx.restore();
         });
