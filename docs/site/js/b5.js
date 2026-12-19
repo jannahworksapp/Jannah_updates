@@ -1801,7 +1801,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3515';
+window.SC_VERSION = 'v3516';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4341,14 +4341,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     let asSig = '', asBusy = false;
     const asSigNow = () => { const u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0; let h = 0; try { const n = entities.length, st = Math.max(1, Math.floor(n / 200)); for (let i = 0; i < n; i += st) { const e = entities[i]; h = (h * 31 + (+(e && (e.e || (e.p1 && e.p1.e) || (e.pts && e.pts[0] && e.pts[0].e)) || 0) * 1000 | 0)) | 0; } } catch (_) {} return entities.length + ':' + u + ':' + h; };
     function autoSave() {
+        /* v3516 (owner 28/11 "no autosave - save when I ask" + Main 19 Dec): this 2 s tick NEVER writes the named drawing.
+           The drawing changes only on a save the owner asks for; what this writes is the separate recovery snapshot (key
+           __recovery, written by safety.js), which the next launch offers as a RESTORE, never as a save. A DWG import
+           writes its own complete copy when it finishes (b4.js openExternal), and that save clears the recovery copy. */
+        if (window.SC_importBusy) return;
         if (asBusy) return; asBusy = true;
         try {
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
             if (window.SC_dirty === false) return;
-            const D = window.SC_dwg; if (!D || !D.store || !D.saveCurrent) return;
-            const cur = D.store().current; if (!cur) return;
+            const D = window.SC_dwg; if (!D || !D.store) return;
+            if (!D.store().current) return;
             const sg = asSigNow(); if (sg === asSig) return;
-            if (D.saveCurrent(cur)) asSig = sg;
+            if (window.SC_writeRecovery) { window.SC_writeRecovery('open board changed'); asSig = sg; }
         } catch (_) {} finally { asBusy = false; }
     }
     window.SC_autoSaveNow = autoSave;
@@ -5331,6 +5336,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var y2 = M + H1 + GV, y3 = y2 + 42 * k + GV;
     var stripOff = hidden(HK), colOff = hidden(CK);
     /* row 2: ten equal buttons, the leftover width shared equally between the nine gaps */
+    /* v3516: row 2 is placed here, so it is hidden here too. Off = the strip state or the class; every control in the row
+       gets the same inline rule the placement uses (a stylesheet rule cannot beat the inline !important the engine writes),
+       and restoring REMOVES that inline rule instead of writing another value, so the control returns exactly as placed. */
+    var r2Off2 = hidden(HK) || document.documentElement.classList.contains('sc-qt-off');
+    if (r2.length >= 8) {
+      if (r2Off2) { r2.forEach(function (e) { set(e, { display: 'none' }); }); }
+      else { r2.forEach(function (e) { try { if (e.style.getPropertyValue('display') === 'none') e.style.removeProperty('display'); } catch (_) { } }); }
+    }
     if (r2.length >= 8) {
       /* v3448 (owner 16 Dec 10:20: "ممنوع أي زر يختفي"): this branch hid all ten row-2 buttons when the strip state was
          off - the row came back with four buttons on a device whose saved state differed. The ten buttons are always
@@ -5508,6 +5521,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (innerWidth > innerHeight && old) return old.call(t, ev);
       ev.preventDefault(); ev.stopPropagation();
       var on = !hidden(HK); try { localStorage.setItem(HK, on ? '1' : '0'); } catch (e) {}
+      /* v3516 (owner 19 Dec 18:35): this button is the ONE owner of the row-2 state. It sets the class the stylesheet
+         keys on as well as the key, so both paths agree and the restore clears both at the same moment. */
+      try { document.documentElement.classList.toggle('sc-qt-off', on); } catch (e) { }
       applyNow();
     };
   }

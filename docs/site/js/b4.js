@@ -2162,7 +2162,14 @@ window.SC_acadText = function (t) {
     window.SC_readText = readText;
     let busy = Promise.resolve();
     window.SC_openExternal = function (file) { try { const old = document.getElementById('scImpOpts'); if (old) { const c = old.querySelector('#scIoNo'); if (c) c.click(); else old.remove(); } } catch (_) {} /* B18: a new Open cancels an import dialog left open by an earlier file, so the queue does not wait on it forever */ busy = Promise.race([busy.catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(() => openExternal(file)).catch(e => say('OPEN FAILED: ' + (e && e.message))); return busy; }; /* v3498: the queue is bounded - an earlier open still waiting on a dialog must never make the next file do nothing */
+    /* v3516 (owner 19 Dec, data safety): SC_importBusy covers the whole of an import, so the 2 s crash-safety autosave
+       in recovery.js never writes a half-imported board. The import saves its own complete copy when it finishes. */
     async function openExternal(file) {
+        if (!file) return;
+        window.SC_importBusy = true;
+        try { return await openExternalInner(file); } finally { window.SC_importBusy = false; }
+    }
+    async function openExternalInner(file) {
         if (!file) return;
         // #368: no state leaks between files - reset import counters at the start of every open
         window.SC_lastDxfSkipped = []; window.SC_lastImportSkipped = 0; window.SC_lastImportSkippedLines = 0; window.__scSkipLines = []; lastReportAr = ''; window.SC_lastDxfTruncated = 0;

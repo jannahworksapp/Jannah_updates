@@ -63,14 +63,19 @@
     let asSig = '', asBusy = false;
     const asSigNow = () => { const u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0; let h = 0; try { const n = entities.length, st = Math.max(1, Math.floor(n / 200)); for (let i = 0; i < n; i += st) { const e = entities[i]; h = (h * 31 + (+(e && (e.e || (e.p1 && e.p1.e) || (e.pts && e.pts[0] && e.pts[0].e)) || 0) * 1000 | 0)) | 0; } } catch (_) {} return entities.length + ':' + u + ':' + h; };
     function autoSave() {
+        /* v3516 (owner 28/11 "no autosave - save when I ask" + Main 19 Dec): this 2 s tick NEVER writes the named drawing.
+           The drawing changes only on a save the owner asks for; what this writes is the separate recovery snapshot (key
+           __recovery, written by safety.js), which the next launch offers as a RESTORE, never as a save. A DWG import
+           writes its own complete copy when it finishes (b4.js openExternal), and that save clears the recovery copy. */
+        if (window.SC_importBusy) return;
         if (asBusy) return; asBusy = true;
         try {
             if (typeof entities === 'undefined' || !entities || !entities.length) return;
             if (window.SC_dirty === false) return;
-            const D = window.SC_dwg; if (!D || !D.store || !D.saveCurrent) return;
-            const cur = D.store().current; if (!cur) return;
+            const D = window.SC_dwg; if (!D || !D.store) return;
+            if (!D.store().current) return;
             const sg = asSigNow(); if (sg === asSig) return;
-            if (D.saveCurrent(cur)) asSig = sg;
+            if (window.SC_writeRecovery) { window.SC_writeRecovery('open board changed'); asSig = sg; }
         } catch (_) {} finally { asBusy = false; }
     }
     window.SC_autoSaveNow = autoSave;
