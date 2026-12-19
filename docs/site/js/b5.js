@@ -1773,7 +1773,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3499';
+window.SC_VERSION = 'v3500';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2441,24 +2441,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3485: the layer is part of a point's identity. Without it two coincident points on two different layers
        collapsed into one and one of them was silently lost. Same layer + same coordinates + same id/code is still
        a duplicate and is still removed. */
-    const key = p => Math.round(p.e * 1000) + ',' + Math.round(p.n * 1000) + ',' + Math.round((+p.z || 0) * 1000) + ',' + String(p.id == null ? '' : p.id) + ',' + String(p.code == null ? '' : p.code) + ',' + String(p.layer == null ? '' : p.layer);
+    /* v3500: a DWG that declares another unit is converted to metres AFTER the import builds it (SC_scaleEntitiesToMetres).
+       While that conversion is pending the guard must compare the coordinates as they will be (value * factor): the 1 mm
+       tolerance is defined in metres, so reading an unscaled millimetre drawing would tighten it to 1 micron and let real
+       duplicates through (6 lines on the 12.7 MB board, 18 items on the 2.1 MB one). F is 1 whenever no conversion is pending. */
+    const U = () => (window.SC_dwgPre || 1);
+    const key = (p, F) => Math.round(p.e * (F || 1) * 1000) + ',' + Math.round(p.n * (F || 1) * 1000) + ',' + Math.round((+p.z || 0) * (F || 1) * 1000) + ',' + String(p.id == null ? '' : p.id) + ',' + String(p.code == null ? '' : p.code) + ',' + String(p.layer == null ? '' : p.layer);
     // v300 (Main 07:31): points were guarded, lines and polylines never were - opening the same GPX twice doubled every
     // track (2 polylines for one trk) while the message only said "3 duplicate point(s) skipped". A line whose geometry
     // repeats exactly (1 mm) on the same layer is now skipped and counted like a point. Nothing else is touched.
-    const gsig = x => {
+    const gsig = (x, F) => {
         if (!x) return '';
-        const q = v => Math.round(v * 1000);
+        const f = F || 1, q = v => Math.round(v * f * 1000);
         const L = String(x.layer == null ? '' : x.layer);
         if (x.type === 'line') return 'L|' + L + '|' + q(x.p1.e) + ',' + q(x.p1.n) + ';' + q(x.p2.e) + ',' + q(x.p2.n);
         if (x.type === 'pline') { const a = x.pts || [], n = a.length; return 'P|' + L + '|' + (x.closed ? 1 : 0) + '|' + n + '|' + (n ? q(a[0].e) + ',' + q(a[0].n) + ';' + q(a[n - 1].e) + ',' + q(a[n - 1].n) : ''); }
         return '';
     };
-    const sameGeom = (a, b) => {
+    const sameGeom = (a, b, F) => {
         if (!a || !b || a.type !== b.type || String(a.layer == null ? '' : a.layer) !== String(b.layer == null ? '' : b.layer) || !!a.closed !== !!b.closed) return false;
-        if (a.type === 'line') return Math.abs(a.p1.e - b.p1.e) < 0.001 && Math.abs(a.p1.n - b.p1.n) < 0.001 && Math.abs(a.p2.e - b.p2.e) < 0.001 && Math.abs(a.p2.n - b.p2.n) < 0.001;
+        const f = F || 1;
+        if (a.type === 'line') return Math.abs(a.p1.e * f - b.p1.e * f) < 0.001 && Math.abs(a.p1.n * f - b.p1.n * f) < 0.001 && Math.abs(a.p2.e * f - b.p2.e * f) < 0.001 && Math.abs(a.p2.n * f - b.p2.n * f) < 0.001;
         const A = a.pts || [], B = b.pts || [];
         if (A.length !== B.length || !A.length) return false;
-        for (let k = 0; k < A.length; k++) if (Math.abs(A[k].e - B[k].e) > 0.001 || Math.abs(A[k].n - B[k].n) > 0.001) return false;
+        for (let k = 0; k < A.length; k++) if (Math.abs(A[k].e * f - B[k].e * f) > 0.001 || Math.abs(A[k].n * f - B[k].n * f) > 0.001) return false;
         return true;
     };
     /* v3419: the seed index is built on the first new entity, not when the guard is armed. A board that is only
@@ -2468,8 +2474,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         seen = new Set(); seenL = new Map();
         for (let i = 0; i < base; i++) {
             const x = entities[i];
-            if (x.type === 'point') seen.add(key(x));
-            else { const g = gsig(x); if (g) { const a = seenL.get(g); if (a) a.push(x); else seenL.set(g, [x]); } }
+            if (x.type === 'point') seen.add(key(x, 1)); // entities already in the drawing are metres: never scaled again
+            else { const g = gsig(x, 1); if (g) { const a = seenL.get(g); if (a) a.push(x); else seenL.set(g, [x]); } }
         }
     }
     function arm() {
@@ -2483,16 +2489,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (entities.length > base) {
             if (!seen) seedIndex();
             lastMove = Date.now();
-            let i = base, rm = 0;
+            let i = base, rm = 0; const F = U(); // v3500: the unit factor pending for the items this pass reads
             while (i < entities.length) {
                 const x = entities[i];
-                if (x.type === 'point') { const k = key(x); if (seen.has(k)) { entities.splice(i, 1); skipped++; rm++; continue; } seen.add(k); }
+                if (x.type === 'point') { const k = key(x, F); if (seen.has(k)) { entities.splice(i, 1); skipped++; rm++; continue; } seen.add(k); }
                 else {
-                    const g = gsig(x);
+                    const g = gsig(x, F);
                     if (g) {
                         const cand = seenL.get(g) || [];
                         let dup = -1;
-                        for (let c = 0; c < cand.length; c++) if (sameGeom(cand[c], x)) { dup = c; break; }
+                        for (let c = 0; c < cand.length; c++) if (sameGeom(cand[c], x, F)) { dup = c; break; }
                         if (dup >= 0) { entities.splice(i, 1); lskip++; rm++; continue; }
                         cand.push(x); seenL.set(g, cand);
                     }

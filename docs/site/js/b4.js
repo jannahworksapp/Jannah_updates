@@ -2401,6 +2401,7 @@ window.SC_acadText = function (t) {
         const ID = { ident: true, s: 1, r: 0, f: (x, y) => ({ e: x, n: y }) };
         { // v3499 (owner): build in chunks and paint while building; the duplicate guard runs on each chunk before it is painted.
           const _list = (db.entities || []), _tot = _list.length, _hook = window.SC_dwgChunk; const CH = 4000;
+          window.SC_dwgPre = _conv ? _conv[0] : 1; // v3500: tell the duplicate guard the factor these items will be multiplied by
           for (let _i = 0; _i < _tot; _i++) {
             try { ent(_list[_i], ID, 0); } catch (err) { skip(_list[_i].type, 'error: ' + err.message); }
             if (_hook && ((_i + 1) % CH === 0)) { try { await _hook(_i + 1, _tot); } catch (_) { } }
@@ -2411,6 +2412,7 @@ window.SC_acadText = function (t) {
             if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); }
             else if (_rawUnk) setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file declares the unit {unit}, which JannahCAD cannot convert. The numbers were used exactly as stored (nothing was scaled).', { unit: _rawUnk }), 9000); } catch (_) { } }, 1500);
         } catch (_) { }
+        window.SC_dwgPre = 1; // v3500: the conversion is done, the guard compares the drawing as it now stands
         return rep;
     }
     function fmtReport(rep, name) {
