@@ -1185,7 +1185,22 @@ function findAutoSnap(screenX, screenY, force) {
            existing grid with just the new segments; anything else (deletion, a new drawing, a segment outside the cached
            box) still rebuilds it exactly as before. */
         let _inc = false;
-        if (c && c.ents === entities && entities.length > c.len && Date.now() - c.t < 30000) {
+        /* v3507: a DELETION used to throw the whole grid away (235 ms on 50,430 items). When the drawing only got smaller and
+           the items that remain are the same objects, the deleted items' segments are dropped from the cells instead. A
+           sample check keeps this honest: if any sampled item is not one this grid has seen, it is a different drawing and
+           the grid is rebuilt as before. */
+        if (c && entities.length < c.len && Date.now() - c.t < 30000 && entities.length > 3000) {
+            let _same = true; const _step = Math.max(1, Math.floor(entities.length / 200));
+            for (let k = 0; k < entities.length && _same; k += _step) { const e3 = entities[k]; if (!e3) continue; let found = false; for (let q = 0; q < c.se.length; q++) if (c.se[q] === e3) { found = true; break; } if (!found) { const cells = c.cells; let hit = false; cells.forEach(arr => { if (hit) return; for (let z = 0; z < arr.length; z++) if (arr[z].ent === e3) { hit = true; break; } }); if (!hit) _same = false; } }
+            if (_same) {
+                const alive = new Set(entities);
+                c.cells.forEach((arr, key) => { const keep = arr.filter(g => alive.has(g.ent)); if (keep.length !== arr.length) { if (keep.length) c.cells.set(key, keep); else c.cells.delete(key); } });
+                c.se = c.se.filter(e4 => alive.has(e4));
+                c.ents = entities; c.len = entities.length; c.sg = sg; c.t = Date.now(); c.circs = null;
+                _inc = true;
+            }
+        }
+        if (!_inc && c && c.ents === entities && entities.length > c.len && Date.now() - c.t < 30000) {
             _inc = true;
             for (let k = c.len; k < entities.length && _inc; k++) {
                 const e2 = entities[k]; if (!e2) continue;

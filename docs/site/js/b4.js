@@ -2592,12 +2592,16 @@ window.SC_acadText = function (t) {
                 /* v3501: the same file, opened again, is not read again */
                 let _ck = '', _hit = null;
                 try { if (ab.byteLength <= _dc.maxBytes) { _ck = (window.SC_VERSION || 'v0') + '|' + _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
-                let db, _hitRbcr = null;
+                let db, _hitRbcr = null, _rbP = null;
                 if (_hit) _hitRbcr = _hit.rbcr || null;
                 if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
                 else {
                     db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
+                    /* v3507: the rebar graphics need a SECOND read of the same file. It starts here, in its own worker, while the
+                       main thread builds the drawing, so its ~2.7 s on the 12.7 MB board is hidden instead of added. Silent ui:
+                       it must never touch the progress card of the main read. */
+                    try { _rbP = readInWorker(await file.arrayBuffer(), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage('Adding items to the board', 'import');
@@ -2613,7 +2617,7 @@ window.SC_acadText = function (t) {
                         ui.stage('Reading the rebar drawing stored in the file', 'convert');
                         /* v3505: the rebar graphics are a SECOND full read of the same file (2.7 s on the 12.7 MB board). They are kept
                            with the read, so opening the same file again does not read it a third time. */
-                        const rdb = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true });
+                        const rdb = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : ((_rbP && (await _rbP)) || await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true }));
                         if (!_hitRbcr && rdb && rdb.entities && rdb.entities.length) { _hitRbcr = rdb.entities; if (_ck) _dmark(_ck, _hitRbcr); try { _idbPut(_ck, db, file.size, (db.entities || []).length, _hitRbcr); } catch (_) { } }
                         if (rdb.entities && rdb.entities.length) {
                             const unitKeep = (window.SC_unitOf ? window.SC_unitOf() : window.SC_dwgUnit); // v256: the second stage has no unit of its own; keep the one the first stage read
