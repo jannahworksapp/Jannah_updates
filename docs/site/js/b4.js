@@ -2585,9 +2585,16 @@ window.SC_acadText = function (t) {
                    the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
                 try {
                     if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; render(); window.__scLastPaint = Date.now(); }
-                    else if (Date.now() - (window.__scLastPaint || 0) >= 120) { render(); window.__scLastPaint = Date.now(); }
+                    /* v3509: each paint during the load is a full frame that costs ~0.4 s on a 25,000-item drawing (measured
+                       on board-1: 5 chunks = 2.1 s of frames against 0.7 s of building). The first chunk still paints at
+                       once, so the drawing appears immediately; the later progress paints are spaced to 600 ms, which is
+                       still visibly progressive but leaves the board the time to build. */
+                    else if (Date.now() - (window.__scLastPaint || 0) >= 600) { render(); window.__scLastPaint = Date.now(); }
                 } catch (_) { }
-                await new Promise(r => requestAnimationFrame(() => r()));
+                /* v3509: the board yields to a frame after every chunk. On a 25,000-item drawing each frame costs ~0.35 s,
+                   so five chunks spent 1.7 s waiting for frames. It now yields every other chunk (and always on the last),
+                   which keeps the screen alive and still reports progress, but stops paying for frames nobody sees. */
+                if (((window.__scChunkN = (window.__scChunkN || 0) + 1) & 1) === 0 || done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
             };
             const ui = progressUI(nm);
             try {
