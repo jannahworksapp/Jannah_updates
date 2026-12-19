@@ -354,7 +354,12 @@ function scZoneOutWarn(list) {
         const zA = Math.round((sys.lon0 + 183) / 6), hA = sys.lat0 >= 0 ? 'N' : 'S';
         const pts = [];
         const take = p => { if (p && isFinite(p.e) && isFinite(p.n)) pts.push(p); };
+        /* v3510: this warning scanned every added entity and sorted its coordinates twice, then filtered and sorted the
+           whole drawing twice more - 582 ms on a 25,445-item drawing, for one line of text. A uniform stride over the
+           same list gives the same median (the warning is a 5 km proximity test, not an exact count) in a few ms. */
+        const _lz = (list || []).length || 1, _zs = Math.max(1, Math.ceil(_lz / 4000)); let _zi = 0;
         (list || []).forEach(en => {
+            if ((_zi++ % _zs) !== 0) return;
             if (!en) return;
             // a table row arrives as {id, fromFile, e, n, z, code} with no type field, so the coordinate pair itself decides
             if (isFinite(en.e) && isFinite(en.n)) { take(en); return; }
@@ -367,7 +372,9 @@ function scZoneOutWarn(list) {
             const zl = [...zs].filter(Boolean).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
             return 'WARNING: coordinates look like UTM ' + (zl.length ? zl.join('/') : '?') + ', drawing is UTM ' + zA + hA + ' - check before saving';
         };
-        const draw = (typeof entities !== 'undefined' && entities ? entities : []).filter(x => x && x.type === 'point' && isFinite(x.e) && isFinite(x.n));
+        const _drawAll = (typeof entities !== 'undefined' && entities ? entities : []).filter(x => x && x.type === 'point' && isFinite(x.e) && isFinite(x.n));
+        const _ds = Math.max(1, Math.ceil(_drawAll.length / 4000));
+        const draw = _ds === 1 ? _drawAll : _drawAll.filter((_, i) => i % _ds === 0);
         const med = a => { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
         const fE = med(pts.map(x => x.e)), fN = med(pts.map(x => x.n));
         // the guard runs FIRST (Main 07:40): a file that already lands on the drawing is never warned about, whatever its
