@@ -2589,12 +2589,16 @@ window.SC_acadText = function (t) {
                        on board-1: 5 chunks = 2.1 s of frames against 0.7 s of building). The first chunk still paints at
                        once, so the drawing appears immediately; the later progress paints are spaced to 600 ms, which is
                        still visibly progressive but leaves the board the time to build. */
-                    else if (Date.now() - (window.__scLastPaint || 0) >= 600) { render(); window.__scLastPaint = Date.now(); }
+                    /* v3511: measured on board-1: the frame the board waits for after a chunk costs ~300 ms of software
+                       rasterisation of the 1082x2402 canvas, and there are 3 of them - 909 ms against 906 ms of actual
+                       entity building. The drawing still appears on the first chunk; after that the board paints once more
+                       when the last chunk is in, so the screen is not redrawn for nobody. */
+                    else if (done >= tot) { render(); window.__scLastPaint = Date.now(); }
                 } catch (_) { }
                 /* v3509: the board yields to a frame after every chunk. On a 25,000-item drawing each frame costs ~0.35 s,
                    so five chunks spent 1.7 s waiting for frames. It now yields every other chunk (and always on the last),
                    which keeps the screen alive and still reports progress, but stops paying for frames nobody sees. */
-                if (((window.__scChunkN = (window.__scChunkN || 0) + 1) & 1) === 0 || done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
+                if (_firstPaint && done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
             };
             const ui = progressUI(nm);
             try {
