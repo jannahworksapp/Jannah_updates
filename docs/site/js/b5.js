@@ -1801,7 +1801,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3514';
+window.SC_VERSION = 'v3515';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3700,7 +3700,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             const lowEl = document.getElementById('scDwgTabs') || document.getElementById('scCmdBar');
             let bot = 46;
             if (lowEl && lowEl.getBoundingClientRect().height > 0) bot = Math.round(innerHeight - lowEl.getBoundingClientRect().top + 4);
-            const land = W > innerHeight && innerHeight <= 520; const L = land ? 116 : 62; const R = land ? 74 : 62;   // landscape: clear of the left tool column and the right buttons
+            const land = W > innerHeight && innerHeight <= 520;
+            /* v3515 (reviewer 19 Dec): at 320 the fourth chip (Dist+Az) ended 25 px outside the screen because the bar
+               kept 62 px margins on both sides for the landscape tool column. In portrait with the dock layout the bottom
+               band holds nothing on either side, so the bar takes the full width (6 px margins, the same value its own CSS
+               already declares) and the four chips fit inside it - no size, no gap and no order of a chip changes. */
+            const _dockP = !land && document.body.classList.contains('sc-dock');
+            const L = land ? 116 : (_dockP ? 6 : 62); const R = land ? 74 : (_dockP ? 6 : 62);   // landscape: clear of the left tool column and the right buttons
             if (land) { // v255: ID POINT / DIST buttons sit in the same band in landscape: lift the bar above them (the test is on the base position, so it cannot flip back and forth)
                 try {
                     const bh = b.getBoundingClientRect().height, baseTop = innerHeight - bot - bh; let ft = null;
@@ -5475,7 +5481,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (tw) set(tw, { display: botOff ? 'none' : 'flex' });
     if (cb2) set(cb2, { display: botOff ? 'none' : 'flex' });
     var adT = adS ? Math.round(adS.getBoundingClientRect().top) : innerHeight - 60;
-    pin(bb, innerWidth - EDGE - 40, adT - 67, 40, 40);
+    /* v3515 (reviewer 19 Dec): the button sat on the drawing-tabs row (800 px2 at 320/360/412) and under the option
+       chips while a command ran. It now sits just above whichever row is on top - the option bar when a command runs,
+       the tabs row otherwise. Same size, same glyph, same behaviour; only its vertical place moves. */
+    var _above = adT;
+    try { var _ob = id('scOptBar'); if (_ob && getComputedStyle(_ob).display !== 'none' && _ob.getBoundingClientRect().height > 0) _above = Math.round(_ob.getBoundingClientRect().top); else if (tw) _above = Math.round(tw.getBoundingClientRect().top); } catch (e) { }
+    pin(bb, innerWidth - EDGE - 40, Math.max(4, _above - 40 - 4), 40, 40);
     set(bb, { 'background-color': '#161b22', background: '#161b22', color: '#c9d1d9', 'font-size': '15px', 'line-height': '1',
       display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'z-index': '92', border: '1px solid #46505f' });
     var bg2 = botOff ? '\u25B2' : '\u25BC'; if (bb.textContent !== bg2) bb.textContent = bg2;

@@ -160,7 +160,13 @@
             const lowEl = document.getElementById('scDwgTabs') || document.getElementById('scCmdBar');
             let bot = 46;
             if (lowEl && lowEl.getBoundingClientRect().height > 0) bot = Math.round(innerHeight - lowEl.getBoundingClientRect().top + 4);
-            const land = W > innerHeight && innerHeight <= 520; const L = land ? 116 : 62; const R = land ? 74 : 62;   // landscape: clear of the left tool column and the right buttons
+            const land = W > innerHeight && innerHeight <= 520;
+            /* v3515 (reviewer 19 Dec): at 320 the fourth chip (Dist+Az) ended 25 px outside the screen because the bar
+               kept 62 px margins on both sides for the landscape tool column. In portrait with the dock layout the bottom
+               band holds nothing on either side, so the bar takes the full width (6 px margins, the same value its own CSS
+               already declares) and the four chips fit inside it - no size, no gap and no order of a chip changes. */
+            const _dockP = !land && document.body.classList.contains('sc-dock');
+            const L = land ? 116 : (_dockP ? 6 : 62); const R = land ? 74 : (_dockP ? 6 : 62);   // landscape: clear of the left tool column and the right buttons
             if (land) { // v255: ID POINT / DIST buttons sit in the same band in landscape: lift the bar above them (the test is on the base position, so it cannot flip back and forth)
                 try {
                     const bh = b.getBoundingClientRect().height, baseTop = innerHeight - bot - bh; let ft = null;

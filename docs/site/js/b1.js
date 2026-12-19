@@ -3389,6 +3389,24 @@ initDrawAndEditMenus();
         if (sel.length > 25) out += '+ ' + (sel.length - 25) + ' more';
         showCalcOutput('LIST (' + sel.length + ')', out);
     }
+    /* v3515: run the control that carries this exact label. Exact normalized match only (case, punctuation and extra
+       spaces ignored), first on the visible text, then on aria-label, then on title; a miss returns false so the caller
+       still reports Unknown command. */
+    window.SC_runByLabel = function (name) {
+        try {
+            const nz = t => String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+            const want = nz(name); if (!want) return false;
+            const els = [].slice.call(document.querySelectorAll('button,[role=button],.sc-dk,.fab-btn,.sc-st,.it,.sc-hm-btn,.sc-opt-btn'));
+            const vis = e => { try { return e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; } catch (_) { return false; } };
+            let hit = els.filter(e => vis(e) && nz(e.textContent) === want)[0];
+            if (!hit) hit = els.filter(e => vis(e) && nz(e.getAttribute('aria-label')) === want)[0];
+            if (!hit) hit = els.filter(e => vis(e) && nz(e.getAttribute('title')) === want)[0];
+            if (!hit) return false;
+            try { cmdPrompt.innerText = 'COMMAND: ' + String(name).toUpperCase(); } catch (_) {}
+            hit.click();
+            return true;
+        } catch (_) { return false; }
+    };
     function runTyped(v) {
         const tree = window.SC_cmdTree ? window.SC_cmdTree() : [];
         let L = leaves(tree, []), q = v.toLowerCase().replace(/\s+/g, ' ');
@@ -3420,6 +3438,49 @@ initDrawAndEditMenus();
             if (T2[nq]) q = T2[nq];
         }
         if (/^(id|id point|idpoint|idp)$/.test(norm(q).replace(/^id ?point$/, 'idpoint').replace(/^id$/, 'idpoint').replace(/^idp$/, 'idpoint'))) { try { cmdPrompt.innerText = 'COMMAND: ID POINT'; activateTool('idPoint'); } catch (e) { cmdPrompt.innerText = 'Command failed: ID POINT'; } return; }
+        /* v3515 (owner order 19 Dec 20:15): every name the NOTES screen lists is accepted in the command bar.
+           (a) the nine snap names are SNAP MODES, not draw commands - "Center" used to fall through the loose match
+               below and armed CIRCLE; it now toggles the snap and says so. Auto-Snap toggles all of them.
+           (b) a name with no tree entry runs the control that carries that exact label (dock button, panel row, menu
+               row, fab) - the same handler the button runs, so nothing is duplicated. No visible text changes. */
+        {
+            const nq1 = norm(q);
+            const SNAP = { 'node': 'node', 'endpoint': 'end', 'midpoint': 'mid', 'center': 'cen', 'intersection': 'int', 'quadrant': 'quad', 'perpendicular': 'per', 'tangent': 'tan', 'nearest': 'near' };
+            if (SNAP[nq1]) {
+                try {
+                    const k = SNAP[nq1]; snapConfig.enabled = true; snapConfig[k] = !snapConfig[k];
+                    try { populateSnapMenu(); } catch (_) {}
+                    try { snapStatus.innerText = 'AUTO-SNAP: ' + (snapConfig[k] ? 'ON' : 'OFF'); } catch (_) {}
+                    cmdPrompt.innerText = 'SNAP ' + String(q).toUpperCase() + ': ' + (snapConfig[k] ? 'ON' : 'OFF');
+                } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v; }
+                return;
+            }
+            if (nq1 === 'auto snap') {
+                try { snapConfig.enabled = !snapConfig.enabled; try { populateSnapMenu(); } catch (_) {} cmdPrompt.innerText = 'AUTO-SNAP: ' + (snapConfig.enabled ? 'ON' : 'OFF'); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v; }
+                return;
+            }
+            /* the sixteen names whose control lives inside a dialog/panel, mapped to the very function that dialog runs */
+            const NAME = {
+                'text note': () => activateTool('text'),
+                'import points': () => { openDynamicModal('import'); setTimeout(() => { const f = document.getElementById('impFileInput'); if (f) f.click(); }, 150); },
+                'export points': () => { window.SC_saPreset = { scope: (typeof selectedIndices !== 'undefined' && selectedIndices.size) ? 'sel' : 'pts', fmt: 'csv' }; openDynamicModal('export'); },
+                'save points': () => { window.SC_saPreset = { scope: (typeof selectedIndices !== 'undefined' && selectedIndices.size) ? 'sel' : 'pts', fmt: 'csv' }; openDynamicModal('export'); },
+                'gps on off': () => { if (window.locateMe) locateMe(); },
+                'save gps point': () => { if (window.SC_recordGpsPoint) SC_recordGpsPoint(); },
+                'go to my location': () => { if (window.locateMe) locateMe(); },
+                'min accuracy': () => { if (window.SC_GpsOpts) SC_GpsOpts(); else openDynamicModal('settings'); },
+                'auto record': () => { if (window.SC_GpsOpts) SC_GpsOpts(); else openDynamicModal('settings'); },
+                'gps test': () => { if (window.SC_openGpsTest) SC_openGpsTest(); },
+                'save project': () => { if (typeof saveProjectLocal === 'function') saveProjectLocal(); else if (window.SC_saveToDevice) SC_saveToDevice(); },
+                'save project file scad': () => { if (window.SC_saveAs) SC_saveAs(); },
+                'import board dxf scad': () => { if (window.SC_openFile) SC_openFile(); },
+                'export board dxf autocad': () => { window.SC_saPreset = { scope: 'all', fmt: 'dxf' }; openDynamicModal('export'); },
+                'export board pdf': () => { window.SC_saPreset = { scope: 'all', fmt: 'pdf' }; openDynamicModal('export'); },
+                'board info': () => { if (window.SC_boardInfo) SC_boardInfo(); }
+            };
+            if (NAME[nq1]) { try { cmdPrompt.innerText = 'COMMAND: ' + String(v).toUpperCase(); NAME[nq1](); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v; } return; }
+            if (window.SC_runByLabel && window.SC_runByLabel(v)) return;
+        }
         let best = L.find(c => norm(c.title) === norm(q)) || L.find(c => norm(c.title).split(' ')[0] === norm(q)) || L.find(c => norm(c.title).startsWith(norm(q))) || L.find(c => norm(c.title).includes(norm(q)));
         if (!best) { if (window.cmdPrompt || typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = 'Unknown command: ' + v; return; }
         try { cmdPrompt.innerText = 'COMMAND: ' + best.title; best.run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + best.title; }
