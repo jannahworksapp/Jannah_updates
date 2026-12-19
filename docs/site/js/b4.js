@@ -2522,11 +2522,14 @@ window.SC_acadText = function (t) {
         return (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36) + '.' + n.toString(36);
     }
     function _dget(k) { const v = _dc.m.get(k); if (!v) return null; _dc.m.delete(k); _dc.m.set(k, v); return v; } // touch = most recently used
-    function _dput(k, db) {
+    function _dmark(k, rbcr) { try { const v = _dc.m.get(k); if (v) v.rbcr = rbcr; } catch (_) { } }
+    function _dput(k, db, rbcr) {
         try {
             if (!db || !(db.entities || []).length) return;
             if (db.entities.length > 60000) return; // a very large drawing is not kept: the memory it would hold is worth more than the wait
-            _dc.m.set(k, db); while (_dc.m.size > _dc.max) { const f = _dc.m.keys().next().value; _dc.m.delete(f); }
+            const prev = _dc.m.get(k);
+            _dc.m.set(k, { db: db, rbcr: rbcr || (prev && prev.rbcr) || null });
+            while (_dc.m.size > _dc.max) { const f = _dc.m.keys().next().value; _dc.m.delete(f); }
         } catch (_) { }
     }
     /* v3501b: the same read, kept on the device so the FIRST open after the app is closed is fast too. Key = app version +
@@ -2537,9 +2540,9 @@ window.SC_acadText = function (t) {
     function _idbOpen() { return new Promise((res, rej) => { try { const r = indexedDB.open(_idb.name, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore(_idb.store); } catch (_) { } }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('idb')); } catch (e) { rej(e); } }); }
     function _idbTx(mode, fn) { return _idbOpen().then(d => new Promise(res => { try { const t = d.transaction(_idb.store, mode), st = t.objectStore(_idb.store); fn(st, res); t.onerror = () => res(null); } catch (e) { res(null); } })).catch(() => null); }
     function _idbGet(k) { return _idbTx('readonly', (st, res) => { const q = st.get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
-    function _idbPut(k, db, bytes, items) {
+    function _idbPut(k, db, bytes, items, rbcr) {
         return _idbTx('readwrite', (st, res) => {
-            st.put({ db: db, bytes: bytes, items: items, ts: Date.now(), ver: (window.SC_VERSION || '') }, k);
+            st.put({ db: db, bytes: bytes, items: items, rbcr: rbcr || null, ts: Date.now(), ver: (window.SC_VERSION || '') }, k);
             // keep at most two: drop the oldest entries of this store
             const all = st.getAllKeys(); all.onsuccess = () => { const ks = all.result || []; if (ks.length > 2) ks.slice(0, ks.length - 2).forEach(x => { try { st.delete(x); } catch (_) { } }); res(1); };
         });
@@ -2587,12 +2590,13 @@ window.SC_acadText = function (t) {
                 /* v3501: the same file, opened again, is not read again */
                 let _ck = '', _hit = null;
                 try { if (ab.byteLength <= _dc.maxBytes) { _ck = (window.SC_VERSION || 'v0') + '|' + _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
-                let db;
-                if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r.db; _dput(_ck, _hit); } } catch (_) { } }
-                if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit; }
+                let db, _hitRbcr = null;
+                if (_hit) _hitRbcr = _hit.rbcr || null;
+                if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
+                if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
                 else {
                     db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
-                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { _idbPut(_k, _d, _b, _n); } catch (_) { } }, 4000); }
+                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
@@ -2605,7 +2609,10 @@ window.SC_acadText = function (t) {
                 if (rbKeys.length) {
                     try {
                         ui.stage('Reading the rebar drawing stored in the file', 'convert');
-                        const rdb = await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true });
+                        /* v3505: the rebar graphics are a SECOND full read of the same file (2.7 s on the 12.7 MB board). They are kept
+                           with the read, so opening the same file again does not read it a third time. */
+                        const rdb = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true });
+                        if (!_hitRbcr && rdb && rdb.entities && rdb.entities.length) { _hitRbcr = rdb.entities; if (_ck) _dmark(_ck, _hitRbcr); try { _idbPut(_ck, db, file.size, (db.entities || []).length, _hitRbcr); } catch (_) { } }
                         if (rdb.entities && rdb.entities.length) {
                             const unitKeep = (window.SC_unitOf ? window.SC_unitOf() : window.SC_dwgUnit); // v256: the second stage has no unit of its own; keep the one the first stage read
                             const rep2 = await importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm);
