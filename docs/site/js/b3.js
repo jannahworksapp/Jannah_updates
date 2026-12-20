@@ -2821,7 +2821,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         selectedIndices.forEach(i => { const e = entities[i]; if (!e) return; if (window.SC_entVisible(e)) ds.add(i); else hid++; });
         if (!ds.size) { cmdPrompt.innerText = 'NOTHING DELETED: selection is on hidden layers'; hideQuickMenu(); render(); return; }
         saveHistory();
-        { const keep = new Array(); for (let i = 0; i < entities.length; i++) if (!ds.has(i)) keep.push(entities[i]); entities = keep; } // v173: one pass (was one splice per item, quadratic: froze at 39k)
+        { const keep = new Array(); for (let i = 0; i < entities.length; i++) if (!ds.has(i)) keep.push(entities[i]); entities = keep; try { if (window.SC_ensureIdsAdopt) window.SC_ensureIdsAdopt(entities); } catch (_) { } } // v173: one pass (was one splice per item, quadratic: froze at 39k)
         cmdPrompt.innerText = 'DELETED ' + ds.size + ' ITEM(S)' + (hid ? ' (' + hid + ' hidden kept)' : '');
         selectedIndices.clear();
         hideQuickMenu();

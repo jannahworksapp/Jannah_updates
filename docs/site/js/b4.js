@@ -4041,6 +4041,11 @@ window.SC_acadText = function (t) {
        always run the full pass, so no id is ever missed where it matters. Nothing about the ids themselves changed. */
     const _idCache = { arr: null, len: -1, clean: false };
     window.SC_ensureIdsReset = function () { _inc.arr = null; _inc.len = -1; _inc.used = null; _idCache.clean = false; };
+    /* v3545 (speed: delete rebuilt every id on the board): a delete builds a new array of the SAME objects with the same ids,
+       so the incremental state is still true - only the array identity changed, which used to force the full 51,846-entity
+       re-scan. The owner of the new array hands it over here and the next id pass continues from its end. A removed id stays
+       in the used set, so it is never handed out again. */
+    window.SC_ensureIdsAdopt = function (arr) { try { if (!_inc.used || !arr) return false; _inc.arr = arr; _inc.len = arr.length; return true; } catch (e) { return false; } };
     const wrap = name => { const o = window[name]; if (typeof o !== 'function' || o.__ids) return; const w = function () {
         try {
             const arr = (typeof entities !== 'undefined') ? entities : null;
