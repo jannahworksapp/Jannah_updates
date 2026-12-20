@@ -20,6 +20,7 @@
                 idTags: (typeof idTags !== 'undefined' ? idTags : []),
                 sys: (typeof activeCoordSys !== 'undefined' ? activeCoordSys : undefined),
                 unit: (window.SC_unitOf && window.SC_unitOf()) || '',
+                clayer: (window.SC_curLayer || ''), clayerSet: 1,
                 layers: (typeof layers !== 'undefined' ? Array.from(layers) : []),
                 ts: Date.now(), cur: boardName()
             };
@@ -43,6 +44,7 @@
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
                 if (d.sys && typeof activeCoordSys !== 'undefined') activeCoordSys = d.sys;
                 if (window.SC_restoreLayers) window.SC_restoreLayers(d.layers);
+                if (window.SC_clayerRestore) window.SC_clayerRestore(d);
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
                 window.SC_dirty = true; closeModal();
                 cmdPrompt.innerText = 'RECOVERED ' + n + ' item(s) from the recovery slot - save the board when ready';
