@@ -1490,7 +1490,7 @@ function drawGrid() {
        and it always stays inside the visible board. */
     let _noteBottom = height;
     try {
-        const _edges = [document.getElementById('scCmdBar'), document.getElementById('scAdSlot')];
+        const _edges = [document.getElementById('scCmdBar'), document.getElementById('scDwgTabs'), document.getElementById('scAdSlot')];
         for (let _i = 0; _i < _edges.length; _i++) { const _el = _edges[_i]; if (!_el) continue; const _r = _el.getBoundingClientRect(); if (_r.height > 2 && _r.top > 60 && _r.top < _noteBottom) _noteBottom = _r.top; }
     } catch (e) { }
     const _noteY = Math.round(_noteBottom - 12);
