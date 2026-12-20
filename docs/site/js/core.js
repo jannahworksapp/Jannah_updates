@@ -521,12 +521,22 @@ function drawGrid() {
     // v75: the notes live at the TOP-RIGHT of the drawing area (below the top bar), right-aligned, two lines
     let T0 = 104; try { const cd = document.getElementById('coordDisplay'); if (cd) { const r = (cd.closest('#scTopInfo, .status-bar, .top-info') || cd.parentElement).getBoundingClientRect(); if (r.bottom > 40 && r.bottom < 220) T0 = r.bottom; } } catch (e) {}
     window.SC_notesTop = T0;
+    /* v3537 (owner 20 Dec, final rule): the GRID/ZOOM note is drawn every frame at the bottom-left of the VISIBLE drawing
+       rect - the part of the canvas above the command bar, and above the ad band when one is present. The y is computed in
+       this same frame from the live rects; no position is stored, so it cannot drift between row states or environments,
+       and it always stays inside the visible board. */
+    let _noteBottom = height;
+    try {
+        const _edges = [document.getElementById('scCmdBar'), document.getElementById('scAdSlot')];
+        for (let _i = 0; _i < _edges.length; _i++) { const _el = _edges[_i]; if (!_el) continue; const _r = _el.getBoundingClientRect(); if (_r.height > 2 && _r.top > 60 && _r.top < _noteBottom) _noteBottom = _r.top; }
+    } catch (e) { }
+    const _noteY = Math.round(_noteBottom - 12);
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
         const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
         let gb = null; try { gb = document.getElementById('scFabGps'); gb = gb ? gb.getBoundingClientRect() : null; if (gb && !gb.width) gb = null; } catch (_) {}
         // v127: GRID / ZOOM centred in their own cell (between the GPS box and the right edge), vertically centred on the GPS box
-        const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = false; { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; if (cw < 46) { fb = true; cw = 9999; } } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
+        const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = true; /* v3537: the note always sits at the bottom-left of the visible drawing rect */ { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; cw = 9999; /* v3537: one place only - bottom-left - so the width no longer decides it */ } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
         let px = 11; ctx.font = 'bold ' + px + 'px monospace';
         while (px > 6 && Math.max(ctx.measureText(zt).width, ctx.measureText(gt).width) > cw) { px -= 0.5; ctx.font = 'bold ' + px + 'px monospace'; }
         const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : T0 + 20;
@@ -555,7 +565,7 @@ function drawGrid() {
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = _noteY; if (_arM) { _arDraw(8, y0); } else { ctx.fillText(gt + '   ' + zt, 8, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
