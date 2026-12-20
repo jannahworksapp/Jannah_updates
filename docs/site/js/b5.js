@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3524';
+window.SC_VERSION = 'v3525';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2438,6 +2438,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         timer = setTimeout(() => {
             try {
                 if (!entities || !entities.length || !window.SC_dirty) return;
+                /* v3525 (owner 20 Dec, speed): on a big drawing this built a 21 MB JSON string (measured 21,227,353 bytes on
+                   board-3) and localStorage refused it, so ~380 ms of string building plus ~550 ms of GC went into a write
+                   that could never succeed. The size is estimated from a 200-entity sample first (about 1 ms); a drawing
+                   that cannot fit the ~5 MB quota is skipped and the recovery file keeps protecting it, exactly as before. */
+                try {
+                    const _k = Math.min(200, entities.length);
+                    const _per = JSON.stringify(entities.slice(0, _k)).length / _k;
+                    if (_per * entities.length > 4.0e6) return;
+                } catch (_) { }
                 const nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '(unsaved)';
                 localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, ts: Date.now(), nm: nm, entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', layers: Array.from(layers), ltypes: window.SC_ltypes || {} }));
             } catch (_) {}
