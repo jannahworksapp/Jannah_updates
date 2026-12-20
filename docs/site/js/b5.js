@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3549';
+window.SC_VERSION = 'v3551';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2124,6 +2124,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const t0 = (window.performance && performance.now) ? performance.now() : 0;
         try {
             if (!window.SC_dirty) return;
+            /* v3550: an import (or any bulk change) is not journaled. It used to be: every entity the import added
+               became an op, and the put that cloned 400 of them held the main thread for 436 ms and 722 ms during one
+               open of board-3 (measured) - 1.16 s of an 8.1 s open, all of it my own journal. The import writes its own
+               complete copy when it finishes, and the idle full snapshot is the base, so nothing is lost by skipping it. */
+            if (window.SC_importBusy) return;
             const cur = (typeof entities !== 'undefined') ? entities : null; if (!cur) return;
             if (!jPrev) { jPrev = cur.slice(); return; }
             const a = jPrev, b = cur, na = a.length, nb = b.length;
@@ -2142,6 +2147,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             }
             jPrev = b.slice();
             if (!ops.length) return;
+            if (ops.length > 50) { window.SC_journalBulkSkip = (window.SC_journalBulkSkip || 0) + 1; return; }   // v3550: bulk change, the snapshot covers it
             /* an entity with no id cannot be replayed by id, so it is not journaled; the idle snapshot covers it and the
                flag keeps the caller honest about it (the journal never claims coverage it does not have). */
             let noId = 0;
