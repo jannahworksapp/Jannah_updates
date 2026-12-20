@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3527';
+window.SC_VERSION = 'v3528';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5244,6 +5244,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (_) {}
       }
       window.__scFitKeep = keep;
+      /* v3528 (owner 20 Dec: 'every touch shakes the whole board'): this observer fired on every style write, and keep()
+         writes styles - so one touch cost a burst of layout passes. It now runs at most once per 200 ms, never while a
+         finger is down, and never from inside its own writes. The values it restores are the same ones. */
+      var _kq = 0, _klast = 0, _kin = false;
+      var keepRaw = keep;
+      keep = function () { if (_kin) return; _kin = true; try { keepRaw(); } finally { _kin = false; } };
+      function keepSoon() {
+        if (window.__scTouchDown) return;
+        var now = Date.now();
+        if (now - _klast < 200) { if (!_kq) _kq = setTimeout(function () { _kq = 0; keepSoon(); }, 200 - (now - _klast)); return; }
+        _klast = now; keep();
+      }
       var rt = null;
       function watch() {
         document.querySelectorAll(SEL).forEach(function (c) {
@@ -5252,7 +5264,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             new MutationObserver(function (ms) {
               var rebuild = false;
               for (var i = 0; i < ms.length; i++) if (ms[i].type === 'childList' && ms[i].addedNodes && ms[i].addedNodes.length) rebuild = true;
-              keep();
+              if (!_kin) keepSoon();
               if (rebuild) { clearTimeout(rt); rt = setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 90); }
             }).observe(c, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
           } catch (_) {}

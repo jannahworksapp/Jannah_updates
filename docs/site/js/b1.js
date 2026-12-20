@@ -912,6 +912,11 @@ let modalHandlers = new Map();
 function resizeCanvas() {
     // v127: crisp text on high-density phones: backing store = CSS size x dpr (max 2), drawing code keeps using CSS pixels
     window.SC_dpr = Math.min(2, window.devicePixelRatio || 1); // v3504: back to the 2x cap - the owner's order is speed first, and drawing at 2.625 made the board 1.72x the pixels for 7-9 fewer pan frames.
+    /* v3528 (owner 20 Dec: 'every touch on the board and everything shakes'): the label-fit guard in b5 dispatches a
+       resize event whenever it sees a rebuilt node, and a resize here reset canvas.width/height - which throws the whole
+       backing store away and repaints from nothing, on a plain touch. A resize that changes no pixel now does nothing. */
+    { const _w = Math.round(window.innerWidth * window.SC_dpr), _h = Math.round(window.innerHeight * window.SC_dpr);
+      if (canvas.width === _w && canvas.height === _h && window.__scSized) return; window.__scSized = 1; }
     canvas.width = Math.round(window.innerWidth * window.SC_dpr); canvas.height = Math.round(window.innerHeight * window.SC_dpr);
     /* v3436 EXPERIMENT: while a finger is moving, the board is drawn at one device pixel per CSS pixel; the full-resolution
        canvas comes back 250 ms after the last move, with a full redraw. Nothing about the settled picture changes. */

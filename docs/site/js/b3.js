@@ -2396,8 +2396,22 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         }
         return fs;
     }
+    /* v3528 (owner 20 Dec: 'every touch shakes the whole board'): this pass and the label pass in b5 both size the same
+       labels, and each one's write made the other one write back - a tap that changed a class on <body> was enough to
+       start the exchange (32 writes from here, 16 there, 16 more from the keep guard). The pass now does nothing when
+       nothing it depends on changed: the viewport, the language, and the pinned box of every dock/topbar button. */
+    let _fitKey = '';
+    function fitKey() {
+        try {
+            let g = innerWidth + 'x' + innerHeight + '|' + (document.documentElement.getAttribute('data-sc-lang') || '') + '|';
+            const bs = document.querySelectorAll('#scDock .sc-dk, #scTopbar button');
+            for (let i = 0; i < bs.length; i++) { const r = bs[i].getBoundingClientRect(); g += Math.round(r.width) + 'x' + Math.round(r.height) + ','; }
+            return g;
+        } catch (e) { return ''; }
+    }
     function run() {
         try {
+            const _k = fitKey(); if (_k && _k === _fitKey) return; _fitKey = _k;
             const dock = [], quick = [];
             document.querySelectorAll('#scDock .sc-dk').forEach(b => { const lb = b.querySelector('.sc-dk-lb'); if (!lb || getComputedStyle(b).display === 'none' || !b.getBoundingClientRect().width) return; (b.classList.contains('sc-qt') ? quick : dock).push({ lb: lb, btn: b }); });
             document.querySelectorAll('#scTopbar .sc-tb-lb').forEach(lb => { const b = lb.closest('button'); if (!b || getComputedStyle(b).display === 'none' || !b.getBoundingClientRect().width) return; quick.push({ lb: lb, btn: b }); });
