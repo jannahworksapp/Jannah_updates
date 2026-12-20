@@ -690,6 +690,12 @@
 (function(){const s=document.createElement('style');s.textContent=[
 '#scOptBar{left:6px!important;right:6px!important;bottom:6px!important;padding:3px 4px!important;gap:4px!important;background:rgba(22,27,34,.94)!important;border-radius:8px!important}',
 '#scOptBar .sc-opt-lbl{display:none!important}',
+/* v3554b: the name block (command name + description + finish hint) is 2 lines in some commands and empty in others, so the bar's
+   own height changed by 8.5 px between them; with its bottom pinned to the tab strip the whole bar moved up 8.5 px the moment a
+   command with a description was armed. The name block now keeps the height it has when it is full (4.7727em = the measured 2-line
+   block at 11 px), so the bar's box never changes height and never moves. The full (options-open) state is pixel-identical: same bar
+   box, same name block, same button sizes, positions and texts. */ 
+'#scOptBar{min-height:60.5px!important}',
 '#scOptBar button,#scOptBar .sc-opt-btn{min-height:44px!important;min-width:44px!important;padding:2px 7px!important;font-size:10.5px!important;border-radius:6px!important}',
 '#scOptBar .sc-opt-cancel{min-width:44px!important}#scOptBar .sc-opt-coll{min-width:44px!important}',
 /* v3513 (reviewer matrix, 19 Dec): in the running-command state the option row's buttons were laid out past the row's
@@ -1821,7 +1827,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3554';
+window.SC_VERSION = 'v3555';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

@@ -131,6 +131,12 @@
 (function(){const s=document.createElement('style');s.textContent=[
 '#scOptBar{left:6px!important;right:6px!important;bottom:6px!important;padding:3px 4px!important;gap:4px!important;background:rgba(22,27,34,.94)!important;border-radius:8px!important}',
 '#scOptBar .sc-opt-lbl{display:none!important}',
+/* v3554b: the name block (command name + description + finish hint) is 2 lines in some commands and empty in others, so the bar's
+   own height changed by 8.5 px between them; with its bottom pinned to the tab strip the whole bar moved up 8.5 px the moment a
+   command with a description was armed. The name block now keeps the height it has when it is full (4.7727em = the measured 2-line
+   block at 11 px), so the bar's box never changes height and never moves. The full (options-open) state is pixel-identical: same bar
+   box, same name block, same button sizes, positions and texts. */ 
+'#scOptBar{min-height:60.5px!important}',
 '#scOptBar button,#scOptBar .sc-opt-btn{min-height:44px!important;min-width:44px!important;padding:2px 7px!important;font-size:10.5px!important;border-radius:6px!important}',
 '#scOptBar .sc-opt-cancel{min-width:44px!important}#scOptBar .sc-opt-coll{min-width:44px!important}',
 /* v3513 (reviewer matrix, 19 Dec): in the running-command state the option row's buttons were laid out past the row's
