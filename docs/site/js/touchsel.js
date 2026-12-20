@@ -432,7 +432,7 @@
         cmdPrompt.innerText = 'COPY #' + copyN + ' placed. Tap next DESTINATION (Esc / Finish to end)';
         render();
     });
-    toolHandlers.set('selCopy_finish', () => { stepPoints = new Array(); cmdPrompt.innerText = 'COPY ended: ' + copyN + ' copy(ies)'; enterSelectMode(); });
+    toolHandlers.set('selCopy_finish', () => { stepPoints = new Array(); const _end = 'COPY ended: ' + copyN + ' copy(ies)'; enterSelectMode(); cmdPrompt.innerText = _end; }); // v3557: the result line is written AFTER the return to select mode, so the PAN hint no longer replaces it (the text itself is unchanged)
 
     // ---------- rotate / mirror / scale on selection ----------
     // Same model as FastView 6.2.5/6.2.6 and AutoCAD mobile MODIFY: select first,
