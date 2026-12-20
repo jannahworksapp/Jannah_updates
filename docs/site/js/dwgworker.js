@@ -49,7 +49,12 @@ self.onmessage = async ev => {
                 } catch (_) { extra = null; }
                 try { // true per-attribute visibility comes from the second reader (cadkit does not expose it)
                     const mo2 = ((j.models || []).find(x => x.kind === 'model') || (j.models || [])[0] || { entities: [] }).entities || [];
-                    if (mo2.some(e => e.kind && e.kind.type === 'insert' && e.attributes && e.attributes.length)) {
+                    /* v3521 (owner 20 Dec, speed): this second, full libredwg read of the same file exists only to learn
+                       which ATTRIBs are invisible. cadkit already gives that flag on every attribute (measured on board-2:
+                       4,080 attributes, 0 without the flag), so the read is only done when cadkit really cannot say - it
+                       cost 3.6 s of the open on board-2 and changed nothing that is drawn. */
+                    const needVis = mo2.some(e => e.kind && e.kind.type === 'insert' && e.attributes && e.attributes.length && e.attributes.some(a => a.invisible === undefined));
+                    if (needVis) {
                         self.postMessage({ stage: 'convert', msg: 'Reading attribute visibility (second reader)' });
                         if (!lib) { const base = d.base; const m2 = await import(base + 'dist/libredwg-web.js'); lib = { L: await m2.LibreDwg.create(base + 'wasm'), T: m2.Dwg_File_Type }; }
                         const dw1 = lib.L.dwg_read_data(d.ab.slice(0), lib.T.DWG);
