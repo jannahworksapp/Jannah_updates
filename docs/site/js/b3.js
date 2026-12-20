@@ -2352,6 +2352,48 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         }
         document.documentElement.style.setProperty(varName, fs + 'px');
         if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit && it.lb.dataset.fitLb !== '1') it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v3429: a label fitLabels owns has one size writer */ /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
+        /* v3524 (owner order 13/12, 20 Dec): the width test only proved the longest WORD fits, so the Arabic second line
+           (the ::after box under the English word) still left the button: 12 / 7 / 4 buttons had the Arabic word cut on
+           v3523 at 320/360/412. Each label's size is now reduced in ONE step - from the geometry that is already on
+           screen, never by trial writes - until the label box sits inside its button; when the per-label sizes of a bar
+           differ by more than 1.5 px the bar takes the smallest one, so neighbouring labels stay consistent. A label
+           another pass owns keeps its own size. Only the label's font-size changes: no button, icon, size or position. */
+        for (let round = 0; round < 3 && window.innerWidth <= 420; round++) {
+            const per = [];
+            items.forEach(it => {
+                const r = it.btn.getBoundingClientRect();
+                if (r.width < 4 || r.height < 4) return;
+                const q = it.lb.getBoundingClientRect();
+                const avail = r.bottom - q.top - 1;
+                const cur = parseFloat(getComputedStyle(it.lb).fontSize) || fs;
+                per.push(q.height <= avail ? cur : Math.max(4, cur * (avail / q.height)));
+            });
+            if (per.length) {
+                const lo = Math.min.apply(null, per), hi = Math.max.apply(null, per);
+                fs = Math.round(((hi - lo > 1.5) ? lo : hi) * 4) / 4;
+                items.forEach(it => {
+                    const v = fs + 'px';
+                    /* the Arabic line is a ::after box sized from --sc-fit-dock (the bar's own fitted size), so the label
+                       carries that variable too - otherwise the Arabic stays at the bar size while the English shrinks and
+                       the word keeps leaving the button (measured: label 10.5 px, Arabic still 8 px, 4 px cut). */
+                    if (it.lb.style.getPropertyValue('--sc-fit-dock') !== v) it.lb.style.setProperty('--sc-fit-dock', v);
+                    if (it.lb.style.getPropertyValue('font-size') === v) return;
+                    it.lb.style.setProperty('font-size', v, 'important');
+                });
+                /* v3524: one bounded correction for the labels whose box is still a hair over after the step above (a
+                   label whose height is driven by the Arabic line, e.g. Measure at 320). Still inside the same pass, so
+                   an idle screen writes nothing. */
+                items.forEach(it => {
+                    const r = it.btn.getBoundingClientRect();
+                    if (r.width < 4 || r.height < 4) return;
+                    const q = it.lb.getBoundingClientRect();
+                    if (q.bottom + 0.32 * fs <= r.bottom + 0.5) return;
+                    const v2 = Math.max(4, fs - 0.5) + 'px';
+                    it.lb.style.setProperty('--sc-fit-dock', v2);
+                    it.lb.style.setProperty('font-size', v2, 'important');
+                });
+            }
+        }
         return fs;
     }
     function run() {
