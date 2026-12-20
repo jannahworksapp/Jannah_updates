@@ -455,7 +455,7 @@ function drawPointSymbol(sx, sy, color) {
     // v187: drawing content is in WORLD units. 'abs' = the size he typed; 'auto' (default) = size derived from the drawing extents (cached); 'screen' only when he chose it.
     let R;
     if (useDwg) { const ps = dp.size; R = ps > 0 ? Math.max(1, ps * scale / 2) : Math.max(1.5, (ps < 0 ? -ps : 5) / 100 * (canvas.clientHeight || 780) / 2); }
-    else if (window.SC_ptSizeMode === 'screen') R = 4;
+    else if (window.SC_ptSizeMode === 'screen') R = 5; /* v3535 (owner: the point is too thin on screen): 10 px across instead of 8. Screen only - the exported DXF/PDF are byte-identical. */
     else if (window.SC_ptSizeMode === 'abs') R = Math.max(1, (window.SC_ptAbs || 0.5) * scale / 2);
     else {
         const ck = window._scPtAuto;
@@ -465,7 +465,7 @@ function drawPointSymbol(sx, sy, color) {
             const d = (x1 > x0 || y1 > y0) ? Math.hypot(x1 - x0, y1 - y0) : 0;
             window._scPtAuto = { n: entities.length, w: d > 0 ? Math.min(2, Math.max(0.05, d * 0.002)) : 0.5 };
         }
-        R = Math.max(1.5, window._scPtAuto.w * scale / 2);
+        R = Math.max(2, window._scPtAuto.w * scale / 2); /* v3535 (owner: points too thin on screen): the smallest readable marker is 4 px across */
     }
     const X = R * 1.1;
     ctx.beginPath();
@@ -747,12 +747,17 @@ function render() {
             let az = Math.atan2(dE, dN) * 180 / Math.PI;
             if (az < 0) az += 360;
             const txt = dist.toFixed(3) + 'm  \u2220' + az.toFixed(2) + '\u00B0';
-            ctx.font = 'bold 12px Arial';
+            /* v3535 (owner: distance text too thin/small on screen): the label now takes the drawing's own text height at
+               the current zoom (txtHeightM x scale, the same value the labels use), so it grows and shrinks with the drawing
+               and travels with the point it measures. Never smaller than 14 px (it was a fixed 12 px before) and clamped at 44 px, so it only ever grows. */
+            const _dfs = Math.max(14, Math.min(44, Math.round((typeof txtHeightM === 'number' && txtHeightM > 0 ? txtHeightM : 2) * scale)));
+            const _dbh = Math.round(_dfs * 1.5);
+            ctx.font = 'bold ' + _dfs + 'px Arial';
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(13,17,23,0.85)';
-            ctx.fillRect(sc.x + 14, sc.y - 30, tw + 10, 18);
+            ctx.fillRect(sc.x + 14, sc.y - _dbh - 12, tw + 10, _dbh);
             ctx.fillStyle = '#ff7b72';
-            ctx.fillText(txt, sc.x + 19, sc.y - 17);
+            ctx.fillText(txt, sc.x + 19, sc.y - 12 - Math.round(_dfs * 0.3));
         }
     }
 
