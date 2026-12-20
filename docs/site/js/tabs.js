@@ -132,8 +132,16 @@
             tabs.innerHTML = (ph ? '<div class="t on" data-n=""><span class="n">Untitled</span></div>' : '') + open.map(n => '<div class="t' + (n === cur ? ' on' : '') + '" data-n="' + esc(n) + '"><span class="x" data-x="1">\u2715</span><span class="n">' + esc(n) + '</span></div>').join('') + '<div class="p" data-p="1">+</div>';
             tabs.querySelectorAll('.t').forEach(t => {
                 const n = t.dataset.n; if (!n) { t.onclick = null; return; }
+                const xEl = t.querySelector('.x');
+                /* v3559 (owner order): the close mark answers on its own drawn glyph only. Its 20 px box used to
+                   swallow the left part of the tab, so a tap there closed the drawing instead of switching to it.
+                   Nothing moves and nothing changes size: the box stops taking the touch (pointer-events none) and the
+                   tap is measured against the glyph's own rect, the text range inside that box. */
+                if (xEl) xEl.style.pointerEvents = 'none';
                 t.onclick = e => {
-                    if (e.target.dataset.x) { closeAsk(n); return; }
+                    let inX = false;
+                    if (xEl) { try { const rg = document.createRange(); rg.selectNodeContents(xEl); const q = rg.getBoundingClientRect(); inX = e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom; } catch (_) { inX = false; } }
+                    if (inX) { closeAsk(n); return; }
                     if (n !== st().current) { dwg().openDrawing(n); setTimeout(sync, 50); }
                 };
             });
