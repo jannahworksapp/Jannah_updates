@@ -7,7 +7,12 @@
     function normDigits(t) {
         return String(t).replace(/[٠-٩۰-۹]/g, c => { let i = AI.indexOf(c); if (i < 0) i = PI.indexOf(c); return String(i); })
             .replace(/٫/g, '.').replace(/،/g, ',').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
-            .replace(/[|]/g, ' ').replace(/[ \t]+/g, ' ').split(/\r?\n/).map(l => l.trim()).filter(Boolean).join('\n');
+            .replace(/[|]/g, ' ').replace(/[ \t]+/g, ' ')
+            /* v3560: the engine often breaks a number at its decimal point ("2005. 250", "1030 .250"). Joined back here,
+               before anything reads the columns: a space was the only thing separating the two halves of one number, and
+               leaving it split turned 2005.250 into 250.000 - a wrong coordinate accepted as if it were read correctly. */
+            .replace(/(\d)\s+\.\s*/g, '$1.').replace(/\.\s+(\d)/g, '.$1')
+            .split(/\r?\n/).map(l => l.trim()).filter(Boolean).join('\n');
     }
     function loadImage(file) {
         return new Promise((res, rej) => {
