@@ -723,7 +723,7 @@
             if (!window.SC_dirty || !D() || !entities.length) return;
             const d = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), ts: Date.now(), why: why, base: (window.SC_dwg && SC_dwg.store().current) || '' };
             window.SC_recWrites = (window.SC_recWrites || 0) + 1;
-            D().put(RK, d).catch(() => {});
+            D().put(RK, d).then(() => { try { window.SC_journalClear && window.SC_journalClear(); } catch (_) { } }).catch(() => {});
         } catch (_) {}
     }
     window.SC_writeRecovery = writeRecovery;
@@ -764,6 +764,9 @@
     window.addEventListener('load', () => setTimeout(async () => {
         try {
             if (!D()) return; const r = await D().get(RK); if (!r || !r.entities || !r.entities.length) return;
+            /* v3547: the snapshot is the base and the journal holds every edit made after it - replay by entity id
+               (idempotent, so an op already inside the snapshot can never duplicate or resurrect anything). */
+            try { const j = await D().get('__recj'); if (j && j.ops && j.ops.length) { const list = r.entities, idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); } for (let n = 0; n < j.ops.length; n++) { const op = j.ops[n]; if (!op) continue; if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); } else list[i] = op.e; } else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } } } } window.SC_journalReplayed = j.ops.length; } } catch (_) { }
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecDlg';
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Recovery copy found / \u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0646\u0633\u062E\u0629 \u0627\u0633\u062A\u0631\u062C\u0627\u0639';

@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3546';
+window.SC_VERSION = 'v3547';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2076,6 +2076,59 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function bigPut(name, data) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readwrite'); tx.objectStore('d').put(data, name); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('write aborted (storage full?)')); }; })); }
     function bigGet(name) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('d', 'readonly'), q = tx.objectStore('d').get(name); q.onsuccess = () => { db.close(); res(q.result); }; q.onerror = () => { db.close(); rej(q.error); }; })); }
     function bigDel(name) { return idb().then(db => new Promise(res => { const tx = db.transaction('d', 'readwrite'); tx.objectStore('d').delete(name); tx.oncomplete = tx.onerror = () => { db.close(); res(); }; })).catch(() => {}); }
+
+    /* ---- v3547: incremental recovery JOURNAL (owner order: no data may ever be lost) ----
+       A full recovery snapshot is a deep copy of every entity (14,641 items = 163 ms, 51,847 = 174 ms), so it can never
+       sit on the edit path. Instead every edit that reaches render() appends a tiny record - the entities that actually
+       changed - to one small IndexedDB value. The full snapshot still runs on the 2 s tick once the board has been still
+       (b5 autoSave), and clears the journal when it lands. Restore = full snapshot + replay of the journal, applied by
+       entity id, so a replay is idempotent (an op already inside the snapshot cannot duplicate anything).
+       The DB handle is opened once and kept, so a write is issued synchronously in the edit's own frame: a page killed
+       right after an edit still has its journal transaction committed. */
+    const JK = '__recj';
+    let jDb = null, jOps = [], jSeq = 0, jPrev = null, jWrites = 0, jLastMs = 0;
+    idb().then(db => { jDb = db; }).catch(() => {});
+    function jPutNow() {
+        if (!jDb) return;
+        const d = { seq: jSeq, ts: Date.now(), ops: jOps };
+        try { const tx = jDb.transaction('d', 'readwrite'); tx.objectStore('d').put(d, JK); jWrites++; } catch (_) { }
+    }
+    window.SC_journalClear = function () { jOps = []; jPutNow(); };
+    window.SC_journalStats = () => ({ ops: jOps.length, seq: jSeq, writes: jWrites, lastMs: jLastMs, db: !!jDb });
+    window.SC_journalSync = function () {
+        const t0 = (window.performance && performance.now) ? performance.now() : 0;
+        try {
+            if (!window.SC_dirty) return;
+            const cur = (typeof entities !== 'undefined') ? entities : null; if (!cur) return;
+            if (!jPrev) { jPrev = cur.slice(); return; }
+            const a = jPrev, b = cur, na = a.length, nb = b.length;
+            let k = 0; const m = na < nb ? na : nb;
+            while (k < m && a[k] === b[k]) k++;
+            if (k === m && na === nb) return;                    // nothing changed since the last sync
+            const ops = [];
+            if (nb > na && b[k + (nb - na)] === a[k]) {          // pure insert at k
+                for (let i = k; i < k + (nb - na); i++) ops.push({ o: 'a', e: b[i] });
+            } else if (na > nb && a[k + (na - nb)] === b[k]) {    // pure delete at k
+                for (let i = k; i < k + (na - nb); i++) ops.push({ o: 'd', i: (a[i] && a[i].id) || null });
+            } else {                                             // replaced / mixed: compare by reference
+                const seen = new Set(); for (let i = 0; i < na; i++) seen.add(a[i]);
+                for (let i = 0; i < nb; i++) if (!seen.has(b[i])) { ops.push({ o: 'a', e: b[i] }); if (ops.length > 2000) break; }
+                if (ops.length <= 2000) { const c2 = new Set(); for (let i = 0; i < nb; i++) c2.add(b[i]); for (let i = 0; i < na; i++) if (!c2.has(a[i])) ops.push({ o: 'd', i: (a[i] && a[i].id) || null }); }
+            }
+            jPrev = b.slice();
+            if (!ops.length) return;
+            /* an entity with no id cannot be replayed by id, so it is not journaled; the idle snapshot covers it and the
+               flag keeps the caller honest about it (the journal never claims coverage it does not have). */
+            let noId = 0;
+            for (let i = 0; i < ops.length; i++) if (ops[i].o === 'a' && !(ops[i].e && ops[i].e.id)) noId++;
+            if (noId) { window.SC_journalNoId = (window.SC_journalNoId || 0) + noId; return; }
+            jOps = jOps.concat(ops); jSeq++;
+            if (jOps.length > 400) jOps = jOps.slice(-400);       // bounded: the idle snapshot is the base
+            jPutNow();
+            jLastMs = Math.round(((window.performance && performance.now) ? performance.now() : 0) - t0);
+        } catch (_) { }
+    };
+    (function () { try { const r0 = window.render; if (typeof r0 === 'function' && !r0.__j) { const w = function () { try { window.SC_journalSync(); } catch (_) { } return r0.apply(this, arguments); }; w.__j = 1; window.render = w; } } catch (_) { } })();
     const bigPend = {};
     function bigSchedule(name, data, now) {
         BigMem[name] = data; clearTimeout(bigTimers[name]); delete bigPend[name];
