@@ -1479,6 +1479,13 @@ function drawGrid() {
     // v75: the notes live at the TOP-RIGHT of the drawing area (below the top bar), right-aligned, two lines
     let T0 = 104; try { const cd = document.getElementById('coordDisplay'); if (cd) { const r = (cd.closest('#scTopInfo, .status-bar, .top-info') || cd.parentElement).getBoundingClientRect(); if (r.bottom > 40 && r.bottom < 220) T0 = r.bottom; } } catch (e) {}
     window.SC_notesTop = T0;
+    /* v3531 (owner 20 Dec: 'GRID and ZOOM must not disappear when the rows are hidden'): the notes were placed from the
+       coordinates row, and hiding the bottom rows moved that row down by 134 px on 320 - the two words were still drawn,
+       but 650 px down in a strip that reads as empty. The place is now kept: the first sane position for a given width is
+       remembered and used from then on, and the fallback (no room beside the GPS button) draws at that same place instead
+       of at height-70. Nothing else about the notes changes. */
+    { const _ny = T0 + 20; const _hid = (function () { try { return localStorage.getItem('sc_fmt_bottom') === '1'; } catch (e) { return false; } })();
+      if (!window.__scNotesY || window.__scNotesYW !== width || !_hid) { window.__scNotesY = _ny; window.__scNotesYW = width; } }
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
         const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
@@ -1487,7 +1494,7 @@ function drawGrid() {
         const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = false; { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; if (cw < 46 || window._scNotesBL) { fb = true; cw = 9999; } } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
         let px = 11; ctx.font = 'bold ' + px + 'px monospace';
         while (px > 6 && Math.max(ctx.measureText(zt).width, ctx.measureText(gt).width) > cw) { px -= 0.5; ctx.font = 'bold ' + px + 'px monospace'; }
-        const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : T0 + 20;
+        const cy = gb && cellL ? (gb.top + gb.bottom) / 2 : (window.__scNotesY || T0 + 20);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         let y0 = 0;
         // v283 (Main 01:55): in Arabic mode ONE line is drawn - the Arabic line replaces GRID/ZOOM, so two lines can
@@ -1513,7 +1520,7 @@ function drawGrid() {
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = height - 70; try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = (window.__scNotesY || height - 70); if (!window.__scNotesY) { try { const tb = document.querySelector('.t.on'); if (tb && tb.getClientRects().length) y0 = tb.getBoundingClientRect().top - 6; } catch (_) {} } if (_arM) { _arDraw(6, y0); } else { ctx.fillText(gt + '   ' + zt, 6, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
