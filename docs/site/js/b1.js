@@ -3629,15 +3629,17 @@ initDrawAndEditMenus();
        times a second - still faster than the 400-700 ms intervals it replaced - and all of them share a single chain. */
     window.__scSlow = window.__scSlow || (function () {
         var q = [], t = -1e9, on = false;
-        function pump(ts) {
-            on = false; ts = (typeof ts === 'number') ? ts : 0;
-            if (ts - t >= 250) { t = ts; for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} } }
+        /* v3520 (owner 20 Dec, speed/jitter): these checks only need to run four times a second, but the driver asked the
+           browser for a frame every 16 ms for ever - 67 requestAnimationFrame calls a second in complete stillness on an
+           idle board, measured. A plain 250 ms timer gives the same cadence and no frame traffic at all. */
+        function pump() {
+            on = false;
+            for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
             if (q.length) go();
         }
         function go() {
             if (on) return; on = true;
-            if (window.requestAnimationFrame) requestAnimationFrame(pump);
-            else setTimeout(function () { pump((window.performance && performance.now) ? performance.now() : Date.now()); }, 250);
+            setTimeout(pump, 250);
         }
         return { add: function (fn) { q.push(fn); go(); } };
     })();

@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3519';
+window.SC_VERSION = 'v3520';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4600,9 +4600,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* its own timer, so a throw in any other pass can never stop the label from being fitted */
   setInterval(function () { try { dwgOneLine(); } catch (e) { } }, 300);
   /* v3414: the v3386 engine owns button positions; the old per-frame pass only runs where it does not */
-  (function loop() { try { if (!window.__scFmt3386) fix(); else { var _op = document.getElementById('scOrthoPill');
+  /* v3520 (owner 20 Dec, speed/jitter): this loop asked for a frame every 16 ms for ever, only to keep hiding the ORTHO
+     pill - measured 67 of the 68 requestAnimationFrame calls a second on an idle board. The pill is created with
+     display:flex by b1.js and nothing ever shows it again (measured: 0 display writes in 10 s), so it is hidden once
+     here and the loop stops. If it cannot be hidden yet, the loop keeps looking. */
+  (function loop() { var _done = false; try { if (!window.__scFmt3386) fix(); var _op = document.getElementById('scOrthoPill');
       /* ORTHO is not a board button: the same control lives in the Snap panel, so the pill stays hidden */
-      if (_op && _op.style.getPropertyValue('display') !== 'none') _op.style.setProperty('display', 'none', 'important'); } } catch (e) { } requestAnimationFrame(loop); })();
+      if (_op) { if (_op.style.getPropertyValue('display') !== 'none') _op.style.setProperty('display', 'none', 'important'); _done = _op.style.getPropertyValue('display') === 'none'; } } catch (e) { }
+    if (!_done) requestAnimationFrame(loop); })();
 })();
 
 /* v3381/v3383: adaptive ad space at the very bottom (auto height, min 50, initial reservation from screen width); the search row above it and the drawing-name row above that, 1 px apart. */
@@ -5305,11 +5310,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
          icon); the button, its size, its place and the icon do not move. */
       try {
         var _gpsBtn = document.querySelector('#scDock .sc-dk[data-i="6"]');
+        /* v3520 (owner 20 Dec, speed): this ran on every format pass and wrote the same two values every time (80 of the
+           226 style writes in a 10 s idle, measured). Same final values, written only when they are not already there. */
+        var _pinLb = function (el, k, v) { try { if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } catch (_) { } };
+        var _unpinLb = function (el, k) { try { if (el.style.getPropertyValue(k) !== '') el.style.removeProperty(k); } catch (_) { } };
         /* top, not transform: fitLabels writes transform:none on every label child, so a transform here is undone. */
-        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { if (_gl.getAttribute('data-sc-ar-only') === '1') { _gl.style.removeProperty('top'); _gl.style.removeProperty('position'); } else { _gl.style.setProperty('position', 'relative', 'important'); _gl.style.setProperty('top', '-8px', 'important'); }
+        if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { if (_gl.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_gl, 'top'); _unpinLb(_gl, 'position'); } else { _pinLb(_gl, 'position', 'relative'); _pinLb(_gl, 'top', '-8px'); }
         } }
         var _gpsFab = document.getElementById('scFabGps');
-        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { if (_fl2.getAttribute('data-sc-ar-only') === '1') { _fl2.style.removeProperty('top'); _fl2.style.removeProperty('position'); } else { _fl2.style.setProperty('position', 'relative', 'important'); _fl2.style.setProperty('top', '-2px', 'important'); } } }
+        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { if (_fl2.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_fl2, 'top'); _unpinLb(_fl2, 'position'); } else { _pinLb(_fl2, 'position', 'relative'); _pinLb(_fl2, 'top', '-2px'); } } }
       } catch (e) {}
       /* v3456 (owner 16 Dec 12:27): the vertical command strip was pinned at the very top of the screen (inset 4px), so it
          covered the dock row and the coordinate readout - 2450 px2 over the readout and up to 1612 px2 over a dock button.
@@ -5529,7 +5538,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3445: one last writer for the readout's overflow, so the resting value cannot depend on which engine passed last */
     try { var _cdO = document.getElementById('coordDisplay'); if (_cdO && _cdO.style.getPropertyValue('overflow') !== 'visible') _cdO.style.setProperty('overflow', 'visible', 'important'); } catch (e) {}
 
-  function loop() { try { if (__dirty && !__load) { __dirty = false; __pass(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } requestAnimationFrame(loop); }
+  /* v3520 (owner 20 Dec, speed/jitter): this loop re-armed itself every frame for ever, so an idle board kept the
+     compositor awake - measured 203 requestAnimationFrame calls per second in 10 s of complete stillness, with the
+     pass body doing nothing because __dirty was already false. It now arms only when there is work, and stops. */
+  var __loopArmed = 0;
+  function armLoop() { if (__loopArmed) return; __loopArmed = 1; try { requestAnimationFrame(loop); } catch (e) { __loopArmed = 0; } }
+  function loop() { __loopArmed = 0; try { if (__dirty && !__load) { __dirty = false; __pass(); window.__scFmtN++; window.__lastPassEnd = performance.now(); } } catch (e) { window.__scFmtErr = String(e && e.message || e); } if (__dirty && !__load) armLoop(); }
   var tog = document.getElementById('scQtTog');
   function wireTog() {
     var t = document.getElementById('scQtTog');
@@ -5552,14 +5566,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   try { wireTog(); applyNow(); } catch (e) {}
   requestAnimationFrame(function () { requestAnimationFrame(function () { try { wireTog(); applyNow(); } catch (e) {} }); });
   window.addEventListener('resize', function () { setTimeout(function () { try { kick(); } catch (e) {} }, 60); });
-  requestAnimationFrame(loop);
+  armLoop();
   try {
     var mo = new MutationObserver(function (recs) { if (window.__scBusy) return; for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && (t.closest('#scDwgProg') || t.closest('#scTwProbe'))) continue;
       /* v3453 (owner 16 Dec): a label's text is written by the text pass, not by the layout. Swapping that text node re-armed
          the whole format pass ~6 times a second for ever (the pass rewrote it, the observer saw it, the pass ran again). The
          label's own size is measured in the same pass that writes the text, so nothing goes stale by ignoring it here. */
       if (t && t.closest && t.closest('.lb,.sc-dk-lb')) continue;
-      try { wireTog(); } catch (e) {} __dirty = true; return; } });
+      try { wireTog(); } catch (e) {} __dirty = true; armLoop(); return; } });
     /* v3448: watch only what the pass formats */ ['#scDock', '.top-ribbon', '.fab-container', '.sc-rail'].forEach(function (sel) { try { var el = document.querySelector(sel); if (el) mo.observe(el, { childList: true, subtree: true }); } catch (e) {} });
   } catch (e) {}
   /* v3415: every case the per-frame pass used to fix silently now gets its own trigger */
@@ -5592,7 +5606,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
      pass is already back to 0 when the observer runs and the pass re-armed itself for ever. takeRecords() throws the
      pass's own records away before they are ever delivered: the loop can no longer feed itself. */
   function __pass() { window.__scBusy = 1; try { rst(); apply(); } finally { try { if (mo && mo.takeRecords) mo.takeRecords(); } catch (e) {} window.__scBusy = 0; } }
-  function kick() { __dirty = true; if (__burst) return; __burst = 1;
+  function kick() { __dirty = true; armLoop(); if (__burst) return; __burst = 1;
     /* v3477: one kick scheduled six full format passes (0/100/250/500/900/1500 ms) and every one of them ran even when
        nothing had changed since the previous one - measured at ~40 ms per pass. The burst now runs a pass only when the
        dirty flag is still set, exactly like __scFlush; any real change re-kicks and re-arms the burst. */
