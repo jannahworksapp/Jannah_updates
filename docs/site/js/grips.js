@@ -120,7 +120,7 @@
         e.stopImmediatePropagation(); e.preventDefault();
         const t = e.touches.item(0), ent = entities.at(drag.idx); if (!ent) return;
         if (!drag.moved && Math.hypot(t.clientX - drag.sx, t.clientY - drag.sy) < 6) return;
-        if (!drag.moved) { saveHistory(); drag.moved = true; }
+        if (!drag.moved) { saveHistory(); if (window.SC_cow) window.SC_cow(drag.idx); drag.moved = true; } // v3556: copy-on-write, so Undo restores a grip edit
         fp = { x: t.clientX, y: t.clientY };
         const w = worldAt(t.clientX, t.clientY, drag.g, drag.idx);
         readout = apply(ent, drag.orig, drag.g, w.e, w.n) + (readoutSnap ? '  [' + readoutSnap + ']' : '');
@@ -135,7 +135,7 @@
         if (d.moved) { hot = null; pill(); try { cmdPrompt.innerText = 'GRIP EDIT DONE: ' + readout + '  (Undo restores)'; } catch (_) {} readout = ''; }
         else if (d.place) {
             const ct = e.changedTouches.item(0), w = worldAt(ct.clientX, ct.clientY, d.g, d.idx);
-            saveHistory(); readout = apply(ent, d.orig, d.g, w.e, w.n);
+            saveHistory(); if (window.SC_cow) window.SC_cow(d.idx); readout = apply(ent, d.orig, d.g, w.e, w.n); // v3556: copy-on-write
             hot = null; pill(); try { cmdPrompt.innerText = 'GRIP PLACED: ' + readout + '  (Undo restores)'; } catch (_) {} readout = '';
         } else if (d.wasHot) { hot = null; pill(); try { cmdPrompt.innerText = 'GRIP CANCELLED'; } catch (_) {} }
         window.SC_skipTap = true;

@@ -632,6 +632,7 @@ function moveSelectedToLayer() {
         const e = entities.at(idx);
         if (!e) return;
         if (!window.SC_entVisible(e)) { hid++; return; } // hidden entities never change layer silently
+        if (window.SC_cow) window.SC_cow(idx); // v3556: copy-on-write, so Undo puts the item back on its old layer
         e.layer = targetLay;
     });
     selectedIndices.clear();

@@ -2924,7 +2924,7 @@ toolHandlers.set('moveItem', pt => {
         if (ent) {
             saveHistory();
             const parts = ent.grp ? entities.filter(x => x.grp === ent.grp) : [ent];
-            let moved = 0; parts.forEach(x => { if (SC_moveEntity(x, de, dn)) moved++; });
+            let moved = 0; parts.forEach(x => { const _i = entities.indexOf(x); if (_i >= 0 && window.SC_cow) window.SC_cow(_i); if (SC_moveEntity(x, de, dn)) moved++; });
             cmdPrompt.innerText = moved ? (parts.length > 1 ? 'ITEM MOVED (' + moved + ' parts)' : 'ITEM MOVED') : 'CANNOT MOVE this item (type: ' + ent.type + ')';
         }
         moveTargetIdx = -1;
@@ -2975,6 +2975,7 @@ function applyPointEdit() {
         return;
     }
     saveHistory();
+    if (window.SC_cow) window.SC_cow(modPtIdx); // v3556: copy-on-write before the point is edited in place, so Undo restores it
     { const nid = document.getElementById('edPtId').value.trim(); if (nid) ent.id = nid; } // blank keeps the existing id, never the text "undefined"
     ent.e = e;
     ent.n = n;
@@ -3104,6 +3105,7 @@ toolHandlers.set('extendLine', pt => {
     entities.forEach(en => { if (en.type !== 'circle' && en.type !== 'arc') return; const lay = layers.get(en.layer); if (lay && !lay.visible) return; SC_lineCircleT(a, b, en).forEach(t => { if (SC_tol.above(t, 1 + SC_tol.M.PARAM) && t < bestT) { bestT = t; bestPt = { e: a.e + t * dx, n: a.n + t * dy, z: (a.z || 0) + t * ((b.z || 0) - (a.z || 0)) }; } }); });
     if (!bestPt) { cmdPrompt.innerText = 'EXTEND: No boundary in path'; return; }
     saveHistory();
+    { const _i = entities.indexOf(target); if (_i >= 0 && window.SC_cow) window.SC_cow(_i); } // v3556: the undo snapshot shares this object, so it is copied before the edit or Undo cannot restore the line
     if (extendP2) target.p2 = bestPt;
     else target.p1 = bestPt;
     cmdPrompt.innerText = 'LINE EXTENDED';

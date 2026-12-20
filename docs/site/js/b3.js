@@ -2806,7 +2806,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const apply = v => {
             let hid = 0;
             saveHistory();
-            selectedIndices.forEach(i => { const e = entities[i]; if (!e) return; if (!window.SC_entVisible(e)) { hid++; return; } if (kind === 'layer') e.layer = v; else if (v) e.color = v; else delete e.color; });
+            selectedIndices.forEach(i => { const e = entities[i]; if (!e) return; if (!window.SC_entVisible(e)) { hid++; return; } if (window.SC_cow) window.SC_cow(i); if (kind === 'layer') e.layer = v; else if (v) e.color = v; else delete e.color; }); // v3556: copy-on-write, so Undo restores the old layer / colour
             closeModal(); render(); cmdPrompt.innerText = (selectedIndices.size - hid) + ' item(s): ' + (kind === 'layer' ? 'layer = ' + v : 'color = ' + (v || 'ByLayer')) + (hid ? ' (' + hid + ' hidden skipped)' : '');
         };
         document.querySelectorAll('.scSelProp').forEach(b => b.onclick = () => apply(b.dataset.v));
@@ -2991,7 +2991,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const de = stepPoints.at(1).e - stepPoints.at(0).e, dn = stepPoints.at(1).n - stepPoints.at(0).n;
         saveHistory();
         let hidM = 0;
-        selectedIndices.forEach(i => { const ent = entities.at(i); if (!ent) return; if (!window.SC_entVisible(ent)) { hidM++; return; } translateEntity(ent, de, dn); });
+        selectedIndices.forEach(i => { const ent = entities.at(i); if (!ent) return; if (!window.SC_entVisible(ent)) { hidM++; return; } if (window.SC_cow) window.SC_cow(i); translateEntity(ent, de, dn); }); // v3556: copy-on-write before the move
         stepPoints = new Array();
         cmdPrompt.innerText = 'MOVED ' + (selectedIndices.size - hidM) + ' ITEM(S)' + (hidM ? ' (' + hidM + ' hidden kept)' : '');
         enterSelectMode();
@@ -3036,7 +3036,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     // then the command, then base/reference points. All undoable, all end in SELECT.
     function eachSelEnt(fn) {
         let n = 0;
-        [...selectedIndices].forEach(i => { const e = entities.at(i); if (e && window.SC_entVisible(e)) { fn(e); n++; } });
+        [...selectedIndices].forEach(i => { const e = entities.at(i); if (e && window.SC_entVisible(e)) { if (window.SC_cow) window.SC_cow(i); fn(e); n++; } }); // v3556: copy-on-write, so Undo restores a rotate / scale
         return n;
     }
     function hidSelCount() {
