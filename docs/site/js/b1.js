@@ -2507,7 +2507,10 @@ function submitManualPoint() {
     saveHistory();
     entities.push({ type: 'point', id: id, e: e, n: n, z: z, code: code, layer: SC_dl('POINTS') });
     closeModal();
-    zoomExtents();
+    /* v3529 (owner 20 Dec: 'the command shows up far from the work'): plotting a point used to zoom to extents, so the
+       view jumped and the point landed somewhere other than where the owner was looking. The view is left exactly as it
+       was; a point outside the screen stays outside until the owner pans or zooms himself. */
+    render();
     cmdPrompt.innerText = `POINT ${id} PLOTTED`;
 }
 // =========================================================================
@@ -4054,7 +4057,7 @@ function runStakeoutAz() {
     const dd = d / soUF(); // the distance is typed in metres; the board is in drawing units
     const id = plotCogoPoint(e0 + dd * Math.sin(rad), n0 + dd * Math.cos(rad), 0, 'SO_AZ');
     closeModal();
-    zoomExtents();
+    render(); /* v3529: plotting never moves the view (same rule as POINT) */
     cmdPrompt.innerText = `STAKED ${id}`;
 }
 
@@ -4081,7 +4084,7 @@ function runStakeoutDelta() {
     if (isNaN(de) || isNaN(dn)) { soMsg('Delta E and Delta N are needed (numbers, + or -)'); return; }
     const id = plotCogoPoint(e0 + de / soUF(), n0 + dn / soUF(), 0, 'SO_DL');
     closeModal();
-    zoomExtents();
+    render(); /* v3529: plotting never moves the view (same rule as POINT) */
     cmdPrompt.innerText = `STAKED ${id}`;
 }
 

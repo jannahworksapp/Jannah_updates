@@ -1,5 +1,5 @@
 {
- "latestVersion": "v3528",
+ "latestVersion": "v3529",
  "releaseNotes": "v3409: panning a large drawing is much faster - the id check no longer rescans every item on every frame (save and undo still check every item).",
  "force": false,
  "downloadUrl": "",
