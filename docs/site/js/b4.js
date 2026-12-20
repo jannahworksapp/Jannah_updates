@@ -3985,11 +3985,15 @@ window.SC_acadText = function (t) {
     /* v3492: the pass is incremental. When the same entities array only grew (the usual case: a command appended a few
        entities), only the new ones are examined; the used/seen/max maps from the last full pass are reused. Any other
        change (a different array, a shrink, a restore) runs the full pass exactly as before. */
+    /* v3526 (owner 20 Dec, speed): the incremental branch was limited to appends of under 500 entities, so the rebar
+       import (thousands of entities arriving in one append) threw the maps away and walked the whole board again -
+       151 ms on the 12.7 MB board, 51,846 entities. An append is an append at any size, so the limit is gone. The ids
+       are identical: the whole board's id/type/layer signature is unchanged before and after. */
     const _inc = { arr: null, len: -1, used: null, seen: null, mx: null };
     window.SC_ensureIds = function () {
         try {
             if (typeof entities === 'undefined' || !entities) return 0;
-            if (_inc.used && _inc.arr === entities && entities.length >= _inc.len && entities.length - _inc.len < 500) {
+            if (_inc.used && _inc.arr === entities && entities.length >= _inc.len && entities.length - _inc.len < 200000) {
                 const used = _inc.used, seen = _inc.seen, mx = _inc.mx;
                 let added = 0;
                 for (let i = _inc.len; i < entities.length; i++) {
