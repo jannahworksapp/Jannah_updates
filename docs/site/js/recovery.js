@@ -60,9 +60,9 @@
     // v274 (Main 18:04): the open board is written to its named drawing in SC_Drawings on every edit (short debounce) and on
     // pagehide / hidden. Before, it reached SC_Drawings only on return to Home, so a killed tab left "entities":[] there and 0 items on the chip.
     // Only a board that already has a name is written (an unnamed one stays in the recovery slot); an empty board never replaces a stored one that has items.
-    let asSig = '', asBusy = false;
+    let asSig = '', asBusy = false, asPendSig = '', asPendAt = 0, asWroteAt = 0;
     const asSigNow = () => { const u = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0; let h = 0; try { const n = entities.length, st = Math.max(1, Math.floor(n / 200)); for (let i = 0; i < n; i += st) { const e = entities[i]; h = (h * 31 + (+(e && (e.e || (e.p1 && e.p1.e) || (e.pts && e.pts[0] && e.pts[0].e)) || 0) * 1000 | 0)) | 0; } } catch (_) {} return entities.length + ':' + u + ':' + h; };
-    function autoSave() {
+    function autoSave(force) {
         /* v3516 (owner 28/11 "no autosave - save when I ask" + Main 19 Dec): this 2 s tick NEVER writes the named drawing.
            The drawing changes only on a save the owner asks for; what this writes is the separate recovery snapshot (key
            __recovery, written by safety.js), which the next launch offers as a RESTORE, never as a save. A DWG import
@@ -75,13 +75,23 @@
             const D = window.SC_dwg; if (!D || !D.store) return;
             if (!D.store().current) return;
             const sg = asSigNow(); if (sg === asSig) return;
-            if (window.SC_writeRecovery) { window.SC_writeRecovery('open board changed'); asSig = sg; }
+            /* v3546: the recovery snapshot is a full deep copy of every entity - on a 14,641-item board that single
+               IndexedDB put held the main thread for ~163 ms, and it landed right after the edit the owner just made
+               (the long task of 88-280 ms). The snapshot is never on the interaction path now: an edit only marks it
+               pending, and the same 2 s tick writes it once the board has been still for AS_IDLE_MS. pagehide /
+               hidden / low battery / low memory still write it immediately (force), so crash safety is unchanged. */
+            if (!force) {
+                if (sg !== asPendSig) { asPendSig = sg; asPendAt = Date.now(); return; }
+                if (Date.now() - asPendAt < 6000) return;
+                if (Date.now() - asWroteAt < 15000) return;
+            }
+            if (window.SC_writeRecovery) { window.SC_writeRecovery('open board changed'); asSig = sg; asPendSig = ''; asWroteAt = Date.now(); }
         } catch (_) {} finally { asBusy = false; }
     }
     window.SC_autoSaveNow = autoSave;
     setInterval(autoSave, 2000);
-    window.addEventListener('pagehide', autoSave);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) autoSave(); });
+    window.addEventListener('pagehide', () => autoSave(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autoSave(true); });
     // v274 (Main 18:12): #universalModal sits at z-index 80, the Home screen at 90000, so a modal opened while Home is showing (the recovery offer on reload)
     // was drawn and hit-tested UNDER Home: elementFromPoint at the button returned the Home layer and real taps did nothing. A modal opened over a visible Home now rides above it.
     try {
