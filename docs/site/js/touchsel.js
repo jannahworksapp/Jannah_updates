@@ -300,18 +300,47 @@
             else if (en.type === 'pline' && !en.closed && en.pts && en.pts.length >= 2) ch.push({ pts: en.pts.map(P), idx: [i], src: en });
         });
         if (ch.length < 2) { enterSelectMode(); cmdPrompt.innerText = 'JOIN: select 2 or more lines / open polylines'; return; }
-        let merged = true;
-        while (merged) {
-            merged = false;
-            for (let a = 0; a < ch.length && !merged; a++) for (let b = a + 1; b < ch.length && !merged; b++) {
-                const A = ch[a], B = ch[b], as = A.pts[0], ae = A.pts[A.pts.length - 1], bs = B.pts[0], be = B.pts[B.pts.length - 1];
-                let pts = null;
-                if (same(ae, bs)) pts = A.pts.concat(B.pts.slice(1));
-                else if (same(ae, be)) pts = A.pts.concat(B.pts.slice(0, -1).reverse());
-                else if (same(as, be)) pts = B.pts.concat(A.pts.slice(1));
-                else if (same(as, bs)) pts = B.pts.slice().reverse().concat(A.pts.slice(1));
-                if (pts) { ch[a] = { pts, idx: A.idx.concat(B.idx), src: A.src }; ch.splice(b, 1); merged = true; }
+        /* v3540 (owner 20 Dec: Join after Select All never came back): the merge was a full pairwise scan repeated after
+           every single join - quadratic per pass, and up to one pass per chain - so a 25,000 item selection froze the app.
+           The same joins are now found through a map from an endpoint (rounded to the join tolerance) to the chains that
+           touch it, so each chain is walked once. Two and three item joins give exactly the same result and messages. */
+        {
+            const _ek = q => Math.round(q.e / tol) + '|' + Math.round(q.n / tol);
+            const _by = new Map();
+            for (let i = 0; i < ch.length; i++) {
+                const c = ch[i];
+                const k1 = _ek(c.pts[0]), k2 = _ek(c.pts[c.pts.length - 1]);
+                if (!_by.has(k1)) _by.set(k1, []);
+                _by.get(k1).push(i);
+                if (k2 !== k1) { if (!_by.has(k2)) _by.set(k2, []); _by.get(k2).push(i); }
+                else _by.get(k1).push(i);
             }
+            const _used = new Uint8Array(ch.length), _out = [];
+            for (let i = 0; i < ch.length; i++) {
+                if (_used[i]) continue;
+                _used[i] = 1;
+                let pts = ch[i].pts.slice(), idx = ch[i].idx.slice(), src = ch[i].src, grew = true;
+                while (grew) {
+                    grew = false;
+                    for (let end = 0; end < 2 && !grew; end++) {
+                        const p = end === 0 ? pts[pts.length - 1] : pts[0];
+                        const cands = _by.get(_ek(p)) || [];
+                        for (let t = 0; t < cands.length; t++) {
+                            const j = cands[t];
+                            if (_used[j]) continue;
+                            const B = ch[j], bs = B.pts[0], be = B.pts[B.pts.length - 1];
+                            let np = null;
+                            if (end === 0 && same(p, bs)) np = pts.concat(B.pts.slice(1));
+                            else if (end === 0 && same(p, be)) np = pts.concat(B.pts.slice(0, -1).reverse());
+                            else if (end === 1 && same(p, be)) np = B.pts.concat(pts.slice(1));
+                            else if (end === 1 && same(p, bs)) np = B.pts.slice().reverse().concat(pts.slice(1));
+                            if (np) { pts = np; idx = idx.concat(B.idx); _used[j] = 1; grew = true; break; }
+                        }
+                    }
+                }
+                _out.push({ pts, idx, src });
+            }
+            ch = _out;
         }
         const joined = ch.filter(c => c.idx.length > 1);
         if (!joined.length) { let gap=Infinity;for(let a=0;a<ch.length;a++)for(let b=a+1;b<ch.length;b++)for(const p of [ch[a].pts[0],ch[a].pts[ch[a].pts.length-1]])for(const q of [ch[b].pts[0],ch[b].pts[ch[b].pts.length-1]])gap=Math.min(gap,Math.hypot(p.e-q.e,p.n-q.n)*uf);enterSelectMode();joinMsg('JOIN: nothing joined. Nearest endpoint gap '+(Number.isFinite(gap)?gap.toPrecision(8):'?')+' m; tolerance '+(tol*uf)+' m. Close the gap first, then join. No geometry changed.','لم يتم الدمج. أقرب فرق '+(Number.isFinite(gap)?gap.toPrecision(8):'?')+' م، السماحية '+(tol*uf)+' م. اقفل الفجوة الأول قبل الدمج. لم يتغير شيء.');return; }
