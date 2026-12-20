@@ -454,8 +454,8 @@ function drawPointSymbol(sx, sy, color) {
     ctx.lineWidth = SC_LW(md.b === 'dot' && !md.c && !md.q ? 1.2 : 0.9);
     // v187: drawing content is in WORLD units. 'abs' = the size he typed; 'auto' (default) = size derived from the drawing extents (cached); 'screen' only when he chose it.
     let R;
-    if (useDwg) { const ps = dp.size; R = ps > 0 ? Math.max(1, ps * scale / 2) : Math.max(1.5, (ps < 0 ? -ps : 5) / 100 * (canvas.clientHeight || 780) / 2); }
-    else if (window.SC_ptSizeMode === 'screen') R = 5; /* v3535 (owner: the point is too thin on screen): 10 px across instead of 8. Screen only - the exported DXF/PDF are byte-identical. */
+    if (useDwg) { const ps = dp.size; R = ps > 0 ? Math.max(2, ps * scale / 2) : Math.max(2, (ps < 0 ? -ps : 5) / 100 * (canvas.clientHeight || 780) / 2); }
+    else if (window.SC_ptSizeMode === 'screen') R = 4;
     else if (window.SC_ptSizeMode === 'abs') R = Math.max(1, (window.SC_ptAbs || 0.5) * scale / 2);
     else {
         const ck = window._scPtAuto;
@@ -465,7 +465,7 @@ function drawPointSymbol(sx, sy, color) {
             const d = (x1 > x0 || y1 > y0) ? Math.hypot(x1 - x0, y1 - y0) : 0;
             window._scPtAuto = { n: entities.length, w: d > 0 ? Math.min(2, Math.max(0.05, d * 0.002)) : 0.5 };
         }
-        R = Math.max(2, window._scPtAuto.w * scale / 2); /* v3535 (owner: points too thin on screen): the smallest readable marker is 4 px across */
+        R = Math.max(2, window._scPtAuto.w * scale / 2); /* v3536 (owner: the point must take the drawing's own size, thin, 4-5 px across at fit): world units x zoom, floor 2 = 4 px across */
     }
     const X = R * 1.1;
     ctx.beginPath();
@@ -749,8 +749,8 @@ function render() {
             const txt = dist.toFixed(3) + 'm  \u2220' + az.toFixed(2) + '\u00B0';
             /* v3535 (owner: distance text too thin/small on screen): the label now takes the drawing's own text height at
                the current zoom (txtHeightM x scale, the same value the labels use), so it grows and shrinks with the drawing
-               and travels with the point it measures. Never smaller than 14 px (it was a fixed 12 px before) and clamped at 44 px, so it only ever grows. */
-            const _dfs = Math.max(14, Math.min(44, Math.round((typeof txtHeightM === 'number' && txtHeightM > 0 ? txtHeightM : 2) * scale)));
+               and travels with the point it measures. The floor is 9 px and the ceiling 44 px, so the label is the drawing's own size at any zoom, never a fixed screen label. */
+            const _dfs = Math.max(9, Math.min(44, Math.round((typeof txtHeightM === 'number' && txtHeightM > 0 ? txtHeightM : 2) * scale)));
             const _dbh = Math.round(_dfs * 1.5);
             ctx.font = 'bold ' + _dfs + 'px Arial';
             const tw = ctx.measureText(txt).width;
