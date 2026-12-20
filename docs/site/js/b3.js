@@ -1016,9 +1016,17 @@
             // mark the six quick-row buttons
             document.querySelectorAll('#tbUndo,#tbRedo,#tbFit,#tbRedraw,#scFabGps').forEach(b => { if (!b.classList.contains('sc-qt')) b.classList.add('sc-qt'); });
             { const snk = document.getElementById('tbPan'); if (snk && snk.getBoundingClientRect().top < 200 && !snk.classList.contains('sc-qt')) snk.classList.add('sc-qt'); }
+            /* v3541 (owner 20 Dec 15:02: 'every icon shakes with the hide button'): the 3386 format engine in b5.js is the
+               ONE owner of every button's place and size. This 300 ms tick used to write the same boxes from a second place,
+               so after the quick row was hidden the two engines corrected each other and the icons shook. When the engine is
+               present this tick only reads the layout; it never writes a button's place or size. */
+            const _own = !!window.__scFmt3386;
+            /* the row's display is state, not layout: it is written once here (only when it differs) because b5's engine writes
+               display:flex inline with !important, which beats the stylesheet's html.sc-qt-off rule. Places and sizes stay the
+               engine's alone. */
             const sn = document.getElementById('snapStatus');
             const off = H.classList.contains('sc-qt-off') || (function () { try { return localStorage.getItem('sc_fmt_strip') === '1'; } catch (_) { return false; } })();
-            document.querySelectorAll('.sc-qt').forEach(b => { if (off) { if (b.style.getPropertyValue('display') !== 'none' || b.style.getPropertyPriority('display') !== 'important') b.style.setProperty('display', 'none', 'important'); } else if (b.style.getPropertyValue('display') === 'none') b.style.removeProperty('display'); });
+            if (!_own) document.querySelectorAll('.sc-qt').forEach(b => { if (off) { if (b.style.getPropertyValue('display') !== 'none' || b.style.getPropertyPriority('display') !== 'important') b.style.setProperty('display', 'none', 'important'); } else if (b.style.getPropertyValue('display') === 'none') b.style.removeProperty('display'); });
             // status line: slightly larger text that always fits (zone chip, coordinates, SNAP)
             const zc = document.getElementById('scZoneChip'), cdp = document.getElementById('coordDisplay');
             const base = (el, d) => { if (!el) return 0; if (!el.dataset.fs0) el.dataset.fs0 = String(parseFloat(getComputedStyle(el).fontSize) || d); return +el.dataset.fs0; };
@@ -1028,10 +1036,10 @@
             // toggle button, left of the SNAP ON text in the status line
             let t = document.getElementById('scQtTog');
             const home = window.SC_homeVisible && SC_homeVisible();
-            if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
+            if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } try { window.__scFmtApplyNow && window.__scFmtApplyNow(); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
             /* v3401: once the v3386 layout engine (js/b5.js) has taken this button it owns its size, place and
                visibility; this 300 ms tick used to put it on the SNAP status line for a frame every 300 ms */
-            const fmtOwns = !!(window.__scFmt3386 && t.__scFmtTarget);
+            const fmtOwns = _own || !!(window.__scFmt3386 && t.__scFmtTarget);
             if (!fmtOwns && sn && vis(sn) && !home) {
                 const r = sn.getBoundingClientRect();
                 let tx = r.left - 2;
