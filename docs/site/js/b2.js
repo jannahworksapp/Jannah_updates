@@ -2501,7 +2501,14 @@ window.addEventListener('load', () => {
         // Before this an arc was in none of the three lists and every curve was dropped from the shapefile without a word.
         const openLines = list.filter(e => e.type === 'line' || ((e.type === 'pline' || e.type === 'rect') && !e.closed && e.pts && e.pts.length > 1))
             .concat(list.filter(e => e.type === 'arc' && e.center && e.radius > 0).map(e => ({ type: 'pline', pts: arcSamplePts(e, 48), closed: false })));
-        const polygons = list.filter(e => (e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length > 2);
+        // v3558: a circle is written as a closed polygon ring, sampled with the same 48 steps the arc sampler uses.
+        // Before this a circle was in none of the three lists, so it left the shapefile without a word.
+        const circleRings = list.filter(e => e.type === 'circle' && e.center && e.radius > 0).map(e => {
+            const ring = [], N = 48;
+            for (let i = 0; i < N; i++) { const t = Math.PI * 2 * i / N; ring.push({ e: e.center.e + e.radius * Math.cos(t), n: e.center.n + e.radius * Math.sin(t) }); }
+            return { type: 'pline', pts: ring, closed: true };
+        });
+        const polygons = list.filter(e => (e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length > 2).concat(circleRings);
         const files = [];
         const enc = new TextEncoder();
         if (points.length) {
