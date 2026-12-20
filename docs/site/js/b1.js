@@ -1485,7 +1485,12 @@ function drawGrid() {
        remembered and used from then on, and the fallback (no room beside the GPS button) draws at that same place instead
        of at height-70. Nothing else about the notes changes. */
     { const _ny = T0 + 20; const _hid = (function () { try { return localStorage.getItem('sc_fmt_bottom') === '1'; } catch (e) { return false; } })();
-      if (!window.__scNotesY || window.__scNotesYW !== width || !_hid) { window.__scNotesY = _ny; window.__scNotesYW = width; } }
+      /* v3534 (owner 20 Dec: GRID and ZOOM must stay where they are, not move): only a position measured with the bottom
+         rows VISIBLE is remembered; with the rows hidden the note keeps that place. A session whose first render is
+         already hidden has no such measurement, so it takes the live position instead of freezing on a stale number. */
+      if (window.__scNotesYW !== width) { window.__scNotesYvis = null; window.__scNotesYW = width; }
+      if (!_hid || !window.__scNotesYvis) window.__scNotesYvis = _ny;
+      window.__scNotesY = window.__scNotesYvis; }
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
         const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
