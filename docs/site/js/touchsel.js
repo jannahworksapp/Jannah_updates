@@ -112,9 +112,10 @@
     }
 
     function translateEntity(ent, de, dn) {
-        if (ent.type === 'point' || ent.type === 'text') { ent.e += de; ent.n += dn; return; }
-        if (window.SC_moveEntity) { SC_moveEntity(ent, de, dn); return; }
-        gripPoints(ent).forEach(p => { p.e += de; p.n += dn; });
+        if (ent.type === 'point' || ent.type === 'text') { ent.e += de; ent.n += dn; }
+        else if (window.SC_moveEntity) { SC_moveEntity(ent, de, dn); }
+        else { gripPoints(ent).forEach(p => { p.e += de; p.n += dn; }); }
+        try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548: journal the moved entity
     }
 
     // ---------- quick actions menu ----------
@@ -462,6 +463,7 @@
         if (ent.pts) ent.pts.forEach(doP);
         if (ent.type === 'arc') { ent.startAngle -= angRad; ent.endAngle -= angRad; } // stored arc angles are y-flipped
         if (ent.type === 'text') ent.angle = (ent.angle || 0) + angRad;
+        try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548
     }
     function mirrorEntity(ent, a, b) {
         // reflect across the line a-b
@@ -488,6 +490,7 @@
         // v273 (Main 09:47): a mirrored label kept its old rotation (0.5 stayed 0.5). The angle reflects across the
         // mirror line: ang' = 2*lineAng - ang, so a mirror about the E axis turns 0.5 into -0.5.
         if (ent.type === 'text' && typeof ent.angle === 'number') ent.angle = 2 * lineAng - ent.angle;
+        try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548
         // vertex order is preserved on purpose (AutoCAD MIRROR keeps the sequence: station/azimuth direction must survive)
 
     }
@@ -503,6 +506,7 @@
         if (ent.center) doP(ent.center);
         if (ent.pts) ent.pts.forEach(doP);
         if ((ent.type === 'circle' || ent.type === 'arc') && typeof ent.radius === 'number') ent.radius *= f;
+        try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548
     }
     function needSelection() {
         if (selectedIndices.size > 0) return true;

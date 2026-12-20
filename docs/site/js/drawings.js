@@ -46,6 +46,30 @@
         try { const tx = jDb.transaction('d', 'readwrite'); tx.objectStore('d').put(d, JK); jWrites++; } catch (_) { }
     }
     window.SC_journalClear = function () { jOps = []; jPutNow(); };
+    /* v3548: a command that changes an entity IN PLACE (move, rotate, mirror, scale, grip drag, point edit) keeps the same
+       object, so the reference diff above cannot see it. Those commands call SC_journalTouch(ent) with the entity they
+       touched; the write is coalesced to at most one per 250 ms and forced immediately when the finger lifts, so a page
+       killed at the end of a gesture still has the final position in the journal. */
+    let jLastPut = 0, jPendMap = null, jPendT = 0;
+    function jFlushTouch() {
+        if (!jPendMap || !jPendMap.size) return;
+        try { jPendMap.forEach(e => { jOps.push({ o: 'a', e: e }); jSeq++; }); } catch (_) { }
+        jPendMap.clear();
+        if (jOps.length > 400) jOps = jOps.slice(-400);
+        jPutNow(); jLastPut = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+    }
+    window.SC_journalTouch = function (ent) {
+        try {
+            if (!ent || !ent.id) return;
+            if (!jPendMap) jPendMap = new Map();
+            jPendMap.set(ent.id, ent);
+            const now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+            if (now - jLastPut >= 250) { clearTimeout(jPendT); jPendT = 0; jFlushTouch(); }
+            else if (!jPendT) jPendT = setTimeout(() => { jPendT = 0; jFlushTouch(); }, 260);
+        } catch (_) { }
+    };
+    window.SC_journalFlush = function () { try { clearTimeout(jPendT); jPendT = 0; jFlushTouch(); } catch (_) { } };
+    ['pointerup', 'touchend', 'touchcancel', 'mouseup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { try { window.SC_journalFlush(); } catch (_) { } }, true));
     window.SC_journalStats = () => ({ ops: jOps.length, seq: jSeq, writes: jWrites, lastMs: jLastMs, db: !!jDb });
     window.SC_journalSync = function () {
         const t0 = (window.performance && performance.now) ? performance.now() : 0;

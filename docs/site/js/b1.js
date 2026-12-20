@@ -2958,6 +2958,7 @@ function applyPointEdit() {
     ent.n = n;
     ent.z = zv;
     ent.code = document.getElementById('edPtCode').value.trim();
+    try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548: journal the edited point
     closeModal();
     render();
     cmdPrompt.innerText = `POINT ${ent.id == null ? '' : ent.id} UPDATED`;

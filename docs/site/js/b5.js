@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3547';
+window.SC_VERSION = 'v3548';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2094,6 +2094,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         try { const tx = jDb.transaction('d', 'readwrite'); tx.objectStore('d').put(d, JK); jWrites++; } catch (_) { }
     }
     window.SC_journalClear = function () { jOps = []; jPutNow(); };
+    /* v3548: a command that changes an entity IN PLACE (move, rotate, mirror, scale, grip drag, point edit) keeps the same
+       object, so the reference diff above cannot see it. Those commands call SC_journalTouch(ent) with the entity they
+       touched; the write is coalesced to at most one per 250 ms and forced immediately when the finger lifts, so a page
+       killed at the end of a gesture still has the final position in the journal. */
+    let jLastPut = 0, jPendMap = null, jPendT = 0;
+    function jFlushTouch() {
+        if (!jPendMap || !jPendMap.size) return;
+        try { jPendMap.forEach(e => { jOps.push({ o: 'a', e: e }); jSeq++; }); } catch (_) { }
+        jPendMap.clear();
+        if (jOps.length > 400) jOps = jOps.slice(-400);
+        jPutNow(); jLastPut = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+    }
+    window.SC_journalTouch = function (ent) {
+        try {
+            if (!ent || !ent.id) return;
+            if (!jPendMap) jPendMap = new Map();
+            jPendMap.set(ent.id, ent);
+            const now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+            if (now - jLastPut >= 250) { clearTimeout(jPendT); jPendT = 0; jFlushTouch(); }
+            else if (!jPendT) jPendT = setTimeout(() => { jPendT = 0; jFlushTouch(); }, 260);
+        } catch (_) { }
+    };
+    window.SC_journalFlush = function () { try { clearTimeout(jPendT); jPendT = 0; jFlushTouch(); } catch (_) { } };
+    ['pointerup', 'touchend', 'touchcancel', 'mouseup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { try { window.SC_journalFlush(); } catch (_) { } }, true));
     window.SC_journalStats = () => ({ ops: jOps.length, seq: jSeq, writes: jWrites, lastMs: jLastMs, db: !!jDb });
     window.SC_journalSync = function () {
         const t0 = (window.performance && performance.now) ? performance.now() : 0;

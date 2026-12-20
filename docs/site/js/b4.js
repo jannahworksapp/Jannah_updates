@@ -425,6 +425,7 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         if (ent.type === 'line' || ent.type === 'leader') { (i === 0 ? ent.p1 : ent.p2).e = e; (i === 0 ? ent.p1 : ent.p2).n = n; return; }
         if (ent.type === 'pline' || ent.type === 'rect') { if (ent.pts[i]) { ent.pts[i].e = e; ent.pts[i].n = n; } return; }
         if (ent.type === 'circle' || ent.type === 'arc') { ent.center.e = e; ent.center.n = n; return; }
+        try { window.SC_journalTouch && window.SC_journalTouch(ent); } catch (_) { }   // v3548: journal a grip drag
     }
     function hitTestGrips(cx, cy) {
         let hit = null;
