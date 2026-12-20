@@ -1488,12 +1488,23 @@ function drawGrid() {
        rect - the part of the canvas above the command bar, and above the ad band when one is present. The y is computed in
        this same frame from the live rects; no position is stored, so it cannot drift between row states or environments,
        and it always stays inside the visible board. */
-    let _noteBottom = height;
+    /* v3539 (owner 20 Dec: 'the words must not disappear' is not 'the words must follow the edge' - any move when the
+       rows are hidden is a change of place): the note keeps ONE place, 12 px above the bottom stack of the drawing area,
+       in both row states. The stack is the drawing-name row + the command bar (47 px together), measured live when they are
+       on screen and taken as that same 47 px when they are hidden, so the y is identical before and after hiding. Nothing
+       is stored between frames and the value is still recomputed every frame from the live rects. */
+    let _noteY = Math.round(height - 12);
     try {
-        const _edges = [document.getElementById('scCmdBar'), document.getElementById('scDwgTabs'), document.getElementById('scAdSlot')];
-        for (let _i = 0; _i < _edges.length; _i++) { const _el = _edges[_i]; if (!_el) continue; const _r = _el.getBoundingClientRect(); if (_r.height > 2 && _r.top > 60 && _r.top < _noteBottom) _noteBottom = _r.top; }
+        const _el = (id) => { try { return document.getElementById(id); } catch (e) { return null; } };
+        const _h = (e) => { if (!e) return 0; const r = e.getBoundingClientRect(); return r.height > 2 ? Math.round(r.height) : 0; };
+        const _cmd = _el('scCmdBar'), _tabs = _el('scDwgTabs'), _ad = _el('scAdSlot');
+        let _stack = 47; /* the drawing-name row + the command bar, with their borders, as they sit above the ad band */
+        if (_tabs && _ad) { const _rt = _tabs.getBoundingClientRect(), _ra = _ad.getBoundingClientRect(); const _g = Math.round(_ra.top - _rt.top); if (_rt.height > 2 && _ra.height > 2 && _g > 20 && _g < 140) _stack = _g; }
+        let _base = height;
+        const _ar = _ad ? _ad.getBoundingClientRect() : null;
+        if (_ar && _ar.height > 2 && _ar.top > 60) _base = _ar.top;
+        _noteY = Math.round(_base - _stack - 12);
     } catch (e) { }
-    const _noteY = Math.round(_noteBottom - 12);
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
         const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
