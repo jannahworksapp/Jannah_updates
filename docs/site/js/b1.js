@@ -1409,7 +1409,7 @@ function drawPointSymbol(sx, sy, color) {
     if (useDwg) { const lo = dp.mode & 7; md = { b: ['dot', 'none', 'plus', 'x', 'tick'][lo] || 'dot', c: (dp.mode & 32) ? 1 : 0, q: (dp.mode & 64) ? 1 : 0 }; }
     if (window.SC_ptColor) color = window.SC_ptColor;
     ctx.strokeStyle = color; ctx.fillStyle = color;
-    ctx.lineWidth = SC_LW(md.b === 'dot' && !md.c && !md.q ? 1.2 : 0.9);
+    ctx.lineWidth = SC_LW(0.5); /* v3532: hairline stroke (the marker size is a separate order) */
     // v187: drawing content is in WORLD units. 'abs' = the size he typed; 'auto' (default) = size derived from the drawing extents (cached); 'screen' only when he chose it.
     let R;
     if (useDwg) { const ps = dp.size; R = ps > 0 ? Math.max(1, ps * scale / 2) : Math.max(1.5, (ps < 0 ? -ps : 5) / 100 * (canvas.clientHeight || 780) / 2); }
@@ -1676,7 +1676,10 @@ function render() {
         if (window.__scClipRect) { const _r = window.__scClipRect; const _b = bbOf(ent); if (_b && (_b.x1 < _r.x0 || _b.x0 > _r.x1 || _b.y1 < _r.y0 || _b.y0 > _r.y1)) return; }
         if (BIGR) { const bb = bbOf(ent); if (bb) { if (bb.x1 < vx0 || bb.x0 > vx1 || bb.y1 < vy0 || bb.y0 > vy1) return; if (ent.type !== 'point' && ent.type !== 'text' && Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) * scale < 0.7) return; } }
         const col = ent.color || lay.color;
-        let _lwv = SC_LW(ent.dw ? 1 : 1.8); // imported DWG objects: 1 px like AutoCAD with line weights off
+        /* v3532 (owner 20 Dec: 'the drawing lines, the distance and the point are far too thick'): one hairline on the
+           screen - 0.5 CSS px is exactly one device pixel at the 2x cap. Colour, dashes, layer and geometry unchanged;
+           the PDF and DXF writers never read this value (proved byte for byte). */
+        let _lwv = SC_LW(0.5);
         if (window.SC_lwt) _lwv = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
         if (_lCol !== col) { ctx.strokeStyle = col; ctx.fillStyle = col; _lCol = col; }
         if (_lLW !== _lwv) { ctx.lineWidth = _lwv; _lLW = _lwv; }
@@ -1748,7 +1751,7 @@ function render() {
 
     if (stepPoints.length > 0) {
         ctx.strokeStyle = '#ff7b72';
-        ctx.lineWidth = SC_LW(1.5);
+        ctx.lineWidth = SC_LW(0.5); /* v3532: hairline, same as the entities */
         ctx.setLineDash(new Array(5, 5));
         ctx.beginPath();
         stepPoints.forEach((p, i) => {
@@ -1811,7 +1814,7 @@ function render() {
     if (showCrosshair && activeTool !== 'pan' && activeTool !== 'select') {
         const sc = worldToScreen(cursorWorld.e, cursorWorld.n);
         ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
-        ctx.lineWidth = SC_LW(0.8);
+        ctx.lineWidth = SC_LW(0.5); /* v3532: hairline */
         ctx.beginPath();
         ctx.moveTo(sc.x - 18, sc.y); ctx.lineTo(sc.x + 18, sc.y);
         ctx.moveTo(sc.x, sc.y - 18); ctx.lineTo(sc.x, sc.y + 18);
