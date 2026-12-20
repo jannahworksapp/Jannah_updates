@@ -2350,29 +2350,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             }
             if (ok) break;
         }
-        /* v3522 (owner order 13/12, 20 Dec): the width test only proved the longest WORD fits, so the Arabic second line
-           (a ::after box under the English word) still left the button: measured on v3521 at 320/360/412, 12 / 7 / 4
-           buttons had the Arabic word cut by the button's overflow:hidden edge. Each label's own minimal size is found
-           first; when those sizes differ by more than 1.5 px the whole bar takes the smallest one, so neighbouring labels
-           stay consistent. Only the label's font-size changes - no button, icon, size, order or position. */
-        const one = it => {
-            const r = it.btn.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return 10;
-            for (let f = fs; f >= 4; f -= 0.25) {
-                it.lb.style.setProperty('font-size', f + 'px', 'important');
-                const q = it.lb.getBoundingClientRect();
-                if (q.bottom + 0.32 * f <= r.bottom + 1 && r.top <= q.top + 1 && it.lb.scrollHeight <= it.lb.clientHeight + 1) return f;
-            }
-            return 4;
-        };
-        let out = fs;
-        if (window.innerWidth <= 420) {
-            const per = items.map(one);
-            const lo = Math.min.apply(null, per), hi = Math.max.apply(null, per);
-            out = (hi - lo > 1.5) ? lo : Math.max.apply(null, per.map((v, i2) => v));
-            items.forEach(it => { if (!it.btn.dataset.ncFit && it.lb.dataset.fitLb !== '1') it.lb.style.setProperty('font-size', out + 'px', 'important'); });
-        }
-        document.documentElement.style.setProperty(varName, out + 'px');
-        return out;
+        document.documentElement.style.setProperty(varName, fs + 'px');
+        if (window.innerWidth <= 420) items.forEach(it => { if (!it.btn.dataset.ncFit && it.lb.dataset.fitLb !== '1') it.lb.style.setProperty('font-size', fs + 'px', 'important'); }); /* v3429: a label fitLabels owns has one size writer */ /* v310: a button narrowContain shrank keeps its own size */ // the English label gets the same size as the ::after Arabic line
+        return fs;
     }
     function run() {
         try {

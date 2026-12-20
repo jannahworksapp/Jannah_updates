@@ -1203,11 +1203,9 @@ html:root body #scTopbar#scTopbar .sc-tb-lb::after,
 html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb::after,
 html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb::after {
   font-size: 0.6em !important;
-  /* v3522 (owner order 13/12, 20 Dec): the 0.75 line box lifted the baseline by squeezing the Arabic line under its own
-     glyphs, so the bottom half of every Arabic word was cut by the button's overflow:hidden edge - measured on v3521 at
-     320/360/412: 12 / 7 / 4 dock buttons. The line box now holds its glyphs (1.2 x font). The 3 px it needs come from the
-     label's own top offset below (5 px -> 2 px), so the button, the icon, every size and every position stay the same. */
-  line-height: 1.2 !important;
+  /* measured: the Arabic glyph ink is drawn ~4 px below its own line box (Noto Naskh descenders), which is the ink the
+     owner sees on the bottom border. A 0.75 line box lifts the baseline that far without changing the size or the layout. */
+  line-height: 0.75 !important;
 }
 
 /* v3447: the icon's box is 10.8 px tall but its SVG draws 14.8 px, so the label's first line started 4 px inside the
@@ -1216,7 +1214,7 @@ html:root body #scTopbar#scTopbar .sc-tb-lb,
 html:root body #scDock#scDock .sc-dk-lb,
 html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb,
 html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb {
-  margin-top: 0px !important; /* v3522: was 5 px - the 3 px pay for the Arabic line box above; the icon is untouched */
+  margin-top: 5px !important;
 }
 
 /* v3447 (owner: "the edges shake / old borders"): the shell's top bar is 77.59 px tall and drew its 1 px border-bottom on
@@ -1242,18 +1240,3 @@ html[data-sc-lang="ar"] [data-sc-ar-only="1"] { min-height: 13px !important; dis
    scrolled to the end (957.6 px2 at 360, 1126.1 px2 at 412). The scroll area now ends where the bar begins: its own
    padding-bottom reserves the bar's height, so no row can reach it in any scroll position. No button and no row changes. */
 /* v3466: the v3464 padding-bottom pushed the sticky Save/Cancel row up into the middle of the dialog; the row is the last child of the scrolling body, so it sits at the bottom without any padding. */
-
-
-/* v3522 (owner order 13/12, 20 Dec 2025): the Arabic line under a dock/ribbon label was as large as the English label
-   inside a 1.1 line box, so its glyphs left the button's overflow:hidden edge (measured on v3521 at 320/360/412: 12 / 7 / 4
-   buttons with the Arabic word cut in half). Same selectors as the winning rule, placed last so it always wins: one size
-   per bar, derived from the bar's own fitted size, and a line box that holds the glyphs. The button, the icon, its size,
-   its order and its position are untouched. */
-html:root body #scDock#scDock .sc-dk-lb::after,
-html:root body #scDock#scDock .sc-dk.sc-qt .sc-dk-lb::after,
-html:root body #scTopbar#scTopbar .sc-tb-lb::after,
-html:root[data-sc-lang="ar"] body #scDock#scDock .sc-dk-lb::after,
-html:root[data-sc-lang="ar"] body #scTopbar#scTopbar .sc-tb-lb::after {
-  font-size: calc(var(--sc-fit-dock, 10px) * 0.8) !important;
-  line-height: 1.2 !important;
-}
