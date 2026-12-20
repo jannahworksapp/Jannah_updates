@@ -30,6 +30,9 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         { v: 'json', t: 'JSON (.json)', gen: () => SC_fmt.buildJSON(getScoped()), mime: 'application/json' },
         { v: 'xml', t: 'LandXML (.xml)', gen: () => SC_fmt.buildLandXML(getScoped()), mime: 'application/xml' },
         { v: 'svg', t: 'Drawing (.svg)', gen: () => SC_fmt.buildSVG(getScoped(), { layers: printLayers }), mime: 'image/svg+xml' },
+        /* v3519 (owner 20 Dec): the DXF writer existed (SC_buildDXF, b5.js:42) but had no route in Save As, so the command
+           name in the 84-command catalogue led nowhere. It is a format in this existing list - no new button, no new dialog. */
+        { v: 'dxf', t: 'AutoCAD DXF (.dxf)', gen: () => window.SC_buildDXF((window.getExportEntitiesAll || window.getExportEntities)()), mime: 'application/dxf' },
         { v: 'png', t: 'Image (.png)', gen: () => SC_fmt.dataURLtoBytes(SC_fmt.buildPNGDataURL({ area: pngOpts.area, layers: printLayers })), mime: 'image/png', bin: true },
         { v: 'pdf', t: 'Drawing (.pdf)', gen: () => SC_fmt.buildPDF(getScoped(), Object.assign({}, pdfOpts, { layers: printLayers })), mime: 'application/pdf', bin: true },
         { v: 'shp', t: 'Shapefile (.zip)', ext: 'zip', gen: () => SC_fmt.buildShapefileZip(getScoped()), mime: 'application/zip', bin: true }

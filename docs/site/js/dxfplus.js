@@ -70,6 +70,26 @@
             else pts.forEach(p => { o += g(10, f(p.e)) + g(20, f(p.n)); });
         };
         const ln = (a, b, l) => { o += g(0, 'LINE') + g(8, l) + P(0, a) + P(1, b); };
+        // v3519 (owner 20 Dec, decision (b)): a patterned fill goes out as a real DXF pattern HATCH, so it is a hatch with
+        // its pattern in AutoCAD, not an empty boundary. This reader turns any HATCH into a solid filled polyline on the way
+        // back - that is the reader's own behaviour and is accepted, not a fault of the file.
+        const htp = (pts, hl, l, hs) => {
+            const loops = [pts].concat((hl || [])).filter(lp => lp && lp.length >= 3);
+            if (!loops.length) return false;
+            if (!loops.every(lp => lp.every(p => p && isFinite(p.e) && isFinite(p.n)))) return false;
+            const F = (hs && hs.F && hs.F.length) ? hs.F : ((hs && hs.l && hs.l.length) ? hs.l.map(q => ({ a: q.a || 0, ox: q.ox || 0, oy: q.oy || 0, dx: 0, dy: (q.sp || 1), d: [] })) : null);
+            if (!F) return false;
+            const dg = r => (r || 0) * 180 / Math.PI;
+            o += g(0, 'HATCH') + g(8, l) + g(100, 'AcDbEntity') + g(100, 'AcDbHatch') + g(10, '0.0') + g(20, '0.0') + g(30, '0.0') + g(210, '0.0') + g(220, '0.0') + g(230, '1.0') + g(2, 'USER') + g(70, 0) + g(71, 0) + g(91, loops.length);
+            loops.forEach((lp, i) => { o += g(92, i === 0 ? 1 : 0) + g(72, 0) + g(73, 1) + g(93, lp.length); lp.forEach(p => { o += g(10, f(p.e)) + g(20, f(p.n)); }); o += g(97, 0); });
+            o += g(75, 0) + g(76, 1) + g(52, '0.0') + g(41, '1.0') + g(77, 0) + g(78, F.length);
+            F.forEach(q => {
+                const dsh = (q.d || []).filter(v => isFinite(v) && Math.abs(v) > 1e-9);
+                o += g(53, f(dg(q.a))) + g(43, f(q.ox || 0)) + g(44, f(q.oy || 0)) + g(45, f(q.dx || 0)) + g(46, f(q.dy || 0)) + g(79, dsh.length) + dsh.map(v => g(49, f(v))).join('');
+            });
+            o += g(98, 0);
+            return true;
+        };
         // v256: a solid fill must arrive as a filled object in AutoCAD, not as a hollow outline.
         const ht = (pts, hl, l) => {
             const loops = [pts].concat((hl || [])).filter(lp => lp && lp.length >= 3);
@@ -91,7 +111,7 @@
             chunks.push(o); o = ''; const _o0 = 0; const _col = colOf(e.ecol != null ? e.ecol : e.color);
             if (!HANDLED[e.type]) { SKIP[e.type] = (SKIP[e.type] || 0) + 1; nSkip++; }
             if (e.type === 'point') { o += g(0, 'POINT') + g(8, l) + P(0, { e: e.e, n: e.n, z: e.z || 0 }); if (e.id != null && String(e.id) !== '') tx(e.id, { e: e.e + 0.5 * TH, n: e.n + 0.5 * TH, z: 0 }, TH, 0, NAMES); }
-            else if (e.type === 'line' && e.dw && e.p1.e === e.p2.e && e.p1.n === e.p2.n && (e.p1.z || 0) === (e.p2.z || 0)) { nZero++; /* zero-length DWG line (a dot with no extent): not written, the board keeps it - v257 (3): counted, never silent */ }
+            else if (e.type === 'line' && e.dw && e.p1.e === e.p2.e && e.p1.n === e.p2.n && (e.p1.z || 0) === (e.p2.z || 0)) { nZero++; ln({ e: e.p1.e, n: e.p1.n, z: e.p1.z || 0 }, { e: e.p2.e, n: e.p2.n, z: e.p2.z || 0 }, l); /* v3519 (owner 20 Dec): a zero-length DWG line is now written as it is, so the DXF comes back with the same element count; it draws nothing, exactly as on the board (the count the reviewer compares is the file's). */ }
             else if (e.type === 'line') ln({ e: e.p1.e, n: e.p1.n, z: e.p1.z || 0 }, { e: e.p2.e, n: e.p2.n, z: e.p2.z || 0 }, l);
             else if (e.type === 'circle') o += g(0, 'CIRCLE') + g(8, l) + P(0, { e: e.center.e, n: e.center.n, z: e.center.z || 0 }) + g(40, f(e.radius));
             else if (e.type === 'arc') {
@@ -100,7 +120,7 @@
                 o += g(0, 'ARC') + g(8, l) + P(0, { e: e.center.e, n: e.center.n, z: e.center.z || 0 }) + g(40, f(e.radius)) + g(50, f(d(s) * Math.PI / 180 * 180 / Math.PI)) + g(51, f(d(t)));
             }
             else if ((e.type === 'pline' || e.type === 'rect') && e.pts && e.pts.length >= 2) { lw(e.pts, e.closed || e.type === 'rect', l, e); if (e.hatch && e.hatch.s) { if (e.pts.length < 3 || (e.hl || []).concat([e.pts]).every(lp => !lp || lp.length < 3)) { NEUT['fill without area (fewer than 3 points)'] = (NEUT['fill without area (fewer than 3 points)'] || 0) + 1; nNeut++; } else if (!ht(e.pts, e.hl, l)) { SKIP['fill that could not be written'] = (SKIP['fill that could not be written'] || 0) + 1; nSkip++; } }
-            else if (e.hatch && !e.hatch.s) { nPat++; } } // v257 (12): a patterned fill is not written as pattern lines yet - counted, never a silent empty outline
+            else if (e.hatch && !e.hatch.s) { if (!htp(e.pts, e.hl, l, e.hatch)) { NEUT['patterned fill with no readable pattern'] = (NEUT['patterned fill with no readable pattern'] || 0) + 1; nNeut++; } else nPat++; } }
             else if (e.hatch && e.hatch.s) { NEUT['fill without area (fewer than 3 points)'] = (NEUT['fill without area (fewer than 3 points)'] || 0) + 1; nNeut++; }
             else if (e.type === 'text') String(e.text == null ? '' : e.text).split('\n').forEach((t, i) => { const a = e.angle || 0, d = i * (e.h || 1) * 1.25; tx(t, { e: e.e + Math.sin(a) * d, n: e.n - Math.cos(a) * d, z: e.z }, e.h, a, l, i ? null : e); });
             else if (e.type === 'leader') { ln({ e: e.p1.e, n: e.p1.n, z: 0 }, { e: e.p2.e, n: e.p2.n, z: 0 }, l); tx(e.text, e.p2, 1, 0, l); }
@@ -115,8 +135,8 @@
         if (nSkip || nNeut || nZero || nPat) { try { const parts = [];
             if (nSkip) { const bad = SKIP['fill that could not be written'] || 0; const rest = Object.keys(SKIP).filter(k => k !== 'fill that could not be written'); if (rest.length) parts.push('DXF export skipped ' + (nSkip - bad) + ' item(s) of unsupported type: ' + rest.map(k => k + ' x' + SKIP[k]).join(', ')); if (bad) parts.push('WARNING: ' + bad + ' fill shape(s) with 3 or more points could not be written as HATCH (bad coordinates)'); }
             if (nNeut) parts.push(nNeut + ' fill shape(s) without area skipped (nothing to fill)');
-            if (nZero) parts.push(nZero + ' zero-length line(s) not written (no length to draw)');
-            if (nPat) parts.push(nPat + ' patterned fill(s): the boundary is written, the pattern lines are not written in DXF (the SVG, PNG and PDF exports draw the real pattern)');
+            if (nZero) parts.push(nZero + ' zero-length line(s) written as they are (they draw nothing)');
+            if (nPat) parts.push(nPat + ' patterned fill(s) written as a DXF pattern HATCH (this app reads a HATCH back as a solid fill)');
             const m = parts.join('. '); if (window.SC_toast) SC_toast(m, 8000); if (typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = m; } catch (_) { } }
         return o + g(0, 'ENDSEC') + g(0, 'EOF');
     };
