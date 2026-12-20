@@ -1524,6 +1524,11 @@ function panBlit() {
     if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
     const dpr = window.SC_dpr || 1;
     const dx = Math.round((offsetX - window.__scOffX) * dpr), dy = Math.round((offsetY - window.__scOffY) * dpr);
+    /* v3527 (owner 20 Dec: 'the board disappears while I drag it and comes back after'): the cached frame is only as big
+       as the screen, so past a margin the moved picture left empty ground behind it and the drawing looked gone until the
+       finger stopped. Past the margin the frame is rebuilt once (and the cache re-taken) instead of sliding further, so
+       the drawing is always on the screen while the finger moves. Inside the margin the move is still the cheap blit. */
+    if (Math.abs(dx) > 260 || Math.abs(dy) > 260) { render(); return; }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1923,7 +1928,9 @@ canvas.addEventListener('touchmove', e => {
 
 canvas.addEventListener('touchend', () => {
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
-    if (isDragging) { isDragging = false; return; }
+    /* v3527: the finger is up - the picture is redrawn once from the entities, so the frame the drag left behind is
+       complete immediately instead of waiting for the 200 ms settle timer. */
+    if (isDragging) { isDragging = false; try { render(); } catch (_) {} return; }
     if (showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {
@@ -1985,7 +1992,7 @@ canvas.addEventListener('mousemove', e => {
             offsetY += (e.clientY - lastTouchY);
             lastTouchX = e.clientX;
             lastTouchY = e.clientY;
-            render();
+            panBlit(); /* v3527: the same cheap move the finger uses - a full frame on every mouse move is what made the drag shake */
         }
     } else {
         showCrosshair = true;
