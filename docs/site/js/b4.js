@@ -2627,7 +2627,12 @@ window.SC_acadText = function (t) {
                     /* v3507: the rebar graphics need a SECOND read of the same file. It starts here, in its own worker, while the
                        main thread builds the drawing, so its ~2.7 s on the 12.7 MB board is hidden instead of added. Silent ui:
                        it must never touch the progress card of the main read. */
-                    try { _rbP = readInWorker(await file.arrayBuffer(), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
+                    /* v3518 (owner 20 Dec, speed): the rebar pass is a SECOND full read of the file plus a 4 MB wasm start.
+                       Measured on this device: board-1 1,773 ms and board-2 2,492 ms for ZERO proxy objects - a pure waste on
+                       every open of a file that has no rebar. It now starts only when the drawing really holds RBCR proxies. */
+                    let _needRb = false;
+                    try { _needRb = (db.entities || []).some(function (e) { return e && /^UNK_RBCR/.test(String(e.type || '')); }); } catch (_) { _needRb = false; }
+                    if (_needRb) { try { _rbP = readInWorker(await file.arrayBuffer(), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; } }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage('Adding items to the board', 'import');
