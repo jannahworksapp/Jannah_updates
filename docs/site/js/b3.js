@@ -1036,7 +1036,7 @@
             // toggle button, left of the SNAP ON text in the status line
             let t = document.getElementById('scQtTog');
             const home = window.SC_homeVisible && SC_homeVisible();
-            if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } try { window.__scFmtApplyNow && window.__scFmtApplyNow(); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
+            if (!t) { t = document.createElement('button'); t.id = 'scQtTog'; t.type = 'button'; t.innerHTML = SVG; t.setAttribute('aria-label', 'Hide or show the quick tools row'); t.onclick = e => { e.stopPropagation(); const off = H.classList.toggle('sc-qt-off'); window.__scQtChangedAt = Date.now(); try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (_) { } try { window.__scFmtApplyNow && window.__scFmtApplyNow(); } catch (_) { } tick(); try { render(); } catch (_) { } }; document.body.appendChild(t); }
             /* v3401: once the v3386 layout engine (js/b5.js) has taken this button it owns its size, place and
                visibility; this 300 ms tick used to put it on the SNAP status line for a frame every 300 ms */
             const fmtOwns = _own || !!(window.__scFmt3386 && t.__scFmtTarget);
@@ -2419,6 +2419,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function run() {
         try {
+            /* v3544 (reviewer 20 Dec: three dock labels shrink and grow back on two frames, one run in two): hiding the quick
+               row changes the class on <html>, this pass wakes up on that mutation and re-measures while the row is still
+               collapsing - it fits three labels to a width that is already gone, then a later pass puts them back. The quick
+               row is not part of the dock's own width, so the dock's labels need no re-fit at all for that change: the pass
+               stands down for the moment the hide is settling and leaves the sizes the engine gave them. */
+            if (Date.now() - (+window.__scQtChangedAt || 0) < 400) return;
             const _k = fitKey(); if (_k && _k === _fitKey) return; _fitKey = _k;
             const dock = [], quick = [];
             document.querySelectorAll('#scDock .sc-dk').forEach(b => { const lb = b.querySelector('.sc-dk-lb'); if (!lb || getComputedStyle(b).display === 'none' || !b.getBoundingClientRect().width) return; (b.classList.contains('sc-qt') ? quick : dock).push({ lb: lb, btn: b }); });

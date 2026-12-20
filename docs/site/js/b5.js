@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3543';
+window.SC_VERSION = 'v3544';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5401,7 +5401,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3448 (owner 16 Dec 10:20: "ممنوع أي زر يختفي"): this branch hid all ten row-2 buttons when the strip state was
          off - the row came back with four buttons on a device whose saved state differed. The ten buttons are always
          placed now; no size, no colour, no position changes when the strip state is on. */
-      /* v3543 (owner 20 Dec 15:02: 'every icon shakes with the hide button'): the engine placed the ten row-2 buttons and wrote
+      /* v3544 (owner 20 Dec 15:02: 'every icon shakes with the hide button'): the engine placed the ten row-2 buttons and wrote
          display:flex on each of them, while the hide button's own 300 ms tick wrote display:none - the two undid each other
          every pass and the whole row drifted (up to 266 px on the GPS button). The engine is the ONE owner: when the owner's
          hide state (html.sc-qt-off) is on, it writes the row hidden itself and places nothing; the tick now only reads. The
@@ -5556,7 +5556,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     /* v3515 (reviewer 19 Dec): the button sat on the drawing-tabs row (800 px2 at 320/360/412) and under the option
        chips while a command ran. It now sits just above whichever row is on top - the option bar when a command runs,
        the tabs row otherwise. Same size, same glyph, same behaviour; only its vertical place moves. */
-    /* v3543 (owner 20 Dec 16:02: 'the button under the board moves 56 px when TEXT starts'): the place was taken from the
+    /* v3544 (owner 20 Dec 16:02: 'the button under the board moves 56 px when TEXT starts'): the place was taken from the
        option bar while a command ran and from the tabs row otherwise, so every command start lifted the button 56 px and
        put it back at the end. It now takes its place from the bottom rows only - the same place with a command running and
        without one. */
@@ -5593,7 +5593,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
          handler it replaced, or a tap does nothing at all and the quick row can never be opened again in landscape */
       if (innerWidth > innerHeight && old) return old.call(t, ev);
       ev.preventDefault(); ev.stopPropagation();
-      /* v3543 (owner 20 Dec: 'the hide button hides some things and not others'): this button is the quick-tools-row button and
+      /* v3544 (owner 20 Dec: 'the hide button hides some things and not others'): this button is the quick-tools-row button and
          it wrote the STRIP key (sc_fmt_strip), which hides the whole third ribbon row - the coordinate readout and the SNAP
          line with it. It now writes the same key its own row uses (sc_qt_off), so one tap hides row 2 only and the readout
          stays where it is. */
@@ -5603,6 +5603,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3516 (owner 19 Dec 18:35): this button is the ONE owner of the row-2 state. It sets the class the stylesheet
          keys on as well as the key, so both paths agree and the restore clears both at the same moment. */
       try { document.documentElement.classList.toggle('sc-qt-off', on); } catch (e) { }
+      try { window.__scQtChangedAt = Date.now(); } catch (e) { }
       applyNow();
     };
   }
@@ -5659,12 +5660,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setTimeout(function () { __burst = 0; }, 1600); }
   window.__scFlush = function () { if (__dirty) { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } } };
   function applyNow() { __dirty = false; try { __pass(); } finally { window.__lastPassEnd = performance.now(); } }
-  /* v3543: the single entry point for 'lay the board out once, now' - the row-hide button uses it so the engine stays the
+  /* v3544: the single entry point for 'lay the board out once, now' - the row-hide button uses it so the engine stays the
      only writer of every button's place and size. */
   window.__scFmtApplyNow = applyNow;
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(kick); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', kick); } catch (e) {}
   /* v3448: only a real change of these attributes kicks - a rewrite of the same value is not a change */
-  /* v3543 (owner 20 Dec 15:02: 'every icon shakes with the hide button'): the quick-row hide is a class on <html>, and this
+  /* v3544 (owner 20 Dec 15:02: 'every icon shakes with the hide button'): the quick-row hide is a class on <html>, and this
      observer watched <html>'s class - so one tap on #scQtTog kicked the whole burst again and the layout settled over seven
      frames (43 boxes moving, up to 264 px). The toggle already lays the board out once, synchronously, in applyNow(); its own
      class is therefore left out of the signature and cannot re-arm the burst. */
