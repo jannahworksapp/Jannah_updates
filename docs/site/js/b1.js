@@ -1050,6 +1050,7 @@ function saveHistory() {
 window.SC_cow = function (i) {
     try {
         const cur = entities[i];
+        try { if (cur && window.SC_hatchBump) window.SC_hatchBump(cur); } catch (_) { }   // v3549: about to change in place
         try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: JSON.parse(JSON.stringify(cur)) }); if (window.__scDmg.length > 2000) window.__scDmg.shift(); } } } catch (_) { }
         for (const st of [undoStack, redoStack]) {
             for (let k = st.length - 1; k >= 0; k--) {
@@ -2223,7 +2224,15 @@ window.SC_hatchFill = function (ent) {
 // v257 (16): the pattern is GENERATED ONCE, here. A renderer hands in its own frame (px per world unit, its origin, its view box in its
 // own pixels) and gets back segments, dots, circles and triangles in WORLD coordinates. The screen, SVG, PNG and PDF therefore draw the
 // identical pattern; only the frame differs. The screen's own pixels are unchanged - its frame is the same screen space it always used.
-window.SC_hatchPlan = function (ent, F) {
+/* v3549: the hatch pattern is a pure function of the entity's hatch data and the frame it is drawn in, but it was
+   regenerated on every render - 72 ms of the ~290 ms long task after a single change on a 14,640-item board. The plan is
+   now kept per entity (WeakMap, so nothing is retained after the entity goes) under a key of the frame plus a revision
+   counter that only that entity's own edits bump (SC_hatchBump). A pan or zoom changes the frame and the plan is rebuilt;
+   an edit to any OTHER entity leaves the cached plan valid, which is exactly the render the owner waits on.
+   The screen, SVG, PNG and PDF still ask for their own frame, so a cached screen plan can never leak into an export. */
+window.__scHatchRev = new WeakMap();
+window.SC_hatchBump = function (ent) { try { if (ent) window.__scHatchRev.set(ent, (window.__scHatchRev.get(ent) || 0) + 1); } catch (_) { } };
+const _scHatchRaw = function (ent, F) {
     const h = ent && ent.hatch; if (!h) return null;
     if (h.s) return { solid: true, alpha: 0.9 };
     const scale = F.px, offsetX = F.ox, offsetY = F.oy, x0 = F.x0, y0 = F.y0, x1 = F.x1, y1 = F.y1;
@@ -2370,6 +2379,19 @@ resizeCanvas();
         if (/^[\s\d.,\u066B\u066C\u060C+\-eE;:]*$/.test(s)) s = s.replace(/\u066B/g, '.').replace(/[\u066C\u060C]/g, ',');
         return s;
     };
+window.SC_hatchPlan = function (ent, F) {
+    try {
+        if (!ent) return null;
+        const sig = F.px + '|' + F.ox + '|' + F.oy + '|' + F.x0 + '|' + F.y0 + '|' + F.x1 + '|' + F.y1 + '|' + ((window.__scHatchRev && window.__scHatchRev.get(ent)) || 0);
+        let cc = window.__scHatchCache; if (!cc) cc = window.__scHatchCache = new WeakMap();
+        const hit = cc.get(ent);
+        if (hit && hit.sig === sig) { window.__scHatchHit = (window.__scHatchHit || 0) + 1; return hit.plan; }
+        const plan = _scHatchRaw(ent, F);
+        cc.set(ent, { sig: sig, plan: plan });
+        window.__scHatchMiss = (window.__scHatchMiss || 0) + 1;
+        return plan;
+    } catch (_) { return _scHatchRaw(ent, F); }
+};
     document.addEventListener('input', e => {
         const el = e.target;
         if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;

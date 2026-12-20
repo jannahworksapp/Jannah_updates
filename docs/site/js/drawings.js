@@ -60,6 +60,7 @@
     }
     window.SC_journalTouch = function (ent) {
         try {
+            try { if (ent && window.SC_hatchBump) window.SC_hatchBump(ent); } catch (_) { }   // v3549: this entity's hatch plan is stale now
             if (!ent || !ent.id) return;
             if (!jPendMap) jPendMap = new Map();
             jPendMap.set(ent.id, ent);

@@ -1162,7 +1162,11 @@ window.SC_hatchFill = function (ent) {
 // v257 (16): the pattern is GENERATED ONCE, here. A renderer hands in its own frame (px per world unit, its origin, its view box in its
 // own pixels) and gets back segments, dots, circles and triangles in WORLD coordinates. The screen, SVG, PNG and PDF therefore draw the
 // identical pattern; only the frame differs. The screen's own pixels are unchanged - its frame is the same screen space it always used.
-window.SC_hatchPlan = function (ent, F) {
+/* v3549: cached hatch plan - see the same change in b1.js. The plan is a pure function of the entity's hatch data and
+   the frame it is drawn in; it is kept per entity under a frame+revision key so an edit to another entity reuses it. */
+window.__scHatchRev = new WeakMap();
+window.SC_hatchBump = function (ent) { try { if (ent) window.__scHatchRev.set(ent, (window.__scHatchRev.get(ent) || 0) + 1); } catch (_) { } };
+const _scHatchRaw = function (ent, F) {
     const h = ent && ent.hatch; if (!h) return null;
     if (h.s) return { solid: true, alpha: 0.9 };
     const scale = F.px, offsetX = F.ox, offsetY = F.oy, x0 = F.x0, y0 = F.y0, x1 = F.x1, y1 = F.y1;
@@ -1219,6 +1223,19 @@ window.SC_hatchPlan = function (ent, F) {
     });
     if (!segs.length && dense) return { fallback: true, alpha: 0.35 };
     return { segs: segs, dots: dots, alpha: 1, lw: 1.5 / scale, dense: dense };
+};
+
+window.SC_hatchPlan = function (ent, F) {
+    try {
+        if (!ent) return null;
+        const sig = F.px + '|' + F.ox + '|' + F.oy + '|' + F.x0 + '|' + F.y0 + '|' + F.x1 + '|' + F.y1 + '|' + ((window.__scHatchRev && window.__scHatchRev.get(ent)) || 0);
+        let cc = window.__scHatchCache; if (!cc) cc = window.__scHatchCache = new WeakMap();
+        const hit = cc.get(ent);
+        if (hit && hit.sig === sig) return hit.plan;
+        const plan = _scHatchRaw(ent, F);
+        cc.set(ent, { sig: sig, plan: plan });
+        return plan;
+    } catch (_) { return _scHatchRaw(ent, F); }
 };
 function SC_drawHatch(ent, col) {
     const h = ent.hatch; if (!h) return;
