@@ -1821,7 +1821,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3529';
+window.SC_VERSION = 'v3530';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5552,7 +5552,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        the tabs row otherwise. Same size, same glyph, same behaviour; only its vertical place moves. */
     var _above = adT;
     try { var _ob = id('scOptBar'); if (_ob && getComputedStyle(_ob).display !== 'none' && _ob.getBoundingClientRect().height > 0) _above = Math.round(_ob.getBoundingClientRect().top); else if (tw) _above = Math.round(tw.getBoundingClientRect().top); } catch (e) { }
-    pin(bb, innerWidth - EDGE - 40, Math.max(4, _above - 40 - 4), 40, 40);
+    /* v3530 (owner 20 Dec: 'the hide-rows button does not stay in one place'): with the bottom rows hidden the tabs row
+       has no box, so its top read 0 and the button jumped to y=4 - over the top bar. It keeps the y it had the last time
+       the rows were visible, and it is never allowed above y=76, which is below the top bar on every width. */
+    var _btnY = Math.max(76, _above - 40 - 4);
+    if (botOff && window.__scBotBtnY) _btnY = window.__scBotBtnY; else window.__scBotBtnY = _btnY;
+    pin(bb, innerWidth - EDGE - 40, _btnY, 40, 40);
     set(bb, { 'background-color': '#161b22', background: '#161b22', color: '#c9d1d9', 'font-size': '15px', 'line-height': '1',
       display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'z-index': '92', border: '1px solid #46505f' });
     var bg2 = botOff ? '\u25B2' : '\u25BC'; if (bb.textContent !== bg2) bb.textContent = bg2;
