@@ -5542,9 +5542,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var H1 = 41 * k, B2 = 39 * k, CV = 40 * k;
     var GV = Math.max(1, 1 * k);
     var I1 = 16 * k, I2 = 17 * k, IC = 15 * k;
-    var col = [dk(/^Draw$/i), dk(/^Measure$/i), q1('#scDock .sc-dk[data-i="1"]'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
+    /* v3576 (Main 13:07): the same label-text lookup as the row above. In Arabic "Draw" and "Measure" are not found, so the
+       right column lost two members and Edit landed on Draw's slot (two buttons on the same spot). Found by data-i now. */
+    var col = [q1('#scDock .sc-dk[data-i="0"]'), q1('#scDock .sc-dk[data-i="2"]'), q1('#scDock .sc-dk[data-i="1"]'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
     var tog = id('scQtTog');
-    var home = dk(/Home/i);
+    /* v3576 (Main 13:07): this was the last lookup in the dock row still made by the button's TEXT. In Arabic the word is
+       "الرئيسية", so home came back null, the 64 px Home slot was never laid out and every other tile started 64 px late -
+       Home ended up 41 px wide, overlapping the first tile, with the last tile off screen. Home is found by its own class. */
+    var home = q1('#scDock .sc-dk-home');
     /* row 1: Home 64 k, the other eight 41 k, the leftover width shared equally between the eight gaps */
     if (r1.length >= 8) {
       var others = r1.filter(function (e) { return e !== home; });
