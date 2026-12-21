@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3589",
-  "releaseNotes": "v3589: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label.",
+  "latestVersion": "v3590",
+  "releaseNotes": "v3590: Help window - the Arabic block keeps its word order and every Latin list (CSV, TXT, KML ...) stays in its own order. Idle board: font-size writes at rest 248/s -> 0/s, dock labels still.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

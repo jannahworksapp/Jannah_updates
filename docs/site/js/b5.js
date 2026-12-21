@@ -1833,7 +1833,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3589';
+window.SC_VERSION = 'v3590';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5307,10 +5307,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _cc = c.__scFit;
         if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) { /* v3576 (Main 13:21): the cached size was returned without ever checking that the label's own box holds it, so a size
             that overflows by a pixel stayed for ever. The check runs on the cached path too now, and steps the size down. */
-            try { var _f0 = parseFloat(_cc.fs) || 9, _g0 = 0;
+            /* v3590 (Main 17:30, idle regression): this shrink ran on EVERY pass and wrote a smaller size, while the paths
+               below wrote the larger one back - 163 font-size writes a second at rest on the 51846-item board, and the label
+               jittered between the two. The shrink runs once per cache entry and its result becomes the cached size, so the
+               next pass matches the cache and writes nothing. The first shrink is the same one as before: no size changes. */
+            try { if (!_cc.ovf && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
+              var _f0 = parseFloat(_cc.fs) || 9, _g0 = 0;
               while (_g0 < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
                 _f0 = Math.max(6.5, Math.round((_f0 - 0.5) * 10) / 10); sv(c, 'font-size', _f0 + 'px', 'important'); _g0++; }
-            } catch (e) {} return; }
+              _cc.fs = _f0 + 'px'; _cc.ovf = 1;
+            } } catch (e) {} return; }
         var _mm = __fitMem[_ck];
         if (_mm) {
           sv(c, 'max-width', lim + 'px', 'important');
@@ -5327,11 +5333,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           /* v3576 (Main 13:18): a size whose line box is one pixel taller than the label's own box reads as clipped on the
              board (Undo at 13 px, Redraw at 9.5 px). If the rendered box overflows, the size steps down until it does not -
              the label stays inside its button instead of painting over the border. */
-          try { var _fs2 = parseFloat(_mm.fs) || 9, _gd = 0;
+          /* v3590 (Main 17:30): the same shrink, made idempotent. It ran on every pass and wrote a smaller size while the
+             memory branch wrote the larger one back, which is where the idle font-size writes came from. It now runs once
+             and the size it reached is what the cache stores, so the next pass matches and writes nothing. */
+          try { if (!_mm.ovf) { var _fs2 = parseFloat(_mm.fs) || 9, _gd = 0;
             while (_gd < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
               _fs2 = Math.max(6.5, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
-          } catch (e) {}
-          c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t) }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
+            if (_fs2 + 'px' !== _mm.fs) { _mm.fs = _fs2 + 'px'; _mm.ovf = 1; }
+          } } catch (e) {}
+          c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t), ovf: _mm.ovf ? 1 : 0 }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
           c.dataset.fitLb = '1';
           if (_mm.best < minUsed) minUsed = _mm.best;
           return;

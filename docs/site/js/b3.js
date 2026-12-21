@@ -170,11 +170,37 @@
     const HELP = {};
     window.SC_registerHelp = (re, en, ar) => { HELP[re.source] = { re, en, ar }; };
     function helpFor(title) { for (const k in HELP) if (HELP[k].re.test(title)) return HELP[k]; return null; }
+    // v3590 (Main 17:24): inside an Arabic help block a list of Latin tokens separated by neutrals
+    // (CSV, TXT, KML ...) was laid out in reverse: bidi splits it into separate LTR runs and orders
+    // those runs right to left. One dir="ltr" span over the whole non-Arabic run keeps the list in
+    // its own order, and the Arabic around it still reads right to left.
+    const SC_AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+    window.SC_wrapLTR = function (root) {
+        if (!root || !root.querySelectorAll) return 0;
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+        let made = 0;
+        nodes.forEach(n => {
+            const t = n.nodeValue; if (!t || !/[A-Za-z0-9]/.test(t)) return;
+            const par = n.parentNode; if (par && par.getAttribute && par.getAttribute('dir') === 'ltr') return;
+            const segs = []; let cur = '', kind = null;
+            for (const ch of t) { const a = SC_AR.test(ch); if (kind === null || a === kind) { cur += ch; } else { segs.push({ t: cur, a: kind }); cur = ch; } kind = a; }
+            if (cur) segs.push({ t: cur, a: kind });
+            if (!segs.some(s => !s.a && /[A-Za-z0-9]/.test(s.t))) return;
+            const frag = document.createDocumentFragment();
+            segs.forEach(s => {
+                if (!s.a && /[A-Za-z0-9]/.test(s.t)) { const sp = document.createElement('span'); sp.setAttribute('dir', 'ltr'); sp.textContent = s.t; frag.appendChild(sp); made++; }
+                else frag.appendChild(document.createTextNode(s.t));
+            });
+            n.parentNode.replaceChild(frag, n);
+        });
+        return made;
+    };
     function attachHelp(title) {
         const m = $('universalModal'); if (!m) return; const old = $('scHelpBtn'); if (old) old.remove(); m.classList.remove('sc-hasHelp'); const op = $('scHelpPane'); if (op) op.remove();
         const h = helpFor(String(title)); if (!h) return;
         const b = document.createElement('button'); b.id = 'scHelpBtn'; b.type = 'button'; b.textContent = '?'; b.title = 'Help / مساعدة'; b.setAttribute('aria-label', 'Help');
-        b.onclick = () => { const p = document.createElement('div'); p.id = 'scHelpPane'; p.setAttribute('data-no-i18n', '1'); p.innerHTML = '<button type="button" class="m-btn blue" id="scHelpClose" style="width:100%;min-height:40px;">Close / إغلاق</button><div class="en">' + (h.en == null ? '' : h.en) + '</div><hr><div class="ar" lang="ar">' + (h.ar == null ? '' : h.ar) + '</div>'; m.appendChild(p); $('scHelpClose').onclick = () => p.remove(); p.scrollTop = 0; };
+        b.onclick = () => { const p = document.createElement('div'); p.id = 'scHelpPane'; p.setAttribute('data-no-i18n', '1'); p.innerHTML = '<button type="button" class="m-btn blue" id="scHelpClose" style="width:100%;min-height:40px;">Close / إغلاق</button><div class="en">' + (h.en == null ? '' : h.en) + '</div><hr><div class="ar" lang="ar">' + (h.ar == null ? '' : h.ar) + '</div>'; m.appendChild(p); try { window.SC_wrapLTR(p.querySelector('.ar')); } catch (_) {} $('scHelpClose').onclick = () => p.remove(); p.scrollTop = 0; };
         m.appendChild(b); m.classList.add('sc-hasHelp'); // v273: the title leaves room for the ? button (it used to sit on top of the last words at 240)
     }
     const sm = window.showModal;
