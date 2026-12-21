@@ -930,7 +930,10 @@ html[data-sc-lang="ar"] .sc-dk-lb,
 html[data-sc-lang="ar"] .fab-btn .lb,
 html[data-sc-lang="ar"] .sc-st-lb,
 html[data-sc-lang="ar"] .sc-dk-ar{
-  display:block !important; line-height:1.02 !important; overflow:visible !important;
+  /* v3577 (owner 21 Dec, order 9; Main 14:06): an Arabic label at line-height 1.02 had a line box shorter than its own
+     ink, so the bottom of تحديد / تحريك / تراجع was cut (measured 320: font 9px, box 8.5px). 1.35 holds the Arabic
+     glyphs; the Latin label keeps line-height 1. No size, order or wording changes. */
+  display:block !important; line-height:1.35 !important; overflow:visible !important;
   height:auto !important; min-height:0 !important; flex:0 0 auto !important;
 }
 html[data-sc-lang="ar"] .sc-tb-lb::after,
