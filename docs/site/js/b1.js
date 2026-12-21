@@ -2175,7 +2175,11 @@ function activateTool(toolName, promptText) {
     stepPoints = new Array();
     btnFinish.style.display = 'none';
     btnCancel.style.display = 'inline-block';
-    cmdPrompt.innerText = promptText || ('COMMAND: ' + String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase() + '. Tap on the drawing (Cancel to exit)');
+    /* v3606 (Main 19:48): the command bubble was English in Arabic mode. Mando's rule: the language alone when the strip is one
+       line - a second line would change the strip's height. Tool name stays Latin, the words are MSA. */
+    var _cName = String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase();
+    var _cAr = false; try { _cAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (localStorage.getItem('sc_lang') === 'ar'); } catch (e) { }
+    cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + _cName + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
     render();
 }
 
