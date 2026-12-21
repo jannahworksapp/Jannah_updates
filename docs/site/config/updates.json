@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3580",
-  "releaseNotes": "v3580: a top-bar word is drawn once in Arabic - the label hides its own .sc-ar-only child when the button already carries the word (ملف and تحديث were doubled).",
+  "latestVersion": "v3581",
+  "releaseNotes": "v3581: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
