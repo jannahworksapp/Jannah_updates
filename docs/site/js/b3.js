@@ -2588,7 +2588,47 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         pg.querySelectorAll('.sc-sp-ht').forEach(b => b.onclick = () => { setPref('homeTheme', b.dataset.ht); if (window.SC_applyHomeLook) SC_applyHomeLook(); pg.querySelectorAll('.sc-sp-ht').forEach(x => x.classList.toggle('on', x === b)); });
         
     }
-    window.SC_openSettingsPage = openSettingsPage;
+    /* v3576 (Main 12:18, owner: one language per label): the Settings page was written in English only - 73 English words
+       with no Arabic anywhere, while the rest of the app was Arabic. The words are replaced after the page is built, so
+       nothing about a row's size, place or order changes: only the text of the leaf that already holds that word. A word
+       that would not fit its row is given a shorter MSA word of the same meaning, never a smaller font or a bigger row. */
+    const SET_AR = {
+        'Settings': 'الإعدادات', 'Display': 'العرض', 'Top icon row': 'صف الأيقونات العلوي', 'Bottom tabs': 'التبويبات السفلية',
+        'Appearance': 'المظهر', 'Main screen': 'الشاشة الرئيسية', 'Light': 'فاتح', 'Dark': 'داكن',
+        'Drawing board': 'لوحة الرسم', 'High Contrast': 'تباين عالٍ', 'Drawing display': 'عرض الرسم',
+        'Default': 'افتراضي', 'On': 'تشغيل', 'Off': 'إيقاف', 'Normal': 'عادي', 'Medium': 'متوسط', 'Thick': 'سميك',
+        'App': 'التطبيق', 'Help': 'المساعدة', 'Layout': 'التخطيط', 'Lock layout': 'قفل التخطيط', 'Reset layout': 'إعادة ضبط التخطيط',
+        'Loupe (magnifier)': 'المكبّر', 'Show loupe when holding in a draw command': 'إظهار المكبّر عند الاستمرار في أمر الرسم',
+        'Check for update': 'التحقق من التحديث', 'Update app': 'تحديث التطبيق', 'Android App': 'تطبيق أندرويد',
+        'Units': 'الوحدات', 'Coordinates': 'الإحداثيات', 'Precision (decimals)': 'الدقة (منازل عشرية)',
+        'Coordinate System / Zone:': 'نظام الإحداثيات / النطاق:', 'Input language: English or Arabic': 'لغة الإدخال والواجهة',
+        'Brightness': 'السطوع', 'Background': 'الخلفية', 'Grid color': 'لون الشبكة', 'Line weight': 'سماكة الخط',
+        'Snap': 'الالتقاط', 'Auto-Snap': 'الالتقاط التلقائي', 'Point': 'نقطة', 'Endpoint': 'نهاية', 'Midpoint': 'منتصف',
+        'Center': 'مركز', 'Intersection': 'تقاطع', 'Perpendicular': 'عمودي', 'Parallel': 'متوازٍ', 'Nearest': 'الأقرب',
+        'Save': 'حفظ', 'Cancel': 'إلغاء', 'Close': 'إغلاق', 'OK': 'موافق', 'Apply': 'تطبيق', 'Reset': 'إعادة ضبط',
+        'Sound': 'الصوت', 'Vibration': 'الاهتزاز', 'Language': 'اللغة', 'Arabic': 'العربية', 'English': 'الإنجليزية',
+        'Permissions & Notifications': 'الأذونات والإشعارات', 'Storage': 'التخزين', 'About': 'حول', 'Version': 'الإصدار'
+    };
+    function arFixSettings() {
+        let isAr = false;
+        try { isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || localStorage.getItem('sc_lang') === 'ar'; } catch (e) {}
+        if (!isAr) return;
+        const pg = document.getElementById('scSetPage'); if (!pg) return;
+        const walk = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT, null);
+        const jobs = []; let n;
+        while ((n = walk.nextNode())) {
+            const raw = n.nodeValue || ''; const key = raw.trim(); if (!key || key.length > 80) continue;
+            if (!/^[\x20-\x7E]+$/.test(key)) continue;
+            let ar = SET_AR[key];
+            if (!ar) { const m = key.match(/^Check for update \(v(.+)\)$/); if (m) ar = 'التحقق من التحديث (نسخة ' + m[1] + ')'; }
+            if (!ar) { const m2 = key.match(/^Update app \(v(.+)\)$/); if (m2) ar = 'تحديث التطبيق (نسخة ' + m2[1] + ')'; }
+            if (ar) jobs.push([n, raw.replace(key, ar)]);
+        }
+        jobs.forEach(([node, txt]) => { node.nodeValue = txt; });
+    }
+    window.SC_arFixSettings = arFixSettings;
+    /* the Layout section is built after the page is mounted, so the words are replaced again once it exists */
+    window.SC_openSettingsPage = function () { openSettingsPage(); [0, 250, 700, 1500].forEach(function (d) { setTimeout(function () { try { arFixSettings(); } catch (e) {} }, d); }); };
     // v61: home look (Light/Dark) and brightness/contrast for the main screen and Settings page
     window.SC_applyHomeLook = function () {
         const p = prefs(), b = (typeof p.bright === 'number' ? p.bright : 100) / 100, c = (typeof p.contrast === 'number' ? p.contrast : 100) / 100;
