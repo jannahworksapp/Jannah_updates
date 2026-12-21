@@ -1675,7 +1675,7 @@ window.SC_acadText = function (t) {
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;">' +
             '<div style="font-size:17px;font-weight:bold;text-align:center;">مشروع جديد<br>New project</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">سيتم مسح الرسم الحالي (' + entities.length + ') . هل تريد حفظه؟ / Current drawing (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') will be cleared.</div>' +
-            '<input id="scNewName" placeholder="Name / الاسم" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
+            '<input id="scNewName" placeholder="' + (window.SC_T2?SC_T2('الاسم','Name'):'Name') + '" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
             B('scNewSave', 'حفظ ثم جديد / Save then New', '#238636') +
             B('scNewDisc', 'تجاهل / Discard', '#b62324') +
             B('scNewCancel', 'إلغاء / Cancel', '#21262d') + '</div>';
@@ -2863,7 +2863,7 @@ window.SC_acadText = function (t) {
         const st = 'width:100%;min-height:44px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:15px;padding:0 10px;box-sizing:border-box;';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;color:#e6edf3;">' +
             '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">SAVE AS / حفظ باسم</div>' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">File name / اسم الملف</label><input id="scSaNm" value="' + esc(nm) + '" style="' + st + '">' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + (window.SC_T2?SC_T2('اسم الملف','File name'):'File name') + '</label><input id="scSaNm" value="' + esc(nm) + '" style="' + st + '">' +
             '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Format / الصيغة</label><select id="scSaFm" style="' + st + '">' +
             opt('scad', 'JannahCAD project (.scad)', true) + opt('dxf', 'AutoCAD DXF (.dxf)') + opt('csv', 'Points CSV (.csv)') + '</select>' +
             '<div id="scSaDest" style="font-size:12px;color:#8b949e;margin-top:8px;line-height:1.5"></div>' +
@@ -3144,7 +3144,7 @@ window.SC_acadText = function (t) {
         hook();
         const zones = (window.SC_zoneOptsHtml ? window.SC_zoneOptsHtml(activeCoordSys) : '');
         const d = overlay('scNewDwg', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('NEW drawing', 'رسم جديد') + '</div>' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Name / الاسم</label><input id="scNdName" value="' + esc(uniqN('Drawing')) + '" style="' + INP + '">' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + (window.SC_T2?SC_T2('الاسم','Name'):'Name') + '</label><input id="scNdName" value="' + esc(uniqN('Drawing')) + '" style="' + INP + '">' +
             '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Zone / النطاق</label><select id="scNdZone" style="' + INP + 'font-size:13px;text-overflow:ellipsis;">' + zones + '</select>' +
             '<div style="font-size:12px;color:#8b949e;margin-top:8px;">Units: meters. If the drawing now open has unsaved work, you are asked first: Save, Do not save, or Cancel.</div>' +
             BTN('scNdGo', 'Create / إنشاء', '#238636') + BTN('scNdNo', 'Cancel / إلغاء', '#21262d'));
@@ -3862,7 +3862,7 @@ window.SC_acadText = function (t) {
         const row = (id, t, on) => '<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"> ' + t + '</label>';
         const crow = (id, cid, t, on, col) => '<div style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"><span style="flex:1">' + t + '</span><input type="color" id="' + cid + '" value="' + col + '" style="width:44px;height:36px;border:0;background:none;"></div>';
         d.innerHTML = '<div style="margin:auto;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,320px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;color:#58a6ff;">حقول اسم النقطة / Point label fields</div>' +
-            crow('scLc', 'scCc', 'Line 1: Code / الكود', c.code, c.cc) + crow('scLn', 'scCn', 'Line 2: Name / الاسم', c.name, c.cn) + crow('scLz', 'scCz', 'Line 3: Elevation Z / المنسوب', c.z, c.cz) +
+            crow('scLc', 'scCc', (window.SC_T2?SC_T2('السطر 1: الكود','Line 1: Code'):'Line 1: Code'), c.code, c.cc) + crow('scLn', 'scCn', (window.SC_T2?SC_T2('السطر 2: الاسم','Line 2: Name'):'Line 2: Name'), c.name, c.cn) + crow('scLz', 'scCz', 'Line 3: Elevation Z / المنسوب', c.z, c.cz) +
             '<div style="max-height:calc(100vh - 330px);min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:4px;">' +
             sl('scLp', 'Size / الحجم (px, Fixed Pixels)', 5, 60, 1, c.px, 'px') +
             sl('scLhm', 'Height / الارتفاع (m, Auto-Scale)', 0.01, 10, 0.01, c.wh, 'm') +
