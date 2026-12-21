@@ -3011,7 +3011,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     };
     toolHandlers.set('selCopy', pt => {
         if (!needSelection()) return;
-        if (stepPoints.length === 0) { copyN = 0; stepPoints.push({ e: pt.e, n: pt.n }); btnFinish.style.display = 'inline-block'; cmdPrompt.innerText = 'COPY: tap DESTINATION (Esc / Finish to end)'; return; }
+        if (stepPoints.length === 0) { copyN = 0; window.SC_copyPlaced = 0; stepPoints.push({ e: pt.e, n: pt.n }); btnFinish.style.display = 'inline-block'; cmdPrompt.innerText = 'COPY: tap DESTINATION (Esc / Finish to end)'; return; }
         const b0 = stepPoints.at(0);
         const de = pt.e - b0.e, dn = pt.n - b0.n;
         saveHistory();
@@ -3026,10 +3026,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             entities.push(c);
         });
         copyN++;
+        window.SC_copyPlaced = (window.SC_copyPlaced || 0) + 1; // v3563: one Undo after a copy must undo the copy itself
         cmdPrompt.innerText = 'COPY #' + copyN + ' placed. Tap next DESTINATION (Esc / Finish to end)';
         render();
     });
-    toolHandlers.set('selCopy_finish', () => { stepPoints = new Array(); const _end = 'COPY ended: ' + copyN + ' copy(ies)'; enterSelectMode(); cmdPrompt.innerText = _end; }); // v3557: the result line is written AFTER the return to select mode, so the PAN hint no longer replaces it (the text itself is unchanged)
+    toolHandlers.set('selCopy_finish', () => { stepPoints = new Array(); window.SC_copyPlaced = 0; const _end = 'COPY ended: ' + copyN + ' copy(ies)'; enterSelectMode(); cmdPrompt.innerText = _end; }); // v3557: the result line is written AFTER the return to select mode, so the PAN hint no longer replaces it (the text itself is unchanged)
 
     // ---------- rotate / mirror / scale on selection ----------
     // Same model as FastView 6.2.5/6.2.6 and AutoCAD mobile MODIFY: select first,

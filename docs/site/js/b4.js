@@ -1214,6 +1214,15 @@ window.SC_acadText = function (t) {
     const prev = window.undo;
     window.undo = function () {
         if (stepPoints.length > 0 && activeTool !== 'select' && activeTool !== 'pan') {
+            /* v3563 (Main): a placed COPY keeps its base point for the next placement, so this press used to remove
+               that spent base point and change nothing on screen - one Undo after a copy looked dead. Now, when a copy
+               has been placed, this press leaves the copy loop and undoes the copy itself, exactly like MOVE. */
+            if (window.SC_copyPlaced && activeTool === 'selCopy') {
+                window.SC_copyPlaced = 0;
+                try { if (window.SC_enterSelectMode) window.SC_enterSelectMode('COPY: undo'); } catch (_) { }
+                stepPoints = new Array();
+                return prev.apply(this, arguments);
+            }
             stepPoints = stepPoints.slice(0, -1);
             cmdPrompt.innerText = 'UNDO: last point removed (' + stepPoints.length + ' kept). Pick the next point.';
             render();
