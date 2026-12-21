@@ -1,5 +1,5 @@
 {
- "version": "v3565",
+ "version": "v3566",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3565: the DXF import count matches what the drawing holds. When a file hatches a boundary it also draws, the hatch is merged into that boundary instead of becoming a second item, but the counter had already counted the merge, so the line said \"DXF IMPORTED: 7 ENTITIES\" over 6 items. The count is now the number of items that actually landed (measured: 6 for that file; 13 + 1 TEXT, unchanged, for a file with no merge; no text, button, size or position changed)."
+ "releaseNotes": "v3566: deleting the open drawing can no longer overwrite another one. After the open board was deleted the canvas kept the drawing with no board name, and Save then fell back to \"My Survey\": measured, \"My Survey\" (2 points) was replaced by the deleted board plus the new point (4 items) and the line still said PROJECT SAVED. A save now writes only the board that is open and still in the list; with no open board the canvas stays in the device crash-recovery slot. No text, button, size or position changed."
 }

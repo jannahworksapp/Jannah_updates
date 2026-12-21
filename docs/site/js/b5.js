@@ -1832,7 +1832,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3565';
+window.SC_VERSION = 'v3566';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2401,7 +2401,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        /* v3566 (measured 06:08): a canvas whose board was deleted is never written into another board. The old fallback
+           picked 'My Survey' whenever the open board was gone: deleting the open board and pressing Save replaced
+           'My Survey' (2 points) with the deleted board's drawing plus the new point (4 items) and still said PROJECT
+           SAVED. Only a board that is open AND still in the list is written; otherwise the canvas stays in the crash
+           recovery slot, which origSave() writes. No text, button, size or position changes. */
+        window.saveProjectLocal = function () {
+            window.SC_bigNow = true;
+            try {
+                let nm = null; try { const st = store(); nm = (st && st.current && st.list && st.list[st.current]) ? st.current : null; } catch (_) { }
+                if (nm) saveCurrent(nm);
+            } finally { window.SC_bigNow = false; }
+            origSave();
+        };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {

@@ -343,7 +343,19 @@
     // keep the legacy crash-recovery slot in sync whenever the user saves
     const origSave = window.saveProjectLocal;
     if (typeof origSave === 'function') {
-        window.saveProjectLocal = function () { window.SC_bigNow = true; try { saveCurrent(store().current || 'My Survey'); } finally { window.SC_bigNow = false; } origSave(); };
+        /* v3566 (measured 06:08): a canvas whose board was deleted is never written into another board. The old fallback
+           picked 'My Survey' whenever the open board was gone: deleting the open board and pressing Save replaced
+           'My Survey' (2 points) with the deleted board's drawing plus the new point (4 items) and still said PROJECT
+           SAVED. Only a board that is open AND still in the list is written; otherwise the canvas stays in the crash
+           recovery slot, which origSave() writes. No text, button, size or position changes. */
+        window.saveProjectLocal = function () {
+            window.SC_bigNow = true;
+            try {
+                let nm = null; try { const st = store(); nm = (st && st.current && st.list && st.list[st.current]) ? st.current : null; } catch (_) { }
+                if (nm) saveCurrent(nm);
+            } finally { window.SC_bigNow = false; }
+            origSave();
+        };
     }
     // save the open drawing when the page is hidden/closed
     window.addEventListener('pagehide', () => {
