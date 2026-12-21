@@ -1,5 +1,5 @@
 {
-  "version": "v3572",
+  "version": "v3573",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3572: GRID/ZOOM moved into the command line message row in place of \"Last Project Restored\" (5 s message then back), and every file carries the same version number."
+  "releaseNotes": "v3573: the board no longer paints the GRID/ZOOM line in Arabic mode either - the command row alone carries it."
 }

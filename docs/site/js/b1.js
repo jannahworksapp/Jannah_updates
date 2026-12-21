@@ -1543,7 +1543,7 @@ function drawGrid() {
         /* v3572 (owner 21 Dec, item 6): GRID/ZOOM is no longer painted on the board - it lives in the command line's own
            message row in place of the "Last Project Restored" text (module at the end of this file). Nothing else moves. */
         y0 = _noteY;
-        if (false) { } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        /* v3572: nothing is painted on the board for GRID/ZOOM in either language - the command row owns it. */
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';

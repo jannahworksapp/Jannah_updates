@@ -576,7 +576,9 @@ function drawGrid() {
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = _noteY; if (_arM) { _arDraw(8, y0); } else { ctx.fillText(gt + '   ' + zt, 8, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        /* v3572 (owner 21 Dec, item 6): GRID/ZOOM is no longer painted on the board - the command line's message row
+           carries it in place of the "Last Project Restored" text. Kept identical to b1.js. */
+        y0 = _noteY;
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';

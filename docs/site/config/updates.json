@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3572",
-  "releaseNotes": "v3572: GRID/ZOOM moved into the command line message row in place of \"Last Project Restored\" (5 s message then back), and every file carries the same version number.",
+  "latestVersion": "v3573",
+  "releaseNotes": "v3573: the board no longer paints the GRID/ZOOM line in Arabic mode either - the command row alone carries it.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
