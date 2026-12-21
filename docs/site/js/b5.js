@@ -4659,7 +4659,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var words = lbs.map(function (l) { return (l.textContent || '').trim(); });
     var key = innerWidth + '|' + ar + '|' + words.join(',');
     if (key !== _duKey) {
-      _duKey = key; _duSize = 0;
+      _duKey = key; _duSize = 0; _duFinal = 0; _duQuiet = false;
       if (!_duCv) { try { _duCv = document.createElement('canvas').getContext('2d'); } catch (e) { _duCv = null; } }
       var fam = 'Arial'; try { fam = getComputedStyle(lbs[0]).fontFamily || 'Arial'; } catch (e) {}
       /* the narrowest tile decides: 41 px wide minus 2 px interior on each side */
@@ -4678,6 +4678,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (!_duSize) _duSize = 9;
     }
     if (!_duSize) return;
+    /* v3577 (Main 14:32): the row settled on one size, then the next pass started again from the canvas candidate and walked
+       the same ladder down, writing every rung on the way - 16 style writes a second at rest, the whole of gate 4's number.
+       When every tile already renders at the size this pass last settled on, there is nothing to do. */
+    if (_duQuiet) return;
+    var _duStart = parseFloat(getComputedStyle(lbs[0]).fontSize) || 0;
     /* the canvas measurement decides the starting size; the real boxes decide the last word. If any tile still reports an
        overflow at that size, step down one candidate and measure again - the size the row keeps is the largest one that
        leaves every tile unclipped, which is what the owner asked for. */
@@ -4687,11 +4692,18 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var px = cands2[ci] + 'px';
       /* only a label that does not already RENDER at this size is written - writing the same value again on every pass kept an
          idle board busy (gate 8 counts writes per second). */
-      lbs.forEach(function (l) { if (getComputedStyle(l).fontSize !== px) { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
+      /* v3577 (Main 14:31): the comparison was by string, and the browser reports a computed size with more decimals than the
+         candidate ('12.15px' against '12.1px'), so this wrote the same size on every pass - about 16 writes a second at rest,
+         the whole of gate 4's idle number. It compares the numbers now. */
+      lbs.forEach(function (l) { var _cur = parseFloat(getComputedStyle(l).fontSize) || 0, _want = parseFloat(px) || 0;
+        if (Math.abs(_cur - _want) > 0.05) { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
       var bad = 0;
       for (var k = 0; k < lbs.length; k++) { var l2 = lbs[k]; if (l2.scrollWidth > l2.clientWidth + 0.5 || l2.scrollHeight > l2.clientHeight + 0.5) { bad++; break; } }
-      if (!bad) { _duSize = cands2[ci]; break; }
+      if (!bad) { _duSize = cands2[ci]; _duFinal = cands2[ci]; break; }
+      _duFinal = cands2[ci];
     }
+    /* if the ladder came back to the size the row was already rendering, the row is settled: stop walking it every pass */
+    if (_duFinal && Math.abs(_duFinal - _duStart) <= 0.05) _duQuiet = true;
   }
   window.SC_dockUniform = dockUniform;
   /* v3576 (Main 13:21): a top bar label may take two lines, but they must stay inside the button. The label's box was fixed
