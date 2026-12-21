@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3596",
-  "releaseNotes": "v3596: settings row icons no longer touch their word - measured gap was 0.00 px, now 6 px, with no change to any row, icon or word size.",
+  "latestVersion": "v3597",
+  "releaseNotes": "v3597: the home GPS note reads clearly in one line, and the project card counts and date keep the Arabic order («0 نقطة · 0 عناصر»).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

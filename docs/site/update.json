@@ -1,5 +1,5 @@
 {
-  "version": "v3596",
+  "version": "v3597",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3596: settings row icons no longer touch their word - measured gap was 0.00 px, now 6 px, with no change to any row, icon or word size."
+  "releaseNotes": "v3597: the home GPS note reads clearly in one line, and the project card counts and date keep the Arabic order («0 نقطة · 0 عناصر»)."
 }
