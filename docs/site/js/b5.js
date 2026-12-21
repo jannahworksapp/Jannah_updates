@@ -665,7 +665,7 @@
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
     const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
-      /* v3621 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
+      /* v3622 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
          second-language line on a 28 px label. The wording is unchanged. */
@@ -674,7 +674,7 @@
         if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt)lb.setAttribute('data-ar',_arTxt);
         if(lb.hasAttribute('data-ar-shown'))lb.removeAttribute('data-ar-shown');
         if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;
-        /* v3621: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
+        /* v3622: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
              lines inside its own box (9 px, line-height 1, overflow hidden). Tile size, place, colour and wording unchanged. */
           if(lb.style.getPropertyValue('overflow')!=='hidden')lb.style.setProperty('overflow','hidden','important');
           if(lb.style.getPropertyValue('line-height')!=='1')lb.style.setProperty('line-height','1','important');
@@ -847,7 +847,7 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3621 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3622 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3621';
+window.SC_VERSION = 'v3622';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6110,4 +6110,40 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     } catch (e) { return 'x'; }
   }
   setInterval(function () { try { var s = extSig(); if (s !== __sig) { __sig = s; applyNow(); } } catch (e) {} }, 400);
+})();
+
+/* ============================================================================
+   v3622 (Main 20:43/20:46, Mando item 2 «أصغر نص ≥ 9px»): the fab labels and the three column buttons were the
+   last text on screen below 9 px (measured on v3622 at 412: «ID POINT» and «DIST» 8.4 px, #scBtnSize 8.1 px).
+   This pass puts them back on the 9 px floor after every render, on load and on resize. It writes ONLY when the
+   size on screen is below 9, so a board at rest still writes nothing (idle stayed 0 writes/s on v3622 and must
+   stay 0). Nothing about a button's box, place, colour or wording changes: measured, «ID POINT» wraps to two
+   lines inside the same 40x40 tile and «DIST» stays one line, both inside the same button.
+   ============================================================================ */
+(function () {
+  var SEL = '.fab-container .fab-btn .lb,#scBtnSize,#scBtnColor,#scBtnText';
+  function lab9() {
+    try {
+      var els = document.querySelectorAll(SEL);
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i];
+        if (!e || !e.offsetHeight) continue;
+        var fs = parseFloat(getComputedStyle(e).fontSize) || 0;
+        if (fs && fs < 9) e.style.setProperty('font-size', '9px', 'important');
+      }
+    } catch (_) { }
+  }
+  window.SC_lab9 = lab9;
+  try {
+    var o = window.render;
+    if (typeof o === 'function' && !o.__lab9) {
+      var w = function () { var r = o.apply(this, arguments); lab9(); return r; };
+      w.__lab9 = 1; window.render = w;
+    }
+  } catch (_) { }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(lab9, 1500); });
+  else setTimeout(lab9, 1500);
+  var t = null;
+  window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(lab9, 250); });
+  setTimeout(lab9, 4000);
 })();
