@@ -1347,3 +1347,5 @@ html[data-sc-lang="ar"] .sc-hm-meta, html[data-sc-lang="ar"] .sc-set-title {
 /* v3596 (Main 18:17): a settings row icon was flush against its word - measured gap 0.00 px (word right edge 361.0, icon left edge 361.0). The inline style carried margin-right, which in this RTL row falls on the outer side, away from the word. The gap is added on the side that faces the word; no row, icon or word size changes. */
 #scSetPage .sc-sp-row span[data-no-i18n] svg{ margin-left:6px !important; }
 #scNotes [data-ar]::after{text-align:left}
+/* v3607 (Main 19:49): Arabic text in the command strip must run right-to-left: direction and alignment only, no size, height or font change. */
+html[data-sc-lang="ar"] #cmdPrompt, html[data-sc-lang="ar"] #scPrompt { direction: rtl !important; text-align: right !important; }

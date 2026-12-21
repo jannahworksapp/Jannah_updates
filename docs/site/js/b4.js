@@ -392,7 +392,7 @@
 })();
 
 // v266 (Main 08:23): one shape for dialog titles - English above, Arabic under it, the same as the dock tabs.
-window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحداثيات)","New board":"لوحة جديدة","Point Size":"حجم النقطة","File":"ملف","Ortho (F8)":"متعامد (F8)","LWT line weights":"سماكة الخطوط","Auto-Snap":"الالتقاط التلقائي","Node":"عقدة","Endpoint":"نقطة النهاية","Midpoint":"نقطة المنتصف","Center":"المركز","Intersection":"نقطة التقاطع","Perpendicular":"عمودي على","Tangent":"مماس","Nearest":"الأقرب","Parallel":"موازي","Extension":"امتداد","Quadrant":"ربع","Insertion":"نقطة الإدراج","Snap":"التقاط","Object Snap":"التقاط الكائنات","Grid Snap":"التقاط الشبكية","Polar":"قطبي","Tracking":"تتبع","None":"بدون"};
+window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحداثيات)","New board":"لوحة جديدة","Point Size":"حجم النقطة","File":"ملف","Ortho (F8)":"متعامد (F8)","LWT line weights":"سماكة الخطوط","Auto-Snap":"الالتقاط التلقائي","Node":"عقدة","Endpoint":"نقطة النهاية","Midpoint":"نقطة المنتصف","Center":"المركز","Intersection":"نقطة التقاطع","Perpendicular":"عمودي على","Tangent":"مماس","Nearest":"الأقرب","Parallel":"موازي","Extension":"امتداد","Quadrant":"ربع","Insertion":"نقطة الإدراج","Snap":"التقاط","Snap":"التقاط","SNAP":"التقاط","Snap \u25be":"التقاط \u25be","SNAP \u25be":"التقاط \u25be","Snap شغال/مقفول":"الالتقاط: مفعّل / متوقف","Object Snap":"التقاط الكائنات","Grid Snap":"التقاط الشبكية","Polar":"قطبي","Tracking":"تتبع","None":"بدون"};
 
 // v266 (Main 08:24): a button or title written as "English / عربي" showed both languages on ONE line. Split it:
 // the English stays the label, the Arabic becomes the under-line, the same shape as the dock tabs.
