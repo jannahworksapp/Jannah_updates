@@ -3573,7 +3573,12 @@ window.SC_acadText = function (t) {
   // data-i - the Home button (class sc-dk-home) read "🏠 Home" in English and "🏠 Home الرئيسية" in Arabic, so a layout saved in one
   // language was not found in the other. The key is now the element's own class for a dock button, never its label; a dock button
   // still keyed the old way is still found (see savedFor).
-  const K = el => el.id || (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : (el.className.toString().replace(/\s+/g, '.') + ':' + (el.innerText || '').trim().slice(0, 12)));
+  /* v3624 (Main 21:04, Mando: DIST and ID POINT vanished from his phone's right column): every fab button without an id
+     used to share one saved key ('fab-btn'), so a layout saved from one of them put ALL of them at the same place and the
+     others ended up stacked/hidden. The key is now the button's own index in the fab column - stable across languages. */
+  const _fabIx = el => { try { return [...document.querySelectorAll('.fab-container .fab-btn')].indexOf(el); } catch (e) { return -1; } };
+  const K = el => el.id || (el.classList.contains('fab-btn') && _fabIx(el) >= 0 ? 'fab' + _fabIx(el) :
+    (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : (el.className.toString().replace(/\s+/g, '.') + ':' + (el.innerText || '').trim().slice(0, 12))));
   const savedFor = (L, el) => { const k = K(el); if (L[k]) return L[k]; if (el.classList && el.classList.contains('sc-dk') && el.dataset.i == null) { const pre = el.className.toString().replace(/\s+/g, '.') + ':'; for (const kk in L) if (kk.indexOf(pre) === 0) return L[kk]; } return null; }; // an older label key for the same dock button
   const saved = () => { try { return (JSON.parse(localStorage.getItem('sc_layout') || '{}').p) || {}; } catch (e) { return {}; } };
   const q = {
@@ -3584,6 +3589,16 @@ window.SC_acadText = function (t) {
   };
   function put(el, x, y, w, h) {
     if (!el) return;
+    /* v3624 (Main 21:04, decision (ج)+(ب)): a saved position that lands outside the screen, or with a zero/negative box, is
+       ignored - the button keeps its default place. A valid button never moves: this only rejects values that would put a
+       button where it cannot be seen or tapped. sc_layout itself is never cleared. */
+    try {
+      if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) return;
+      if (w < 8 || h < 8) return;
+      const _vw = innerWidth || document.documentElement.clientWidth || 360;
+      const _vh = (window.visualViewport && window.visualViewport.height) || innerHeight || 640;
+      if (x + w <= 4 || y + h <= 4 || x >= _vw - 4 || y >= _vh - 4) return;
+    } catch (_e) { }
     const s = el.style;
     if (el.classList.contains('sc-dk')) { s.setProperty('flex-direction', 'column', 'important'); s.setProperty('align-items', 'center', 'important'); s.setProperty('justify-content', 'center', 'important'); s.setProperty('background', '#161b22', 'important'); s.setProperty('border', '1px solid #30363d', 'important'); s.setProperty('border-radius', '8px', 'important'); }
     s.setProperty('position', 'fixed', 'important'); s.setProperty('left', Math.round(x) + 'px', 'important'); s.setProperty('top', Math.round(y) + 'px', 'important');
@@ -3610,7 +3625,23 @@ window.SC_acadText = function (t) {
     const W = innerWidth, H = Math.floor((window.visualViewport && window.visualViewport.height) || innerHeight), sv = saved();
     // v274 (Main 13:45): under 325 px the 7 top tabs wrap to two rows (4 + 3), each at least 44 wide; everything below moves down by DY. At 325+ DY is 0 and nothing changes.
     const WRAP = W < 325, RY = 48 + (WRAP ? 48 : 0), DY = (WRAP ? 48 : 0) + 12; window.SC_dy = DY; try { document.documentElement.style.setProperty('--sc-dy', DY + 'px'); } catch (e) {}
-    const P = (el, x, y, w, h) => { if (el && !savedFor(sv, el)) put(el, x, y, 40, 40); }; /* local build: one button size 40x40 */
+    /* v3624 (Main 21:04/21:05, Mando: DIST and ID POINT missing from his right column): a saved sc_layout entry used to
+       skip the default placement even when nothing ever applies that saved position in this build - the button was left
+       where an older pass had put it, which on his phone is off the column (measured: the ID button at 0,379 on a 270 px
+       screen). Now the default is skipped only when the button really sits at a valid on-screen position; otherwise it is
+       placed back. A correctly placed button is never touched. */
+    const _placed = el => {
+      try {
+        const s = el.style;
+        const lx = parseFloat(s.getPropertyValue('left')), ty = parseFloat(s.getPropertyValue('top'));
+        const vw = innerWidth || document.documentElement.clientWidth || 360;
+        const vh = (window.visualViewport && window.visualViewport.height) || innerHeight || 640;
+        if (!isFinite(lx) || !isFinite(ty)) return false;
+        if (lx < -8 || ty < -8 || lx >= vw - 8 || ty >= vh - 8) return false;
+        return true;
+      } catch (e) { return false; }
+    };
+    const P = (el, x, y, w, h) => { if (!el) return; if (savedFor(sv, el) && _placed(el)) return; put(el, x, y, 40, 40); }; /* local build: one button size 40x40 */
     // top row (sketch 1:34): HOME, DATA, AREA, COGO, POINTS, LAYERS, FIELD
     const cw = Math.floor(W / 7); let hw = cw + 14, ow = Math.floor((W - hw) / 6), tGap = 4, tCompact = false;
     // v273 (Main 09:21): every top-row button is at least 44 px wide. When the proportional cells are narrower than that,

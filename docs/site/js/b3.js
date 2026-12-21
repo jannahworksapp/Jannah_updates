@@ -3624,9 +3624,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
   const locked = () => localStorage.getItem(LOCK) !== '0';
   // v274 (Main 15:35): same key as sketchlayout.js - a dock button is keyed on its own class, never on its visible label, so a
   // position saved in English is found in Arabic and the other way round. An older label key is still read (savedFor).
-  const keyOf = el => el.id || (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : (el.className.toString().replace(/\s+/g, '.') + ':' + (el.innerText || '').trim().slice(0, 12)));
+  const _fabIx3 = el => { try { return [...document.querySelectorAll('.fab-container .fab-btn')].indexOf(el); } catch (e) { return -1; } };
+  const keyOf = el => el.id || (el.classList.contains('fab-btn') && _fabIx3(el) >= 0 ? 'fab' + _fabIx3(el) : (el.classList.contains('sc-dk') ? (el.dataset.i != null ? 'dk' + el.dataset.i : 'dk:' + el.className.toString().replace(/\s+/g, '.')) : (el.className.toString().replace(/\s+/g, '.') + ':' + (el.innerText || '').trim().slice(0, 12))));
   const savedFor = (L, el) => { const k = keyOf(el); if (L[k]) return L[k]; if (el.classList && el.classList.contains('sc-dk') && el.dataset.i == null) { const pre = el.className.toString().replace(/\s+/g, '.') + ':'; for (const kk in L) if (kk.indexOf(pre) === 0) return L[kk]; } return null; };
   const park = (el, x, y, w0, h0, yOnly) => {
+    /* v3624 (Main 21:06, Mando: DIST and ID POINT missing from his phone): a saved entry written by an older build is an
+       object ({x,y,w,h}), while this pass reads fractions (v[0], v[1]). Reading v[0] off an object gave undefined, so
+       park() wrote left:NaNpx / top:NaNpx - the browser drops an invalid value and the button stayed at left:0, outside
+       the column. Non-finite coordinates are refused here, so the default placement stands. */
+    if (!isFinite(x) || !isFinite(y)) return null;
     const w = w0 || el.offsetWidth, h = h0 || el.offsetHeight;
     const cw = w || 44, ch = h || 44; // a hidden button reports 0x0: clamp with the 44 px minimum, never freeze width:0
     x = Math.max(0, Math.min(innerWidth - cw, x)); y = Math.max(0, Math.min(innerHeight - ch, y));
@@ -3676,7 +3682,17 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
       if (el.__scW !== w0) { el.__scW = w0; el.__scN = 1; waiting = true; return; }
       el.__scN = (el.__scN || 1) + 1;
       if (el.__scN < 3) { waiting = true; return; }
-      unpark(el); park(el, v[0] * innerWidth, v[1] * innerHeight, w0, h0, yOnly);
+      /* v3624: read both saved shapes - [fx,fy] fractions (this build) and {x,y} absolute pixels (older builds, which is
+         what Mando's phone holds). A value that cannot be read, or that lands outside the screen, is ignored so the button
+         keeps its default place. Nothing valid is moved. */
+      let _fx = NaN, _fy = NaN;
+      if (Array.isArray(v)) { _fx = v[0] * innerWidth; _fy = v[1] * innerHeight; }
+      else if (v && isFinite(v.x) && isFinite(v.y)) {
+        const _ax = v.x <= 1.5 ? v.x * innerWidth : v.x, _ay = v.y <= 1.5 ? v.y * innerHeight : v.y;
+        _fx = _ax; _fy = _ay;
+      }
+      if (!isFinite(_fx) || !isFinite(_fy) || _fx < -2 || _fy < -2 || _fx > innerWidth - 8 || _fy > innerHeight - 8) return;
+      unpark(el); park(el, _fx, _fy, w0, h0, yOnly);
     });
     if (waiting) armRetry(); else if (_watch) { clearInterval(_watch); _watch = null; }
   }
