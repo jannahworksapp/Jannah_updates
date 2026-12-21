@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3577",
-  "releaseNotes": "v3577: one word per label in the interface's own language (the English line is gone in Arabic and comes back in English), the permissions dialog and the status line follow the same rule, the Arabic label's line box holds its ink (تحديد / تحريك / تراجع were cut), row labels stop at 9 px in English too, Zoom All reads الكل and the dock tile reads Meas., Help says زر.",
+  "latestVersion": "v3578",
+  "releaseNotes": "v3578: the dock stops re-walking its own size ladder on every pass - idle style writes go from 4.8 a second to 0 with the board open or closed (gate 4 and gate 8 now pass).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
