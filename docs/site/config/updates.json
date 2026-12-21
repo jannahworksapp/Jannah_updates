@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3594",
-  "releaseNotes": "v3594: the last two labels that still went under 9 px at 320 («لون», «نص») now hold 9 px - every topbar and dock label measures 9.0 or more at 320 and 412.",
+  "latestVersion": "v3595",
+  "releaseNotes": "v3595: the last sub-9px label writer is gone - the row fit pass had a 6.5 px branch that took the English fab labels «Color» / «Size» / «Text» to 6.5 px; every label now stops at 9 px.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
