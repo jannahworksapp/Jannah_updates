@@ -319,7 +319,7 @@
                 if ((m = /^(\d+) - (.+)$/.exec(t)) && AR[m[2]]) a = m[1] + ' - ' + AR[m[2]];
                 else if ((m = /^(.+?) (\(\.\w+\))$/.exec(t)) && AR[m[1]]) a = AR[m[1]] + ' \u2066' + m[2] + '\u2069';
                 else if ((m = /^Device backup: (\d+) items? saved\.$/.exec(t))) a = 'نسخة احتياطية على الجهاز: ' + m[1] + ' عنصر محفوظ';
-                else if ((m = /^(\d+) item\(s\) will be saved$/.exec(t))) a = 'سيتم حفظ ' + m[1] + ' عنصر';
+                else if ((m = /^(\d+) item\(s\) will be saved$/.exec(t))) { /* v3599: the count had one Arabic form for every number («0 عنصر») - proper MSA forms by count */ var _n = +m[1]; a = _n === 0 ? 'لن يتم حفظ أي عنصر' : _n === 1 ? 'سيتم حفظ عنصر واحد' : _n === 2 ? 'سيتم حفظ عنصرين' : _n <= 10 ? 'سيتم حفظ ' + _n + ' عناصر' : 'سيتم حفظ ' + _n + ' عنصراً'; }
                 else if ((m = /^Project Data \((\d+) Points\)$/.exec(t))) a = 'بيانات المشروع (' + m[1] + ' نقطة)';
             }
             if (!a) { const q = PREF.find(x => t.indexOf(x[0]) === 0); if (q) a = q[1]; }
