@@ -4683,10 +4683,26 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
   }
   window.SC_dockUniform = dockUniform;
+  /* v3576 (Main 13:21): a top bar label may take two lines, but they must stay inside the button. The label's box was fixed
+     at 18 px, so the second line painted over the border. The box now grows to the room the button has (icon 18 + padding 2
+     of 42), and the size steps down only if the two lines still do not fit. */
+  function topbarLabelsFit() {
+    var lbs = [].slice.call(document.querySelectorAll('#scTopbar .sc-tb .sc-tb-lb'));
+    for (var i = 0; i < lbs.length; i++) {
+      var l = lbs[i], b = l.closest('.sc-tb'); if (!b) continue;
+      var room = Math.max(14, b.clientHeight - 18 - 2);
+      if (l.style.getPropertyValue('height') !== 'auto' || l.style.getPropertyPriority('height') !== 'important') { l.style.setProperty('height', 'auto', 'important'); l.style.setProperty('max-height', room + 'px', 'important'); }
+      var g = 0, fs = parseFloat(getComputedStyle(l).fontSize) || 9;
+      while (g < 4 && (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5)) {
+        fs = Math.max(6.5, Math.round((fs - 0.5) * 10) / 10); l.style.setProperty('font-size', fs + 'px', 'important'); g++;
+      }
+    }
+  }
+  window.SC_topbarLabelsFit = topbarLabelsFit;
   /* the format pass does not always reach the dock on a wide screen, so the row's one size is also taken on its own after the
      page settles and on every resize. Same function, same result - it only writes when the size changes. */
   try {
-    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); } catch (e) {} }, d); });
+    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); } catch (e) {} }, d); });
     window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
     window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
   } catch (e) {}
@@ -5217,7 +5233,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var _pinned = !!(parseFloat(el.style.width) > 0 && parseFloat(el.style.height) > 0);
         var _ck = innerWidth + '|' + _pinW + '|' + _pinH + '|' + t;
         var _cc = c.__scFit;
-        if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) return;
+        if (_cc && _cc.k === _ck && c.style.getPropertyValue('font-size') === _cc.fs && c.style.getPropertyValue('line-height') === _cc.lh) { /* v3576 (Main 13:21): the cached size was returned without ever checking that the label's own box holds it, so a size
+            that overflows by a pixel stayed for ever. The check runs on the cached path too now, and steps the size down. */
+            try { var _f0 = parseFloat(_cc.fs) || 9, _g0 = 0;
+              while (_g0 < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
+                _f0 = Math.max(6.5, Math.round((_f0 - 0.5) * 10) / 10); sv(c, 'font-size', _f0 + 'px', 'important'); _g0++; }
+            } catch (e) {} return; }
         var _mm = __fitMem[_ck];
         if (_mm) {
           sv(c, 'max-width', lim + 'px', 'important');
@@ -5731,7 +5752,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
          them overflowed by 1 px). The owner's order: ONE size per screen, the largest that leaves every tile unclipped. The
          size is measured with the canvas, not by writing it into the page and reading back, so no tile is re-laid out while
          the size is being chosen. */
-      dockUniform();
+      dockUniform(); try { topbarLabelsFit(); } catch (e) {}
       __scSnap();
       try { __scBlockFit(_allLb); } catch (e) {}
     } catch (e) {}
