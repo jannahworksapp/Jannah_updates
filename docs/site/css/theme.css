@@ -1321,3 +1321,7 @@ html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-lb, html #scStrip .sc-st .s
 #scCmdBar { flex-wrap: nowrap !important; }
 #scCmdBar .pr { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
   max-height: 25px !important; height: 25px !important; line-height: 25px !important; display: block !important; }
+
+/* v3576 (Main 13:18): the top bar label wrapped to two lines inside a 39 px button and the second line painted outside it
+   (Zoom All: "عرض الكل" -> "عرض" / "الكل"). The word is one line now; the Arabic word itself is a single MSA word. */
+html[data-sc-lang="ar"] #scTopbar .sc-tb .sc-tb-lb, #scTopbar .sc-tb .sc-tb-lb { white-space: nowrap !important; line-height: 1 !important; overflow: visible !important; }

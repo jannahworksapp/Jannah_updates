@@ -5231,6 +5231,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', '1', 'important');
           }
           sv(c, 'font-size', _mm.fs, 'important');
+          /* v3576 (Main 13:18): a size whose line box is one pixel taller than the label's own box reads as clipped on the
+             board (Undo at 13 px, Redraw at 9.5 px). If the rendered box overflows, the size steps down until it does not -
+             the label stays inside its button instead of painting over the border. */
+          try { var _fs2 = parseFloat(_mm.fs) || 9, _gd = 0;
+            while (_gd < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
+              _fs2 = Math.max(6.5, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
+          } catch (e) {}
           c.__scFit = { k: _ck, fs: _mm.fs, lh: _mm.lh };
           c.dataset.fitLb = '1';
           if (_mm.best < minUsed) minUsed = _mm.best;

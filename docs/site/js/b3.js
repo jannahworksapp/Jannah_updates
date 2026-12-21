@@ -2667,7 +2667,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
-        ['tbFit', '⤢', 'Zoom All', 'عرض الكل', () => zoomExtents()],
+        ['tbFit', '⤢', 'Zoom All', 'ملاءمة', () => zoomExtents()],
         ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say('REDRAWN'); }]
     ];
     function sync() {
