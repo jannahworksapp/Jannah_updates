@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3624';
+window.SC_VERSION = 'v3625';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6207,4 +6207,75 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   document.addEventListener('pointerdown', hide, true);
   document.addEventListener('touchstart', hide, { capture: true, passive: false });
   document.addEventListener('mousedown', hide, true);
+})();
+
+/* ============================================================================
+   v3625 (Main 21:19, decision (ب), after Mando: «بقول بيظهروا فوق بعض»): DIST and ID POINT were laid out on the same slots
+   as the rail buttons. Measured in a CLEAN profile (no saved layout): DIST 369,119 and ID POINT 369,160 on 412x915, and
+   241,90 / 241,118 on 270x585 - elementFromPoint at the centre of each returned «رسم» / «قياس», not the fab button. The
+   cause is the fab container sharing the rail column's top, so its two children flow into the first two rail slots. A
+   z-index cannot fix it: .fab-container is its own stacking context (z 40) and the rail buttons carry z 91.
+   This pass does nothing at all unless a fab button is really covered by the rail (elementFromPoint). When it is, the
+   covered button is put in the first free slot BELOW the lowest rail button, in the same column and the same size, one tile
+   gap apart, DIST above ID POINT. A button that is not covered is never touched, so an arrangement the owner saved in
+   sc_layout stays exactly where he put it. If there is not enough room for the button, nothing is written.
+   ============================================================================ */
+(function () {
+  var GAP = 4;
+  function visible(e) { if (!e || !e.offsetHeight) return false; var cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05; }
+  function place() {
+    try {
+      var fabs = [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).filter(function (e) {
+        return visible(e) && !e.id; /* #scFabGps keeps its own place - it is not one of the two column buttons */
+      });
+      if (!fabs.length) return;
+      var vw = innerWidth, vh = (window.visualViewport && window.visualViewport.height) || innerHeight;
+      var rail = [].slice.call(document.querySelectorAll('#scDock .sc-dk,#scTopbar button,.sc-tb,.sc-rail-btn')).filter(function (e) {
+        if (!visible(e) || fabs.indexOf(e) >= 0) return false;
+        var r = e.getBoundingClientRect();
+        return r.left > vw * 0.55 && r.top > vh * 0.12;
+      });
+      if (!rail.length) return;
+      var covered = fabs.filter(function (f) {
+        var r = f.getBoundingClientRect();
+        var at = document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2));
+        if (!at || at === f || f.contains(at)) return false;
+        return rail.some(function (e) { return e === at || e.contains(at); }) || !!(at.closest && at.closest('#scDock'));
+      });
+      if (!covered.length) return; /* the owner's own arrangement, or a column that already works: nothing to do */
+      var lowest = 0, colLeft = null;
+      rail.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > lowest) lowest = r.bottom; if (colLeft === null) colLeft = Math.round(r.left); });
+      var keep = fabs.filter(function (f) { return covered.indexOf(f) < 0; }).map(function (f) { return f.getBoundingClientRect(); });
+      var order = covered.slice().sort(function (a, b) { return (/DIST|مسافة/.test(a.innerText || '') ? 0 : 1) - (/DIST|مسافة/.test(b.innerText || '') ? 0 : 1); });
+      var plan = [], slot = Math.round(lowest + GAP);
+      for (var i = 0; i < order.length; i++) {
+        var th = Math.round(order[i].getBoundingClientRect().height) || 40;
+        for (var g = 0; g < 40; g++) {
+          var clash = keep.some(function (r) { return slot < r.bottom + GAP && slot + th + GAP > r.top; });
+          if (!clash) break;
+          slot += th + GAP;
+        }
+        if (slot + th > vh - 4) return; /* no room below the column: write nothing rather than invent a place */
+        plan.push([order[i], slot]);
+        slot += th + GAP;
+      }
+      plan.forEach(function (p) {
+        var f = p[0], top = p[1] + 'px';
+        if (f.style.getPropertyValue('top') !== top) f.style.setProperty('top', top, 'important');
+        if (f.style.getPropertyValue('bottom') !== 'auto') f.style.setProperty('bottom', 'auto', 'important');
+        if (colLeft !== null && f.style.getPropertyValue('left') !== colLeft + 'px') f.style.setProperty('left', colLeft + 'px', 'important');
+        if (f.style.getPropertyValue('right') !== 'auto') f.style.setProperty('right', 'auto', 'important');
+      });
+    } catch (_) { }
+  }
+  window.SC_fabPlace = place;
+  try {
+    var o = window.render;
+    if (typeof o === 'function' && !o.__fabplace) { var w = function () { var r = o.apply(this, arguments); try { place(); } catch (_) { } setTimeout(place, 80); return r; }; w.__fabplace = 1; window.render = w; }
+  } catch (_) { }
+  function boot() { setTimeout(place, 2200); setTimeout(place, 5000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  var t = null;
+  window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(place, 300); });
+  window.addEventListener('orientationchange', function () { setTimeout(place, 600); });
 })();
