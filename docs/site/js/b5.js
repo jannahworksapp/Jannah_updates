@@ -665,7 +665,7 @@
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
     const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
-      /* v3622 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
+      /* v3623 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
          second-language line on a 28 px label. The wording is unchanged. */
@@ -674,7 +674,7 @@
         if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt)lb.setAttribute('data-ar',_arTxt);
         if(lb.hasAttribute('data-ar-shown'))lb.removeAttribute('data-ar-shown');
         if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;
-        /* v3622: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
+        /* v3623: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
              lines inside its own box (9 px, line-height 1, overflow hidden). Tile size, place, colour and wording unchanged. */
           if(lb.style.getPropertyValue('overflow')!=='hidden')lb.style.setProperty('overflow','hidden','important');
           if(lb.style.getPropertyValue('line-height')!=='1')lb.style.setProperty('line-height','1','important');
@@ -847,7 +847,7 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3622 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3623 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3622';
+window.SC_VERSION = 'v3623';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4343,7 +4343,32 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                        write fought fitLabels (which owns label sizes now) on every pass - the last 2 writes/s at rest. */
                     if (el.dataset.prKey === _key && el.dataset.prSz) return;
                     wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
-                    while (cut() && k > 0.4 && base * k > _fl) { k -= 0.05; wr(el, (base * k).toFixed(2) + 'px'); if (sp !== el) wr(sp, (base * k).toFixed(2) + 'px'); }
+                    /* v3623 (Mando 20:47/20:53 through Main): the move hint never goes below 9 px, and its size is decided
+                       from the sentence itself, not from the box: the sentence is measured on ONE line at 9 px. If it fits,
+                       the saved size stays. If not, the hint is 9 px and wraps - the row takes the height it needs (3 lines
+                       at 320 = 43 px), and that height comes out of the drawing area. No other button or row moves.
+                       Deciding it this way keeps the size stable: shrinking against an already-wrapped box made the next
+                       pass find "no cut" and put the bigger size back (measured 9 -> 11 -> 9 on 412 English). */
+                    wr(el, '9px'); if (sp !== el) wr(sp, '9px');
+                    var _nows = el.style.getPropertyValue('white-space');
+                    el.style.setProperty('white-space', 'nowrap', 'important');
+                    var _fits9 = (el.scrollWidth <= el.clientWidth + 1);
+                    if (_fits9) {
+                        wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
+                        if (_nows) el.style.setProperty('white-space', _nows, 'important'); else el.style.removeProperty('white-space');
+                        k = 1;
+                    } else {
+                        [el].concat(sp !== el ? [sp] : []).forEach(function (n) {
+                            n.style.setProperty('white-space', 'normal', 'important');
+                            n.style.setProperty('overflow', 'visible', 'important');
+                            n.style.setProperty('text-overflow', 'clip', 'important');
+                            n.style.setProperty('height', 'auto', 'important');
+                            n.style.setProperty('max-height', 'none', 'important');
+                            n.style.setProperty('line-height', '1.3', 'important');
+                        });
+                        try { var _bar = document.getElementById('scCmdBar'); if (_bar && _bar.style.getPropertyValue('height') !== 'auto') _bar.style.setProperty('height', 'auto', 'important'); } catch (_e) { }
+                        k = 9 / base;
+                    }
                     el.dataset.prKey = _key; el.dataset.prSz = (base * k).toFixed(2) + 'px';
                     return;
                 }
@@ -6113,10 +6138,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 })();
 
 /* ============================================================================
-   v3622 (Main 20:43/20:46, Mando item 2 «أصغر نص ≥ 9px»): the fab labels and the three column buttons were the
-   last text on screen below 9 px (measured on v3622 at 412: «ID POINT» and «DIST» 8.4 px, #scBtnSize 8.1 px).
+   v3623 (Main 20:43/20:46, Mando item 2 «أصغر نص ≥ 9px»): the fab labels and the three column buttons were the
+   last text on screen below 9 px (measured on v3623 at 412: «ID POINT» and «DIST» 8.4 px, #scBtnSize 8.1 px).
    This pass puts them back on the 9 px floor after every render, on load and on resize. It writes ONLY when the
-   size on screen is below 9, so a board at rest still writes nothing (idle stayed 0 writes/s on v3622 and must
+   size on screen is below 9, so a board at rest still writes nothing (idle stayed 0 writes/s on v3623 and must
    stay 0). Nothing about a button's box, place, colour or wording changes: measured, «ID POINT» wraps to two
    lines inside the same 40x40 tile and «DIST» stays one line, both inside the same button.
    ============================================================================ */
@@ -6146,4 +6171,40 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   var t = null;
   window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(lab9, 250); });
   setTimeout(lab9, 4000);
+})();
+
+/* ============================================================================
+   v3623 (Mando 20:48 through Main: «ولو ضغطت عليه يختفي»): tapping the idle guidance line hides it, and the space it
+   gives up goes back to the drawing. Only the idle hint is touched - a tool's own command prompt is never hidden - and
+   no button, row or wording changes. No invented way back: the line stays hidden until the app itself writes a new
+   hint (a tool change) or the page reloads.
+   The hit is taken by the point, not by the element: measured on 412, elementFromPoint over the hint row returns the
+   board canvas, so a listener on the hint itself would never fire.
+   ============================================================================ */
+(function () {
+  function isHint(t) { return /تحريك: اسحب|PAN: drag/i.test(String(t || '')); }
+  function hintEl() {
+    try {
+      var a = document.querySelectorAll('#scCmdBar .pr');
+      for (var i = 0; i < a.length; i++) { if (a[i].offsetHeight && getComputedStyle(a[i]).display !== 'none' && isHint(a[i].textContent)) return a[i]; }
+    } catch (_) { }
+    return null;
+  }
+  function hide(e) {
+    try {
+      var pr = hintEl(); if (!pr) return;
+      var r = pr.getBoundingClientRect();
+      var x = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+      var y = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+      if (x == null || y == null) return;
+      if (x < r.left || x > r.right || y < r.top - 4 || y > r.bottom + 4) return;
+      pr.style.setProperty('display', 'none', 'important');
+      var bar = document.getElementById('scCmdBar');
+      if (bar) bar.style.setProperty('height', 'auto', 'important');
+      try { e.preventDefault(); e.stopPropagation(); } catch (_) { }
+    } catch (_) { }
+  }
+  document.addEventListener('pointerdown', hide, true);
+  document.addEventListener('touchstart', hide, { capture: true, passive: false });
+  document.addEventListener('mousedown', hide, true);
 })();
