@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3630';
+window.SC_VERSION = 'v3631';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3956,6 +3956,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         el.style.setProperty('font-size', '11px', 'important');
         el.style.setProperty('font-size', '11px', 'important');
         if (el.dataset.full === full) return;          // this is already our shortened line
+        /* v3631: the row this pass shortened last time ends with its own ellipsis. That is not a new full line, so the copy of
+           the full text stays as it was - it used to be overwritten with the shortened row, which added a second ellipsis on
+           every 2 s pass and kept the English copy alive at 270 px. */
+        if (el.dataset.full && /\u2026\s*$/.test(full) && el.dataset.full.indexOf(full.replace(/\u2026\s*$/, '')) === 0) return;
         if (!full.trim()) return;
         el.dataset.full = full;
         var avail = Math.floor(el.clientWidth || el.getBoundingClientRect().width);
@@ -6473,23 +6477,62 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
    through the SAME map the rest of the app uses (window.SC_arPrompt, b4.js:58), and the Arabic sentence replaces it with
    dir=rtl. Nothing else about the bar changes: no size, no height, no place, no text of its own, and a sentence that has no
    entry in the map is left exactly as it was (no new wording is invented).
+   v3631 (Main 23:21): the tester measured the bar at 270 px in the Arabic UI and read the English hint again, so the v3629
+   guard was not reaching every write. Two gaps are closed here, both by measurement:
+   1. the bar can hold more than one .pr (b5.js dwgOneLine already loops them) and the guard only ever looked at the first;
+      every .pr is translated now, and #scPrompt - the banner that shows the same sentence while a command runs - with it.
+   2. the 270 px fitter below (b5.js:3941) keeps its own copy of the full line in el.dataset.full and rebuilds the row from
+      that copy. When the copy was the English line, the shortened row went back to English on the next 2 s pass and no
+      observer could see it happen. The translated line now becomes the copy, so the fitter shortens the Arabic line.
+   The guard also re-checks on a slow timer (the row is rebuilt by many paths, and a write can land before the map exists).
    ============================================================================ */
 (function () {
-  function tr() {
+  function isAr() {
+    try { return /^ar/i.test(document.documentElement.getAttribute('data-sc-lang') || localStorage.getItem('sc_lang') || ''); } catch (e) { return false; }
+  }
+  function mapped(t) {
     try {
-      var pr = document.querySelector('#scCmdBar .pr');
-      if (!pr) return;
-      var ar = /^ar/i.test(document.documentElement.getAttribute('data-sc-lang') || localStorage.getItem('sc_lang') || '');
-      if (!ar) return;
-      var t = pr.textContent || '';
-      if (!t || !/[A-Za-z]/.test(t)) return;
-      if (typeof window.SC_arPrompt !== 'function') return;
+      if (!t || !/[A-Za-z]/.test(t)) return '';
+      if (typeof window.SC_arPrompt !== 'function') return '';
       var a = window.SC_arPrompt(t);
-      if (a && a !== t && /[\u0600-\u06FF]/.test(a)) { pr.textContent = a; pr.dir = 'rtl'; pr.style.textAlign = 'right'; }
-    } catch (e) { }
+      return (a && a !== t && /[\u0600-\u06FF]/.test(a)) ? a : '';
+    } catch (e) { return ''; }
+  }
+  function one(el) {
+    try {
+      var cur = el.textContent || '';
+      var a = mapped(cur);
+      /* v3631: at 270 px the fitter below shortens the row to a prefix plus an ellipsis, and keeps the line it shortened in
+         el.dataset.full. A shortened prefix matches no sentence in the map, so the row stayed English on the narrow screen
+         while the same sentence was Arabic at 411. When the visible row is that shortened line, the line it was cut from is
+         what gets translated. */
+      if (!a && el.dataset && el.dataset.full && /\u2026\s*$/.test(cur) && /[A-Za-z]/.test(el.dataset.full)) a = mapped(el.dataset.full);
+      if (!a) return;
+      if (el.dataset && el.dataset.full) el.dataset.full = '';  /* the fitter re-measures the Arabic line and keeps it as its copy */
+      el.textContent = a;
+      el.dir = 'rtl'; el.style.textAlign = 'right';
+      return true;
+    } catch (e) { return false; }
+  }
+  function tr() {
+    if (!isAr()) return;
+    var did = false;
+    try { document.querySelectorAll('#scCmdBar .pr').forEach(function (e) { if (one(e)) did = true; }); } catch (e) { }
+    try { var sp = document.getElementById('scPrompt'); if (sp && sp.style.display !== 'none' && one(sp)) did = true; } catch (e) { }
+    /* below 340 px the row is shortened by the fitter, and it only re-measures on a resize: the Arabic line is handed to it
+       the same way, so the row is shortened Arabic, never a clipped full line. */
+    if (did && innerWidth <= 340) setTimeout(function () { try { dispatchEvent(new Event('resize')); } catch (e) { } }, 30);
   }
   window.SC_prArabic = tr;
-  try { new MutationObserver(function () { tr(); }).observe(document.getElementById('scCmdBar'), { childList: true, subtree: true, characterData: true }); } catch (e) { }
+  function watch(id) {
+    try {
+      var n = document.getElementById(id);
+      if (n) new MutationObserver(function () { tr(); }).observe(n, { childList: true, subtree: true, characterData: true });
+    } catch (e) { }
+  }
+  watch('scCmdBar'); watch('scPrompt');
+  setTimeout(watch, 1200); setTimeout(watch, 4000);
+  setInterval(tr, 600);
   setTimeout(tr, 2000); setTimeout(tr, 3600); setTimeout(tr, 6000);
   addEventListener('resize', function () { setTimeout(tr, 500); });
 })();

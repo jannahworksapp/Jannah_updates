@@ -56,6 +56,13 @@
     PR.unshift(["^ITEM DELETED$", "تم حذف العنصر"]);
     // v263e (Main 23:52): one complete Arabic sentence per prompt state, Arabic only
     PR.unshift(["^PAN: drag to move the view\\. Tap an item to select it\\.$", "التمرير: اسحب لتحريك العرض. اضغط على عنصر لتحديده."]);
+    /* v3631 (Main 23:21): the command bar and the prompt banner also show these three sentences, and none of them had an
+       entry, so the Arabic UI showed them in English alone. Same order as v3629 (the bar never shows a sentence without its
+       Arabic). The Arabic of the third line is the wording the map already uses for that sentence; the two PAN lines are new
+       and are reported to Main for Mando to read. */
+    PR.unshift(["^Tap an item to select it\\.?$", "اضغط عنصراً لتحديده."]);
+    PR.unshift(["PAN ON: one finger moves the view, the command stays armed", "تحريك مفعّل: إصبع واحد يحرّك العرض، والأمر يبقى جاهزاً."]);
+    PR.unshift(["^PAN OFF$", "التحريك متوقف."]);
     PR.unshift(["^SELECT: nothing at tap \\(drag a window for many\\)$", "التحديد: لا شيء عند هذه النقطة."]);
     PR.unshift(["^SELECT: drag RIGHT = WINDOW[\\s\\S]*$", "اسحب إطارًا لتحديد أكثر من عنصر."]);
     PR.unshift(["^SELECT: 1 selected$", "تم تحديد عنصر واحد."]);
