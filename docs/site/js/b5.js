@@ -745,7 +745,16 @@
     const hook = () => {
         const el = document.getElementById('snapStatus'); if (!el) return setTimeout(hook, 300);
         let busy = false;
-        const fix = () => { if (busy) return; const v = map(el.innerText); if (v !== el.innerText) { busy = true; el.innerText = v; busy = false; } const a = window.SC_arLabel ? SC_arLabel(el.innerText) : ''; if (a && el.getAttribute('data-ar') !== a) { el.setAttribute('data-ar', a); el.setAttribute('data-no-i18n', '1'); } };
+        /* v3577 (Mando's order, Main 14:10): the status line shows ONE word, in the interface's language. It used to write the
+           English text and put the Arabic in data-ar, so the Arabic drew as a second line under the English and the 20 px row
+           cut it (measured 412 Arabic: scrollHeight 31 in a 20 px box, clip 11 px). In Arabic the element's own text is the
+           Arabic word and no data-ar is set. */
+        const _isArUI = () => { try { const l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } };
+        const fix = () => { if (busy) return;
+            const a = window.SC_arLabel ? SC_arLabel(map(el.innerText)) : '';
+            if (_isArUI() && a) { if ((el.textContent || '') !== a) { busy = true; el.textContent = a; busy = false; } if (el.hasAttribute('data-ar')) el.removeAttribute('data-ar'); return; }
+            const v = map(el.innerText); if (v !== el.innerText) { busy = true; el.innerText = v; busy = false; }
+            const a2 = window.SC_arLabel ? SC_arLabel(el.innerText) : ''; if (a2 && el.getAttribute('data-ar') !== a2) { el.setAttribute('data-ar', a2); el.setAttribute('data-no-i18n', '1'); } };
         new MutationObserver(fix).observe(el, { childList: true, characterData: true, subtree: true }); fix(); setInterval(fix, 400);
     };
     hook();
