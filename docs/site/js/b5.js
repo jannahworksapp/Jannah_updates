@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3628';
+window.SC_VERSION = 'v3629';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6465,4 +6465,31 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   setTimeout(apply, 2400); setTimeout(apply, 5000);
   addEventListener('resize', function () { setTimeout(apply, 350); });
   addEventListener('orientationchange', function () { setTimeout(apply, 800); });
+})();
+
+/* ============================================================================
+   v3629 (Main 22:31): language defect in the command bar - the hint inside #scCmdBar (.pr) was written in English in the
+   Arabic UI by a path that did not pass through the translation map. Every Latin-only write into the bar is now passed
+   through the SAME map the rest of the app uses (window.SC_arPrompt, b4.js:58), and the Arabic sentence replaces it with
+   dir=rtl. Nothing else about the bar changes: no size, no height, no place, no text of its own, and a sentence that has no
+   entry in the map is left exactly as it was (no new wording is invented).
+   ============================================================================ */
+(function () {
+  function tr() {
+    try {
+      var pr = document.querySelector('#scCmdBar .pr');
+      if (!pr) return;
+      var ar = /^ar/i.test(document.documentElement.getAttribute('data-sc-lang') || localStorage.getItem('sc_lang') || '');
+      if (!ar) return;
+      var t = pr.textContent || '';
+      if (!t || !/[A-Za-z]/.test(t)) return;
+      if (typeof window.SC_arPrompt !== 'function') return;
+      var a = window.SC_arPrompt(t);
+      if (a && a !== t && /[\u0600-\u06FF]/.test(a)) { pr.textContent = a; pr.dir = 'rtl'; pr.style.textAlign = 'right'; }
+    } catch (e) { }
+  }
+  window.SC_prArabic = tr;
+  try { new MutationObserver(function () { tr(); }).observe(document.getElementById('scCmdBar'), { childList: true, subtree: true, characterData: true }); } catch (e) { }
+  setTimeout(tr, 2000); setTimeout(tr, 3600); setTimeout(tr, 6000);
+  addEventListener('resize', function () { setTimeout(tr, 500); });
 })();
