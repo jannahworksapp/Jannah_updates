@@ -4701,10 +4701,35 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
   }
   window.SC_topbarLabelsFit = topbarLabelsFit;
+  /* v3576 (Main 13:25, owner: a defect is fixed directly): an inline writer sets this label's box to 18 px on every pass, so a
+     second line of a two-line word painted outside the button. The box is held at 20 px inside the same 42 px button - the
+     button, its place and its size never change - and the one label that is still 1 px too tall steps down half a point. A
+     watcher keeps the box at 20 px after the writer's next pass; it re-applies a limited number of times, so the two can
+     never fight for ever. */
+  function topbarBoxFix() {
+    var lbs = [].slice.call(document.querySelectorAll('#scTopbar .sc-tb .sc-tb-lb'));
+    lbs.forEach(function (l) {
+      var want = function () {
+        if (l.style.getPropertyValue('height') !== '20px') l.style.setProperty('height', '20px', 'important');
+        if (l.style.getPropertyValue('max-height') !== '20px') l.style.setProperty('max-height', '20px', 'important');
+        if (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5) {
+          var fs = parseFloat(getComputedStyle(l).fontSize) || 9;
+          if (fs > 9) l.style.setProperty('font-size', Math.max(9, Math.round((fs - 0.5) * 10) / 10) + 'px', 'important');
+        }
+      };
+      want();
+      if (!l.__tbw) {
+        l.__tbn = 0;
+        l.__tbw = new MutationObserver(function () { if (l.__tbn < 25) { l.__tbn++; want(); } });
+        l.__tbw.observe(l, { attributes: true, attributeFilter: ['style'] });
+      }
+    });
+  }
+  window.SC_topbarBoxFix = topbarBoxFix;
   /* the format pass does not always reach the dock on a wide screen, so the row's one size is also taken on its own after the
      page settles and on every resize. Same function, same result - it only writes when the size changes. */
   try {
-    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); } catch (e) {} }, d); });
+    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); topbarBoxFix(); } catch (e) {} }, d); });
     window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
     window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
   } catch (e) {}
@@ -5754,7 +5779,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
          them overflowed by 1 px). The owner's order: ONE size per screen, the largest that leaves every tile unclipped. The
          size is measured with the canvas, not by writing it into the page and reading back, so no tile is re-laid out while
          the size is being chosen. */
-      dockUniform(); try { topbarLabelsFit(); } catch (e) {}
+      dockUniform(); try { topbarLabelsFit(); topbarBoxFix(); } catch (e) {}
       __scSnap();
       try { __scBlockFit(_allLb); } catch (e) {}
     } catch (e) {}
