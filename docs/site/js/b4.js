@@ -814,13 +814,19 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         document.body.appendChild(ov);
         document.getElementById('scPgAllow').onclick = async () => {
             const btn = document.getElementById('scPgAllow');
-            btn.disabled = true; btn.innerText = 'ASKING...';
+            btn.disabled = true; btn.innerText = _isArUI() ? 'جارٍ السؤال...' : 'ASKING...';
             const loc = await askLocation();
             const notif = await askNotifications();
             saveState({ loc, notif, at: Date.now() });
             localStorage.setItem(LS_DONE, '1');
             ov.remove();
-            show('Permissions saved', 'Location: ' + loc + ' - Notifications: ' + notif, 'ok');
+            /* v3632 (Main 23:38): the saved-permissions toast was English in the Arabic UI. Same rule as the rest: Arabic
+               wording in the Arabic UI, English in the English one, and the state words are the three the gate itself uses. */
+            { const _st = { granted: 'مسموح', denied: 'مرفوض', skipped: 'تم التخطي' };
+              const _ar = _isArUI();
+              show(_ar ? 'تم حفظ الأذونات' : 'Permissions saved',
+                   _ar ? ('الموقع: ' + (_st[loc] || loc) + ' - الإشعارات: ' + (_st[notif] || notif))
+                       : ('Location: ' + loc + ' - Notifications: ' + notif), 'ok'); }
         };
         document.getElementById('scPgSkip').onclick = () => {
             saveState({ loc: 'skipped', notif: 'skipped', at: Date.now() });
