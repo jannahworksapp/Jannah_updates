@@ -2644,7 +2644,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         'Check for update': 'التحقق من التحديث', 'Update app': 'تحديث التطبيق', 'Android App': 'تطبيق أندرويد',
         'Units': 'الوحدات', 'Coordinates': 'الإحداثيات', 'Precision (decimals)': 'الدقة (منازل عشرية)',
         'Coordinate System / Zone:': 'نظام الإحداثيات / النطاق:', 'Input language: English or Arabic': 'لغة الإدخال والواجهة',
-        'Brightness': 'السطوع', 'Background': 'خلفية', 'Grid color': 'لون الشبكة', 'Line weight': 'سماكة الخط',
+        'Brightness': 'السطوع', 'Background': 'خلفية', 'Grid color': 'لون الشبكية', 'Line weight': 'سماكة الخط',
         'Snap': 'الالتقاط', 'Auto-Snap': 'الالتقاط التلقائي', 'Point': 'نقطة', 'Endpoint': 'نهاية', 'Midpoint': 'منتصف',
         'Center': 'مركز', 'Intersection': 'تقاطع', 'Perpendicular': 'عمودي', 'Parallel': 'متوازٍ', 'Nearest': 'الأقرب',
         'Save': 'حفظ', 'Cancel': 'إلغاء', 'Close': 'إغلاق', 'OK': 'موافق', 'Apply': 'تطبيق', 'Reset': 'إعادة ضبط',
