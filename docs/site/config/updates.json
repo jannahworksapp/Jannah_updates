@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3567",
- "releaseNotes": "v3567: the board tile on the home screen shows the real count after a save. A tile is drawn from the stored boards when the home screen opens; a save that landed while the home screen was already up left the old numbers on it (measured after Update now: 2 points on the board, the tile still read \"0 pts - 0 items\"). The counts are redrawn from the store after every save, and the update dialog now takes its container out of the page when it closes. The card, its fixed text, its size and its position are unchanged.",
+ "latestVersion": "v3568",
+ "releaseNotes": "v3568: when the phone keyboard opens, the command line now sits exactly on the keyboard's top edge instead of under it (measured at 412x915: the command bar ended at 499 px against a 500 px keyboard, 0 px covered; before it ended at 764 px, 264 px under). The drawing-name row and the ad band climb with it by the same number, and closing the keyboard puts every rectangle back where it was (739..764 again). Nothing about a button, its size, its text or its place changed.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

@@ -3711,12 +3711,26 @@ initDrawAndEditMenus();
         try { if (window.visualViewport) { if (KB.vdesc) Object.defineProperty(window.visualViewport, 'height', KB.vdesc); else delete window.visualViewport.height; } } catch (_) { }
         try { if (KB.sst) document.body.style.setProperty('--sc-side-top', KB.sst); else document.body.style.removeProperty('--sc-side-top'); } catch (_) { }
         const b = document.body.style, s = (KB.bs || '||||||').split('|'); b.position = s[0]; b.top = s[1]; b.left = s[2]; b.width = s[3]; b.height = s[4]; b.transform = s[5]; b.overflow = s[6];
+        try { document.body.style.removeProperty('--sc-kb'); document.body.classList.remove('sc-kb-up'); } catch (e) { }
         const B = document.getElementById('scCmdBar'), S = document.getElementById('scCmdSug'); if (B) { B.style.bottom = '0px'; B.style.zIndex = ''; } if (S) S.style.bottom = '78px';
+        try { render(); } catch (e) { }
     }
     function kbPlace() {
         if (!KB.locked) return;
-        const lift = Math.max(0, KB.H0 - realIH()), B = document.getElementById('scCmdBar'), S = document.getElementById('scCmdSug');
-        if (B) { B.style.bottom = lift + 'px'; B.style.zIndex = '99990'; } if (S) S.style.bottom = (78 + lift) + 'px';
+        /* the ad band sits under the command bar, so the stack only has to climb by (keyboard height - ad height): the
+           command line ends exactly at the keyboard's top edge and nothing climbs over the right-hand button column. */
+        const _kbH = Math.max(0, KB.H0 - realIH());
+        const _ad = (function () { try { const a = document.getElementById('scAdSlot'); const r = a ? a.getBoundingClientRect() : null; return r && r.height > 2 ? r.height : 0; } catch (e) { return 0; } })();
+        const lift = Math.max(0, _kbH - _ad), B = document.getElementById('scCmdBar'), S = document.getElementById('scCmdSug');
+        /* v3568 (owner 21 Dec, photo 1511): the keyboard covered the whole bottom band - the command line AND the ZOOM/GRID
+           note. The lift is now one variable the whole bottom stack reads (command bar, drawing-name row, ad band) and the
+           canvas note reads its own place from the ad band's rect, so it lifts with the same number. Written as a transform
+           so it never fights a layout pass that writes bottom. */
+        try { document.body.style.setProperty('--sc-kb', lift + 'px'); document.body.classList.toggle('sc-kb-up', lift > 0); } catch (e) { }
+        if (B) { B.style.zIndex = '99990'; } if (S) S.style.bottom = (78 + lift) + 'px';
+        /* the ZOOM/GRID note is painted on the canvas from the ad band's live rect, so the board has to be redrawn once
+           for it to take its new place above the keyboard. */
+        try { render(); } catch (e) { }
     }
     function kbWatch() {
         KB.H0 = window.innerHeight;
@@ -3730,6 +3744,11 @@ initDrawAndEditMenus();
         document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('#scCmdBar')) { if (!KB.locked && window.innerHeight < KB.H0 - 100) { kbLock(); kbPlace(); } } });
         document.addEventListener('focusout', e => { if (KB.locked && e.target.closest && e.target.closest('#scCmdBar')) setTimeout(() => { if (!inCmd()) kbUnlock(); }, 120); });
         window.__scKb = KB;
+        try {
+            const st = document.createElement('style'); st.id = 'scKbCss';
+            st.textContent = 'body.sc-kb-up #scCmdBar,body.sc-kb-up #scDwgTabs,body.sc-kb-up #scAdSlot{transform:translateY(calc(-1 * var(--sc-kb, 0px))) !important}';
+            document.head.appendChild(st);
+        } catch (e) { }
     }
     function init() { if (!window.SC_dwg || !document.body) { setTimeout(init, 400); return; } build(); propBtns(); kbWatch(); sync(); colStyle(); /* v3481: the strip polls 2.5 times a second. It now runs on the frame, and only when the DRAWING STATE changed -
        signature taken from the store (open drawings + the active one), never from the strip's own text, which was the
