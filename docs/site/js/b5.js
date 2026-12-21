@@ -4683,6 +4683,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
   }
   window.SC_dockUniform = dockUniform;
+  /* the format pass does not always reach the dock on a wide screen, so the row's one size is also taken on its own after the
+     page settles and on every resize. Same function, same result - it only writes when the size changes. */
+  try {
+    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); } catch (e) {} }, d); });
+    window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
+    window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
+  } catch (e) {}
   function fitDock() {
     /* the timer pass runs after the format pass, so the one uniform size is enforced here too - otherwise the per-tile fit
        wrote its own size back on the next pass and the row went back to nine different sizes. */
