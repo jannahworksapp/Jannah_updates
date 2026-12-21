@@ -5442,8 +5442,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                shrank it to the floor, fitLabels put its own size back, and the two ran against each other every frame -
                32 of the 58 writes per second at rest came from here. */
             if (c.dataset && c.dataset.fitLb === '1') return;
+            /* v3577 (owner 21 Dec, order 9): a row label is legible or it is shortened, never shrunk below 9 px. This pass was
+               the writer that took an English row label to 6.5 px while the same row read 11 px in Arabic (measured 412: 6.5
+               vs 11). The floor is 9 px for a label inside a row, 6.5 px everywhere else. */
+            var _fl = (c.closest && c.closest('.sc-st-lb')) ? 9 : 6.5;
             var fs = parseFloat(getComputedStyle(c).fontSize) || 10;
-            if (fs > 6.5) { sv(c, 'font-size', Math.max(6.5, fs - 0.5) + 'px', 'important'); shrunk = true; }
+            if (fs > _fl) { sv(c, 'font-size', Math.max(_fl, fs - 0.5) + 'px', 'important'); shrunk = true; }
           });
           if (!shrunk) break;
           n++; need = needed();
