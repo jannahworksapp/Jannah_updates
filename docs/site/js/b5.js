@@ -1832,7 +1832,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3569';
+window.SC_VERSION = 'v3570';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5592,7 +5592,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         rf = Math.round((rf - 0.4) * 10) / 10;
         r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); });
       }
-      if (_padR !== 6 && rf < 11) { _padR = 6; set(r3, { padding: '0 6px 0 ' + (M + TOGW + 1) + 'px' }); rf = 11; r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); }); }
+      if (_padR !== 6 && rf < 9) { /* v3570: only a screen that would fall under 9 px gives the reserved space back; 412 with 6-digit coordinates keeps it (font 10.2) and the row never runs under the column */ _padR = 6; set(r3, { padding: '0 6px 0 ' + (M + TOGW + 1) + 'px' }); rf = 11; r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); }); }
     }
     /* both hide buttons are 30 x 30 with a 20 px arrow: the left one keeps the coordinates row's y, the right one too */
     /* the strip-hide arrow never hides itself: it stays in place so it can always open the rows again */
