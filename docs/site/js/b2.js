@@ -1254,7 +1254,11 @@ function parseDXF(raw) {
     zoomExtents();
     { const _u = (window.SC_unitOf ? window.SC_unitOf() : ''); const _un = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[_u] || _u || 'not declared';
         const _zwOut = scZoneOutWarn(entities.slice(_e0));
-        cmdPrompt.innerText = `DXF IMPORTED: ${added} ${added === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
+        /* v3565 (Main 05:41): the count is the number of items that actually landed on the board. A hatch whose boundary
+           the file also draws is merged into that boundary above (the parked hatch is dropped), so counting the pushes
+           said one more than the drawing held (measured: "DXF IMPORTED: 7 ENTITIES" over 6 items). */
+        const _landed = Math.max(0, entities.length - _e0);
+        cmdPrompt.innerText = `DXF IMPORTED: ${_landed} ${_landed === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
 async function newProject() {

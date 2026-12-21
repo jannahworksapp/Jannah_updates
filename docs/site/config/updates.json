@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3564",
- "releaseNotes": "v3564: a finished DIST 2D / DIST 3D result stays on the command line. The command line keeps a finished command's message only when the line matches the result-word list, and the distance lines were not on it, so the PAN hint replaced \"DIST 3D = 10.012 m | dZ 0.500 | slope 5.00%\" in the same call and the user never saw it. The distance lines are kept now (measured: the message is still on the line after the pick; step prompts are still replaced as before; no text, button, size or position changed).",
+ "latestVersion": "v3565",
+ "releaseNotes": "v3565: the DXF import count matches what the drawing holds. When a file hatches a boundary it also draws, the hatch is merged into that boundary instead of becoming a second item, but the counter had already counted the merge, so the line said \"DXF IMPORTED: 7 ENTITIES\" over 6 items. The count is now the number of items that actually landed (measured: 6 for that file; 13 + 1 TEXT, unchanged, for a file with no merge; no text, button, size or position changed).",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
