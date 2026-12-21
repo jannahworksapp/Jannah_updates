@@ -2864,13 +2864,21 @@ function findEntityAt(pt) {
     const tol = 24 / scale;
     let best = -1, bd = tol;
     const hit = (i, d) => { if (d < bd || (d === bd && best !== -1)) { bd = d; best = i; } };
+    /* v3562: a tap on a 51,846-item board spent 22 ms here, most of it on two Map lookups per item for the layer's
+       visibility. The visibility answer is now asked once per layer and kept for this pick, and an item whose own
+       bounding box is already further from the tap than the best hit so far is skipped before the distance maths.
+       Both only skip what could not have won, so the same item is still picked. */
+    const _vis = new Map();
+    const _shown = ent => { const k = ent.layer; let v = _vis.get(k); if (v === undefined) { const l = layers.get(k); v = !(l && l.visible === false); _vis.set(k, v); } return v; };
+    const _far = (e0, n0, e1, n1) => (e0 < pt.e - bd && e1 < pt.e - bd) || (e0 > pt.e + bd && e1 > pt.e + bd) || (n0 < pt.n - bd && n1 < pt.n - bd) || (n0 > pt.n + bd && n1 > pt.n + bd);
     for (let i = entities.length - 1; i >= 0; i--) {
         const ent = entities.at(i);
-        if (!window.SC_entVisible(ent)) continue; // never pick what the user cannot see
-        if (ent.type === 'point' || ent.type === 'text') hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n));
-        else if (ent.type === 'line' || ent.type === 'leader') hit(i, distToSeg(pt, ent.p1, ent.p2));
-        else if (ent.type === 'circle') hit(i, Math.abs(Math.hypot(ent.center.e - pt.e, ent.center.n - pt.n) - ent.radius));
+        if (!_shown(ent)) continue; // never pick what the user cannot see
+        if (ent.type === 'point' || ent.type === 'text') { if (_far(ent.e, ent.n, ent.e, ent.n)) continue; hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n)); }
+        else if (ent.type === 'line' || ent.type === 'leader') { if (_far(ent.p1.e, ent.p1.n, ent.p2.e, ent.p2.n)) continue; hit(i, distToSeg(pt, ent.p1, ent.p2)); }
+        else if (ent.type === 'circle') { const R = ent.radius; if (_far(ent.center.e - R, ent.center.n - R, ent.center.e + R, ent.center.n + R)) continue; hit(i, Math.abs(Math.hypot(ent.center.e - pt.e, ent.center.n - pt.n) - R)); }
         else if (ent.type === 'arc') { // v173: an arc is picked only along its own span, not along the whole circle
+            const R0 = ent.radius; if (_far(ent.center.e - R0, ent.center.n - R0, ent.center.e + R0, ent.center.n + R0)) continue;
             const dx = pt.e - ent.center.e, dy = pt.n - ent.center.n, T = Math.PI * 2, r = Math.hypot(dx, dy);
             const sA = -ent.startAngle, eA = -ent.endAngle, st = ent.ccw === false ? eA : sA, en = ent.ccw === false ? sA : eA; // stored arc angles are y-flipped
             const span = (((en - st) % T) + T) % T || T, rel = (((Math.atan2(dy, dx) - st) % T) + T) % T;
@@ -2878,8 +2886,9 @@ function findEntityAt(pt) {
             else hit(i, Math.min(Math.hypot(ent.center.e + ent.radius * Math.cos(st) - pt.e, ent.center.n + ent.radius * Math.sin(st) - pt.n), Math.hypot(ent.center.e + ent.radius * Math.cos(en) - pt.e, ent.center.n + ent.radius * Math.sin(en) - pt.n)));
         }
         else if (ent.type === 'pline' || ent.type === 'rect') {
-            for (let k = 0; k < ent.pts.length - 1; k++) hit(i, distToSeg(pt, ent.pts.at(k), ent.pts.at(k + 1)));
-            if (ent.closed && ent.pts.length > 2) hit(i, distToSeg(pt, ent.pts.at(ent.pts.length - 1), ent.pts.at(0)));
+            const P = ent.pts;
+            for (let k = 0; k < P.length - 1; k++) { const a = P.at(k), b2 = P.at(k + 1); if (_far(a.e, a.n, b2.e, b2.n)) continue; hit(i, distToSeg(pt, a, b2)); }
+            if (ent.closed && P.length > 2) { const a = P.at(P.length - 1), b2 = P.at(0); if (!_far(a.e, a.n, b2.e, b2.n)) hit(i, distToSeg(pt, a, b2)); }
         }
     }
     // v128: text and point labels are picked by their drawn box (what the finger sees), not only by the insertion point
