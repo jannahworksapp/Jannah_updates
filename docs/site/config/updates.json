@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3579",
-  "releaseNotes": "v3579: one language on every label - the top bar no longer draws the Arabic twice (ملفملف / تحديثتحديث) and the Settings rows stop showing the English above the Arabic.",
+  "latestVersion": "v3580",
+  "releaseNotes": "v3580: a top-bar word is drawn once in Arabic - the label hides its own .sc-ar-only child when the button already carries the word (ملف and تحديث were doubled).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

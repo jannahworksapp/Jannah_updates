@@ -1,5 +1,5 @@
 {
-  "version": "v3579",
+  "version": "v3580",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3579: one language on every label - the top bar no longer draws the Arabic twice (ملفملف / تحديثتحديث) and the Settings rows stop showing the English above the Arabic."
+  "releaseNotes": "v3580: a top-bar word is drawn once in Arabic - the label hides its own .sc-ar-only child when the button already carries the word (ملف and تحديث were doubled)."
 }
