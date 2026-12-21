@@ -5292,7 +5292,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             while (_gd < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
               _fs2 = Math.max(6.5, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
           } catch (e) {}
-          c.__scFit = { k: _ck, fs: _mm.fs, lh: _mm.lh };
+          c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t) }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
           c.dataset.fitLb = '1';
           if (_mm.best < minUsed) minUsed = _mm.best;
           return;
@@ -5525,7 +5525,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var e = list[i], f = e.__scFit || mem[key(e)];
             if (!f) continue;
             if (e.style.getPropertyValue('font-size') !== f.fs) sv(e, 'font-size', f.fs, 'important');
-            if (e.style.getPropertyValue('line-height') !== f.lh) sv(e, 'line-height', f.lh, 'important');
+            /* v3577 (Main 14:10): a stored fit from an older pass carried line-height 1, and re-applying it put an Arabic
+               label back on a 9 px box at 412 (measured: تحريك font 9 px, box 9.0 px while 320 gave 12.15 px). The line
+               box is now decided by the label's own text every time, never by the stored value. */
+            var _lh = __lbLh(e.innerText || e.textContent);
+            if (e.style.getPropertyValue('line-height') !== _lh) sv(e, 'line-height', _lh, 'important');
           }
           try { __scSnap(); } catch (_) {}
         } catch (_) {}
