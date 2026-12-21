@@ -278,6 +278,7 @@
             const w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT); let n;
             while ((n = w.nextNode())) { try { if (n.__scO !== undefined && n.nodeValue === n.__scT) n.nodeValue = n.__scO; } catch (_) {} }
           } }
+        try { hideDupAr(); } catch (_) { }
         { const B = { scPsScr: 'تحديد الحجم نسبةً للشاشة', scPsAbs: 'تحديد الحجم بوحدات مطلقة' }; Object.keys(B).forEach(id => { const e = document.getElementById(id); if (e) e.setAttribute('data-ar', B[id]); }); }
         document.querySelectorAll('.sc-sp-body .sc-sp-row > span').forEach(e => {
             // v266: a row label that carries an <svg> icon keeps its text in a text node next to the icon, so read
@@ -345,6 +346,20 @@
                 }
             } else if (e.hasAttribute('data-ar') && !(e.closest && e.closest('#scStrip,.sc-cas,#scDock,.sc-hm-dlg'))) e.removeAttribute('data-ar');
         });
+    }
+    /* v3580 (Main 14:52): the top bar draws a word twice in Arabic - the parent button carries «ملف» and a child
+       span.sc-ar-only carries «ملف» as well, so the two sit on top of each other (the lab read it in the DOM: free text
+       «ملف» in the parent plus span.sc-ar-only with «ملف»). When the parent already has its own text, the child is hidden
+       and the word is drawn once. Nothing else about the button changes. */
+    function hideDupAr() {
+        try {
+            document.querySelectorAll('.sc-ar-only').forEach(function (ch) {
+                var par = ch.parentElement; if (!par) return;
+                var own = (par.textContent || '').replace(ch.textContent || '', '').trim();
+                var want = own ? 'none' : '';
+                if (ch.style.display !== want) ch.style.display = want;
+            });
+        } catch (_) { }
     }
     let timer = 0; const sched = () => { if (!timer) timer = setTimeout(() => { timer = 0; try { pass(); } catch (_) {} try { if (window.__scB4ob && window.__scB4ob.takeRecords) window.__scB4ob.takeRecords(); } catch (_) {} }, 120); };
     /* v3448: the pass's own writes are thrown away before the observer sees them, so it cannot re-schedule itself */
