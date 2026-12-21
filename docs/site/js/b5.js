@@ -4676,7 +4676,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var start = cands2.indexOf(_duSize); if (start < 0) start = 0;
     for (var ci = start; ci < cands2.length; ci++) {
       var px = cands2[ci] + 'px';
-      lbs.forEach(function (l) { if (l.style.getPropertyValue('font-size') !== px || l.style.getPropertyPriority('font-size') !== 'important') { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
+      /* only a label that does not already RENDER at this size is written - writing the same value again on every pass kept an
+         idle board busy (gate 8 counts writes per second). */
+      lbs.forEach(function (l) { if (getComputedStyle(l).fontSize !== px) { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
       var bad = 0;
       for (var k = 0; k < lbs.length; k++) { var l2 = lbs[k]; if (l2.scrollWidth > l2.clientWidth + 0.5 || l2.scrollHeight > l2.clientHeight + 0.5) { bad++; break; } }
       if (!bad) { _duSize = cands2[ci]; break; }
@@ -4720,25 +4722,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (Math.abs(fs - l.__tbFs) > 0.01) l.style.setProperty('font-size', l.__tbFs + 'px', 'important');
       };
       want();
-      if (!l.__tbw) {
-        l.__tbn = 0;
-        l.__tbw = new MutationObserver(function () { if (l.__tbn < 25) { l.__tbn++; want(); } });
-        l.__tbw.observe(l, { attributes: true, attributeFilter: ['style'] });
-      }
+      /* the watcher is gone: it re-wrote the box every time the layout pass put its own value back, and an idle board then
+         wrote 8.3 times a second (gate 8). The box is applied on the bounded passes only, and each pass writes only when the
+         value really differs. */
     });
   }
   window.SC_topbarBoxFix = topbarBoxFix;
   /* the format pass does not always reach the dock on a wide screen, so the row's one size is also taken on its own after the
      page settles and on every resize. Same function, same result - it only writes when the size changes. */
   try {
-    [300, 900, 1800, 3000, 5000, 7000, 10000, 14000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); topbarBoxFix(); } catch (e) {} }, d); });
-    window.addEventListener('resize', function () { try { dockUniform(); topbarBoxFix(); } catch (e) {} });
-    window.addEventListener('orientationchange', function () { try { dockUniform(); topbarBoxFix(); } catch (e) {} });
+    [300, 900, 1800, 3000, 5000, 7000, 10000, 14000].forEach(function (d) { setTimeout(function () { try { dockUniform(); } catch (e) {} }, d); });
+    window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
+    window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
   } catch (e) {}
   function fitDock() {
-    /* the timer pass runs after the format pass, so the one uniform size is enforced here too - otherwise the per-tile fit
-       wrote its own size back on the next pass and the row went back to nine different sizes. */
-    try { dockUniform(); } catch (e) {}
     var lbs = document.querySelectorAll('#scDock .sc-dk-lb, #scDock .sc-dk-ar');
     for (var i = 0; i < lbs.length; i++) {
       var n = lbs[i];
@@ -5784,7 +5781,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
          them overflowed by 1 px). The owner's order: ONE size per screen, the largest that leaves every tile unclipped. The
          size is measured with the canvas, not by writing it into the page and reading back, so no tile is re-laid out while
          the size is being chosen. */
-      dockUniform(); try { topbarLabelsFit(); topbarBoxFix(); } catch (e) {}
+      /* the dock row's size is set by its own bounded passes (see the timers below); calling it from every format pass
+         wrote the label twice a second on an idle board (gate 8). */
       __scSnap();
       try { __scBlockFit(_allLb); } catch (e) {}
     } catch (e) {}
