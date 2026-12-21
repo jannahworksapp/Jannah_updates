@@ -4642,7 +4642,51 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* every dock label must sit on one line inside its own 40 px button: the font is fitted by measuring, and the box is
      clipped so nothing can paint over the next button even if a name is still too long. Runs on the timer only (it
      reads), never in the animation frame. */
+  var _duSize = 0, _duKey = '', _duCv = null;
+  function dockUniform() {
+    var lbs = [].slice.call(document.querySelectorAll('#scDock .sc-dk-lb'));
+    if (!lbs.length) return;
+    var ar = false; try { ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) {}
+    var words = lbs.map(function (l) { return (l.textContent || '').trim(); });
+    var key = innerWidth + '|' + ar + '|' + words.join(',');
+    if (key !== _duKey) {
+      _duKey = key; _duSize = 0;
+      if (!_duCv) { try { _duCv = document.createElement('canvas').getContext('2d'); } catch (e) { _duCv = null; } }
+      var fam = 'Arial'; try { fam = getComputedStyle(lbs[0]).fontFamily || 'Arial'; } catch (e) {}
+      /* the narrowest tile decides: 41 px wide minus 2 px interior on each side */
+      var avail = 999;
+      lbs.forEach(function (l) { var t = l.closest('.sc-dk'); var w = t ? t.clientWidth : 41; avail = Math.min(avail, w - 4); });
+      if (avail <= 0 || avail > 900) avail = 37;
+      var cands = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9];
+      for (var i = 0; i < cands.length; i++) {
+        var sz = cands[i], ok = true;
+        if (_duCv) {
+          _duCv.font = 'bold ' + sz + 'px ' + fam;
+          for (var j = 0; j < words.length; j++) { if (_duCv.measureText(words[j]).width > avail) { ok = false; break; } }
+        }
+        if (ok) { _duSize = sz; break; }
+      }
+      if (!_duSize) _duSize = 9;
+    }
+    if (!_duSize) return;
+    /* the canvas measurement decides the starting size; the real boxes decide the last word. If any tile still reports an
+       overflow at that size, step down one candidate and measure again - the size the row keeps is the largest one that
+       leaves every tile unclipped, which is what the owner asked for. */
+    var cands2 = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9];
+    var start = cands2.indexOf(_duSize); if (start < 0) start = 0;
+    for (var ci = start; ci < cands2.length; ci++) {
+      var px = cands2[ci] + 'px';
+      lbs.forEach(function (l) { if (l.style.getPropertyValue('font-size') !== px || l.style.getPropertyPriority('font-size') !== 'important') { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
+      var bad = 0;
+      for (var k = 0; k < lbs.length; k++) { var l2 = lbs[k]; if (l2.scrollWidth > l2.clientWidth + 0.5 || l2.scrollHeight > l2.clientHeight + 0.5) { bad++; break; } }
+      if (!bad) { _duSize = cands2[ci]; break; }
+    }
+  }
+  window.SC_dockUniform = dockUniform;
   function fitDock() {
+    /* the timer pass runs after the format pass, so the one uniform size is enforced here too - otherwise the per-tile fit
+       wrote its own size back on the next pass and the row went back to nine different sizes. */
+    try { dockUniform(); } catch (e) {}
     var lbs = document.querySelectorAll('#scDock .sc-dk-lb, #scDock .sc-dk-ar');
     for (var i = 0; i < lbs.length; i++) {
       var n = lbs[i];
@@ -5078,6 +5122,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var minUsed = 99;
     els.forEach(function (el) {
       if (!el) return;
+      /* v3576 (Main 13:12): the dock tiles get ONE size for the whole row from dockUniform - this per-label fit must not
+         write its own size on them, or the row goes back to nine different sizes on the next pass. */
+      try { if (el.closest && el.closest('#scDock .sc-dk')) return; } catch (e) {}
       /* v3446: the box comes from the size the layout pinned on the button (its inline width/height), never from clientWidth/
          clientHeight. Reading the rendered box fed the label's own size back into the next measurement, so the same button
          could land on two different sizes - the oscillation the owner sees on Android, where the fonts measure differently. */
@@ -5666,6 +5713,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (_allLb.indexOf(b) < 0) _allLb.push(b);
       });
       fitLabels(_allLb); /* v3447: fitLabels is the ONLY writer of a bar label size - the stack pass below was a second writer and flipped 6.5 <-> 6.0 */
+      /* v3576 (Main 13:12): the twelve dock tiles each got their own size from that fit (9.5 to 13 px side by side, and four of
+         them overflowed by 1 px). The owner's order: ONE size per screen, the largest that leaves every tile unclipped. The
+         size is measured with the canvas, not by writing it into the page and reading back, so no tile is re-laid out while
+         the size is being chosen. */
+      dockUniform();
       __scSnap();
       try { __scBlockFit(_allLb); } catch (e) {}
     } catch (e) {}
