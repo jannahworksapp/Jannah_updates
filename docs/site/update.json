@@ -1,5 +1,5 @@
 {
-  "version": "v3576",
+  "version": "v3577",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3576: the dock row and its right column are built from the tiles themselves, not from their labels - the row no longer shifts when a label changes and Home keeps its 64 px slot. Side and tool rows are 30 px with an 11 px label. Every dock label is one size per screen with no clipped word, the Settings page and the dock speak the interface language, the command bar stays inside its 25 px bar, and the distance label is held between 9 and 16 px."
+  "releaseNotes": "v3577: one word per label in the interface's own language (the English line is gone in Arabic and comes back in English), the permissions dialog and the status line follow the same rule, the Arabic label's line box holds its ink (تحديد / تحريك / تراجع were cut), row labels stop at 9 px in English too, Zoom All reads الكل and the dock tile reads Meas., Help says زر."
 }
