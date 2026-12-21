@@ -3615,7 +3615,7 @@ window.SC_acadText = function (t) {
   function apply() {
     // v255: this layout is portrait-only. Elements it styles keep their original inline style (saved once, before the first portrait apply) and get it back when the phone is turned to landscape, so the landscape layout is the same as a fresh landscape start (no tool buttons left below the screen).
     const SK = '#scDock .sc-dk,.fab-container .fab-btn,.fab-container,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps,#scZoneChip,#coordDisplay,#snapStatus,.top-ribbon,.ribbon-row3';
-    if (innerWidth > innerHeight) {
+    if (innerWidth > innerHeight && !window.SC_portraitFreeze) {
       try { document.querySelectorAll('[data-sc-sk-o]').forEach(el => { const o = el.dataset.scSkO; if (o) el.setAttribute('style', o); else el.removeAttribute('style'); delete el.dataset.scSkO; }); if (window.SC_landscapeFit) setTimeout(window.SC_landscapeFit, 50); } catch (e) {}
       return;
     }

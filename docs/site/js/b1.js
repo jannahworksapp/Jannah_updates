@@ -915,6 +915,9 @@ let toolHandlers = new Map();
 let modalHandlers = new Map();
 
 function resizeCanvas() {
+    /* v3627 (Mando 21:51 «إيقاف التدوير نهائي»): while the phone is held sideways the board keeps its portrait size - the
+       layout is frozen behind the portrait-only layer, so nothing is re-laid out or clipped. Back in portrait everything runs. */
+    if (window.SC_portraitFreeze && innerWidth > innerHeight) return;
     // v127: crisp text on high-density phones: backing store = CSS size x dpr (max 2), drawing code keeps using CSS pixels
     window.SC_dpr = Math.min(2, window.devicePixelRatio || 1); // v3504: back to the 2x cap - the owner's order is speed first, and drawing at 2.625 made the board 1.72x the pixels for 7-9 fewer pan frames.
     /* v3528 (owner 20 Dec: 'every touch on the board and everything shakes'): the label-fit guard in b5 dispatches a

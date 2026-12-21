@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3626';
+window.SC_VERSION = 'v3627';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3860,7 +3860,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         }
                         const live = (await nvLive()) || m[1];
                         if (live && live !== (window.SC_VERSION || '') && await nvCacheOK(live)) return nvGo(live);
-                        return nvFail('فشل تحميل النسخة الجديدة — لا يزال على ' + (window.SC_VERSION || '') + '، والكاش القديم زي ما هو.');
+                        return nvFail('فشل تحميل النسخة الجديدة — لا يزال على ' + (window.SC_VERSION || '') + '، والكاش القديم كما هو.');
                     } catch (_) { nvFail('فشل التحديث، ولم يتغير شيء.'); }
                 };
                 // a real touch can be swallowed before it becomes a click: listen to all three
@@ -6278,4 +6278,115 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   var t = null;
   window.addEventListener('resize', function () { if (t) clearTimeout(t); t = setTimeout(place, 300); });
   window.addEventListener('orientationchange', function () { setTimeout(place, 600); });
+})();
+
+/* ============================================================================
+   v3627 (Mando 21:51 «إيقاف التدوير نهائي»): the manifest already says portrait, but a normal browser tab ignores it and the
+   phone re-laid the whole board out sideways - twelve buttons in a row, the right column scattered over eleven rows, two
+   buttons off the screen. This adds a real guard in the page itself:
+     - it asks the platform for a portrait lock (screen.orientation.lock) on the first touch, and again on every rotate;
+     - while the window is wider than it is tall the layout is FROZEN (SC_portraitFreeze keeps the sketch layout from
+       restoring its landscape copy and keeps the drawing viewport at its portrait size) and a plain "portrait only" layer
+       covers the screen in the current language;
+     - back in portrait the layer disappears and everything runs exactly as before.
+   No button, bar, icon, size or position is touched.
+   ============================================================================ */
+(function () {
+  window.SC_portraitFreeze = 1;
+  var layer = null, tries = 0;
+  function lang() {
+    try {
+      var l = document.documentElement.getAttribute('data-sc-lang') || localStorage.getItem('sc_lang') || '';
+      return /^en/i.test(l) ? 'en' : 'ar';
+    } catch (e) { return 'ar'; }
+  }
+  function build() {
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.id = 'scPortraitOnly';
+    layer.setAttribute('role', 'dialog');
+    layer.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;' +
+      'flex-direction:column;gap:14px;background:#0a0e14;color:#e6edf3;text-align:center;padding:24px;' +
+      'font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;';
+    layer.innerHTML = '<div style="font-size:44px;line-height:1">📱</div>' +
+      '<div id="scPortraitOnlyT" style="font-size:20px;font-weight:700"></div>' +
+      '<div id="scPortraitOnlyS" style="font-size:14px;color:#8b949e"></div>';
+    (document.body || document.documentElement).appendChild(layer);
+    return layer;
+  }
+  function text() {
+    var ar = lang() === 'ar', t = document.getElementById('scPortraitOnlyT'), s = document.getElementById('scPortraitOnlyS');
+    if (t) t.textContent = ar ? 'الوضع الرأسي فقط' : 'Portrait only';
+    if (s) s.textContent = ar ? 'أعد تدوير الهاتف للمتابعة' : 'Rotate your phone back to continue';
+  }
+  function lock() {
+    try { if (screen.orientation && screen.orientation.lock) { var r = screen.orientation.lock('portrait'); if (r && r.catch) r.catch(function () { }); } } catch (e) { }
+    try { if (screen.lockOrientation) screen.lockOrientation('portrait'); else if (screen.mozLockOrientation) screen.mozLockOrientation('portrait'); } catch (e) { }
+  }
+  function update() {
+    try {
+      var land = innerWidth > innerHeight + 1;
+      var el = build();
+      text();
+      el.style.display = land ? 'flex' : 'none';
+      if (land && tries < 8) { tries++; setTimeout(lock, 120); }
+    } catch (e) { }
+  }
+  ['pointerdown', 'touchstart', 'click'].forEach(function (e) {
+    try { addEventListener(e, function () { lock(); }, { passive: true, capture: true }); } catch (_) { }
+  });
+  try { addEventListener('resize', update); addEventListener('orientationchange', function () { setTimeout(update, 250); }); } catch (e) { }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(update, 60); });
+  else setTimeout(update, 60);
+  setTimeout(update, 1200);
+  setTimeout(update, 3000);
+  window.SC_portraitUpdate = update;
+})();
+
+/* ============================================================================
+   v3627 (Main 21:58, tester: «إعادة رسم» label breaks into two lines and leaves its box on 320/360/480/600, fine on 411):
+   the label is 9 px (the owner's floor, never lowered) and the words need more width than the small buttons give. Nothing
+   about the button changes - not its size, not its place, not its design. The label is simply kept on ONE line and, when
+   the one-line text is wider than the label box, squeezed horizontally by exactly the ratio it overflows, so it stays inside
+   the box. Measured with a Range (scrollWidth does not report this in an overflow:hidden tile).
+   ============================================================================ */
+(function () {
+  function fix() {
+    try {
+      var labels = document.querySelectorAll('.sc-tb-lb, #scDock .sc-dk-lb, .fab-container .fab-btn .lb');
+      for (var i = 0; i < labels.length; i++) {
+        var el = labels[i];
+        if (!el || !el.offsetWidth) continue;
+        /* the label is capped by an older fit pass (max-width + overflow-wrap:anywhere), which breaks it even with nowrap;
+           the cap is lifted here so the ONE-LINE width can be measured, then the label is squeezed back into the button */
+        el.style.setProperty('white-space', 'nowrap', 'important');
+        el.style.setProperty('overflow-wrap', 'normal', 'important');
+        el.style.setProperty('word-break', 'normal', 'important');
+        el.style.setProperty('max-width', 'none', 'important');
+        el.style.setProperty('display', 'inline-block', 'important');
+        var r = document.createRange(); r.selectNodeContents(el);
+        var tw = r.getBoundingClientRect().width;
+        var host = el.closest('button') || el.parentElement;
+        var bw = host ? Math.max(8, host.clientWidth - 4) : el.getBoundingClientRect().width;
+        if (!tw || !bw) { el.style.removeProperty('transform'); continue; }
+        if (tw > bw + 0.5) {
+          var k = Math.max(0.55, bw / tw);
+          el.style.setProperty('transform', 'scaleX(' + (Math.round(k * 1000) / 1000) + ')', 'important');
+          el.style.setProperty('transform-origin', 'center center', 'important');
+        } else if (el.style.getPropertyValue('transform')) {
+          el.style.removeProperty('transform');
+        }
+      }
+    } catch (e) { }
+  }
+  window.SC_fitTbLabels = fix;
+  try {
+    var o = window.render;
+    if (typeof o === 'function' && !o.__tblabel) { var w = function () { var r = o.apply(this, arguments); setTimeout(fix, 120); return r; }; w.__tblabel = 1; window.render = w; }
+  } catch (e) { }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(fix, 1800); });
+  else setTimeout(fix, 1800);
+  setTimeout(fix, 3600); setTimeout(fix, 6000);
+  addEventListener('resize', function () { setTimeout(fix, 400); });
+  addEventListener('orientationchange', function () { setTimeout(fix, 700); });
 })();
