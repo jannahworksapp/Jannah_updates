@@ -63,7 +63,20 @@ body, html { background: var(--sc-bg); color: var(--sc-text); }
    ============================================================ */
 .sys-btn, .cat-tab, .drop-btn, .m-btn, .fab-btn, .sc-chip { transition: background .15s ease, transform .06s ease, border-color .15s ease; }
 .sys-btn:active, .cat-tab:active, .drop-btn:active, .m-btn:active, .fab-btn:active, .sc-chip:active { opacity: .72; }
-.drop-btn { min-height: 42px; display: flex; align-items: center; justify-content: center; line-height: 1.15; }
+/* v3571 (owner 21 Dec 09:31): every command row is 30 px tall and as wide as its own text; the label sits right
+   after its symbol instead of floating in a full-width cell. No button, order or wording changes - height, width and
+   the text's own size and alignment only. */
+body.sc-dock .sub-dropdown { right: auto !important; width: max-content !important; max-width: calc(100vw - 16px) !important; }
+body.sc-dock .drop-grid { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
+body.sc-dock .drop-btn { height: 30px !important; min-height: 30px !important; max-height: 30px !important; box-sizing: border-box !important;
+  width: auto !important; max-width: calc(100vw - 36px) !important; padding: 0 10px !important; border-radius: 6px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important;
+  font-size: 13px !important; line-height: 28px !important; white-space: nowrap !important; text-align: start !important;
+  overflow: hidden !important; text-overflow: ellipsis !important; }
+/* the row's own symbol keeps its size; only the label is sized here */
+body.sc-dock .drop-btn > svg, body.sc-dock .drop-btn > img { flex: 0 0 auto !important; }
+/* v3571: the active row's label was green on a green background (invisible) - theme.css loads after index.html */
+.drop-btn.on { color: #fff !important; }
 .cat-tab { min-height: 34px; }
 .modal { border-radius: 12px; }
 .modal h3 { letter-spacing: .3px; }
@@ -731,6 +744,11 @@ body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { min-width: 190px; }
 #scHome:not(.hm-dark) .sc-hm-nav button.on { color: #0b3d91; background: rgba(11,61,145,.10); border-radius: 12px; }
 #scHome:not(.hm-dark) .sc-hm-plus button { background: linear-gradient(180deg,#2c7be5,#0b3d91); color: #fff; border: 0; border-radius: 14px; box-shadow: 0 3px 8px rgba(11,61,145,.45); }
 #scHome:not(.hm-dark) .sc-hm-cmd { background: #c3d1e0; border-radius: 14px; box-shadow: 0 2px 6px rgba(10,21,32,.2); }
+
+/* v3571 (owner 21 Dec 09:34, item 1): the frame around every icon is one step darker. Colour only - no size,
+   radius, position, background or label changes. */
+body.sc-theme-light .sc-tb, body.sc-theme-light .sc-dk, body.sc-theme-light #scPropBtns > button,
+body.sc-theme-light .sc-shell .sys-btn, body.sc-theme-light .cat-tab { border-color: #8b9bad !important; }
 
 /* bilingual labels: small Arabic line under the English label (js/bilabel.js) */
 [data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif; font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }

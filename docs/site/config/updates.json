@@ -1,12 +1,12 @@
 {
- "latestVersion": "v3570",
- "releaseNotes": "v3570: the coordinates row keeps the space the right button column needs on every width (the readout shrinks a little instead of running under Draw): at 412 with six-digit coordinates the row ends at 357.31 px against the column's 369 (0 px overlap; v3569 fell back to 369.55), at 320/360 the same rule applies and the text is never clipped. No button, size, position or text changed.",
- "force": false,
- "downloadUrl": "",
- "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
- "versionCode": 40,
- "apkVersionName": "1.25",
- "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
- "apkBytes": 8385354,
- "updateBytes": 23159282
+  "latestVersion": "v3571",
+  "releaseNotes": "v3571: command rows are 30 px tall and as wide as their own text with the label beside its symbol, icon frames one step darker, and the coordinates row hides with the hide button again.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282
 }
