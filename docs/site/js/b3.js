@@ -2551,13 +2551,20 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     function openSave() {
         if (!window.SC_dwg) { if (typeof saveProjectLocal === 'function') saveProjectLocal(); return; }
         const cur = curName();
+        /* v3630 (Main 23:15, Mando: «ممنوع أي كلام مصري» / no mixed language): in the Arabic UI two of these buttons
+           still read English - the "En / Ar" splitter that handles the other two does not split a label whose Arabic half
+           carries parentheses. The two labels are now chosen by language here, so the Arabic UI shows Arabic and the
+           English UI shows English. No command, no wording of any technical term and no other button changes. */
+        const _arUI = (function () { try { var l = document.documentElement.getAttribute('data-sc-lang') || localStorage.getItem('sc_lang') || ''; return /^ar/i.test(l); } catch (e) { return true; } })();
+        const _lblSaveAs = _arUI ? 'حفظ باسم…' : 'Save as…';
+        const _lblExport = _arUI ? 'تصدير…' : 'Export…';
         const d = dlg('Save / حفظ' + (cur ? ' — ' + esc(cur) : ''), '<input class="sc-hm-in" placeholder="Board name / اسم اللوحة" value="' + esc(cur || 'Site ' + new Date().toISOString().slice(0, 10)) + '">', [
             { t: 'Save / حفظ', cls: 'pri', fn: (v, dd) => doSave(cur || v, dd) },
-            { t: 'Save as… / حفظ باسم (الاسم أعلاه)', fn: (v, dd) => {
+            { t: _lblSaveAs, fn: (v, dd) => {
                 v = v.trim(); if (!v) { dd.querySelector('.sc-hm-err').textContent = 'Name required / الاسم مطلوب'; return false; }
                 if (window.SC_dwg.store().list[v] && v !== cur) { dd.querySelector('.sc-hm-err').textContent = 'Name exists / الاسم موجود'; return false; }
                 return doSave(v, dd); } },
-            { t: 'Export… / تصدير', fn: () => { setTimeout(() => openDynamicModal('export'), 50); } },
+            { t: _lblExport, fn: () => { setTimeout(() => openDynamicModal('export'), 50); } },
             { t: 'Cancel / إلغاء' }]);
     }
     window.SC_saveToDevice = function () { openSave(); };
