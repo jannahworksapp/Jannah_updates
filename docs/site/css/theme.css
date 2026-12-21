@@ -1328,3 +1328,7 @@ html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-lb, html #scStrip .sc-st .s
 /* v3576 (Main 13:18): the top bar label wrapped to two lines inside a 39 px button and the second line painted outside it
    (Zoom All: "عرض الكل" -> "عرض" / "الكل"). The word is one line now; the Arabic word itself is a single MSA word. */
 html[data-sc-lang="ar"] #scTopbar .sc-tb .sc-tb-lb, #scTopbar .sc-tb .sc-tb-lb { white-space: nowrap !important; line-height: 1 !important; overflow: visible !important; }
+
+/* v3578 (Main 14:42): a label this pass has already turned into its Arabic word carries data-ar1; its ::after line would draw
+   the same word a second time («ملفملف», «تحديثتحديث»). The line is switched off for those labels only. */
+html[data-sc-lang="ar"] [data-ar1="1"]::after { content: none !important; }

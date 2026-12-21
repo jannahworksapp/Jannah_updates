@@ -287,7 +287,15 @@
             let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim();
             if (!t) return;
             let a = AR[t] || { Brightness: 'السطوع', Contrast: 'التباين' }[t] || '';
-            if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
+            /* v3578 (Main 14:42): the Settings rows still drew the English above the Arabic on the live board («Contrast 100%»,
+               «Grid (squares)»). They carry data-no-i18n, so the one-language rule never reached them. In Arabic the row's own
+               text node is replaced by the Arabic word; the icon stays where it is. */
+            var _arUI = (function () { try { var l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } })();
+            if (a && _arUI) {
+                var _done = false;
+                e.childNodes.forEach(function (c2) { if (c2.nodeType === 3 && c2.nodeValue.trim()) { c2.nodeValue = a; _done = true; } });
+                if (_done) { if (e.hasAttribute('data-ar')) e.removeAttribute('data-ar'); if (e.getAttribute('data-ar1') !== '1') e.setAttribute('data-ar1', '1'); }
+            } else if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
         document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t] && e.getAttribute('data-ar') !== AR[t]) e.setAttribute('data-ar', AR[t]); }); /* v3448: compare before write - an unchanged write woke the observers and the pass re-ran for ever */
         document.querySelectorAll(SEL).forEach(e => {
@@ -324,8 +332,13 @@
                 if (_ARON) {
                     if (e.getAttribute('data-en') === null) e.setAttribute('data-en', t);
                     if (e.hasAttribute('data-ar')) e.removeAttribute('data-ar');
+                    /* v3578 (Main 14:42): a second writer keeps putting data-ar back on some labels (the top bar «ملف» and
+                       «تحديث» read «ملفملف» and «تحديثتحديث»), so the Arabic drew twice. data-ar1 marks a label this pass
+                       already converted, and the stylesheet hides its ::after line. */
+                    if (e.getAttribute('data-ar1') !== '1') e.setAttribute('data-ar1', '1');
                     if ((e.textContent || '').trim() !== a) e.textContent = a;
                 } else {
+                    if (e.hasAttribute('data-ar1')) e.removeAttribute('data-ar1');
                     var _en = e.getAttribute('data-en');
                     if (_en !== null) { if ((e.textContent || '').trim() !== _en) e.textContent = _en; e.removeAttribute('data-en'); }
                     if (e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); // same value: no write, no DOM mutation
