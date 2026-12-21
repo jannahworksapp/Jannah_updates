@@ -1332,3 +1332,13 @@ html[data-sc-lang="ar"] #scTopbar .sc-tb .sc-tb-lb, #scTopbar .sc-tb .sc-tb-lb {
 /* v3578 (Main 14:42): a label this pass has already turned into its Arabic word carries data-ar1; its ::after line would draw
    the same word a second time («ملفملف», «تحديثتحديث»). The line is switched off for those labels only. */
 html[data-sc-lang="ar"] [data-ar1="1"]::after { content: none !important; }
+
+/* v3588 (Mando 21 Dec 17:03 + Main 17:12): Arabic is drawn in a normal upright Arabic face. The stack is explicit (no local()
+   dependency) and ends in Arial/sans-serif, so every device picks the first face it actually has; nothing is downloaded, so it
+   works offline and needs no licence. Font family only - every size stays exactly as it is. */
+html[data-sc-lang="ar"] .sc-st-lb, html[data-sc-lang="ar"] .sc-st, html[data-sc-lang="ar"] .sc-dk-lb,
+html[data-sc-lang="ar"] .sc-tb-lb, html[data-sc-lang="ar"] .sc-pb-lb, html[data-sc-lang="ar"] #cmdPrompt,
+html[data-sc-lang="ar"] .sc-hm-meta, html[data-sc-lang="ar"] .sc-set-title {
+  font-family: "Noto Sans Arabic", "Droid Arabic Kufi", "Noto Naskh Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif !important;
+  unicode-bidi: plaintext;
+}

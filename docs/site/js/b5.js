@@ -721,7 +721,7 @@
   function init(){
     const right=document.getElementById('scRight'); if(!right||document.getElementById('scrSnap')||typeof snapConfig==='undefined')return;
     const b=document.createElement('button');b.id='scrSnap';b.innerHTML='<b>🧲</b>Snap';b.title='Snap / الالتقاط';right.insertBefore(b,right.firstChild);
-    /* v3587 (Mando's order 21 Dec 16:34, via Main): the SNAP ON/OFF text is gone from the board - the snap icon alone shows the
+    /* v3588 (Mando's order 21 Dec 16:34, via Main): the SNAP ON/OFF text is gone from the board - the snap icon alone shows the
        state (lit when snap is on, dim when off). The status element is removed from the DOM, not hidden. The floating magnet
        (#scrSnap) stays hidden as designed (theme.css: «Snap is a folder»), so the icon that shows the state is the Snap tile
        in the dock: its border colour and opacity follow the state, its size, place and shape are untouched. */
@@ -730,7 +730,7 @@
     const KS=[['node','Node / عقدة'],['end','Endpoint / نهاية'],['mid','Midpoint / منتصف'],['cen','Center / مركز'],['int','Intersection / تقاطع'],['quad','Quadrant / ربع'],['per','Perpendicular / عمودي'],['tan','Tangent / مماس'],['near','Nearest / أقرب']];
     function syncIcon(){const on=snapConfig.enabled!==false;b.style.opacity=on?'1':'.4';b.style.borderColor=on?'#3fb950':'#6e7681';
       const _dk=document.querySelector('#scDock .sc-dk[data-i="4"]'); if(_dk){ _dk.style.opacity=on?'1':'.5'; _dk.style.borderColor=on?'#3fb950':'#6e7681'; }}
-    /* v3587 (Mando's order 21 Dec 16:34): the dock Snap tile is the state indicator. The panel has its own Auto-Snap switch, so
+    /* v3588 (Mando's order 21 Dec 16:34): the dock Snap tile is the state indicator. The panel has its own Auto-Snap switch, so
        the tile is re-synced on a timer - the old status hook did the same for the text that is now gone. */
     setInterval(syncIcon,400);
     function paint(){syncIcon();
@@ -748,7 +748,7 @@
 })();
 (function(){const s=document.createElement('style');s.textContent='#scLayMenu{top:160px!important}#scrSnap{border-color:#3fb950!important}#scrSnap b{font-size:13px!important}';document.head.appendChild(s);})();
 
-// v3587 (Mando's order 21 Dec 16:34, via Main): the hook that wrote «SNAP ON/OFF» (and before it «AUTO-SNAP: ON/OFF») into
+// v3588 (Mando's order 21 Dec 16:34, via Main): the hook that wrote «SNAP ON/OFF» (and before it «AUTO-SNAP: ON/OFF») into
 // #snapStatus is removed with the element. Nothing writes a snap status word anywhere on the board now; the magnet button
 // (#scrSnap) is the only indicator: lit green when snap is on, dim grey when it is off.
 
@@ -1833,7 +1833,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3587';
+window.SC_VERSION = 'v3588';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3437,7 +3437,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 '</div>';
         }
         folders.forEach(f => { const n = Object.keys(m.folder).filter(k => m.folder[k] === f).length; h += '<div class="sc-hm-card fld" data-f="' + esc(f) + '"><div class="sc-hm-th">📁</div><div class="sc-hm-meta"><b>' + esc(f) + '</b><span>' + n + ' boards</span></div><button class="sc-hm-dots" data-fm="' + esc(f) + '">⋮</button></div>'; });
-        /* v3587 (Mando's language decision 21 Dec 16:36, via Main): a card line is one language, not two. The card is a compact
+        /* v3588 (Mando's language decision 21 Dec 16:36, via Main): a card line is one language, not two. The card is a compact
            three-row block, so it takes the short form of the rule: Arabic in Arabic mode, English in English mode - never both. */
         const _arUI = (function () { try { const l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } })();
         items.forEach((b, i) => { h += '<div class="sc-hm-card" data-i="' + i + '"><div class="sc-hm-th" data-th="' + i + '"></div><div class="sc-hm-meta"><b>' + (b.fav ? '★ ' : '') + esc(b.name) + (b.cur ? ' •' : '') + '</b><span' + (_arUI ? ' data-no-i18n="1">' + esc(infoAr(b.d)) : '>' + info(b.d)) + '</span><span>' + fmtDate(b.d.updatedAt) + '</span></div><button class="sc-hm-dots" data-m="' + i + '">⋮</button></div>'; });
@@ -4144,7 +4144,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     const orender = window.render; window.render = function () { const r = orender.apply(this, arguments); try { if (show) draw(); } catch (_) {} return r; };
 })();
 
-/* v3587 (Main 17:00, measured at 320 Arabic): the floating hint band («تحريك: اسحب لتحريك العرض…» / «PAN: drag…») sat on top of
+/* v3588 (Main 17:00, measured at 320 Arabic): the floating hint band («تحريك: اسحب لتحريك العرض…» / «PAN: drag…») sat on top of
    the open COGO panel and covered its second and third rows. While a panel is open the idle hint is hidden; the moment the panel
    closes it comes back. A real command prompt (a tool's own instructions) is never hidden - only the idle pan hint. Nothing
    about the band's shape, size or place changes. */
@@ -4229,7 +4229,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         // lines instead, and only if 10 px still does not fit is a break inside a word allowed - never a smaller font.
         const inDlg = inDlg0;
         if (inDlg) { const bmax = Math.max.apply(null, base.concat([8])); kMin = Math.max(kMin, Math.min(1, 10 / bmax)); }
-        /* v3587 (Mando's order 21 Dec 16:34, via Main): no label is ever drawn below 9 px. The ladder used to stop at 40 % of the
+        /* v3588 (Mando's order 21 Dec 16:34, via Main): no label is ever drawn below 9 px. The ladder used to stop at 40 % of the
            base size, which produced 5.72 px on Color/Size/Text at 320 and 412. A label that still does not fit at 9 px gets a
            shorter word instead of a smaller font. */
         { const _bm = Math.max.apply(null, base.concat([9])); kMin = Math.max(kMin, Math.min(1, 9 / _bm)); }
@@ -4793,7 +4793,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* ---- placement, one order at a time -------------------------------------------------
      top row : Home, Data, Area, COGO, Points, Layers, Edit, GPS Options, Field  (39 x 41, 1 px gaps)
      column  : DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure       (40 x 40, 1 px gaps) */
-  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3587 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
+  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3588 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
   var COL = ['DIST', 'ID POINT', 'Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Measure'];
   var geo = { top: [], col: [], off: {} };
   function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }

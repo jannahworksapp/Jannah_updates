@@ -1,5 +1,5 @@
 {
-  "version": "v3587",
+  "version": "v3588",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3587: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label."
+  "releaseNotes": "v3588: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label."
 }
