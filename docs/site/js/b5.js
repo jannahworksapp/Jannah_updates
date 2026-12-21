@@ -831,15 +831,15 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3604 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3605 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
-    function head(mode) { return '<div style="position:sticky;top:0;background:#010409;border-bottom:1px solid #30363d;padding:8px;display:flex;gap:8px;align-items:center;z-index:2"><button id="scnBack" data-ar="' + (mode === 'root' ? 'إغلاق' : (mode === 'list' ? 'رجوع' : 'ملاحظات')) + '" data-no-i18n="1" style="' + bs + '">' + (_arUI() ? (mode === 'root' ? '\u2715 إغلاق' : (mode === 'list' ? '\u2190 رجوع' : '\u2190 ملاحظات')) : (mode === 'root' ? '\u2715 Close' : (mode === 'list' ? '\u2190 Back' : '\u2190 Notes'))) + '</button><span style="flex:1"></span>' + (mode === 'page' ? '<button id="scnBig" style="' + bs + '">Aa</button>' : '') + '</div>'; }
+    function head(mode) { return '<div style="position:sticky;top:0;background:#010409;border-bottom:1px solid #30363d;padding:8px;display:flex;gap:8px;align-items:center;z-index:2"><button id="scnBack" data-ar="' + (_arUI() ? (mode === 'root' ? 'Close' : (mode === 'list' ? 'Back' : 'Notes')) : (mode === 'root' ? 'إغلاق' : (mode === 'list' ? 'رجوع' : 'ملاحظات'))) + '" data-no-i18n="1" style="' + bs + '">' + (_arUI() ? (mode === 'root' ? '\u2715 إغلاق' : (mode === 'list' ? '\u2190 رجوع' : '\u2190 ملاحظات')) : (mode === 'root' ? '\u2715 Close' : (mode === 'list' ? '\u2190 Back' : '\u2190 Notes'))) + '</button><span style="flex:1"></span>' + (mode === 'page' ? '<button id="scnBig" style="' + bs + '">Aa</button>' : '') + '</div>'; }
     // Level 1: the Notes screen holds ONE folder. Level 2: inside the folder, every command. Level 3: the explanation.
     function root() {
         const o = ov();
-        o.innerHTML = head('root') + '<div style="padding:14px"><h2 data-ar="ملاحظات" data-no-i18n="1" style="margin:10px 0 12px;font-size:22px">' + (_arUI() ? 'ملاحظات' : 'Notes') + '</h2><div id="scnFolder" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;padding:8px 14px;background:#161b22;border:1px solid #30363d;border-radius:10px"><span style="font-size:18px"><svg width="1.1em" height="1em" viewBox="0 0 22 18" style="vertical-align:-0.12em;margin-right:6px"><path d="M1 3a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#e3b341"/></svg>' + (_arUI() ? ' ملاحظات ' : ' Notes ') + '<span data-ar="(' + N.length + ' أمر)" data-no-i18n="1" style="color:#8b949e;font-size:13px">(' + N.length + (_arUI() ? ' أمر)' : ' commands)') + '</span></span><span style="color:#8b949e;font-size:20px">\u203a</span></div></div>';
+        o.innerHTML = head('root') + '<div style="padding:14px"><h2 data-ar="' + (_arUI() ? 'Notes' : 'ملاحظات') + '" data-no-i18n="1" style="margin:10px 0 12px;font-size:22px">' + (_arUI() ? 'ملاحظات' : 'Notes') + '</h2><div id="scnFolder" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;padding:8px 14px;background:#161b22;border:1px solid #30363d;border-radius:10px"><span style="font-size:18px"><svg width="1.1em" height="1em" viewBox="0 0 22 18" style="vertical-align:-0.12em;margin-right:6px"><path d="M1 3a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#e3b341"/></svg>' + (_arUI() ? ' ملاحظات ' : ' Notes ') + '<span data-ar="' + (_arUI() ? '' : '(' + N.length + ' أمر)') + '" data-no-i18n="1" style="color:#8b949e;font-size:13px">(' + N.length + (_arUI() ? ' أمر)' : ' commands)') + '</span></span><span style="color:#8b949e;font-size:20px">\u203a</span></div></div>';
         o.scrollTop = 0;
         o.querySelector('#scnBack').onclick = () => { o.style.display = 'none'; };
         o.querySelector('#scnFolder').onclick = list;
@@ -1845,7 +1845,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3604';
+window.SC_VERSION = 'v3605';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2788,7 +2788,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const p = t.split(/\s+/).map(x => window.SC_num(x));
         if (p.some(isNaN) || p.length > 3) return NaN;
         if (p.length > 1 && (p[1] >= 60 || (p[2] || 0) >= 60)) return NaN;
-        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3604;
+        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3605;
         if (neg) a = -a;
         if (!(a > -360.0000001 && a < 360.0000001)) return NaN;
         return ((a % 360) + 360) % 360;
