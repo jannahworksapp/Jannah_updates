@@ -1841,7 +1841,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3592';
+window.SC_VERSION = 'v3593';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4375,8 +4375,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     /* v3524 (owner order 13/12): the label floor was 9.5 px, so a two-line label (English word + Arabic
                        ::after line) could not fit a 32-36 px dock button and the word stayed cut. The floor is 7 px, the
                        icon is still only touched when the label can go no lower. */
-                    if (dlb) { var df = parseFloat(getComputedStyle(dlb).fontSize) || 10; if (df > 7) { df = Math.max(7, df - 0.5); b.dataset.ncFit = '1'; dlb.dataset.fitN = '1'; /* v310: the sanctioned 'fittext owns this label' flag, so the 400 ms 10 px pass in b3 leaves it alone */ b.style.setProperty('--sc-fit-dock', df + 'px'); dlb.style.setProperty('font-size', df + 'px', 'important'); did = true; } }
-                    else leaves.forEach(function (e) { var fs = parseFloat(getComputedStyle(e).fontSize) || 10; if (fs > 6.5) { e.style.setProperty('font-size', Math.max(6.5, fs - 0.5) + 'px', 'important'); did = true; } /* v312: only the rail label has the 9.5 px floor; the topbar keeps its own size */ });
+                    if (dlb) { var df = parseFloat(getComputedStyle(dlb).fontSize) || 10; if (df > 9) { df = Math.max(9, df - 0.5); b.dataset.ncFit = '1'; dlb.dataset.fitN = '1'; /* v310: the sanctioned 'fittext owns this label' flag, so the 400 ms 10 px pass in b3 leaves it alone */ b.style.setProperty('--sc-fit-dock', df + 'px'); dlb.style.setProperty('font-size', df + 'px', 'important'); did = true; } }
+                    else leaves.forEach(function (e) { var fs = parseFloat(getComputedStyle(e).fontSize) || 10; if (fs > 9) { e.style.setProperty('font-size', Math.max(9, fs - 0.5) + 'px', 'important'); did = true; } /* v312: only the rail label has the 9.5 px floor; the topbar keeps its own size */ });
                     if (!did) icons.forEach(function (s) { var sw = s.getBoundingClientRect().width; if (sw > 12) { s.style.setProperty('width', (sw - 1) + 'px', 'important'); s.style.setProperty('height', (sw - 1) + 'px', 'important'); did = true; } });
                     if (!did) break;
                 }
@@ -4745,7 +4745,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (l.style.getPropertyValue('line-height') !== '1') { l.style.setProperty('line-height', '1', 'important'); }
       var g = 0, fs = parseFloat(getComputedStyle(l).fontSize) || 9;
       while (g < 4 && (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5)) {
-        fs = Math.max(6.5, Math.round((fs - 0.5) * 10) / 10); l.style.setProperty('font-size', fs + 'px', 'important'); g++;
+        fs = Math.max(9, Math.round((fs - 0.5) * 10) / 10); l.style.setProperty('font-size', fs + 'px', 'important'); g++;
       }
     }
   }
@@ -5322,7 +5322,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             try { if (!_cc.ovf && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
               var _f0 = parseFloat(_cc.fs) || 9, _g0 = 0;
               while (_g0 < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
-                _f0 = Math.max(6.5, Math.round((_f0 - 0.5) * 10) / 10); sv(c, 'font-size', _f0 + 'px', 'important'); _g0++; }
+                _f0 = Math.max(9, Math.round((_f0 - 0.5) * 10) / 10); sv(c, 'font-size', _f0 + 'px', 'important'); _g0++; }
               _cc.fs = _f0 + 'px'; _cc.ovf = 1;
             } } catch (e) {} return; }
         var _mm = __fitMem[_ck];
@@ -5346,7 +5346,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
              and the size it reached is what the cache stores, so the next pass matches and writes nothing. */
           try { if (!_mm.ovf) { var _fs2 = parseFloat(_mm.fs) || 9, _gd = 0;
             while (_gd < 4 && (c.scrollHeight > c.clientHeight + 0.5 || c.scrollWidth > c.clientWidth + 0.5)) {
-              _fs2 = Math.max(6.5, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
+              _fs2 = Math.max(9, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
             if (_fs2 + 'px' !== _mm.fs) { _mm.fs = _fs2 + 'px'; _mm.ovf = 1; }
           } } catch (e) {}
           c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t), ovf: _mm.ovf ? 1 : 0 }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
@@ -5417,7 +5417,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             _probe.textContent = t;
             document.body.appendChild(_probe);
             var _g4 = 0;
-            while (best > 6.5 && _g4 < 18) { _probe.style.fontSize = best + 'px'; if (_probe.getBoundingClientRect().width <= lim * 0.9) break; best -= 0.5; _g4++; }
+            while (best > 9 && _g4 < 18) { _probe.style.fontSize = best + 'px'; if (_probe.getBoundingClientRect().width <= lim * 0.9) break; best -= 0.5; _g4++; }
             _probe.remove();
             if (Object.keys(_pc).length > 600) { window.__scProbeC = {}; _pc = window.__scProbeC; }
             _pc[_pk] = best;

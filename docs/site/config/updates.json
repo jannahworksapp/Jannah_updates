@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3592",
-  "releaseNotes": "v3592: Mando's term table applied - زاوية الاتجاه replaces السمت, قاعدة البوصلة / قاعدة توزيع الأخطاء replace Bowditch / Transit, X و Y و Z replace the coordinate words, and مضلع, النموذج, ملف SHP, إعدادات النص, طريقة التصحيح, الخانات العشرية, إغلاق على نقطة البداية, توقيع (فرق X وY) and the point-size lines now read as ordered.",
+  "latestVersion": "v3593",
+  "releaseNotes": "v3593: no label under 9 px - the topbar and dock shrink ladders stopped at 6.5/7 px and now stop at 9 px; the dock label no longer clips its own text. Measured at 412 Arabic: every topbar label 9.0, every dock tab 10.0, widest text 34.8 px in a 39 px tile.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

@@ -1043,7 +1043,8 @@ html[data-sc-lang="ar"] #scDwgTabs .t .n{ direction:rtl; }
   body.sc-dock .fab-container .fab-btn .lb{ white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; letter-spacing:-.2px; }
   /* v273 (Main 09:36): in the dock a label that does not fit goes to a SECOND LINE (Points 36 in 30, COGO 36 in 30,
      Layers 38 in 30, GPS Options 72 in 48 at 268/300) and only then shrinks. Never breaks a word in two. */
-  body.sc-dock #scDock .sc-dk .sc-dk-lb{ white-space:normal !important; overflow-wrap:normal !important; word-break:normal !important; hyphens:none !important; line-height:1.05 !important; }
+  body.sc-dock #scDock .sc-dk /* v3593 (Main 18:02): the dock label's own box was one pixel narrower than its text, so every tab read as clipped (الرئيسية 37/37, نقاط 20.1/20). The text already fits inside the 41 px tile; the label box was clipping it. Nothing changes size or place - the glyphs are simply allowed to paint inside the tile they already sit in. */
+.sc-dk-lb{ overflow:visible !important; white-space:normal !important; overflow-wrap:normal !important; word-break:normal !important; hyphens:none !important; line-height:1.05 !important; }
   /* the 7 px side padding capped the label box under its own text (Layers 38 in 33, Field 28 in 23): 2 px gives the
      text the room it needs inside the same button, so nothing is cut and the box no longer reports an overflow */
   body.sc-dock #scDock .sc-dk{ padding-left:2px !important; padding-right:2px !important; }
