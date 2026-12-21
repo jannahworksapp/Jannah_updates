@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3595",
-  "releaseNotes": "v3595: the last sub-9px label writer is gone - the row fit pass had a 6.5 px branch that took the English fab labels «Color» / «Size» / «Text» to 6.5 px; every label now stops at 9 px.",
+  "latestVersion": "v3596",
+  "releaseNotes": "v3596: settings row icons no longer touch their word - measured gap was 0.00 px, now 6 px, with no change to any row, icon or word size.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

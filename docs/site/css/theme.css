@@ -1343,3 +1343,6 @@ html[data-sc-lang="ar"] .sc-hm-meta, html[data-sc-lang="ar"] .sc-set-title {
   font-family: "Noto Sans Arabic", "Droid Arabic Kufi", "Noto Naskh Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif !important;
   unicode-bidi: plaintext;
 }
+
+/* v3596 (Main 18:17): a settings row icon was flush against its word - measured gap 0.00 px (word right edge 361.0, icon left edge 361.0). The inline style carried margin-right, which in this RTL row falls on the outer side, away from the word. The gap is added on the side that faces the word; no row, icon or word size changes. */
+#scSetPage .sc-sp-row span[data-no-i18n] svg{ margin-left:6px !important; }
