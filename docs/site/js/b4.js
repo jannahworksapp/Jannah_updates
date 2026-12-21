@@ -294,7 +294,12 @@
             var _arUI = (function () { try { var l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } })();
             if (a && _arUI) {
                 var _done = false;
-                e.childNodes.forEach(function (c2) { if (c2.nodeType === 3 && c2.nodeValue.trim()) { c2.nodeValue = a; _done = true; } });
+                e.childNodes.forEach(function (c2) { if (c2.nodeType === 3 && c2.nodeValue.trim()) {
+                    /* v3585 (Main 16:39, measured): the Arabic word was written with no separator, so the row read «التباين100%»
+                       while the row above read «السطوع 100%». The replacement keeps one space whenever the original had one or
+                       the next node is the value/icon element. Text spacing only - no size, no wording change. */
+                    var _sp = / $/.test(c2.nodeValue) ? ' ' : ((c2.nextSibling && c2.nextSibling.nodeType === 1) ? ' ' : '');
+                    c2.nodeValue = a + _sp; _done = true; } });
                 if (_done) { if (e.hasAttribute('data-ar')) e.removeAttribute('data-ar'); if (e.getAttribute('data-ar1') !== '1') e.setAttribute('data-ar1', '1'); }
             } else if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
