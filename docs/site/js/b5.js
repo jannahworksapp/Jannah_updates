@@ -1832,7 +1832,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3568';
+window.SC_VERSION = 'v3569';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5571,10 +5571,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (dk0) set(dk0, { background: 'transparent', 'background-color': 'transparent', 'box-shadow': 'none', border: '0' });
     if (dk0) dk0.classList.toggle('sc-dock-pass-gap', stripOff);
     var rb = document.querySelector('.top-ribbon'), r3 = document.querySelector('.ribbon-row3');
+    /* v3569 (owner 21 Dec): the coordinates row hides and returns with the quick-tools hide button (#scQtTog). */
+    var _hideR3 = false; try { _hideR3 = document.documentElement.classList.contains('sc-qt-off'); } catch (e) { }
 
+    /* v3569: the row stops before the right button column, but only when it still fits at the resting 11 px. */
+    var _padR = colOff ? 6 : (EDGE + CV + 4);
     if (rb) set(rb, { position: 'fixed', left: '0px', right: '0px', top: '0px', height: Math.round(y3 + R3H) + 'px', 'min-height': Math.round(y3 + R3H) + 'px', 'clip-path': stripOff ? 'inset(0 0 ' + (y3 + R3H - (M + Math.round(H1))) + 'px 0)' : 'none', 'z-index': '20' });
     if (r3) set(r3, { position: 'fixed', left: '0px', right: '0px', top: Math.round(stripOff ? y2 : y3) + 'px', height: Math.round(R3H) + 'px', 'min-height': Math.round(R3H) + 'px', background: 'transparent', 'border-top': '0', 'box-shadow': 'none',
-      padding: '0 6px 0 ' + (M + TOGW + 1) + 'px', display: stripOff ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
+      padding: '0 ' + _padR + 'px 0 ' + (M + TOGW + 1) + 'px', display: (stripOff || _hideR3) ? 'none' : 'flex', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '6px', 'flex-wrap': 'nowrap', overflow: 'hidden', 'box-sizing': 'border-box' });
     var rf = 11;
     /* v3445: the readout's overflow was written by more than one engine, so which value landed last depended on how many
@@ -5582,11 +5586,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        on 'visible', and the end of every pass now writes it, so the resting value no longer depends on the pass count. */
     r3e.forEach(function (e) { if (e) set(e, { 'align-self': 'center', 'line-height': R3H + 'px', 'font-size': rf + 'px', margin: '0', 'white-space': 'nowrap',
       'flex': '0 0 auto', overflow: 'visible', width: 'auto', 'min-width': '0', 'max-width': 'none', height: R3H + 'px', 'min-height': R3H + 'px', 'max-height': R3H + 'px', padding: '0' }); });
+    r3e.forEach(function (e) { if (!e) return; try { if (_hideR3) set(e, { display: 'none' }); else if (e.style.getPropertyValue('display') === 'none') e.style.removeProperty('display'); } catch (_) { } });
     if (r3 && !stripOff) {
       for (var k2 = 0; k2 < 16 && r3.scrollWidth > r3.clientWidth && rf > 7; k2++) {
         rf = Math.round((rf - 0.4) * 10) / 10;
         r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); });
       }
+      if (_padR !== 6 && rf < 11) { _padR = 6; set(r3, { padding: '0 6px 0 ' + (M + TOGW + 1) + 'px' }); rf = 11; r3e.forEach(function (e) { if (e) e.style.setProperty('font-size', rf + 'px', 'important'); }); }
     }
     /* both hide buttons are 30 x 30 with a 20 px arrow: the left one keeps the coordinates row's y, the right one too */
     /* the strip-hide arrow never hides itself: it stays in place so it can always open the rows again */

@@ -12,6 +12,7 @@
            layout engine treats as row 2 (b5.js r2 list). Nothing visible changes while the row is shown. */
         'html.sc-qt-off #tbSelect,html.sc-qt-off #scBtnColor,html.sc-qt-off #scBtnSize,html.sc-qt-off #scBtnText{display:none!important}' +
         'html.sc-qt-off #scPropBtns{display:none!important}' +
+        'html.sc-qt-off #scZoneChip,html.sc-qt-off #coordDisplay,html.sc-qt-off #snapStatus{display:none!important}' +
         '#scQtTog{position:fixed;z-index:61;width:22px;height:30px;padding:0;margin:0;border:1px solid #4a5d75;border-radius:8px;background:#2b3748;color:#e6edf3;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
         '#scQtTog svg{width:14px;height:14px;display:block;transition:none}' +
         'html.sc-qt-off #scQtTog svg{transform:rotate(180deg)}';

@@ -1,5 +1,5 @@
 {
- "version": "v3568",
+ "version": "v3569",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
  "files": [
   "CNAME",
@@ -144,5 +144,5 @@
   "vendor/tess/worker.min.js",
   "vendor/tess/worker.min.js.LICENSE.txt"
  ],
- "releaseNotes": "v3568: when the phone keyboard opens, the command line now sits exactly on the keyboard's top edge instead of under it (measured at 412x915: the command bar ended at 499 px against a 500 px keyboard, 0 px covered; before it ended at 764 px, 264 px under). The drawing-name row and the ad band climb with it by the same number, and closing the keyboard puts every rectangle back where it was (739..764 again). Nothing about a button, its size, its text or its place changed."
+ "releaseNotes": "v3569: the coordinates row (zone chip, E/N/Z readout, SNAP status) hides and returns with the quick-tools hide button, and the row stops before the right button column so the readout and SNAP can never run under Draw (measured at 412: the row ends at 357.31 px against the column's 369, 0 px overlap). On a narrow screen that needs the full width (320/360) the row keeps exactly the width and the font it had. No button, size, position or text changed."
 }
