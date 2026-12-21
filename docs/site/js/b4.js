@@ -3596,7 +3596,13 @@ window.SC_acadText = function (t) {
     const _sh = on ? 'inset 0 -3px 0 ' + col : 'none';
     /* v3429: the dock ring pass owns the ring while GPS is off; writing 'none' here made the two swap 1.4x/s */
     if (on && el.__scGpsSh !== _sh) { el.style.setProperty('box-shadow', _sh, 'important'); el.__scGpsSh = _sh; }
-    const lb = el.querySelector('.sc-dk-lb'); const txt = !on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT');
+    /* v3576 (owner: one language per label): this wrote the English words on the GPS tile in every language, so the dock
+       tile read "GPS Options" in the Arabic interface and pushed the Arabic word out. The word follows the interface now;
+       the short MSA form is used because the tile is 41 px and neither the font nor the tile may change. */
+    let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || localStorage.getItem('sc_lang') === 'ar'; } catch (e) {}
+    const lb = el.querySelector('.sc-dk-lb');
+    const txt = _ar ? (!on ? '\u0627\u0644\u0645\u0648\u0642\u0639' : (fix ? '\u062a\u062b\u0628\u064a\u062a' : '\u0627\u0646\u062a\u0638\u0627\u0631'))
+                    : (!on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT'));
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   } catch (e) {}
   }

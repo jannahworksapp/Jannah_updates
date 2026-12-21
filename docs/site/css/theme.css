@@ -750,6 +750,25 @@ body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { min-width: 190px; }
 body.sc-theme-light .sc-tb, body.sc-theme-light .sc-dk, body.sc-theme-light #scPropBtns > button,
 body.sc-theme-light .sc-shell .sys-btn, body.sc-theme-light .cat-tab { border-color: #8b9bad !important; }
 
+/* v3576 (owner 21 Dec): in Arabic the label's own text IS the Arabic word, so the stacked ::after line is not drawn. */
+html[data-sc-lang="ar"] [data-ar-shown]::after { display: none !important; content: none !important; }
+
+/* v3576 (owner 21 Dec, item 9): no tile may change its width when its own text changes. The GPS tile used to read
+   "GPS Options" and switch to "GPS" the moment a command started, and because the top row shares its width by content
+   the whole row re-flowed (Data 69->75, Area 112->124, COGO 154->173, Points 197->221, Layers 240->270, Snap 283->319).
+   Every tile now takes an equal share of the row and can only shrink its own text inside that share, so nothing moves. */
+#scTopbar .sc-tb, body.sc-dock #scTopbar .sc-tb, body.sc-dock #scDock .sc-dk {
+  flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important;
+}
+#scTopbar .sc-tb .sc-tb-lb, body.sc-dock #scTopbar .sc-tb .sc-tb-lb {
+  max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important;
+}
+
+/* v3576 (owner 21 Dec, item 9): the dock row keeps one gap whatever the labels say, so a tile whose text changes can
+   never re-space the row (measured: the gap went 2 px -> 8 px and every tile slid 6-37 px). */
+#scDock { gap: 2px !important; }
+#scDock .sc-dk { flex: 0 0 auto !important; }
+
 /* bilingual labels: small Arabic line under the English label (js/bilabel.js) */
 [data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif; font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }
 /* the Arabic line is drawn only when Arabic is the chosen language; every other language shows itself only */
@@ -1265,3 +1284,27 @@ html[data-sc-lang="ar"] [data-sc-ar-only="1"] { min-height: 13px !important; dis
    label's ::after box - so the ribbon read "ملف ملف" / "تحديث تحديث", both cut. Every screen now uses the one render
    path the dock uses (the ::after line), and the duplicate element is hidden. No text, size, order or position changes. */
 .sc-dk-ar { display: none !important; }
+
+/* v3576 (Main 12:36, item 9): the dock label was 2 px taller than its slot at 320/412 in Arabic, so it read as clipped.
+   The font size and the tile are untouched - only the line box is tightened to the glyphs it holds. */
+#scDock .sc-dk .sc-dk-lb { line-height: 1.05 !important; }
+html[data-sc-lang="ar"] #scDock .sc-dk .sc-dk-lb, #scDock .sc-dk .sc-dk-lb { line-height: 1 !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+/* v3576 (owner: one language per label): the dock label now carries the Arabic word itself, so the Arabic line the ::after
+   drew underneath it was a second line in the same 41 px tile - it overflowed by 2 px and read as clipped. */
+html[data-sc-lang="ar"] #scDock .sc-dk-lb::after { content: none !important; display: none !important; }
+
+/* v3576 (owner 11:44, measured): the side rows were 44-64 px tall with a 6.5-10 px label. Every row is now 30 px with the
+   icon and the word on one line and an 11 px label. No row is added, removed or reordered; only its height and the size of
+   the word inside it change. */
+/* v3576 (owner 11:44, measured on the rows themselves): every side/tool row was 44 px tall with a 6.5-9 px label. The row
+   is now 30 px with the icon and the word on one line and an 11 px label. No row is added, removed or reordered; only its
+   height and the size of the word inside it change. The selector is written at the same weight as the runtime portrait
+   rules that b4.js injects into <head> (they load after this file), so this one wins. */
+html body.sc-dock #scStrip:not(.sc-vs) .sc-st, html body.sc-dock #scStrip.sc-vs .sc-st,
+html body.sc-dock #scStrip .sc-st, html #scStrip .sc-st, html .sc-st {
+  height: 30px !important; min-height: 30px !important; max-height: 30px !important;
+  flex-direction: row !important; align-items: center !important; justify-content: flex-start !important;
+  padding: 0 8px !important; gap: 6px !important; box-sizing: border-box !important;
+}
+html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-ic, html #scStrip .sc-st .sc-st-ic, html .sc-st .sc-st-ic { font-size: 15px !important; line-height: 1 !important; }
+html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-lb, html #scStrip .sc-st .sc-st-lb, html .sc-st .sc-st-lb { font-size: 11px !important; line-height: 1.1 !important; text-align: start !important; white-space: nowrap !important; word-break: normal !important; }

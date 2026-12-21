@@ -1756,11 +1756,17 @@ function render() {
             const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
             /* v3575 (owner 21 Dec, item 11): a dimension label is sized in DRAWING units, so it grows and shrinks with the
-               zoom in exactly the zoom's ratio (measured on the live build: 20 m dimension, 10.000 px/m -> 6 px, 15.209 ->
-               9 px, 23.131 -> 14 px). There is no upper cap; only an 8 px floor keeps it from getting lost when the whole
-               drawing is far away. */
-            const tpx = ent.dim ? Math.max(8, (ent.h || 0) * scale)
+               zoom's own ratio, held inside the readable band 9-16 screen px (owner 21 Dec, final): the label grows with the zoom
+               while it stays inside that band and can never become a giant or vanish. */
+            const tpx = ent.dim ? Math.min(16, Math.max(9, (ent.h || 0) * scale))
               : (ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12)); let tx = s.x, ty = s.y;
+            /* v3576 (Main 12:30, item 2): a dimension longer than the screen put its label at the line's own midpoint, which
+               can be thousands of px outside the canvas - the line was on screen and the measurement was not drawn at all
+               (2000 m: line 380-2140 px). The label of a dimension is held on the visible part of the board. Nothing else
+               moves: only text that belongs to a dimension is clamped, and only to the canvas edge. */
+            if (ent.dim) { const _cw = _w2 * 2, _chh = _h2 * 2;
+              if (tx < 8) tx = 8; else if (tx > _cw - 8) tx = _cw - 8;
+              if (ty < 14) ty = 14; else if (ty > _chh - 10) ty = _chh - 10; }
             // v257 (18): the justification offset is applied ONCE, inside drawLabel, with the width that is actually drawn (Hershey or
             // measured, times the width factor). It used to be applied here too, at Arial metrics, so a right text moved two widths and a
             // centre text moved one width too far. The export was already right and is unchanged.

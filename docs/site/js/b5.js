@@ -4384,7 +4384,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                    its own span so it can take NO space in Arabic - a raw text node can only be hidden, and hiding its ink kept
                    its space. Applies to the GPS Options dock button and to GPS: OFF, whatever the one-line mode decides. */
                 try {
-                  if (ar && (gpsOpt || b.id === 'scFabGps')) {
+                  /* v3576 (Main 12:36): the dock's GPS tile now carries its own single Arabic word, so the old English-span
+                     trick emptied it (label height 0). The fab keeps the old behaviour. */
+                  if (ar && b.id === 'scFabGps') {
                     if (lb.getAttribute('data-sc-ar-only') !== '1') lb.setAttribute('data-sc-ar-only', '1');
                     if (!lb.querySelector('.sc-en')) {
                       var _en = document.createElement('span'); _en.className = 'sc-en';
@@ -4966,6 +4968,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
   function pin(el, x, y, w, h) {
     if (!el) return;
+    /* v3576 (Main 12:18, owner's arrangement): a dock tile already placed from the saved sc_layout is not re-pinned by this
+       engine. Two writers laid out the same row with two different gaps (this one shares the leftover width, the saved
+       layout uses 2 px), so any text change re-collected the row and moved every tile. The saved arrangement wins. */
+    if (el.classList && el.classList.contains('sc-dk') && el.dataset && el.dataset.scParked === '1') return;
     /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
     if (el.id) { var dups = document.querySelectorAll('[id="' + el.id + '"]'); if (dups.length > 1) { for (var di = 0; di < dups.length; di++) { if (dups[di] !== el) pin(dups[di], x, y, w, h); } } }
     try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
@@ -5118,7 +5124,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         } catch (e) {}
         el.__scArLine = _arLine;
       }
-      if (_arLine > 0) availH -= _arLine;
+      /* v3576: in Arabic mode the label's own text is the Arabic word and the stacked line is not drawn, so it must not
+         eat the height budget (that subtraction was what kept every Arabic label at 6.5 px). */
+      if (_arLine > 0 && document.documentElement.getAttribute('data-sc-lang') !== 'ar') availH -= _arLine;
       /* v3447: the Arabic line can come from the LABEL's own ::after (data-ar on the label), which the button-level scan
          above does not see - that is why the Arabic line was cut at the bottom of every button at 360. */
       try {
@@ -5131,11 +5139,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           });
           el.__scArLine2 = _cAr;
         }
-        if (_cAr > 0) availH -= _cAr;
+        if (_cAr > 0 && document.documentElement.getAttribute('data-sc-lang') !== 'ar') availH -= _cAr;
       } catch (e) {}
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
+        /* v3576 (owner 21 Dec, final): a label shows ONE language - the interface's. In Arabic mode the Arabic string
+           replaces the English text in the same box (and its ::after line is hidden), so the fit measures the Arabic
+           alone and can give it 13-14 px instead of shrinking two stacked lines to 6.5 px. */
+        try {
+          var _arMode = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
+          if (_arMode && c.getAttribute && !c.hasAttribute('data-ar-shown')) {
+            var _ar = c.getAttribute('data-ar');
+            if (_ar) { c.textContent = _ar; c.setAttribute('data-ar-shown', '1'); }
+          }
+        } catch (e) { }
         var t = (c.innerText || '').trim();
         if (!t) return;
         /* v3423: the size of a label is a function of three inputs only - the button's pinned box, the viewport width and the
@@ -5171,21 +5189,21 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var cs = getComputedStyle(c), availW = lim - 2.5; /* v3447: rendered glyph ink is wider than the measured text; 2.5 px of slack */
         var best = 0, lines = 1;
         /* one line first: the largest size whose width fits the button and whose height fits under the icon */
-        for (var f = 13; f >= 6.5; f -= 0.5) {
+        for (var f = 13; f >= 9; f -= 0.5) {   /* v3576: the owner's legibility floor - no label under 9 px */
           if (f * 1.05 > availH) continue;
           if (textW(t, f, cs) <= availW) { best = f; lines = 1; break; }
         }
         /* two lines only when the name cannot sit on one line at 7 px, and then no word is cut */
         if (!best) {
           var words = t.split(/\s+/);
-          for (var f2 = 13; f2 >= 7; f2 -= 0.5) {
+          for (var f2 = 13; f2 >= 9; f2 -= 0.5) {
             if (2 * f2 > availH) continue;
             var mw = 0;
             for (var wj = 0; wj < words.length; wj++) mw = Math.max(mw, textW(words[wj], f2, cs));
             if (mw <= availW && textW(t, f2, cs) <= 2 * availW) { best = f2; lines = 2; break; }
           }
         }
-        if (!best) { best = 7; lines = 2; }
+        if (!best) { best = 9; lines = 2; }
         /* the box comes first: the rendered width is only meaningful once the label knows its own limit */
         sv(c, 'max-width', lim + 'px', 'important');
         sv(c, 'overflow', 'visible', 'important');
@@ -5242,7 +5260,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                on tbUndo at 360: the label box ran to y 81 while the button ends at 77 - the Arabic line was cut by 4 px. */
             try {
               var _g6 = 0;
-              while (best > 6.5 && _g6 < 16) {
+              while (best > 9 && _g6 < 16) {
                 var _lr = c.getBoundingClientRect(), _br = el.getBoundingClientRect();
                 var _room = _br.bottom - (parseFloat(_cbs ? _cbs.paddingBottom : 0) || 0) - 8 - _lr.top; /* the Arabic line is 0.6em, so two lines need ~1.7x the English size; 5 px of slack keeps the ink off the border */ /* 8 px: Arabic descenders draw below the line box */ /* 3 px: the Arabic descenders draw below the label box */
                 if (_lr.height <= _room) break;
@@ -5474,7 +5492,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (innerWidth > innerHeight) return;
     if (document.getElementById('scSetPage')) return;
     var W = innerWidth;
-    var r1 = [dk(/Home/), dk(/^Data$/i), dk(/^Area$/i), dk(/^COGO$/i), dk(/^Points$/i), dk(/^Layers$/i), q1('#scDock .sc-dk[data-i="4"]'), dk(/GPS Options/i), dk(/^Field$/i)].filter(Boolean);
+    /* v3576 (Main 12:18, the dock jitter): this row was assembled by the buttons' LABEL TEXT. The GPS tile's label changes
+       from "GPS Options" to "GPS" when a command starts, so that member dropped out of the row, the row's count fell from 9
+       to 8, the shared gap grew from 1.75 px to 8 px and every tile after Home moved (Points -24, COGO -30, Area -37 ...).
+       In Arabic the same lookups matched nothing at all. The row is now built from the tiles' own data-i, so no label, in
+       any language, can change which tiles are in the row or where they sit. */
+    var r1 = [q1('#scDock .sc-dk-home'), q1('#scDock .sc-dk[data-i="8"]'), q1('#scDock .sc-dk[data-i="11"]'), q1('#scDock .sc-dk[data-i="5"]'), q1('#scDock .sc-dk[data-i="3"]'), q1('#scDock .sc-dk[data-i="10"]'), q1('#scDock .sc-dk[data-i="4"]'), q1('#scDock .sc-dk[data-i="6"]'), q1('#scDock .sc-dk[data-i="7"]')].filter(Boolean);
     var r2 = [id('tbSelect'), id('tbFit'), id('tbUndo'), id('tbRedo'), id('tbRedraw'), id('tbPan'), id('scFabGps'), id('scBtnColor'), id('scBtnSize'), id('scBtnText')].filter(Boolean);
     /* v3445: the Color/Size/Text labels sat 2 px below the button's bottom edge (the Enter label 0.6 px above its top).
        Their label line is raised 2 px inside the button; no other property of these three buttons changes. */

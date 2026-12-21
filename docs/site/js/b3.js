@@ -2156,14 +2156,25 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     // v266 (Main 08:00): one tab was left Arabic only ("المساحة") because the language pack replaced its English
     // label instead of adding a line under it. Every tab keeps its English label and gets the Arabic line as
     // data-ar, exactly like the other tabs; the pack is told to leave these labels alone.
+    /* v3576 (owner: one language per label; Main 12:36): in the Arabic interface every dock tile showed its ENGLISH word
+       (Home / Data / Area / COGO / Points / Layers / Snap / GPS Options / Field) because the label was always written from
+       the English tab name and the Arabic line only ever went into data-ar. The word now follows the interface language.
+       The Arabic words are the short MSA form: the tile is 41 px and the font may not be shrunk or the box enlarged, so a
+       word that would not fit is replaced by a shorter MSA word of the same meaning (الموقع for GPS Options, الحقل for
+       Field, كوجو for COGO). Nothing about a tile's size, order or position changes. */
+    const AR_DK = { 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Points': 'نقاط', 'Snap': 'التقاط',
+        'COGO': 'كوجو', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'Field': 'الحقل', 'Data': 'البيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
     function fixLabels() {
         if (!dock) return;
+        let isAr = false;
+        try { isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || localStorage.getItem('sc_lang') === 'ar'; } catch (e) {}
         dock.querySelectorAll('.sc-dk').forEach(b => {
             const i = b.dataset.i, t = (i != null && TABS[+i]) ? TABS[+i] : { en: 'Home' };
             const lb = b.querySelector('.sc-dk-lb'); if (!lb || !t) return;
             lb.setAttribute('data-no-i18n', '1');
-            if ((lb.textContent || '').trim() !== t.en) lb.textContent = t.en;
-            const a = (window.SC_arLabel && window.SC_arLabel(t.en)) || '';
+            const a = AR_DK[t.en] || (window.SC_arLabel && window.SC_arLabel(t.en)) || '';
+            const want = (isAr && a) ? a : t.en;
+            if ((lb.textContent || '').trim() !== want) lb.textContent = want;
             if (a) lb.setAttribute('data-ar', a); else lb.removeAttribute('data-ar');
         });
     }
@@ -2591,7 +2602,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
-        ['tbFit', '⤢', 'Zoom', 'عرض الكل', () => zoomExtents()],
+        ['tbFit', '⤢', 'Zoom All', 'عرض الكل', () => zoomExtents()],
         ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say('REDRAWN'); }]
     ];
     function sync() {
@@ -3573,7 +3584,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     const o = orient(), all = load(), L = all[o] || {}; let changed = false, rowChanged = false;
     const dks = DOCKI.map(i => document.querySelector('.sc-dk[data-i="' + i + '"]')).filter(Boolean);
     // 1) bottom dock row: if the user parked the dock buttons near the bottom, lay all seven out as one equal row
-    const rows = dks.filter(el => L[keyOf(el)] && L[keyOf(el)][1] * innerHeight > innerHeight * 0.7);
+    /* v3576 (Main 12:18): a dock tile that is already parked keeps the position it was given once - a later pass
+       must never re-lay the row from a fresh measurement, or a text change moves every tile in the row. */
+    const rows = dks.filter(el => el.dataset.scParked !== '1' && L[keyOf(el)] && L[keyOf(el)][1] * innerHeight > innerHeight * 0.7);
     if (rows.length >= 2) {
       const W = innerWidth, H = vh(), n = DOCKI.length, gap = 3, bw = Math.floor((W - 8 - gap * (n - 1)) / n), bh = 62;
       const top = H - bh - 10 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sc-safe-b')) || 0);
@@ -3601,6 +3614,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const ra = rectOf(a);
         const off = ra.left < -2 || ra.top < -2 || ra.right > innerWidth + 2 || ra.bottom > vh() + 2;
         const hit = sel.some(b => b !== a && inter(ra, rectOf(b)) > 0.25 * Math.min(ra.width * ra.height, rectOf(b).width * rectOf(b).height));
+        if (a.dataset.scParked === '1' && a.closest('#scDock')) return; // v3576 (Main 12:18): a parked dock tile keeps its slot
         if (a.dataset.scFull === '1') return; // v274 (Main 16:52): a full-width dock row restores y only; the overlap rule would unpark it straight away
         if (off || hit) { unpark(a); moved = true; changed = true; } // v274 (Main 16:50): never delete the saved key
       });
