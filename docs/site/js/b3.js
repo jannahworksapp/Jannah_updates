@@ -2204,7 +2204,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        The Arabic words are the short MSA form: the tile is 41 px and the font may not be shrunk or the box enlarged, so a
        word that would not fit is replaced by a shorter MSA word of the same meaning (الموقع for GPS Options, الحقل for
        Field, كوجو for COGO). Nothing about a tile's size, order or position changes. */
-    const AR_DK = { 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Points': 'نقاط', 'Snap': 'التقاط',
+    const AR_DK = { 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Meas.': 'قياس', 'Points': 'نقاط', 'Snap': 'التقاط',
         'COGO': 'حسابات', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'GPS Opt.': 'الموقع', 'Field': 'ميداني', 'Data': 'بيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
     function fixLabels() {
         if (!dock) return;

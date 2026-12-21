@@ -6,7 +6,7 @@
 (function () {
     const AR = {
         'Select': 'تحديد', 'Pan': 'تحريك', 'Undo': 'تراجع', 'Redo': 'إعادة', 'Zoom All': 'الكل', 'Redraw': 'إعادة رسم',
-        'ID POINT': 'إحداثي', 'DIST': 'مسافة', 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس',
+        'ID POINT': 'إحداثي', 'DIST': 'مسافة', 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Meas.': 'قياس',
         'Points': 'نقاط', 'Snap': 'التقاط', 'COGO': 'حسابات', 'GPS Options': 'خيارات الموقع', 'Field': 'ميداني', 'Data': 'بيانات',
         'Layers': 'طبقات', 'Area': 'مساحة', 'Color': 'لون', 'Size': 'حجم', 'Text': 'نص', 'Enter': 'إدخال'
     };
