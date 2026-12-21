@@ -196,7 +196,7 @@
     try { css(); } catch (_) {}
 
     // ================== TRAVERSE ==================
-    let T = { E: '', N: '', back: '', mode: 'az', text: '', closed: true, method: 'bowditch', dec: '4' };
+    let T = { E: '', N: '', back: '', mode: 'az', text: '', closed: null, method: 'bowditch', dec: '4' }; // v3586 (Mando 21 Dec 16:57): no silent default - the run asks ON or OFF
     function openTraverse() {
         css(); try { closeDropdowns(); } catch (_) {}
         const html = '<div class="c2">' + stepHead(1, STEPS) +
@@ -207,16 +207,25 @@
             '<label id="c2Hint"></label><textarea id="c2Txt" placeholder="100.000, 45-30-00&#10;85.250, 132-10-30"></textarea>' +
             '<div class="bar"><button class="m-btn" id="c2PasteB" style="background:#30363d;">' + B('Paste') + '</button><button class="m-btn" id="c2ImpB" style="background:#30363d;">' + B('Import file') + '</button></div>' +
             '<div class="row2"><div><label>' + B('Adjustment') + '</label><select id="c2Meth"><option value="bowditch">Bowditch (compass)</option><option value="transit">Transit</option></select></div><div><label>' + B('Decimals') + '</label><select id="c2Dec"><option>3</option><option>4</option><option>5</option></select></div></div>' +
-            '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="c2Closed" style="width:auto;min-height:0;"> ' + B('Closed loop back to start') + '</label>' +
+            '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;">' + B('Closed loop back to start') + ' - ON / OFF?</label>' +
+            '<button class="m-btn" id="c2ClosedOn" style="flex:1;">ON</button><button class="m-btn" id="c2ClosedOff" style="flex:1;">OFF</button></div>' +
             '<div id="c2Msg" class="kv bad"></div><div class="bar"><button class="m-btn ok" id="c2Next" style="flex:1 1 100%;">' + B('Next: review') + '</button></div></div>';
         showModal('Traverse', html); $('universalModal').classList.add('cv2');
-        $('c2Mode').value = T.mode; $('c2Txt').value = T.text; $('c2Meth').value = T.method; $('c2Dec').value = T.dec; $('c2Closed').checked = T.closed;
+        $('c2Mode').value = T.mode; $('c2Txt').value = T.text; $('c2Meth').value = T.method; $('c2Dec').value = T.dec;
+        /* v3586 (Mando's order 21 Dec 16:57): the traverse asks ON or OFF for the closed loop every time it runs. There is no
+           silent default: the previous build started with the closure ON, so an open traverse had its closure correction
+           distributed over the legs and Easting came out zero. Until the user picks, «Next» does not continue. */
+        const paintClosed = () => { const on = $('c2ClosedOn'), off = $('c2ClosedOff'); if (!on || !off) return;
+            on.style.background = T.closed === true ? '#238636' : '#30363d'; off.style.background = T.closed === false ? '#da3633' : '#30363d'; };
+        if ($('c2ClosedOn')) $('c2ClosedOn').onclick = () => { T.closed = true; paintClosed(); };
+        if ($('c2ClosedOff')) $('c2ClosedOff').onclick = () => { T.closed = false; paintClosed(); };
+        paintClosed();
         const hint = () => { const m = $('c2Mode').value; $('c2Hint').innerHTML = B(m === 'az' ? 'Lines: length, azimuth' : m === 'brg' ? 'Lines: length, bearing (N45-30-00E)' : 'Lines: length, angle right (last line: closing angle only)'); };
         hint(); $('c2Mode').onchange = hint;
-        const save0 = () => { T = { E: $('c2E').value, N: $('c2N').value, back: $('c2Back').value, mode: $('c2Mode').value, text: $('c2Txt').value, closed: $('c2Closed').checked, method: $('c2Meth').value, dec: $('c2Dec').value }; };
+        const save0 = () => { T = { E: $('c2E').value, N: $('c2N').value, back: $('c2Back').value, mode: $('c2Mode').value, text: $('c2Txt').value, closed: T.closed, method: $('c2Meth').value, dec: $('c2Dec').value }; };
         $('c2PasteB').onclick = () => pasteInto($('c2Txt'), () => {}); $('c2ImpB').onclick = () => importInto($('c2Txt'));
         $('c2Pick').onclick = () => { save0(); if (typeof window.SC_fmPickPoint === 'function') window.SC_fmPickPoint(ent => { openTraverse(); if (ent) { T.E = String(ent.e); T.N = String(ent.n); openTraverse(); } }); else { cmdPrompt.innerText = 'Pick is not available here'; } };
-        $('c2Next').onclick = () => { save0(); review(); };
+        $('c2Next').onclick = () => { if (T.closed !== true && T.closed !== false) { const m = $('c2Msg'); if (m) m.textContent = B('Choose ON or OFF for the closed loop first'); return; } save0(); review(); };
     }
     function trav() { const N = window.SC_normDigits || (x => x); const E0 = window.SC_num(N(T.E)), N0 = window.SC_num(N(T.N)); const rows = parseLines(N(T.text)).map(t => ({ len: t.length > 1 ? t[0] : '', val: t.length > 1 ? t.slice(1).join(' ') : t[0] })); return { E0, N0, parsed: C().legsFromLines(rows, T.mode, C().parseAngle(N(T.back))) }; }
     function review() {
@@ -2163,7 +2172,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        word that would not fit is replaced by a shorter MSA word of the same meaning (الموقع for GPS Options, الحقل for
        Field, كوجو for COGO). Nothing about a tile's size, order or position changes. */
     const AR_DK = { 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Points': 'نقاط', 'Snap': 'التقاط',
-        'COGO': 'كوجو', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'GPS Opt.': 'الموقع', 'Field': 'الحقل', 'Data': 'البيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
+        'COGO': 'حسابات', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'GPS Opt.': 'الموقع', 'Field': 'ميداني', 'Data': 'بيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
     function fixLabels() {
         if (!dock) return;
         let isAr = false;
@@ -2593,16 +2602,16 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        nothing about a row's size, place or order changes: only the text of the leaf that already holds that word. A word
        that would not fit its row is given a shorter MSA word of the same meaning, never a smaller font or a bigger row. */
     const SET_AR = {
-        'Settings': 'الإعدادات', 'Display': 'العرض', 'Top icon row': 'صف الأيقونات العلوي', 'Bottom tabs': 'التبويبات السفلية',
-        'Appearance': 'المظهر', 'Main screen': 'الشاشة الرئيسية', 'Light': 'فاتح', 'Dark': 'داكن',
-        'Drawing board': 'لوحة الرسم', 'High Contrast': 'تباين عالٍ', 'Drawing display': 'عرض الرسم',
+        'Settings': 'إعدادات', 'Display': 'واجهة', 'Top icon row': 'أدوات', 'Bottom tabs': 'تبويبات',
+        'Appearance': 'المظهر', 'Main screen': 'الرئيسية', 'Light': 'فاتح', 'Dark': 'داكن',
+        'Drawing board': 'لوحة الرسم', 'High Contrast': 'تباين', 'Drawing display': 'واجهة الرسم',
         'Default': 'افتراضي', 'On': 'تشغيل', 'Off': 'إيقاف', 'Normal': 'عادي', 'Medium': 'متوسط', 'Thick': 'سميك',
         'App': 'التطبيق', 'Help': 'المساعدة', 'Layout': 'التخطيط', 'Lock layout': 'قفل التخطيط', 'Reset layout': 'إعادة ضبط التخطيط',
         'Loupe (magnifier)': 'المكبّر', 'Show loupe when holding in a draw command': 'إظهار المكبّر عند الاستمرار في أمر الرسم',
         'Check for update': 'التحقق من التحديث', 'Update app': 'تحديث التطبيق', 'Android App': 'تطبيق أندرويد',
         'Units': 'الوحدات', 'Coordinates': 'الإحداثيات', 'Precision (decimals)': 'الدقة (منازل عشرية)',
         'Coordinate System / Zone:': 'نظام الإحداثيات / النطاق:', 'Input language: English or Arabic': 'لغة الإدخال والواجهة',
-        'Brightness': 'السطوع', 'Background': 'الخلفية', 'Grid color': 'لون الشبكة', 'Line weight': 'سماكة الخط',
+        'Brightness': 'السطوع', 'Background': 'خلفية', 'Grid color': 'لون الشبكة', 'Line weight': 'سماكة الخط',
         'Snap': 'الالتقاط', 'Auto-Snap': 'الالتقاط التلقائي', 'Point': 'نقطة', 'Endpoint': 'نهاية', 'Midpoint': 'منتصف',
         'Center': 'مركز', 'Intersection': 'تقاطع', 'Perpendicular': 'عمودي', 'Parallel': 'متوازٍ', 'Nearest': 'الأقرب',
         'Save': 'حفظ', 'Cancel': 'إلغاء', 'Close': 'إغلاق', 'OK': 'موافق', 'Apply': 'تطبيق', 'Reset': 'إعادة ضبط',
