@@ -347,6 +347,12 @@ SC_LANGPACK("ar",{
 "OPENED {name}: duplicate check still running, count not final ({n} so far)": "تم الفتح {name}: فحص المكرر لا يزال جاريًا، العدد غير نهائي ({n} حتى الآن)",
 "UNITS ASSUMED mm - the file declares no unit, so the numbers are read as millimetres.": "الوحدات مفترضة مم - الملف لا يذكر وحدة، فالأرقام تُقرأ بالمليمتر.",
 "The update did not finish: the app is still on {v}. Tap UPDATE again.": "التحديث لم يكتمل: التطبيق لا يزال على {v}. اضغط UPDATE مرة أخرى.",
-"No new version is ready yet. Nothing was changed.": "لا يوجد إصدار جديد جاهز حتى الآن. لم يتغيّر شيء."
+"No new version is ready yet. Nothing was changed.": "لا يوجد إصدار جديد جاهز حتى الآن. لم يتغيّر شيء.",
+"SNAP OFF": "الالتقاط مقفول",
+"SNAP ON": "الالتقاط شغال",
+"ORTHO": "متعامد",
+"ORTHO ON": "متعامد مفعّل",
+"AR": "ع",
+"EN": "En"
 }
 });

@@ -316,8 +316,20 @@
                flipped 31 <-> 42 px. The writes in this pass are guarded now, so locking one label no longer moves the others. */
             if (e.closest && e.closest('#scDock .sc-dk[data-i="6"]')) a = null;
             if (a) {
-                // never cause overflow: with a large system font the Arabic line is dropped for that button only
-                if (e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); // same value: no write, no DOM mutation
+                /* v3577 (Mando's order, Main 14:10): the interface shows ONE word, in the interface's own language. In Arabic
+                   the English label is replaced by the Arabic word itself (no English line above it, no ::after line under
+                   it); the English original is kept in data-en and put back the moment the language goes back to en. The
+                   element's size, place and order are untouched - only the text it carries changes. */
+                var _ARON = (document.documentElement.getAttribute('data-sc-lang') === 'ar' || document.documentElement.lang === 'ar');
+                if (_ARON) {
+                    if (e.getAttribute('data-en') === null) e.setAttribute('data-en', t);
+                    if (e.hasAttribute('data-ar')) e.removeAttribute('data-ar');
+                    if ((e.textContent || '').trim() !== a) e.textContent = a;
+                } else {
+                    var _en = e.getAttribute('data-en');
+                    if (_en !== null) { if ((e.textContent || '').trim() !== _en) e.textContent = _en; e.removeAttribute('data-en'); }
+                    if (e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); // same value: no write, no DOM mutation
+                }
             } else if (e.hasAttribute('data-ar') && !(e.closest && e.closest('#scStrip,.sc-cas,#scDock,.sc-hm-dlg'))) e.removeAttribute('data-ar');
         });
     }
