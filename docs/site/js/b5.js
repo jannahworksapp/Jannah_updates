@@ -5538,7 +5538,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                label back on a 9 px box at 412 (measured: تحريك font 9 px, box 9.0 px while 320 gave 12.15 px). The line
                box is now decided by the label's own text every time, never by the stored value. */
             var _lh = __lbLh(e.innerText || e.textContent);
-            if (e.style.getPropertyValue('line-height') !== _lh) sv(e, 'line-height', _lh, 'important');
+            /* v3577 (Main 14:23): this ran on every observer tick and compared the inline line-height by string, so a value the
+               browser had normalised ('1.35' vs '12.15px') never matched and was rewritten about 4 times a second at rest
+               (gate 4: 4.8 writes/s against a cap of 3). The comparison is numeric now, so an unchanged label is left alone. */
+            var _cur = parseFloat(e.style.getPropertyValue('line-height')) || 0, _want = parseFloat(_lh) || 0;
+            var _cfs = parseFloat(e.style.getPropertyValue('font-size')) || 0, _wfs = parseFloat(_lh) || 0;
+            var _lhPx = (e.style.getPropertyValue('line-height') || '').indexOf('px') > 0;
+            if (_lhPx) { if (Math.abs(_cur - _want) > 0.05) sv(e, 'line-height', _lh, 'important'); }
+            else if (e.style.getPropertyValue('line-height') !== _lh) sv(e, 'line-height', _lh, 'important');
           }
           try { __scSnap(); } catch (_) {}
         } catch (_) {}
