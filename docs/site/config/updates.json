@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3591",
-  "releaseNotes": "v3591: snapping works again - the shipped default had the master switch off while every mode read on, so the snap search returned before it started. The dock «التقاط» tile now shows the real snap state (lit when a mode is on, dim when all are off) and the open panel is a separate signal.",
+  "latestVersion": "v3592",
+  "releaseNotes": "v3592: Mando's term table applied - زاوية الاتجاه replaces السمت, قاعدة البوصلة / قاعدة توزيع الأخطاء replace Bowditch / Transit, X و Y و Z replace the coordinate words, and مضلع, النموذج, ملف SHP, إعدادات النص, طريقة التصحيح, الخانات العشرية, إغلاق على نقطة البداية, توقيع (فرق X وY) and the point-size lines now read as ordered.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
