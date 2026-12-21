@@ -5336,7 +5336,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
              so the same inputs always give the same value and the label cannot oscillate between two sizes */
           for (var g2 = 0; g2 < 10 && best > 7 && textW(t, best, cs) > lim - 2; g2++) { best -= 0.5; }
-          sv(c, 'font-size', best + 'px', 'important');
+          /* v3577 (Main 14:23): two passes alternate by half a pixel on a label whose box the board changes between ticks, and
+             every alternation is a real style write (gate 8 measured 2 font-size writes a second with the board open). When the
+             rendered size is already the size this pass chose, the label is left alone. */
+          try { var _curFs = parseFloat(getComputedStyle(c).fontSize) || 0; if (Math.abs(_curFs - best) <= 0.05 && c.dataset.fitLb === '1' && c.__scFit && c.__scFit.fs === best + 'px') { } else sv(c, 'font-size', best + 'px', 'important'); } catch (e) { sv(c, 'font-size', best + 'px', 'important'); }
           /* v3447: the canvas estimate is up to 20% narrower than the ink the browser draws (measured at 360: Select,
              Undo, Redo, Redraw crossed the border at 12.5 px). The size is now settled on the label's OWN rendered text
              range - width against the button width, height against the room under the icon - so it comes from pixels.
