@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3627';
+window.SC_VERSION = 'v3628';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6379,14 +6379,90 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       }
     } catch (e) { }
   }
-  window.SC_fitTbLabels = fix;
+  /* v3628 (Main 22:16, speed regression on board 3): this pass measured a Range per label after EVERY render, and the import
+     of a 51,846-item board renders many times - that cost ~1.6 s of opening time. It no longer sits on render at all: it runs
+     on resize/orientation, on the layout timers, and when the dock actually re-builds (a childList observer, throttled), and
+     it returns at once when the width, the language and the label count are unchanged since the last run. */
+  var lastKey = '', pending = 0;
+  function key() {
+    try {
+      return innerWidth + 'x' + innerHeight + '|' + (document.documentElement.getAttribute('data-sc-lang') || '') + '|' +
+        document.querySelectorAll('.sc-tb-lb, #scDock .sc-dk-lb, .fab-container .fab-btn .lb').length;
+    } catch (e) { return ''; }
+  }
+  function run(force) {
+    var k = key();
+    if (!force && k === lastKey) return;
+    lastKey = k;
+    fix();
+  }
+  function later(ms) { clearTimeout(pending); pending = setTimeout(function () { run(false); }, ms || 500); }
+  window.SC_fitTbLabels = function () { run(true); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { run(true); }, 1800); });
+  else setTimeout(function () { run(true); }, 1800);
+  setTimeout(function () { run(true); }, 3600);
+  addEventListener('resize', function () { later(450); });
+  addEventListener('orientationchange', function () { later(800); });
+  try {
+    var dock = document.getElementById('scDock');
+    if (dock) new MutationObserver(function () { later(700); }).observe(dock, { childList: true, subtree: true });
+  } catch (e) { }
+})();
+
+/* ============================================================================
+   v3628 (Mando 21:01 «اللوحه تكمل تحت الأيقونات لحد كل الشاشه من فوق» + rule 13/12): the top icon band painted its own
+   opaque background (rgb(22,27,34) from index.html/theme.css) over the board, so the grid stopped at its edge even though the
+   canvas is drawn from y=0. Now:
+     - the band's own background and its bottom border are transparent, so the board shows through the empty space between
+       the icon rows. The icon buttons keep their own backgrounds, borders, sizes and places - nothing about them changes.
+     - with the icon rows hidden (html.sc-qt-off) the band takes no height at all, so the board starts at the first pixel.
+   The toggle button (#scQtTog) is not inside the band (measured: it sits at its own fixed place), so it stays reachable.
+   ============================================================================ */
+(function () {
+  try {
+    var st = document.createElement('style');
+    st.id = 'scRibbonClear';
+    st.textContent = 'html .top-ribbon{background:transparent !important;background-color:transparent !important;border-bottom-color:transparent !important}'
+      + 'html.sc-qt-off .top-ribbon{height:0 !important;min-height:0 !important;max-height:0 !important;overflow:hidden !important;border-bottom-width:0 !important}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) { }
+  function apply() {
+    try {
+      var rb = document.querySelector('.top-ribbon');
+      if (!rb) return;
+      if (document.documentElement.classList.contains('sc-qt-off')) {
+        rb.style.setProperty('height', '0', 'important');
+        rb.style.setProperty('min-height', '0', 'important');
+        rb.style.setProperty('max-height', '0', 'important');
+        rb.style.setProperty('overflow', 'hidden', 'important');
+      } else {
+        rb.style.removeProperty('max-height');
+        rb.style.removeProperty('overflow');
+        rb.style.removeProperty('height');
+        rb.style.removeProperty('min-height');
+      }
+    } catch (e) { }
+  }
+  window.SC_ribbonClear = apply;
   try {
     var o = window.render;
-    if (typeof o === 'function' && !o.__tblabel) { var w = function () { var r = o.apply(this, arguments); setTimeout(fix, 120); return r; }; w.__tblabel = 1; window.render = w; }
+    if (typeof o === 'function' && !o.__ribclear) { var w = function () { var r = o.apply(this, arguments); setTimeout(apply, 120); return r; }; w.__ribclear = 1; window.render = w; }
   } catch (e) { }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(fix, 1800); });
-  else setTimeout(fix, 1800);
-  setTimeout(fix, 3600); setTimeout(fix, 6000);
-  addEventListener('resize', function () { setTimeout(fix, 400); });
-  addEventListener('orientationchange', function () { setTimeout(fix, 700); });
+  /* the sketch layout re-writes the band's inline height 120 ms after every tap, so the hidden state is re-asserted after
+     it (and while it is hidden the band's own style is watched, so any later rewrite is corrected at once) */
+  function burst() { apply(); setTimeout(apply, 150); setTimeout(apply, 400); setTimeout(apply, 900); setTimeout(apply, 1600); }
+  try {
+    new MutationObserver(function () { burst(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) { }
+  try {
+    var rb0 = document.querySelector('.top-ribbon');
+    if (rb0) new MutationObserver(function () {
+      try { if (document.documentElement.classList.contains('sc-qt-off') && rb0.getBoundingClientRect().height > 0.5) apply(); } catch (e) { }
+    }).observe(rb0, { attributes: true, attributeFilter: ['style'] });
+  } catch (e) { }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(apply, 900); });
+  else setTimeout(apply, 900);
+  setTimeout(apply, 2400); setTimeout(apply, 5000);
+  addEventListener('resize', function () { setTimeout(apply, 350); });
+  addEventListener('orientationchange', function () { setTimeout(apply, 800); });
 })();
