@@ -705,6 +705,13 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     }
 
     // ---------------- first-run gate ----------------
+    /* v3577 (Mando's order, Main 14:11): the permissions dialog shows ONE word, in the interface's own language. Each line
+       was written as "English<span>Arabic</span>", so both languages showed at once in either language. bi() returns only
+       the half that belongs to the chosen language, with the styling that half already had (the Arabic keeps its smaller,
+       dimmer sub-line). Same rows, same order, same sizes - only the other language is gone. */
+    const _isArUI = () => { try { const l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } };
+    const _sub = t => '<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">' + t + '</span>';
+    const bi = (en, ar) => _isArUI() ? _sub(ar) : en;
     function gate() {
         const ov = document.createElement('div');
         ov.id = 'scPermGate';
@@ -713,15 +720,15 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         ov.innerHTML =
             '<div class="sc-pg-card">' +
             '<h2>JannahCAD</h2>' +
-            '<p class="sc-pg-sub">Before you start, the app asks for these permissions. It works without them, but these features need them:'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:</span></p>' +
-            row((window.SC_ico||(()=>''))('pin'), 'Location (GPS)'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الموقع (GPS)</span>', 'Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.</span>') +
-            row((window.SC_ico||(()=>''))('bell'), 'Notifications'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">الإشعارات</span>', 'Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.</span>') +
-            row((window.SC_ico||(()=>''))('disk'), 'Local storage'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">التخزين المحلي</span>', 'Your drawings stay saved on this device. No account, no upload, everything works offline.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.</span>') +
+            '<p class="sc-pg-sub">'+bi('Before you start, the app asks for these permissions. It works without them, but these features need them:','قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:')+'</p>' +
+            row((window.SC_ico||(()=>''))('pin'), bi('Location (GPS)','الموقع (GPS)'), bi('Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.','يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.')) +
+            row((window.SC_ico||(()=>''))('bell'), bi('Notifications','الإشعارات'), bi('Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.','تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.')) +
+            row((window.SC_ico||(()=>''))('disk'), bi('Local storage','التخزين المحلي'), bi('Your drawings stay saved on this device. No account, no upload, everything works offline.','رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.')) +
             '<div class="sc-pg-btns">' +
-            '<button class="m-btn ok" id="scPgAllow">ALLOW &amp; START<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">السماح والبدء</span></button>' +
-            '<button class="m-btn" id="scPgSkip">START WITHOUT<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">البدء بدون أذونات</span></button>' +
+            '<button class="m-btn ok" id="scPgAllow">'+bi('ALLOW &amp; START','السماح والبدء')+'</button>' +
+            '<button class="m-btn" id="scPgSkip">'+bi('START WITHOUT','البدء بدون أذونات')+'</button>' +
             '</div>' +
-            '<p class="sc-pg-note">You can change this any time in SETTINGS &gt; Permissions.'+'<span dir="rtl" style="display:block;font-size:.78em;opacity:.85;font-weight:400">يمكنك التغيير في أي وقت من الإعدادات ثم الأذونات.</span></p>' +
+            '<p class="sc-pg-note">'+bi('You can change this any time in SETTINGS &gt; Permissions.','يمكنك التغيير في أي وقت من الإعدادات ثم الأذونات.')+'</p>' +
             '</div>';
         document.body.appendChild(ov);
         document.getElementById('scPgAllow').onclick = async () => {
