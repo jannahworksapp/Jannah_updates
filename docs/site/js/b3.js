@@ -1997,7 +1997,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         { id: 'Points', ic: '📍', en: 'Points', ar: '' },
         { id: 'Snap', ic: '🧲', en: 'Snap', ar: '' },
         { id: 'COGO', ic: '🧭', en: 'COGO', ar: '' },
-        { id: 'GPS & Location', ic: '🛰️', en: 'GPS Options', ar: '' }, /* v3472: the dock label is "GPS Options"; the tab name was the short "GPS", so every GPS tap rewrote the label to "GPS" for ~650 ms and the label fitter sized that shorter text at 6.5 px - the 6 flips in 60 s the owner sees. The tab name now equals the label, so the write is the correct text. */
+        { id: 'GPS & Location', ic: '🛰️', en: 'GPS', ar: '' }, /* v3472: the dock label is "GPS Options"; the tab name was the short "GPS", so every GPS tap rewrote the label to "GPS" for ~650 ms and the label fitter sized that shorter text at 6.5 px - the 6 flips in 60 s the owner sees. The tab name now equals the label, so the write is the correct text. */
         { id: 'Field Modules', ic: '📊', en: 'Field', ar: '' },
         { id: 'Save', ic: '💾', en: 'Data', ar: '' },
         { id: 'Files', ic: '📁', en: 'Files', ar: '' },
@@ -2129,7 +2129,16 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         return out;
     }
     window.SC_recordGpsPoint = function () { const n = gpsNodes().find(x => /^Save GPS Point/.test(x.title)); if (n) n.run(); };
-    function say(t) { try { cmdPrompt.innerText = t; } catch (e) {} }
+    function say(t) {
+        try {
+            cmdPrompt.innerText = t;
+            /* v3574 (owner order 21 Dec, item 14): an Arabic message starts at the RIGHT edge of the command line,
+               an English one at the left. Direction and alignment only - the bar, its height and its place are untouched. */
+            var _ar = /[؀-ۿ]/.test(String(t == null ? '' : t));
+            cmdPrompt.setAttribute('dir', _ar ? 'rtl' : 'ltr');
+            cmdPrompt.style.textAlign = _ar ? 'right' : 'left';
+        } catch (e) {}
+    }
     function short(t) { return t.replace(/\s+/g, ' ').trim(); }
     function build() {
         if (dock) return;
@@ -2211,7 +2220,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
             nt.style.cssText = 'flex:none;font:10px system-ui,sans-serif;color:#8b949e;text-align:center;padding:2px 6px 4px;line-height:1.35;white-space:normal';
-            nt.textContent = arLang ? 'نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط علي طاقة الجهاز وبطئ العمل' : 'We recommend turning GPS off when not in use, to save battery and avoid slowing the app.';
+            nt.textContent = arLang ? 'نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط على طاقة الجهاز وبطء العمل' : 'We recommend turning GPS off when not in use, to save battery and avoid slowing the app.';
             strip.insertBefore(nt, strip.firstChild);
         }
         strip.classList.toggle('sc-st-tall', !!strip.querySelector('.sc-st-host'));
@@ -2353,7 +2362,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             bw: it.btn.getBoundingClientRect().width - 2,
             words: (it.lb.textContent || '').trim().split(/\s+/).concat(arOn ? (it.lb.getAttribute('data-ar') || '').trim().split(/\s+/) : [])
         }));
-        for (; fs >= 6; fs -= 0.25) {
+        for (; fs >= 9; fs -= 0.25) {   /* v3574 (owner order 21 Dec, item 2): the ladder stops at 9 px - no label is ever smaller */
             let ok = true;
             for (const it of prep) {
                 const bw = it.bw; if (bw <= 0) continue;
@@ -2377,8 +2386,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 if (r.width < 4 || r.height < 4) return;
                 const q = it.lb.getBoundingClientRect();
                 const avail = r.bottom - q.top - 1;
-                const cur = parseFloat(getComputedStyle(it.lb).fontSize) || fs;
-                per.push(q.height <= avail ? cur : Math.max(4, cur * (avail / q.height)));
+                const cur = Math.max(9, parseFloat(getComputedStyle(it.lb).fontSize) || fs);   /* v3574: a size left by an earlier pass never pulls the ladder back under 9 px */
+                per.push(q.height <= avail ? cur : Math.max(9, cur * (avail / q.height)));
             });
             if (per.length) {
                 const lo = Math.min.apply(null, per), hi = Math.max.apply(null, per);
@@ -2400,7 +2409,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     if (r.width < 4 || r.height < 4) return;
                     const q = it.lb.getBoundingClientRect();
                     if (q.bottom + 0.32 * fs <= r.bottom + 0.5) return;
-                    const v2 = Math.max(4, fs - 0.5) + 'px';
+                    const v2 = Math.max(9, fs - 0.5) + 'px';
                     it.lb.style.setProperty('--sc-fit-dock', v2);
                     it.lb.style.setProperty('font-size', v2, 'important');
                 });
@@ -2455,7 +2464,16 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     let bar;
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     function enabled() { try { return JSON.parse(localStorage.getItem('SC_UserPrefs') || '{}').topbar !== false; } catch (e) { return true; } }
-    function say(t) { try { cmdPrompt.innerText = t; } catch (e) {} }
+    function say(t) {
+        try {
+            cmdPrompt.innerText = t;
+            /* v3574 (owner order 21 Dec, item 14): an Arabic message starts at the RIGHT edge of the command line,
+               an English one at the left. Direction and alignment only - the bar, its height and its place are untouched. */
+            var _ar = /[؀-ۿ]/.test(String(t == null ? '' : t));
+            cmdPrompt.setAttribute('dir', _ar ? 'rtl' : 'ltr');
+            cmdPrompt.style.textAlign = _ar ? 'right' : 'left';
+        } catch (e) {}
+    }
     function dlg(title, body, buttons) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100000;
         d.innerHTML = '<div class="sc-hm-dbox"><div class="sc-hm-dt">' + title + '</div>' + body + '<div class="sc-hm-err"></div><div class="sc-hm-db tb-col"></div></div>';
@@ -2573,7 +2591,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
-        ['tbFit', '⤢', 'Zoom All', 'عرض الكل', () => zoomExtents()],
+        ['tbFit', '⤢', 'Zoom', 'عرض الكل', () => zoomExtents()],
         ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say('REDRAWN'); }]
     ];
     function sync() {

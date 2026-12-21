@@ -463,7 +463,13 @@ function drawPointSymbol(sx, sy, color) {
             let x0 = 1e300, y0 = 1e300, x1 = -1e300, y1 = -1e300;
             for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e.type === 'point') { if (e.e < x0) x0 = e.e; if (e.e > x1) x1 = e.e; if (e.n < y0) y0 = e.n; if (e.n > y1) y1 = e.n; } }
             const d = (x1 > x0 || y1 > y0) ? Math.hypot(x1 - x0, y1 - y0) : 0;
-            window._scPtAuto = { n: entities.length, w: d > 0 ? Math.min(2, Math.max(0.05, d * 0.002)) : 0.5 };
+            /* v3574 (owner 21 Dec, item 11, option b): the marker takes the board's own text height in DRAWING units, held
+               inside 9..16 screen px at the zoom it is drawn at, so it looks like the rest of the drawing and still scales
+               with the zoom afterwards. A board with no text falls back to its extent-based size. */
+            const _bu = (function () { try { const H = {}; let b = 0, h = 0; for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.type === 'text' && e.h > 0) { const k = +e.h.toFixed(4); H[k] = (H[k] || 0) + 1; if (H[k] > b) { b = H[k]; h = k; } } } return h > 0 ? h : 0; } catch (e) { return 0; } })();
+            const _raw = _bu > 0 ? _bu : (d > 0 ? Math.min(2, Math.max(0.05, d * 0.002)) : 0.5);
+            const _want = Math.min(16, Math.max(9, _raw * (scale || 1)));
+            window._scPtAuto = { n: entities.length, w: _want / (scale || 1) };
         }
         R = Math.max(2, window._scPtAuto.w * scale / 2); /* v3536 (owner: the point must take the drawing's own size, thin, 4-5 px across at fit): world units x zoom, floor 2 = 4 px across */
     }

@@ -124,11 +124,21 @@
         const a = stepPoints[0], b = stepPoints[1], c = stepPoints[2]; stepPoints = new Array();
         const de = b.e - a.e, dn = b.n - a.n, L = Math.hypot(de, dn), ux = de / L, uy = dn / L, nx = -uy, ny = ux;
         let off = (c.e - a.e) * nx + (c.n - a.n) * ny; const sg = off >= 0 ? 1 : -1;
-        const px = 1 / (scale || 1), gap = 3 * px, over = 5 * px, ar = 10 * px;
-        if (Math.abs(off) < 4 * px) off = sg * 4 * px;
+        /* v3574 (owner 21 Dec, item 11, option b): the label, the arrows and the gaps are sized from the dimension's own
+           length (L/60) in DRAWING units, clamped to 9..16 screen px at the zoom it is drawn at, so the whole dimension
+           looks proportional to the drawing and still reads, and it grows and shrinks with the zoom afterwards. */
+        const px = 1 / (scale || 1);
+        const _dimU = (function () {
+            const raw = L / 60;
+            const shown = raw * (scale || 1);
+            const want = Math.min(16, Math.max(9, shown));
+            return want / (scale || 1);
+        })();
+        const gap = _dimU * 0.35, over = _dimU * 0.6, ar = _dimU * 1.2;
+        if (Math.abs(off) < _dimU * 0.5) off = sg * _dimU * 0.5;
         saveHistory();
         if (!layers.has('DIMENSIONS')) layers.set('DIMENSIONS', { color: '#00e5ff', visible: true, locked: false });
-        const P = (e, n) => ({ e: e, n: n, z: 0 }), ln = (p1, p2) => entities.push({ type: 'line', p1: p1, p2: p2, layer: 'DIMENSIONS' });
+        const P = (e, n) => ({ e: e, n: n, z: 0 }), ln = (p1, p2) => entities.push({ type: 'line', p1: p1, p2: p2, layer: 'DIMENSIONS', h: _dimU });
         const A2 = P(a.e + nx * off, a.n + ny * off), B2 = P(b.e + nx * off, b.n + ny * off);
         ln(P(a.e + nx * sg * gap, a.n + ny * sg * gap), P(A2.e + nx * sg * over, A2.n + ny * sg * over));   // extension lines
         ln(P(b.e + nx * sg * gap, b.n + ny * sg * gap), P(B2.e + nx * sg * over, B2.n + ny * sg * over));
@@ -137,7 +147,16 @@
         arrow(A2, 1); arrow(B2, -1);                                                                         // arrowheads
         let ang = Math.atan2(dn, de); if (SC_tol.above(ang, Math.PI / 2 + SC_tol.M.POINT) || !SC_tol.above(ang, -Math.PI / 2 + SC_tol.M.POINT)) ang += Math.PI;
         const Pr = typeof PRECISION === 'number' ? PRECISION : 3;
-        entities.push({ type: 'text', text: (function(){ const s3 = L.toFixed(Pr); return /^-0(\.0*)?$/.test(s3) ? s3.slice(1) : s3; })() + ' ' + UL(), e: (A2.e + B2.e) / 2, n: (A2.n + B2.n) / 2, z: 0, angle: ang, anchor: sg > 0 || true ? 'mid' : 'mid', layer: 'DIMENSIONS' });
+        /* v3574 (owner 21 Dec, item 5): the distance label is written in the board's own text format - the layer the
+           board's texts actually live on, so it takes their colour and style instead of the cyan DIMENSIONS colour.
+           The dimension lines keep the DIMENSIONS layer, and the label's size is unchanged (still measured separately). */
+        let _layDom = null;
+        try {
+            const _lc = {};
+            for (let _i = 0; _i < entities.length; _i++) { const _e = entities[_i]; if (!_e || _e.type !== 'text' || !_e.layer) continue; _lc[_e.layer] = (_lc[_e.layer] || 0) + 1; }
+            let _lb = 0; for (const _k in _lc) { if (_lc[_k] > _lb) { _lb = _lc[_k]; _layDom = _k; } }
+        } catch (_e2) { }
+        entities.push({ type: 'text', text: (function(){ const s3 = L.toFixed(Pr); return /^-0(\.0*)?$/.test(s3) ? s3.slice(1) : s3; })() + ' ' + UL(), e: (A2.e + B2.e) / 2, n: (A2.n + B2.n) / 2, z: 0, angle: ang, anchor: sg > 0 || true ? 'mid' : 'mid', layer: _layDom || 'DIMENSIONS' });
         let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
         const nz = x => { const s2 = x.toFixed(Pr); return /^-0(\.0*)?$/.test(s2) ? s2.slice(1) : s2; }; // v266: never print -0
         cmdPrompt.innerText = 'DIMALIGNED ' + nz(L) + ' ' + UL() + ' | Az ' + az + ' | dE ' + nz(de) + ' dN ' + nz(dn) + ' (layer DIMENSIONS)';

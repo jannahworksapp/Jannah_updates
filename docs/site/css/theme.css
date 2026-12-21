@@ -750,6 +750,20 @@ body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas { min-width: 190px; }
 body.sc-theme-light .sc-tb, body.sc-theme-light .sc-dk, body.sc-theme-light #scPropBtns > button,
 body.sc-theme-light .sc-shell .sys-btn, body.sc-theme-light .cat-tab { border-color: #8b9bad !important; }
 
+/* v3574 (owner 21 Dec, item 3/4 on the surface the review measured): the side menu rows (#scStrip / .sc-cas .sc-st)
+   are 30 px tall like the popup rows, with a label that never goes below 9 px and never clips. */
+.sc-st {
+  height: 30px !important; min-height: 30px !important; max-height: 30px !important;
+  padding: 0 10px 0 8px !important; box-sizing: border-box !important;
+}
+.sc-st-lb {
+  font-size: 12px !important; line-height: 1.15 !important; white-space: normal !important;
+  overflow: visible !important; text-overflow: clip !important;
+}
+.sc-st-lb::after, .sc-tb-lb::after, .sc-dk-lb::after, .fab-btn .lb::after { font-size: 9px !important; }
+/* the Arabic line is the first line in Arabic mode (owner 21 Dec, item 14) */
+html[data-sc-lang="ar"] .sc-st-lb[data-ar] { flex-direction: column-reverse !important; } /* v3574: the Arabic line sits ABOVE the English one in Arabic mode */
+
 /* bilingual labels: small Arabic line under the English label (js/bilabel.js) */
 [data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif; font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }
 /* the Arabic line is drawn only when Arabic is the chosen language; every other language shows itself only */
