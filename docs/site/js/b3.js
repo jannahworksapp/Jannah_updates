@@ -1297,7 +1297,12 @@
                 '<button class="sc-opt-btn sc-opt-coll" title="Hide bar">▾</button>' +
                 '<button class="sc-opt-btn sc-opt-cancel" title="Cancel command">✕</button>';
             document.body.appendChild(bar);
-            { const A = { pick: 'اختيار', type: 'إدخال', pid: 'رقم نقطة', da: 'مسافة/سمت' }; bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (A[b.dataset.o]) b.setAttribute('data-ar', A[b.dataset.o]); }); }
+            { const A = { pick: 'اختيار', type: 'إدخال', pid: 'رقم نقطة', da: 'مسافة/سمت' };
+              /* v3608 (Main 19:50): in Arabic mode the button already shows its Arabic word, so the small line under it
+                 repeated the same Arabic. Mando's rule: the small line is the other language, and where it does not fit it
+                 goes away - so in Arabic the second line is dropped and the button keeps its one Arabic line. */
+              var _arOpt = false; try { _arOpt = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (localStorage.getItem('sc_lang') === 'ar'); } catch (e) { }
+              bar.querySelectorAll('.sc-opt-btn').forEach(b => { if (_arOpt) { b.removeAttribute('data-ar'); } else if (A[b.dataset.o]) { b.setAttribute('data-ar', A[b.dataset.o]); } }); }
             bar.querySelector('[data-o="pick"]').onclick = () => { cmdPrompt.innerText = 'Pick points on screen (default).'; };
             bar.querySelector('[data-o="type"]').onclick = typeCoords;
             bar.querySelector('[data-o="pid"]').onclick = usePointId;
