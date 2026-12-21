@@ -1349,3 +1349,9 @@ html[data-sc-lang="ar"] .sc-hm-meta, html[data-sc-lang="ar"] .sc-set-title {
 #scNotes [data-ar]::after{text-align:left}
 /* v3607 (Main 19:49): Arabic text in the command strip must run right-to-left: direction and alignment only, no size, height or font change. */
 html[data-sc-lang="ar"] #cmdPrompt, html[data-sc-lang="ar"] #scPrompt { direction: rtl !important; text-align: right !important; }
+/* v3609 (Main 19:55, Mando's floor «أصغر نص ≥9px»): every visible second line and every small button label is 9px.
+   Measured before the change: raising them changed no bar or row height and caused no clipping at 412 and 320. */
+.sc-tb::after, .sc-dk::after, #scNotes [data-ar]::after, #scnBack::after,
+#scBtnColor [data-ar]::after, #scBtnSize [data-ar]::after, #scBtnText [data-ar]::after, .fab-btn [data-ar]::after,
+#scCmdBar button::after { font-size: 9px !important; line-height: 1.15 !important; }
+.sc-opt-btn { font-size: 9px !important; }

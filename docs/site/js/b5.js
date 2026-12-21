@@ -831,7 +831,7 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3608 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3609 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
@@ -1845,7 +1845,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3608';
+window.SC_VERSION = 'v3609';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2788,7 +2788,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const p = t.split(/\s+/).map(x => window.SC_num(x));
         if (p.some(isNaN) || p.length > 3) return NaN;
         if (p.length > 1 && (p[1] >= 60 || (p[2] || 0) >= 60)) return NaN;
-        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3608;
+        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3609;
         if (neg) a = -a;
         if (!(a > -360.0000001 && a < 360.0000001)) return NaN;
         return ((a % 360) + 360) % 360;
@@ -3872,7 +3872,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // v146: command option strip (Pick / E,N,Z / Point ID / Dist+Az / FINISH / X) sits at the TOP, under the yellow prompt box, with the red X at the LEFT end. Same for every command.
 (function () {
     const st = document.createElement('style');
-    st.textContent = '#scOptBar .sc-opt-row{overflow:hidden!important;gap:2px!important}#scOptBar .sc-opt-row>button{flex:1 1 0!important;min-width:44px!important;padding:1px 1px!important;font-size:8.6px!important;letter-spacing:-.2px;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;overflow:hidden}body.sc-dock #scOptBar,#scOptBar{flex-wrap:nowrap!important;overflow:hidden}body.sc-dock #scOptBar .sc-opt-row,#scOptBar .sc-opt-row{flex-wrap:nowrap!important;overflow-x:auto!important}#scOptBar .sc-opt-btn{white-space:nowrap}#scOptBar .sc-opt-cancel{order:-2!important}#scOptBar .sc-opt-lbl{order:-1!important}#scOptBar .sc-opt-row{order:0}#scOptBar .sc-opt-btn,body.sc-dock #scOptBar button{min-height:44px!important}#scOptBar .sc-opt-coll{order:5}#scOptBar .sc-opt-fin{order:4}';
+    st.textContent = '#scOptBar .sc-opt-row{overflow:hidden!important;gap:2px!important}#scOptBar .sc-opt-row>button{flex:1 1 0!important;min-width:44px!important;padding:1px 1px!important;font-size:9px!important;letter-spacing:-.2px;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;overflow:hidden}body.sc-dock #scOptBar,#scOptBar{flex-wrap:nowrap!important;overflow:hidden}body.sc-dock #scOptBar .sc-opt-row,#scOptBar .sc-opt-row{flex-wrap:nowrap!important;overflow-x:auto!important}#scOptBar .sc-opt-btn{white-space:nowrap}#scOptBar .sc-opt-cancel{order:-2!important}#scOptBar .sc-opt-lbl{order:-1!important}#scOptBar .sc-opt-row{order:0}#scOptBar .sc-opt-btn,body.sc-dock #scOptBar button{min-height:44px!important}#scOptBar .sc-opt-coll{order:5}#scOptBar .sc-opt-fin{order:4}';
     document.head.appendChild(st);
     function pos() {
         try {
@@ -5164,7 +5164,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3447: the ribbon button is 37 px tall and the icon takes 17; the English line and the Arabic line have to share the
          remaining ~18 px. The Arabic line is drawn at 60% of the English size and both then fit, instead of the Arabic line
          being cut by the bottom border. */
-      '.sc-tb::after, .sc-tb-lb::after, .sc-dk::after, .sc-dk-lb::after, .sc-tb-lb[data-ar]::after, .sc-dk-lb[data-ar]::after, html body .sc-tb-lb[data-ar]::after, html body .sc-dk-lb[data-ar]::after { font-size: 0.6em !important; line-height: 1.05 !important; }' +
+      '.sc-tb::after, .sc-tb-lb::after, .sc-dk::after, .sc-dk-lb::after, .sc-tb-lb[data-ar]::after, .sc-dk-lb[data-ar]::after, html body .sc-tb-lb[data-ar]::after, html body .sc-dk-lb[data-ar]::after { font-size: 9px !important; line-height: 1.05 !important; }' +
       /* v3447 (the last 4 px): the label rendered 18.5 px tall at a 7 px font - 9.25 px per line, i.e. an inherited
          line-height of 1.32 was winning over the 1.05 the pass writes, and that pushed the Arabic ink onto the clip line. */
       '.sc-tb-lb, .sc-dk-lb { line-height: 1 !important; }';
