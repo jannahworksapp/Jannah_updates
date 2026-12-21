@@ -5383,6 +5383,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'line-height', '1', 'important');
           sv(c, 'font-size', best + 'px', 'important');
         }
+        /* v3577 (Main 13:59): a row label was fitted down to 6.5 px in English while the same row read 11 px in Arabic. The
+           owner's order is a legible row: this label never goes under 9 px in any language - a word that does not fit at
+           9 px is shortened, not shrunk. */
+        try { if (c.closest && c.closest('.sc-st-lb') && best < 9) { best = 9; sv(c, 'font-size', '9px', 'important'); } } catch (e) {}
         if (best < minUsed) minUsed = best;
         c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : '0.95') };
         c.dataset.fitLb = '1'; /* v3429: fitLabels owns this label's size; the bar pass skips it */
