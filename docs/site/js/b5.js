@@ -5671,6 +5671,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var x1 = EDGE + hw + g1;
       for (var i1 = 0; i1 < others.length; i1++) { pin(others[i1], x1, M, H1, H1); scale(others[i1], H1, 40, I1); x1 += H1 + g1; }
     }
+    /* v3577 (Main 13:56, measured on the live build): in the GPS tile the word started 8 px inside the icon's own box
+       (icon 6->22, label 14->25) so the two overlapped; the other tiles were clean. The word is moved below the icon. The
+       tile is 41 px tall and 16 + 11 + 2 still fits, so nothing about the tile changes but the label's own margin. */
+    { var _gl = q1('#scDock .sc-dk[data-i="6"] .sc-dk-lb'); if (_gl) set(_gl, { 'margin-top': '8px' }); }
     var y2 = M + H1 + GV, y3 = y2 + 42 * k + GV;
     var stripOff = hidden(HK), colOff = hidden(CK);
     /* row 2: ten equal buttons, the leftover width shared equally between the nine gaps */
