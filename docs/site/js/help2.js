@@ -82,7 +82,7 @@
         sec('Check Dup', 'Finds points that are doubled (same place).') +
         sec('Table', 'ID, Easting, Northing, Z, Code of every point.') +
         sec('File', 'Import file opens the Import window (CSV, TXT, DXF, KML and more). Export CSV saves this table as ID,E,N,Z,Code.'),
-        sec('النقاط (بيانات المشروع): ماذا تفعل', 'جدول بكل نقاط المشروع مع أزرار حفظ المشروع.') +
+        sec('النقاط (بيانات المشروع): ماذا تفعل', 'جدول بكل نقاط المشروع مع أزر حفظ المشروع.') +
         sec('نظام الإحداثيات / النطاق', 'يحدد النطاق المستخدم للمشروع (مثل UTM 35N). يغيّر النطاق ولا يحرّك النقاط.') +
         sec('Save', 'يحفظ المشروع على هذا الجهاز ويُستعاد عند فتح التطبيق مرة أخرى.') +
         sec('Save As (.scad)', 'يكتب المشروع كاملًا في ملف، فتختار مكانه وتشاركه.') +
