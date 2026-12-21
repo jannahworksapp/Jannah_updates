@@ -4544,7 +4544,7 @@ initMeasureAndCogoMenus();
             /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
                numbers only ("5m x10") - the row keeps its height and the command field keeps its place, and nothing is cut. */
             if (innerWidth <= 340) return '\u2066' + g + ' \u00d7' + z + '\u2069';
-            return '\u202B' + '\u0627\u0644\u0634\u0628\u0643\u0629: \u2066' + g + '\u2069 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            return '\u202B' + '\u0627\u0644\u0634\u0628\u0643\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }
     function norm(v) { return String(v == null ? '' : v).replace(/[\u2026\s]+$/g, ''); }
