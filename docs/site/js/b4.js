@@ -303,7 +303,13 @@
             if (e.children.length) return;
             if (e.tagName === 'TD' && !/^[A-Za-z]/.test((e.textContent || '').trim())) { e.removeAttribute('data-ar'); return; }
             if (e.tagName === 'B' && e.parentElement && !e.closest('.sc-hm-opt') && e.parentElement.textContent.trim() !== (e.textContent || '').trim()) { e.removeAttribute('data-ar'); return; }
-            const t = (e.textContent || '').trim(); let a = AR[t];
+            /* v3581 (Main 15:00): a label's textContent includes its .sc-ar-only child, so «ملف» + child «ملف» read as «ملفملف»,
+               which has no translation - the pass then wrote that doubled string back into the parent and destroyed the single
+               word. The child's text is taken out of the key first, and only the parent's own text nodes are rewritten. */
+            var _chAr = e.querySelector ? e.querySelector('.sc-ar-only') : null;
+            var t = (e.textContent || '').trim();
+            if (_chAr) { var _ct2 = (_chAr.textContent || '').trim(); if (_ct2) t = t.split(_ct2).join('').trim(); }
+            let a = AR[t];
             if (!a) { let m;
                 if ((m = /^(\d+) - (.+)$/.exec(t)) && AR[m[2]]) a = m[1] + ' - ' + AR[m[2]];
                 else if ((m = /^(.+?) (\(\.\w+\))$/.exec(t)) && AR[m[1]]) a = AR[m[1]] + ' \u2066' + m[2] + '\u2069';
@@ -337,7 +343,12 @@
                        «تحديث» read «ملفملف» and «تحديثتحديث»), so the Arabic drew twice. data-ar1 marks a label this pass
                        already converted, and the stylesheet hides its ::after line. */
                     if (e.getAttribute('data-ar1') !== '1') e.setAttribute('data-ar1', '1');
-                    if ((e.textContent || '').trim() !== a) e.textContent = a;
+                    var _own = '', _set = false;
+                    e.childNodes.forEach(function (c3) { if (c3.nodeType === 3 && c3.nodeValue.trim()) _own += c3.nodeValue.trim(); });
+                    if (_own !== a) {
+                        e.childNodes.forEach(function (c3) { if (c3.nodeType === 3 && c3.nodeValue.trim()) { c3.nodeValue = a; _set = true; } });
+                        if (!_set) e.textContent = a;
+                    }
                 } else {
                     if (e.hasAttribute('data-ar1')) e.removeAttribute('data-ar1');
                     var _en = e.getAttribute('data-en');
