@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3583",
-  "releaseNotes": "v3583: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label.",
+  "latestVersion": "v3584",
+  "releaseNotes": "v3584: the top-bar buttons «ملف» and «تحديث» read one word again - they carried the same word in two text nodes, and the doubled text was being written back into the label.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

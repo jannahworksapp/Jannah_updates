@@ -721,9 +721,19 @@
   function init(){
     const right=document.getElementById('scRight'); if(!right||document.getElementById('scrSnap')||typeof snapConfig==='undefined')return;
     const b=document.createElement('button');b.id='scrSnap';b.innerHTML='<b>🧲</b>Snap';b.title='Snap / الالتقاط';right.insertBefore(b,right.firstChild);
+    /* v3584 (Mando's order 21 Dec 16:34, via Main): the SNAP ON/OFF text is gone from the board - the snap icon alone shows the
+       state (lit when snap is on, dim when off). The status element is removed from the DOM, not hidden. The floating magnet
+       (#scrSnap) stays hidden as designed (theme.css: «Snap is a folder»), so the icon that shows the state is the Snap tile
+       in the dock: its border colour and opacity follow the state, its size, place and shape are untouched. */
+    { const _st=document.getElementById('snapStatus'); if(_st) _st.remove(); }
     const menu=document.createElement('div');menu.id='scSnapMenu';menu.style.cssText='position:fixed;right:44px;top:116px;z-index:121;width:190px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none';document.body.appendChild(menu);
     const KS=[['node','Node / عقدة'],['end','Endpoint / نهاية'],['mid','Midpoint / منتصف'],['cen','Center / مركز'],['int','Intersection / تقاطع'],['quad','Quadrant / ربع'],['per','Perpendicular / عمودي'],['tan','Tangent / مماس'],['near','Nearest / أقرب']];
-    function paint(){const on=snapConfig.enabled!==false;b.style.opacity=on?'1':'.55';b.style.borderColor=on?'#3fb950':'#6e7681';const st=document.getElementById('snapStatus');if(st)st.innerText=on?'AUTO-SNAP: ON':'AUTO-SNAP: OFF';
+    function syncIcon(){const on=snapConfig.enabled!==false;b.style.opacity=on?'1':'.4';b.style.borderColor=on?'#3fb950':'#6e7681';
+      const _dk=document.querySelector('#scDock .sc-dk[data-i="4"]'); if(_dk){ _dk.style.opacity=on?'1':'.5'; _dk.style.borderColor=on?'#3fb950':'#6e7681'; }}
+    /* v3584 (Mando's order 21 Dec 16:34): the dock Snap tile is the state indicator. The panel has its own Auto-Snap switch, so
+       the tile is re-synced on a timer - the old status hook did the same for the text that is now gone. */
+    setInterval(syncIcon,400);
+    function paint(){syncIcon();
       menu.innerHTML='<div style="font-size:11px;color:#8b949e;margin:2px 4px 6px">AUTO-SNAP / الالتقاط التلقائي</div>'+KS.map(k=>'<div data-k="'+k[0]+'" style="display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:2px 10px;margin:3px 0;background:#0d1117;border:1px solid #30363d;border-radius:8px;font-size:12px;color:#e6edf3"><span>'+k[1]+'</span><span>'+(snapConfig[k[0]]?'✔':'')+'</span></div>').join('');
       menu.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>{const k=d.dataset.k;snapConfig[k]=!snapConfig[k];if(typeof populateSnapMenu==='function')try{populateSnapMenu()}catch(_){ }paint();});}
     let lp=null,long=false;
@@ -738,27 +748,9 @@
 })();
 (function(){const s=document.createElement('style');s.textContent='#scLayMenu{top:160px!important}#scrSnap{border-color:#3fb950!important}#scrSnap b{font-size:13px!important}';document.head.appendChild(s);})();
 
-// v80: short snap-status labels so the status line never cuts text ("SNAP: SEARCHIN")
-(function () {
-    // v169: the label shows only the SNAP switch (ON/OFF). It no longer flips with the transient search result.
-    const map = t => (typeof snapConfig !== 'undefined' && snapConfig.enabled === false) ? (window.SC_t ? SC_t('SNAP OFF') : 'SNAP OFF') : (window.SC_t ? SC_t('SNAP ON') : 'SNAP ON');
-    const hook = () => {
-        const el = document.getElementById('snapStatus'); if (!el) return setTimeout(hook, 300);
-        let busy = false;
-        /* v3577 (Mando's order, Main 14:10): the status line shows ONE word, in the interface's language. It used to write the
-           English text and put the Arabic in data-ar, so the Arabic drew as a second line under the English and the 20 px row
-           cut it (measured 412 Arabic: scrollHeight 31 in a 20 px box, clip 11 px). In Arabic the element's own text is the
-           Arabic word and no data-ar is set. */
-        const _isArUI = () => { try { const l = (localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'); return /^(ar|fa)/.test(String(l)); } catch (_) { return false; } };
-        const fix = () => { if (busy) return;
-            const a = window.SC_arLabel ? SC_arLabel(map(el.innerText)) : '';
-            if (_isArUI() && a) { if ((el.textContent || '') !== a) { busy = true; el.textContent = a; busy = false; } if (el.hasAttribute('data-ar')) el.removeAttribute('data-ar'); return; }
-            const v = map(el.innerText); if (v !== el.innerText) { busy = true; el.innerText = v; busy = false; }
-            const a2 = window.SC_arLabel ? SC_arLabel(el.innerText) : ''; if (a2 && el.getAttribute('data-ar') !== a2) { el.setAttribute('data-ar', a2); el.setAttribute('data-no-i18n', '1'); } };
-        new MutationObserver(fix).observe(el, { childList: true, characterData: true, subtree: true }); fix(); setInterval(fix, 400);
-    };
-    hook();
-})();
+// v3584 (Mando's order 21 Dec 16:34, via Main): the hook that wrote «SNAP ON/OFF» (and before it «AUTO-SNAP: ON/OFF») into
+// #snapStatus is removed with the element. Nothing writes a snap status word anywhere on the board now; the magnet button
+// (#scrSnap) is the only indicator: lit green when snap is on, dim grey when it is off.
 
 // ===== js/notes.js =====
 // SurveyCAD Pro NOTES (v252): Notes folder > command > explanation. Command name English, explanation Arabic with English terms.
@@ -1841,7 +1833,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3583';
+window.SC_VERSION = 'v3584';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4775,7 +4767,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* ---- placement, one order at a time -------------------------------------------------
      top row : Home, Data, Area, COGO, Points, Layers, Edit, GPS Options, Field  (39 x 41, 1 px gaps)
      column  : DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure       (40 x 40, 1 px gaps) */
-  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3583 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
+  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3584 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
   var COL = ['DIST', 'ID POINT', 'Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Measure'];
   var geo = { top: [], col: [], off: {} };
   function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
