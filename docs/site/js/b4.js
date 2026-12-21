@@ -364,6 +364,14 @@
        and the word is drawn once. Nothing else about the button changes. */
     function hideDupAr() {
         try {
+            /* v3581 (Main 15:00): the top-bar buttons «ملف» and «تحديث» carry the same word twice as two separate text nodes
+               (measured on the live board: #scbFile textContent «ملفملف», 6 characters, and the <b> holds only the icon). The
+               second identical text node is emptied, so the button reads one word. */
+            document.querySelectorAll('#scTopbar button, .top-ribbon button').forEach(function (btn) {
+                var tn = [];
+                btn.childNodes.forEach(function (n) { if (n.nodeType === 3 && n.nodeValue.trim()) tn.push(n); });
+                if (tn.length > 1 && tn[0].nodeValue.trim() === tn[tn.length - 1].nodeValue.trim()) tn[tn.length - 1].nodeValue = '';
+            });
             document.querySelectorAll('.sc-ar-only').forEach(function (ch) {
                 var par = ch.parentElement; if (!par) return;
                 var own = (par.textContent || '').replace(ch.textContent || '', '').trim();
