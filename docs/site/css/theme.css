@@ -1355,3 +1355,5 @@ html[data-sc-lang="ar"] #cmdPrompt, html[data-sc-lang="ar"] #scPrompt { directio
 #scBtnColor [data-ar]::after, #scBtnSize [data-ar]::after, #scBtnText [data-ar]::after, .fab-btn [data-ar]::after,
 #scCmdBar button::after { font-size: 9px !important; line-height: 1.15 !important; }
 .sc-opt-btn { font-size: 9px !important; }
+html[data-sc-lang="ar"] .sc-en-only{display:none!important}
+html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
