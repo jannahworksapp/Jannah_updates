@@ -1,6 +1,6 @@
 {
- "latestVersion": "v3566",
- "releaseNotes": "v3566: deleting the open drawing can no longer overwrite another one. After the open board was deleted the canvas kept the drawing with no board name, and Save then fell back to \"My Survey\": measured, \"My Survey\" (2 points) was replaced by the deleted board plus the new point (4 items) and the line still said PROJECT SAVED. A save now writes only the board that is open and still in the list; with no open board the canvas stays in the device crash-recovery slot. No text, button, size or position changed.",
+ "latestVersion": "v3567",
+ "releaseNotes": "v3567: the board tile on the home screen shows the real count after a save. A tile is drawn from the stored boards when the home screen opens; a save that landed while the home screen was already up left the old numbers on it (measured after Update now: 2 points on the board, the tile still read \"0 pts - 0 items\"). The counts are redrawn from the store after every save, and the update dialog now takes its container out of the page when it closes. The card, its fixed text, its size and its position are unchanged.",
  "force": false,
  "downloadUrl": "",
  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

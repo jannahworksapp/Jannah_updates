@@ -284,6 +284,16 @@
     function hide() { if (root) root.style.display = 'none'; document.body.classList.remove('sc-home-on'); }
     window.SC_showHome = show; window.SC_hideHome = hide;
     window.SC_homeVisible = () => !!(root && root.style.display === 'flex');
+    function homeRefresh() {
+        try {
+            if (!root || root.style.display !== 'flex') return;
+            if (menuOpen) return;
+            const ae = document.activeElement;
+            if (ae && root.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; /* never re-render under the caret */
+            render();
+        } catch (_) { }
+    }
+    window.SC_homeRefresh = homeRefresh;
     window.SC_homeBack = () => { if (!root || root.style.display !== 'flex') return false; if (menuOpen) { menuOpen = false; render(); return true; } if (inFolder) { inFolder = null; render(); return true; } if (q) { q = ''; render(); return true; } if (tab !== 'recent') { tab = 'recent'; render(); return true; } return false; };
     function addHomeBtn() {
         const d = document.getElementById('scDock'); if (!d || d.querySelector('.sc-dk-home')) return;

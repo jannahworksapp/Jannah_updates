@@ -192,12 +192,22 @@
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
+        /* v3567 (Main 06:39): the home tile shows the real count after a save. A tile is built from the store when the
+           home screen is drawn; a save that lands while the home screen is already up left the old numbers on it
+           (measured: 2 points on the board, the tile still read "0 pts / 0 items" after Update now). Only the counts are
+           redrawn from the store - the card, its fixed text and its layout are untouched. */
+        try { if (window.SC_homeRefresh && window.SC_homeVisible && window.SC_homeVisible()) window.SC_homeRefresh(); } catch (_) { }
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
         let okBk = true; try { localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} })); } catch (_) { okBk = false; }
         if (!okStore && okBk) { window.SC_saveOK = true; window.SC_dirty = false; }
         if (!okStore && !okBk) window.SC_saveOK = false;
+        /* v3567 (Main 06:39): the home tile shows the real count after a save. A tile is built from the store when the
+           home screen is drawn; a save that lands while the home screen is already up left the old numbers on it
+           (measured: 2 points on the board, the tile still read "0 pts / 0 items" after Update now). Only the counts are
+           redrawn from the store - the card, its fixed text and its layout are untouched. */
+        try { if (window.SC_homeRefresh && window.SC_homeVisible && window.SC_homeVisible()) window.SC_homeRefresh(); } catch (_) { }
         return nm;
     }
 

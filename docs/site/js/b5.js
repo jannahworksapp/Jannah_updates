@@ -1832,7 +1832,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3566';
+window.SC_VERSION = 'v3567';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1874,6 +1874,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         // v259 (Main, 06:25): a deliberate update must never be swallowed by the 15 s reload guard (sc_rl). The guard
         // exists to stop reload loops; this reload is the one the user asked for, so the window is cleared first.
         try { sessionStorage.removeItem('sc_rl'); } catch (_) {}
+        /* v3567 (Main 06:39): the update dialog's own container is taken out of the page here, so nothing of it is
+           left behind when the update closes (measured: the box stayed in the DOM under the home screen). */
+        try { const _vd = document.getElementById('scVerDlg'); if (_vd) _vd.remove(); } catch (_) { }
         SC_reloadOnce(location.pathname + '?u=' + Date.now());
     };
     function openVer() {
@@ -2250,12 +2253,22 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (s.list[nm].big) {
             bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
+        /* v3567 (Main 06:39): the home tile shows the real count after a save. A tile is built from the store when the
+           home screen is drawn; a save that lands while the home screen is already up left the old numbers on it
+           (measured: 2 points on the board, the tile still read "0 pts / 0 items" after Update now). Only the counts are
+           redrawn from the store - the card, its fixed text and its layout are untouched. */
+        try { if (window.SC_homeRefresh && window.SC_homeVisible && window.SC_homeVisible()) window.SC_homeRefresh(); } catch (_) { }
             return nm;
         } else { bigDel(nm); delete BigMem[nm]; }
         // v61: keep the crash-recovery slot identical to the saved drawing, so reopen never restores older data
         let okBk = true; try { localStorage.setItem('SurveyCAD_Backup', JSON.stringify({ entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} })); } catch (_) { okBk = false; }
         if (!okStore && okBk) { window.SC_saveOK = true; window.SC_dirty = false; }
         if (!okStore && !okBk) window.SC_saveOK = false;
+        /* v3567 (Main 06:39): the home tile shows the real count after a save. A tile is built from the store when the
+           home screen is drawn; a save that lands while the home screen is already up left the old numbers on it
+           (measured: 2 points on the board, the tile still read "0 pts / 0 items" after Update now). Only the counts are
+           redrawn from the store - the card, its fixed text and its layout are untouched. */
+        try { if (window.SC_homeRefresh && window.SC_homeVisible && window.SC_homeVisible()) window.SC_homeRefresh(); } catch (_) { }
         return nm;
     }
 
@@ -3479,6 +3492,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function hide() { if (root) root.style.display = 'none'; document.body.classList.remove('sc-home-on'); }
     window.SC_showHome = show; window.SC_hideHome = hide;
     window.SC_homeVisible = () => !!(root && root.style.display === 'flex');
+    function homeRefresh() {
+        try {
+            if (!root || root.style.display !== 'flex') return;
+            if (menuOpen) return;
+            const ae = document.activeElement;
+            if (ae && root.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; /* never re-render under the caret */
+            render();
+        } catch (_) { }
+    }
+    window.SC_homeRefresh = homeRefresh;
     window.SC_homeBack = () => { if (!root || root.style.display !== 'flex') return false; if (menuOpen) { menuOpen = false; render(); return true; } if (inFolder) { inFolder = null; render(); return true; } if (q) { q = ''; render(); return true; } if (tab !== 'recent') { tab = 'recent'; render(); return true; } return false; };
     function addHomeBtn() {
         const d = document.getElementById('scDock'); if (!d || d.querySelector('.sc-dk-home')) return;
