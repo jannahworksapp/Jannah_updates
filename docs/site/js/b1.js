@@ -3670,7 +3670,9 @@ initDrawAndEditMenus();
             const p = tabs.querySelector('.p'); if (p) p.onclick = newTab;
             const on = tabs.querySelector('.t.on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
         }
-        const t = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+        /* v3634: a bilingual "English / العربية" line shows only the half that belongs to the interface language */
+        const t0 = (typeof cmdPrompt !== 'undefined' && cmdPrompt) ? cmdPrompt.innerText : '';
+        const t = (window.SC_langHalf ? window.SC_langHalf(t0) : t0);
         let show = t;
         if (t) {
             const ar = window.SC_arPrompt ? SC_arPrompt(t) : '';

@@ -773,6 +773,21 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         return item;
     }
     window.SC_notify = { show, log };
+    /* v3634 (Main 00:56): a message written as "English / العربية" showed BOTH halves in the command bar and the prompt
+       banner - measured: «No points to export in this format - these formats hold points only / لا توجد نقاط للتصدير بهذه
+       الصيغة». The same rule the toasts already follow is exposed here so the bar and the banner can use it: the half that
+       belongs to the interface language is taken, and a string that is not a bilingual pair is returned untouched. */
+    window.SC_langHalf = function (s) {
+        try {
+            var t = String(s == null ? '' : s);
+            var i = t.lastIndexOf(' / ');
+            if (i < 0) return t;
+            var en = t.slice(0, i).trim(), ar = t.slice(i + 3).trim();
+            if (!/[\u0600-\u06FF]/.test(ar)) return t;
+            var l = String(localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en');
+            return /^(ar|fa)/.test(l) ? ar : en;
+        } catch (_) { return String(s == null ? '' : s); }
+    };
 
     // ---------------- permission state ----------------
     function state() {

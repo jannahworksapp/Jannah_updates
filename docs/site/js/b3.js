@@ -2337,7 +2337,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const src = document.getElementById('cmdPrompt'); if (!src) return;
         pbar = document.createElement('div'); pbar.id = 'scPrompt'; pbar.style.display = 'none'; document.body.appendChild(pbar);
         const upd = () => {
-            const t = (src.innerText || '').trim();
+            const t0 = (src.innerText || '').trim();
+            const t = (window.SC_langHalf ? window.SC_langHalf(t0) : t0);   /* v3634: only the interface language's half */
             if (!document.body.classList.contains('sc-dock') || !t || /^(MODE:|\u0627\u0644\u0648\u0636\u0639:)/i.test(t)) { pbar.style.display = 'none'; return; }
             { const ar = window.SC_arPrompt ? window.SC_arPrompt(t) : ''; const isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
               // v263e (Main 23:52): Arabic UI shows the Arabic sentence alone, never the English line with Arabic under it
