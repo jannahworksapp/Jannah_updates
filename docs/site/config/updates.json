@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3578",
-  "releaseNotes": "v3578: the dock stops re-walking its own size ladder on every pass - idle style writes go from 4.8 a second to 0 with the board open or closed (gate 4 and gate 8 now pass).",
+  "latestVersion": "v3579",
+  "releaseNotes": "v3579: one language on every label - the top bar no longer draws the Arabic twice (ملفملف / تحديثتحديث) and the Settings rows stop showing the English above the Arabic.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
