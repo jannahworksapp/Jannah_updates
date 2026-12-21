@@ -5158,6 +5158,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     } catch (err) {}
   }
   try { setInterval(fitIconDown, 400); } catch (e) {}
+  /* v3577 (owner 21 Dec, order 9; Main 14:06): an Arabic label's line box must hold its own ink. With line-height 1 the box
+     is exactly the font size, so the tail of ي / ر / ج painted below the box and read as cut (measured 320: font 9 px, box
+     8.5 px on تحديد and تحريك). Arabic gets 1.35, Latin keeps 1 - no size, order or wording changes. */
+  function __lbLh(t) { return /[\u0600-\u06FF]/.test(String(t == null ? '' : t)) ? '1.35' : '1'; }
   function fitLabels(els) {
     /* v3445: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
        loaded. The first pass used to cache whatever it measured, so the resting size of a label depended on whether that
@@ -5275,10 +5279,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'transform', 'none', 'important');
           if (_mm.lines === 1) {
             sv(c, 'white-space', 'nowrap', 'important'); sv(c, 'word-break', 'normal', 'important');
-            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', '1', 'important');
+            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', __lbLh(t), 'important');
           } else {
             sv(c, 'white-space', 'normal', 'important'); sv(c, 'word-break', 'break-word', 'important');
-            sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', '1', 'important');
+            sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', __lbLh(t), 'important');
           }
           sv(c, 'font-size', _mm.fs, 'important');
           /* v3576 (Main 13:18): a size whose line box is one pixel taller than the label's own box reads as clipped on the
@@ -5319,7 +5323,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'white-space', 'nowrap', 'important');
           sv(c, 'word-break', 'normal', 'important');
           sv(c, 'overflow-wrap', 'normal', 'important');
-          sv(c, 'line-height', '1', 'important');
+          sv(c, 'line-height', __lbLh(t), 'important');
           /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
              so the same inputs always give the same value and the label cannot oscillate between two sizes */
           for (var g2 = 0; g2 < 10 && best > 7 && textW(t, best, cs) > lim - 2; g2++) { best -= 0.5; }
@@ -5380,7 +5384,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'white-space', 'normal', 'important');
           sv(c, 'word-break', 'break-word', 'important');
           sv(c, 'overflow-wrap', 'anywhere', 'important');
-          sv(c, 'line-height', '1', 'important');
+          sv(c, 'line-height', __lbLh(t), 'important');
           sv(c, 'font-size', best + 'px', 'important');
         }
         /* v3577 (Main 13:59): a row label was fitted down to 6.5 px in English while the same row read 11 px in Arabic. The
@@ -5388,9 +5392,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            9 px is shortened, not shrunk. */
         try { if (c.closest && c.closest('.sc-st-lb') && best < 9) { best = 9; sv(c, 'font-size', '9px', 'important'); } } catch (e) {}
         if (best < minUsed) minUsed = best;
-        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : '0.95') };
+        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t)) };
         c.dataset.fitLb = '1'; /* v3429: fitLabels owns this label's size; the bar pass skips it */
-        if (_pinned) __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1' : '0.95'), lines: lines, best: best };
+        if (_pinned) __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t)), lines: lines, best: best };
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
