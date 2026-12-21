@@ -665,7 +665,7 @@
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
     const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
-      /* v3619 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
+      /* v3620 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
          second-language line on a 28 px label. The wording is unchanged. */
@@ -674,7 +674,7 @@
         if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt)lb.setAttribute('data-ar',_arTxt);
         if(lb.hasAttribute('data-ar-shown'))lb.removeAttribute('data-ar-shown');
         if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;}
-        /* v3619: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
+        /* v3620: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
            lines inside its own box (9 px, line-height 1, overflow hidden). Tile size, place, colour and wording unchanged. */
         if(lb.style.getPropertyValue('overflow')!=='hidden')lb.style.setProperty('overflow','hidden','important');
         if(lb.style.getPropertyValue('line-height')!=='1')lb.style.setProperty('line-height','1','important');
@@ -846,7 +846,7 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3619 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3620 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
@@ -1860,7 +1860,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3619';
+window.SC_VERSION = 'v3620';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2803,7 +2803,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const p = t.split(/\s+/).map(x => window.SC_num(x));
         if (p.some(isNaN) || p.length > 3) return NaN;
         if (p.length > 1 && (p[1] >= 60 || (p[2] || 0) >= 60)) return NaN;
-        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3619;
+        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3620;
         if (neg) a = -a;
         if (!(a > -360.0000001 && a < 360.0000001)) return NaN;
         return ((a % 360) + 360) % 360;
