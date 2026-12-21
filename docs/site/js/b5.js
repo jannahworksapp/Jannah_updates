@@ -4712,10 +4712,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var want = function () {
         if (l.style.getPropertyValue('height') !== '20px') l.style.setProperty('height', '20px', 'important');
         if (l.style.getPropertyValue('max-height') !== '20px') l.style.setProperty('max-height', '20px', 'important');
-        if (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5) {
-          var fs = parseFloat(getComputedStyle(l).fontSize) || 9;
-          if (fs > 9) l.style.setProperty('font-size', Math.max(9, Math.round((fs - 0.5) * 10) / 10) + 'px', 'important');
-        }
+        /* the size only ever steps DOWN and the stepped value is remembered, so a writer that puts its own size back cannot
+           push the label into a loop - the next pass simply writes the smaller size again. Floor: 9 px. */
+        var fs = parseFloat(getComputedStyle(l).fontSize) || 9;
+        if (l.__tbFs === undefined || l.__tbFs > fs) l.__tbFs = fs;
+        if (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5) l.__tbFs = Math.max(9, Math.round((l.__tbFs - 0.5) * 10) / 10);
+        if (Math.abs(fs - l.__tbFs) > 0.01) l.style.setProperty('font-size', l.__tbFs + 'px', 'important');
       };
       want();
       if (!l.__tbw) {
@@ -4729,9 +4731,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* the format pass does not always reach the dock on a wide screen, so the row's one size is also taken on its own after the
      page settles and on every resize. Same function, same result - it only writes when the size changes. */
   try {
-    [300, 900, 1800, 3000, 5000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); topbarBoxFix(); } catch (e) {} }, d); });
-    window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
-    window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
+    [300, 900, 1800, 3000, 5000, 7000, 10000, 14000].forEach(function (d) { setTimeout(function () { try { dockUniform(); topbarLabelsFit(); topbarBoxFix(); } catch (e) {} }, d); });
+    window.addEventListener('resize', function () { try { dockUniform(); topbarBoxFix(); } catch (e) {} });
+    window.addEventListener('orientationchange', function () { try { dockUniform(); topbarBoxFix(); } catch (e) {} });
   } catch (e) {}
   function fitDock() {
     /* the timer pass runs after the format pass, so the one uniform size is enforced here too - otherwise the per-tile fit
@@ -5175,6 +5177,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* v3576 (Main 13:12): the dock tiles get ONE size for the whole row from dockUniform - this per-label fit must not
          write its own size on them, or the row goes back to nine different sizes on the next pass. */
       try { if (el.closest && el.closest('#scDock .sc-dk')) return; } catch (e) {}
+      /* a top bar label that topbarBoxFix has taken over keeps the size it stepped down to - otherwise this pass puts the
+         larger size back and the label overflows again on the next frame. */
+      try { if (el.__tbFs !== undefined && el.closest && el.closest('#scTopbar')) return; } catch (e) {}
       /* v3446: the box comes from the size the layout pinned on the button (its inline width/height), never from clientWidth/
          clientHeight. Reading the rendered box fed the label's own size back into the next measurement, so the same button
          could land on two different sizes - the oscillation the owner sees on Android, where the fonts measure differently. */
