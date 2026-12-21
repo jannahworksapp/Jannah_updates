@@ -191,7 +191,13 @@
                 else if (/\d,\d/.test(l) && /\s/.test(l) && !/,\s/.test(l) && l.split(/\s+/).every(x => /^[+-]?\d+(,\d+)?$/.test(x) || !/,/.test(x))) t = l.split(/\s+/).map(dc); // "100,5 90": spaces separate, comma is decimal
                 else if (/,/.test(l)) t = l.split(',').map(x => x.trim()); else t = l.split(/\s+/); return t; });
     }
-    function stepHead(n, names) { return '<div class="c2-step">' + B('Step') + ' ' + n + '/4: ' + names.map((x, i) => (i + 1 === n ? '<b>' + B(x) + '</b>' : esc(x))).join(' > ') + '</div>'; }
+    function stepHead(n, names) {
+        /* v3587 (Main 17:02, from the v3586 screenshots): the wizard showed two different heads - «الخطوة 1/4: الإدخال ‹ مراجعة ‹ فحص ‹ النتيجة»
+           on step 1 and «Input > Review > الفحص > Result» on step 3. One head now, in one language, with its own direction. */
+        const _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        const S = { Input: 'الإدخال', Review: 'مراجعة', Check: 'الفحص', Result: 'النتيجة' }, D = ['٠', '١', '٢', '٣', '٤'];
+        if (_ar) return '<div class="c2-step" dir="rtl" style="direction:rtl;unicode-bidi:plaintext;text-align:right;">' + 'الخطوة ' + D[n] + '/٤: ' + names.map((x, i) => (i + 1 === n ? '<b>' + esc(S[x] || x) + '</b>' : esc(S[x] || x))).join(' \u2039 ') + '</div>';
+        return '<div class="c2-step" dir="ltr">Step ' + n + '/4: ' + names.map((x, i) => (i + 1 === n ? '<b>' + esc(x) + '</b>' : esc(x))).join(' > ') + '</div>'; }
     const STEPS = ['Input', 'Review', 'Check', 'Result'];
     try { css(); } catch (_) {}
 
@@ -207,7 +213,7 @@
             '<label id="c2Hint"></label><textarea id="c2Txt" placeholder="100.000, 45-30-00&#10;85.250, 132-10-30"></textarea>' +
             '<div class="bar"><button class="m-btn" id="c2PasteB" style="background:#30363d;">' + B('Paste') + '</button><button class="m-btn" id="c2ImpB" style="background:#30363d;">' + B('Import file') + '</button></div>' +
             '<div class="row2"><div><label>' + B('Adjustment') + '</label><select id="c2Meth"><option value="bowditch">Bowditch (compass)</option><option value="transit">Transit</option></select></div><div><label>' + B('Decimals') + '</label><select id="c2Dec"><option>3</option><option>4</option><option>5</option></select></div></div>' +
-            '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;">' + B('Closed loop back to start') + ' - ON / OFF?</label>' +
+            '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;direction:rtl;unicode-bidi:plaintext;text-align:right;">' + B('Closed loop back to start') + ' - ON / OFF?</label>' +
             '<button class="m-btn" id="c2ClosedOn" style="flex:1;">ON</button><button class="m-btn" id="c2ClosedOff" style="flex:1;">OFF</button></div>' +
             '<div id="c2Msg" class="kv bad"></div><div class="bar"><button class="m-btn ok" id="c2Next" style="flex:1 1 100%;">' + B('Next: review') + '</button></div></div>';
         showModal('Traverse', html); $('universalModal').classList.add('cv2');

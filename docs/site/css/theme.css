@@ -770,7 +770,7 @@ html[data-sc-lang="ar"] [data-ar-shown]::after { display: none !important; conte
 #scDock .sc-dk { flex: 0 0 auto !important; }
 
 /* bilingual labels: small Arabic line under the English label (js/bilabel.js) */
-[data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif; font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }
+[data-ar]::after { content: attr(data-ar); display: block; direction: rtl; unicode-bidi: isolate; font-family: "Noto Sans Arabic", "Droid Arabic Kufi", "Noto Naskh Arabic", Tahoma, Arial, sans-serif; /* v3587 (Mando 21 Dec 17:03): the Arabic line is drawn in a normal upright Arabic face - the naskh face that came first read as slanted. Same size, same place, font family only. */ font-size: 8px; font-weight: normal; line-height: 1.1; white-space: nowrap; opacity: .85; text-align: center; }
 /* the Arabic line is drawn only when Arabic is the chosen language; every other language shows itself only */
 html:not([data-sc-lang="ar"]) [data-ar]::after { display: none !important; }
 html:not([data-sc-lang="ar"]) .sc-ar-only { display: none !important; }
