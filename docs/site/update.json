@@ -1,5 +1,5 @@
 {
-  "version": "v3590",
+  "version": "v3591",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3590: Help window - the Arabic block keeps its word order and every Latin list (CSV, TXT, KML ...) stays in its own order. Idle board: font-size writes at rest 248/s -> 0/s, dock labels still."
+  "releaseNotes": "v3591: snapping works again - the shipped default had the master switch off while every mode read on, so the snap search returned before it started. The dock «التقاط» tile now shows the real snap state (lit when a mode is on, dim when all are off) and the open panel is a separate signal."
 }

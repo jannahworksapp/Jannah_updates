@@ -895,7 +895,10 @@ layers.set('LINES', { color: '#58a6ff', visible: true, locked: false });
 layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false });
 let activeLayer = 'POINTS';
 
-let snapConfig = { enabled: false, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
+/* v3591 (Main 17:36): the master switch was false while every mode read true, so the panel showed all modes ticked and
+   nothing ever snapped - b1.js:1158 returned before the search. The master now follows the modes it governs: with a mode on,
+   snapping runs. The Auto-Snap switch still turns everything off in one tap. */
+let snapConfig = { enabled: true, node: true, end: true, mid: true, cen: true, int: true, quad: true, per: true, tan: true, near: false };
 
 let activeTool = 'pan';
 let stepPoints = new Array();

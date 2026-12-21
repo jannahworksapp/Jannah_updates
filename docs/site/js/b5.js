@@ -728,7 +728,15 @@
     { const _st=document.getElementById('snapStatus'); if(_st) _st.remove(); }
     const menu=document.createElement('div');menu.id='scSnapMenu';menu.style.cssText='position:fixed;right:44px;top:116px;z-index:121;width:190px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:6px;box-shadow:0 8px 24px #000;display:none';document.body.appendChild(menu);
     const KS=[['node','Node / عقدة'],['end','Endpoint / نهاية'],['mid','Midpoint / منتصف'],['cen','Center / مركز'],['int','Intersection / تقاطع'],['quad','Quadrant / ربع'],['per','Perpendicular / عمودي'],['tan','Tangent / مماس'],['near','Nearest / أقرب']];
-    function syncIcon(){const on=snapConfig.enabled!==false;b.style.opacity=on?'1':'.4';b.style.borderColor=on?'#3fb950':'#6e7681';
+    /* v3591 (Main 17:35, owner's order 21 Dec 16:34): the tile shows the REAL snapping state - lit when at least one snap
+       mode is on and the master switch is not off, dim when every mode is off. The old test read the master switch alone,
+       so the tile went dark while the panel showed every mode ticked. The panel being open is a different signal: the dock's
+       own «on» class paints the tile background, the state here is the border colour and the opacity only. Size, place and
+       shape are untouched. */
+    function snapAnyMode(){ try { if (snapConfig.enabled === false) return false;
+        return ['node','end','mid','cen','int','quad','per','tan','near'].some(function(k){ return snapConfig[k] !== false; }); }
+      catch (e) { return false; } }
+    function syncIcon(){const on=snapAnyMode();b.style.opacity=on?'1':'.4';b.style.borderColor=on?'#3fb950':'#6e7681';
       const _dk=document.querySelector('#scDock .sc-dk[data-i="4"]'); if(_dk){ _dk.style.opacity=on?'1':'.5'; _dk.style.borderColor=on?'#3fb950':'#6e7681'; }}
     /* v3589 (Mando's order 21 Dec 16:34): the dock Snap tile is the state indicator. The panel has its own Auto-Snap switch, so
        the tile is re-synced on a timer - the old status hook did the same for the text that is now gone. */
@@ -1833,7 +1841,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3590';
+window.SC_VERSION = 'v3591';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
