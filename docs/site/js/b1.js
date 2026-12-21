@@ -1755,7 +1755,12 @@ function render() {
         } else if (ent.type === 'text') {
             const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
-            const tpx = ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12); let tx = s.x, ty = s.y;
+            /* v3575 (owner 21 Dec, item 11): a dimension label is sized in DRAWING units, so it grows and shrinks with the
+               zoom in exactly the zoom's ratio (measured on the live build: 20 m dimension, 10.000 px/m -> 6 px, 15.209 ->
+               9 px, 23.131 -> 14 px). There is no upper cap; only an 8 px floor keeps it from getting lost when the whole
+               drawing is far away. */
+            const tpx = ent.dim ? Math.max(8, (ent.h || 0) * scale)
+              : (ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12)); let tx = s.x, ty = s.y;
             // v257 (18): the justification offset is applied ONCE, inside drawLabel, with the width that is actually drawn (Hershey or
             // measured, times the width factor). It used to be applied here too, at Arial metrics, so a right text moved two widths and a
             // centre text moved one width too far. The export was already right and is unchanged.

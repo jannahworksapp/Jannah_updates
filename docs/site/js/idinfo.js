@@ -138,7 +138,7 @@
         if (Math.abs(off) < _dimU * 0.5) off = sg * _dimU * 0.5;
         saveHistory();
         if (!layers.has('DIMENSIONS')) layers.set('DIMENSIONS', { color: '#00e5ff', visible: true, locked: false });
-        const P = (e, n) => ({ e: e, n: n, z: 0 }), ln = (p1, p2) => entities.push({ type: 'line', p1: p1, p2: p2, layer: 'DIMENSIONS', h: _dimU });
+        const P = (e, n) => ({ e: e, n: n, z: 0 }), ln = (p1, p2) => entities.push({ type: 'line', p1: p1, p2: p2, layer: 'DIMENSIONS', h: _dimU, dim: 1 });
         const A2 = P(a.e + nx * off, a.n + ny * off), B2 = P(b.e + nx * off, b.n + ny * off);
         ln(P(a.e + nx * sg * gap, a.n + ny * sg * gap), P(A2.e + nx * sg * over, A2.n + ny * sg * over));   // extension lines
         ln(P(b.e + nx * sg * gap, b.n + ny * sg * gap), P(B2.e + nx * sg * over, B2.n + ny * sg * over));

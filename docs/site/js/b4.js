@@ -3999,7 +3999,7 @@ window.SC_acadText = function (t) {
             for (let _i = 0; _i < entities.length; _i++) { const _e = entities[_i]; if (!_e || _e.type !== 'text' || !_e.layer) continue; _lc[_e.layer] = (_lc[_e.layer] || 0) + 1; }
             let _lb = 0; for (const _k in _lc) { if (_lc[_k] > _lb) { _lb = _lc[_k]; _layDom = _k; } }
         } catch (_e2) { }
-        entities.push({ type: 'text', text: (function(){ const s3 = L.toFixed(Pr); return /^-0(\.0*)?$/.test(s3) ? s3.slice(1) : s3; })() + ' ' + UL(), e: (A2.e + B2.e) / 2, n: (A2.n + B2.n) / 2, z: 0, angle: ang, anchor: sg > 0 || true ? 'mid' : 'mid', layer: _layDom || 'DIMENSIONS', h: _dimU });
+        entities.push({ type: 'text', text: (function(){ const s3 = L.toFixed(Pr); return /^-0(\.0*)?$/.test(s3) ? s3.slice(1) : s3; })() + ' ' + UL(), e: (A2.e + B2.e) / 2, n: (A2.n + B2.n) / 2, z: 0, angle: ang, anchor: sg > 0 || true ? 'mid' : 'mid', layer: _layDom || 'DIMENSIONS', h: _dimU, dim: 1 });
         let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
         const nz = x => { const s2 = x.toFixed(Pr); return /^-0(\.0*)?$/.test(s2) ? s2.slice(1) : s2; }; // v266: never print -0
         cmdPrompt.innerText = 'DIMALIGNED ' + nz(L) + ' ' + UL() + ' | Az ' + az + ' | dE ' + nz(de) + ' dN ' + nz(dn) + ' (layer DIMENSIONS)';

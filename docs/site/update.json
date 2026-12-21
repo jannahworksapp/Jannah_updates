@@ -1,5 +1,5 @@
 {
-  "version": "v3574",
+  "version": "v3575",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3574: side menu rows are 30 px with a legible label, the Arabic line sits above the English one at 9 px, and the distance label takes the board text layer and a size from the dimension length (9-16 px)."
+  "releaseNotes": "v3575: the side-menu label no longer overflows its row (the Arabic clipping regression is gone), and the distance label is sized in drawing units with an 8 px floor so it grows with the zoom."
 }
