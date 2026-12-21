@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3575",
-  "releaseNotes": "v3575: the side-menu label no longer overflows its row (the Arabic clipping regression is gone), and the distance label is sized in drawing units with an 8 px floor so it grows with the zoom.",
+  "latestVersion": "v3576",
+  "releaseNotes": "v3576: the dock row and its right column are built from the tiles themselves, not from their labels - the row no longer shifts when a label changes and Home keeps its 64 px slot. Side and tool rows are 30 px with an 11 px label. Every dock label is one size per screen with no clipped word, the Settings page and the dock speak the interface language, the command bar stays inside its 25 px bar, and the distance label is held between 9 and 16 px.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
