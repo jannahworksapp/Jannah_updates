@@ -2,7 +2,7 @@
 // Text content is never changed, so layout, ids and every handler stay the same. Matches the exact English label only.
 (function () {
     const AR = {
-        'Select': 'تحديد', 'Pan': 'تحريك', 'Undo': 'تراجع', 'Redo': 'إعادة', 'Zoom All': 'عرض الكل', 'Redraw': 'إعادة رسم',
+        'Select': 'تحديد', 'Pan': 'تحريك', 'Undo': 'تراجع', 'Redo': 'إعادة', 'Zoom All': 'الكل', 'Redraw': 'إعادة رسم',
         'ID POINT': 'تعريف نقطة', 'DIST': 'مسافة', 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس',
         'Points': 'نقاط', 'Snap': 'التقاط', 'COGO': 'كوجو', 'GPS Options': 'خيارات الموقع', 'Field': 'ميداني', 'Data': 'بيانات',
         'Layers': 'طبقات', 'Area': 'مساحة', 'Color': 'لون', 'Size': 'حجم', 'Text': 'نص', 'Enter': 'إدخال'
