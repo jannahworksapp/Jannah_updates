@@ -5704,7 +5704,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     if (cb2) {
       set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
-      [].slice.call(cb2.querySelectorAll('input,button')).forEach(function (e) { set(e, { height: '21px', 'min-height': '21px', 'max-height': '21px' }); });
+      /* v3576 (Main 12:39/12:50): a 21 px box left the Enter button's own word 2 px taller than the box (scrollHeight 21,
+         clientHeight 19), so it read as clipped at every width. The button takes 24 px inside the 25 px bar - its height,
+         the bar and every other control stay exactly where they were. This is the only place that writes these heights. */
+      [].slice.call(cb2.querySelectorAll('input,button')).forEach(function (e) { var _h = (e.tagName === 'BUTTON') ? 24 : 21; set(e, { height: _h + 'px', 'min-height': _h + 'px', 'max-height': _h + 'px' }); });
     }
     /* the owner's order: Home on a light yellow ground, its label and icon in a colour that reads on it (contrast > 4.5:1) */
     if (home) {

@@ -1308,3 +1308,16 @@ html body.sc-dock #scStrip .sc-st, html #scStrip .sc-st, html .sc-st {
 }
 html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-ic, html #scStrip .sc-st .sc-st-ic, html .sc-st .sc-st-ic { font-size: 15px !important; line-height: 1 !important; }
 html body.sc-dock #scStrip:not(.sc-vs) .sc-st .sc-st-lb, html #scStrip .sc-st .sc-st-lb, html .sc-st .sc-st-lb { font-size: 11px !important; line-height: 1.1 !important; text-align: start !important; white-space: nowrap !important; word-break: normal !important; }
+
+/* v3576 (Main 12:39): the Enter button in the command bar overflowed its own 21 px box by 2 px (scrollHeight 21 against
+   clientHeight 19) at every width, so its word read as clipped. Only the line box and the padding inside the button are
+   set; its height, position and the bar are untouched. */
+#scCmdBar button { height: 23px !important; min-height: 23px !important; max-height: 23px !important; line-height: 1 !important; box-sizing: border-box !important; }
+#scCmdBar input { line-height: 1 !important; box-sizing: border-box !important; }
+
+/* v3576 (Main 12:50): the command bar is 25 px tall, but its prompt line wrapped to two lines on a 320 screen and pushed
+   the input and Enter 7 px below the bar, into the ad band. The prompt is now one line with an ellipsis, so the whole row
+   stays inside the bar at every width. The message itself is unchanged - only its overflow. */
+#scCmdBar { flex-wrap: nowrap !important; }
+#scCmdBar .pr { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  max-height: 25px !important; height: 25px !important; line-height: 25px !important; display: block !important; }
