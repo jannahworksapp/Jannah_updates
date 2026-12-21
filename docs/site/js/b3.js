@@ -2163,7 +2163,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        word that would not fit is replaced by a shorter MSA word of the same meaning (الموقع for GPS Options, الحقل for
        Field, كوجو for COGO). Nothing about a tile's size, order or position changes. */
     const AR_DK = { 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Points': 'نقاط', 'Snap': 'التقاط',
-        'COGO': 'كوجو', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'Field': 'الحقل', 'Data': 'البيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
+        'COGO': 'كوجو', 'GPS': 'الموقع', 'GPS Options': 'الموقع', 'GPS Opt.': 'الموقع', 'Field': 'الحقل', 'Data': 'البيانات', 'Layers': 'طبقات', 'Area': 'مساحة' };
     function fixLabels() {
         if (!dock) return;
         let isAr = false;

@@ -4775,7 +4775,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* ---- placement, one order at a time -------------------------------------------------
      top row : Home, Data, Area, COGO, Points, Layers, Edit, GPS Options, Field  (39 x 41, 1 px gaps)
      column  : DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure       (40 x 40, 1 px gaps) */
-  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Options', 'Field'];
+  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3582 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
   var COL = ['DIST', 'ID POINT', 'Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Measure'];
   var geo = { top: [], col: [], off: {} };
   function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
