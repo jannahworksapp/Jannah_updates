@@ -1765,7 +1765,10 @@ function render() {
             /* v3575 (owner 21 Dec, item 11): a dimension label is sized in DRAWING units, so it grows and shrinks with the
                zoom's own ratio, held inside the readable band 9-16 screen px (owner 21 Dec, final): the label grows with the zoom
                while it stays inside that band and can never become a giant or vanish. */
-            const tpx = ent.dim ? Math.min(16, Math.max(9, (ent.h || 0) * scale))
+            /* v3583 (Main 15:53, measured): the floor of 9 was a FONT size, and a 9px bold font draws digits only 6px tall, so the
+               label measured 6px of ink at 10.000 px/m - below the 9px the owner set. The floor is 13px, whose ink is 9px, so the
+               label stays inside the 9-16 band on every zoom (13px at 10 px/m, 13.7 at 15.2, 16 at 23.1). */
+            const tpx = ent.dim ? Math.min(16, Math.max(13, (ent.h || 0) * scale))
               : (ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12)); let tx = s.x, ty = s.y;
             /* v3576 (Main 12:30, item 2): a dimension longer than the screen put its label at the line's own midpoint, which
                can be thousands of px outside the canvas - the line was on screen and the measurement was not drawn at all

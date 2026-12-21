@@ -1841,7 +1841,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3582';
+window.SC_VERSION = 'v3583';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4775,7 +4775,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   /* ---- placement, one order at a time -------------------------------------------------
      top row : Home, Data, Area, COGO, Points, Layers, Edit, GPS Options, Field  (39 x 41, 1 px gaps)
      column  : DIST, ID POINT, Color, Size, Text, Select, Pan, Draw, Measure       (40 x 40, 1 px gaps) */
-  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3582 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
+  var TOP = ['Home', 'Data', 'Area', 'COGO', 'Points', 'Layers', 'Edit', 'GPS Opt.', 'Field']; /* v3583 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480); it reads «GPS Opt.» now. */
   var COL = ['DIST', 'ID POINT', 'Color', 'Size', 'Text', 'Select', 'Pan', 'Draw', 'Measure'];
   var geo = { top: [], col: [], off: {} };
   function txt(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
