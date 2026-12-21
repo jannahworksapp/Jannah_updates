@@ -1540,7 +1540,10 @@ function drawGrid() {
             return tot;
         };
         if (_arM) { ctx.save(); ctx.font = 'bold ' + Math.max(8, px) + 'px "SC Naskh","Noto Naskh Arabic",serif'; }
-        if (fb) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; y0 = _noteY; if (_arM) { _arDraw(8, y0); } else { ctx.fillText(gt + '   ' + zt, 8, y0); } } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
+        /* v3572 (owner 21 Dec, item 6): GRID/ZOOM is no longer painted on the board - it lives in the command line's own
+           message row in place of the "Last Project Restored" text (module at the end of this file). Nothing else moves. */
+        y0 = _noteY;
+        if (false) { } else if (_arM) { const _tw = (function () { let t = 0; _arP.forEach((q, i) => { ctx.direction = q.d; t += ctx.measureText(q.t).width + (_arGap[i] || 0); }); ctx.direction = 'inherit'; return t; })(); _arDraw(cx - _tw / 2, cy); } else { ctx.fillText(gt, cx, cy - px * 0.65); ctx.fillText(zt, cx, cy + px * 0.65); }
         if (_arM) { window.__nd = { gt: gt, zt: zt, ar: _arTxt }; ctx.restore(); }
 
         ctx.textBaseline = 'alphabetic';
@@ -4495,3 +4498,60 @@ initMeasureAndCogoMenus();
 // =========================================================================
 // [END OF measure_cogo.js]
 // =========================================================================
+
+/* v3569 (owner 21 Dec, item 5): the command line's message row owns GRID/ZOOM. When nothing is being said it shows
+   GRID/ZOOM (the same text the board used to paint), and any message takes its place for 5 s and then gives it back.
+   Nothing about the row's size, font, colour or place changes. */
+(function () {
+    var pr = null, timer = null, lastIdle = '', lastBase = '';
+    function zg() {
+        try {
+            var nd = window.__nd; if (!nd) return '';
+            var ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
+            if (!ar) return (nd.gt || '') + '   ' + (nd.zt || '');
+            /* the numbers stay left-to-right inside the Arabic line: LRI/PDI around each run, exactly like the canvas note */
+            var g = String(nd.gt || '').replace(/^GRID: /, ''), z = String(nd.zt || '').replace(/^ZOOM x/, '');
+            /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
+               numbers only ("5m x10") - the row keeps its height and the command field keeps its place, and nothing is cut. */
+            if (innerWidth <= 340) return '\u2066' + g + ' \u00d7' + z + '\u2069';
+            return '\u202B' + '\u0627\u0644\u0634\u0628\u0643\u0629: \u2066' + g + '\u2069 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+        } catch (e) { return ''; }
+    }
+    function norm(v) { return String(v == null ? '' : v).replace(/[\u2026\s]+$/g, ''); }
+    function setIdle() {
+        var t = zg(); if (!t || !pr) return; lastIdle = t;
+        if (pr.textContent !== t) pr.textContent = t;
+        try { if (pr.parentElement) pr.parentElement.classList.add('sc-zg'); } catch (e) { }
+        /* the row's own fit pass may shorten the text with an ellipsis on a narrow screen: whatever it settles on is the
+           idle text, so the observer never mistakes that write for a new message. */
+        setTimeout(function () { try { lastIdle = pr.textContent; } catch (e) { } }, 120);
+    }
+    function boot() {
+        pr = document.querySelector('#scCmdBar .pr'); if (!pr) { setTimeout(boot, 400); return; }
+        setIdle();
+        try {
+            new MutationObserver(function () {
+                var base = norm(pr.textContent);
+                if (base === lastBase) return;                 // the row's own ellipsis re-fit of the same text
+                lastBase = base;
+                if (base === norm(lastIdle)) { lastIdle = pr.textContent; return; }   // the row is back on GRID/ZOOM
+                try { if (pr.parentElement) pr.parentElement.classList.remove('sc-zg'); } catch (e) { }
+                clearTimeout(timer);
+                timer = setTimeout(function () { lastBase = ''; setIdle(); }, 5000);
+            }).observe(pr, { childList: true, characterData: true, subtree: true });
+        } catch (e) { }
+        setInterval(function () { if (pr.textContent === lastIdle) { var t = zg(); if (t && t !== lastIdle) setIdle(); } }, 500);
+    }
+    /* the row's message cell may not grow past its share: on a narrow screen the long GRID/ZOOM text pushed the command
+       field out of the bar and floated the line above it. It now shrinks and ends with an ellipsis instead - the row's
+       height, the field and every button keep their place. */
+    try {
+        var st = document.createElement('style'); st.id = 'scZgCss';
+        st.textContent = '#scCmdBar .pr{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+            /* v3572: the message cell takes the leftover space only (flex-basis 0), so its text can never push the
+               Enter button: with a wider cell Enter moved 7.9 px right at 320 (gate1), and no button may move. */
+            '#scCmdBar.sc-zg .pr{min-width:0 !important}';
+        document.head.appendChild(st);
+    } catch (e) { }
+    if (document.readyState === 'complete') setTimeout(boot, 900); else window.addEventListener('load', function () { setTimeout(boot, 900); });
+})();

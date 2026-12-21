@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3571",
-  "releaseNotes": "v3571: command rows are 30 px tall and as wide as their own text with the label beside its symbol, icon frames one step darker, and the coordinates row hides with the hide button again.",
+  "latestVersion": "v3572",
+  "releaseNotes": "v3572: GRID/ZOOM moved into the command line message row in place of \"Last Project Restored\" (5 s message then back), and every file carries the same version number.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
