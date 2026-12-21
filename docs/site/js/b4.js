@@ -725,7 +725,30 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         }
         return toastHost;
     }
+    /* v3633 (Main 23:45, rule 1): a message written as "English / العربية" showed BOTH halves in the Arabic UI - the exact
+       bilingual paste the owner forbade. The half that belongs to the interface language is taken here; a string that is not
+       a bilingual pair (no Arabic after the last " / ") is left exactly as it was, and nothing new is written. */
+    function langHalf(s) {
+        try {
+            var t = String(s == null ? '' : s);
+            var i = t.lastIndexOf(' / ');
+            if (i < 0) return t;
+            var en = t.slice(0, i).trim(), ar = t.slice(i + 3).trim();
+            if (!/[\u0600-\u06FF]/.test(ar)) return t;
+            var l = String(localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en');
+            return /^(ar|fa)/.test(l) ? ar : en;
+        } catch (_) { return String(s == null ? '' : s); }
+    }
+    function mapToast(s) {
+        try {
+            if (!/^(ar|fa)/.test(String(localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en'))) return s;
+            if (!s || !/[A-Za-z]/.test(s) || typeof window.SC_arPrompt !== 'function') return s;
+            var a = window.SC_arPrompt(s);
+            return (a && /[\u0600-\u06FF]/.test(a)) ? a : s;
+        } catch (_) { return s; }
+    }
     function show(title, body, kind) {
+        title = mapToast(langHalf(title)); body = body == null ? body : mapToast(langHalf(body));
         const item = { t: Date.now(), title, body: body || '', kind: kind || 'info' };
         log.unshift(item); if (log.length > 30) log.pop();
         // same message already on screen: do not stack a duplicate; keep max 2 toasts
