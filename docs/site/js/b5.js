@@ -665,7 +665,7 @@
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
     const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
-      /* v3612 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
+      /* v3613 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
          second-language line on a 28 px label. The wording is unchanged. */
@@ -673,7 +673,12 @@
         if(lb.hasAttribute('data-sc-ar-only'))lb.removeAttribute('data-sc-ar-only');
         if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt)lb.setAttribute('data-ar',_arTxt);
         if(lb.hasAttribute('data-ar-shown'))lb.removeAttribute('data-ar-shown');
-        if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;}}
+        if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;}
+        /* v3613: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
+           lines inside its own box (9 px, line-height 1, overflow hidden). Tile size, place, colour and wording unchanged. */
+        if(lb.style.getPropertyValue('overflow')!=='hidden')lb.style.setProperty('overflow','hidden','important');
+        if(lb.style.getPropertyValue('line-height')!=='1')lb.style.setProperty('line-height','1','important');
+        if(parseFloat(getComputedStyle(lb).fontSize)>9)lb.style.setProperty('font-size','9px','important');}
       else{const _en=lb.querySelector('.sc-en');if(_en){if(_en.textContent!==_enTxt)_en.textContent=_enTxt;}else if(lb.textContent!==_enTxt){lb.textContent=_enTxt;}}if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt){lb.setAttribute('data-ar',_arTxt);lb.dataset.ar0=_arTxt;}}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
     const ic=b.querySelector('.ic');if(ic&&ic.dataset.t!=='1'){ic.dataset.t='1';ic.style.setProperty('line-height','0','important');ic.style.setProperty('margin-bottom','2px','important');const sv=ic.querySelector('svg');if(sv){sv.setAttribute('width','18');sv.setAttribute('height','18');}}
     if(lb&&lb.dataset.t!=='1'){lb.dataset.t='1';lb.style.setProperty('font-size','9.5px','important');lb.style.setProperty('letter-spacing','-0.2px','important');lb.style.setProperty('white-space','nowrap','important');lb.style.setProperty('line-height','1.1','important');lb.style.setProperty('font-weight','700','important');lb.style.setProperty('letter-spacing','0','important');}};
@@ -841,7 +846,7 @@
     function ov() { let o = document.getElementById('scNotes'); if (!o) { o = document.createElement('div'); o.id = 'scNotes'; o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91000;background:#0d1117;color:#e6edf3;overflow:auto;font-family:system-ui,sans-serif'; document.body.appendChild(o); } o.style.display = 'block'; return o; }
     let fs = 17;
     const bs = 'min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#fff;font-size:16px';
-    /* v3612 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
+    /* v3613 (Main 19:20): the notes panel was built with the English word only and the Arabic sat in data-ar, which nothing
        applied here - the panel read «✕ Close Notes» in Arabic mode. The visible word is chosen from the interface language
        at build time; the data-ar value stays for the other paths. */
     function _arUI(){ try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } }
@@ -1502,13 +1507,13 @@
         d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
         const B = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-weight:bold;font-size:14px;">' + t + '</button>';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,340px);color:#e6edf3;font-size:13px;line-height:1.6;">' +
-            '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">معاينة الاستيراد / Import preview</div>' +
+            '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + (window.SC_T2?SC_T2('معاينة الاستيراد','Import preview'):'Import preview') + '</div>' +
             '<div style="margin-top:8px;">' + res.pts.length + ' نقطة / points' + (res.hdr ? ' (header skipped / تم تخطي سطر العنوان)' : '') + (res.wrapped ? ' (broken lines rebuilt)' : '') + '</div>' + (res.dropped ? '<div style="color:#d29922;font-size:12px;">آخر سجل ناقص تم تجاهله / last incomplete record ignored (' + res.dropped + ' values)</div>' : '') +
             '<div style="font-family:monospace;">E: ' + mn(E).toFixed(3) + ' → ' + mx(E).toFixed(3) + '<br>N: ' + mn(N).toFixed(3) + ' → ' + mx(N).toFixed(3) + '</div>' +
             '<div style="font-family:monospace;color:#8b949e;">' + res.pts.slice(0, 3).map(p => p.id + '  ' + p.e.toFixed(3) + '  ' + p.n.toFixed(3) + '  ' + p.z.toFixed(3)).join('<br>') + '</div>' +
             (res.eName ? '<div style="color:#8b949e;font-size:11px;">Columns / \u0627\u0644\u0623\u0639\u0645\u062F\u0629: E \u2190 "' + String(res.eName).replace(/</g, '&lt;') + '", N \u2190 "' + String(res.nName).replace(/</g, '&lt;') + '"' + (res.zName ? ', Z \u2190 "' + String(res.zName).replace(/</g, '&lt;') + '"' : '') + '</div>' : '') +
             (() => { /* v263 (Main 20:20 item 21): never show a zone the coordinates contradict */ const z = String(activeCoordSys || ''); if (/^UTM/i.test(z)) { const lo = mn(E), hi = mx(E), nl = mn(N), nh = mx(N); if (lo < 0 || hi > 1000000 || nl < 0 || nh > 10000000) return '<div style="color:#f85149;font-size:12px;">Zone ' + z + ' does not fit these coordinates (E ' + lo.toFixed(0) + ' .. ' + hi.toFixed(0) + ', N ' + nl.toFixed(0) + ' .. ' + nh.toFixed(0) + '): a UTM easting is 0 to 1,000,000 and a northing 0 to 10,000,000. Check the file or the zone before importing. / المنطقة ' + z + ' لا تناسب هذه الإحداثيات، راجع الملف أو المنطقة قبل الاستيراد</div>'; } return '<div style="color:#8b949e;font-size:11px;">Zone: ' + z + ((window.SC_lang && SC_lang() === 'ar') ? ' / النطاق: ' + z : '') + '</div>'; })() +
-            B('scTblOk', 'استيراد / Import', '#238636') + B('scTblNo', 'إلغاء / Cancel', '#21262d') + '</div>';
+            B('scTblOk', (window.SC_T2?SC_T2('استيراد','Import'):'Import'), '#238636') + B('scTblNo', 'إلغاء / Cancel', '#21262d') + '</div>';
         document.body.appendChild(d);
         document.getElementById('scTblOk').onclick = () => { d.remove(); accept(); };
         document.getElementById('scTblNo').onclick = () => { d.remove(); window.SC_importPending = false; cmdPrompt.innerText = 'IMPORT CANCELLED'; };
@@ -1855,7 +1860,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3612';
+window.SC_VERSION = 'v3613';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2798,7 +2803,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const p = t.split(/\s+/).map(x => window.SC_num(x));
         if (p.some(isNaN) || p.length > 3) return NaN;
         if (p.length > 1 && (p[1] >= 60 || (p[2] || 0) >= 60)) return NaN;
-        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3612;
+        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3613;
         if (neg) a = -a;
         if (!(a > -360.0000001 && a < 360.0000001)) return NaN;
         return ((a % 360) + 360) % 360;

@@ -1,3 +1,5 @@
+/* v3613 (Main 20:15): one title per language. A dialog title written 'عربي / English' showed both languages in one mode. */
+window.SC_T2=function(ar,en){try{return ((document.documentElement.getAttribute('data-sc-lang')||localStorage.getItem('sc_lang'))==='ar')?ar:en;}catch(e){return en;}};
 // v273 bundle 1/5 - concatenated in index.html order; each file below is unchanged.
 
 /* v3448 (owner 16 Dec: "عالجها"): no style write that changes nothing. One guard in front of every

@@ -858,7 +858,7 @@ function openImportModal() {
         `<button class="m-btn" onclick="SC_openTxtImportOpts(document.getElementById('impPasteBox').value)">Text Options...</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal('استيراد / Import', html);
+    showModal(window.SC_T2?SC_T2('استيراد','Import'):'Import', html);
 }
 modalHandlers.set('import', openImportModal);
 
@@ -3960,7 +3960,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
             '<div class="m-row sc-actrow"><button class="m-btn ok" id="scSaGo">SAVE</button>' +
             '<button class="m-btn red" onclick="closeModal()">Cancel</button></div>';
-        showModal('Save As / Export', html);
+        showModal(window.SC_T2?SC_T2('حفظ باسم','Save As / Export'):'Save As / Export', html);
         document.getElementById('universalModal').classList.add('sc-export'); // v273 (Main 09:39): sticky footer, confirm always on screen
 
         const updCount = () => {
