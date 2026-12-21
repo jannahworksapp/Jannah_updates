@@ -3649,9 +3649,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     const o = orient(), all = load(), L = all[o] || {}; let changed = false, rowChanged = false;
     const dks = DOCKI.map(i => document.querySelector('.sc-dk[data-i="' + i + '"]')).filter(Boolean);
     // 1) bottom dock row: if the user parked the dock buttons near the bottom, lay all seven out as one equal row
-    /* v3576 (Main 12:18): a dock tile that is already parked keeps the position it was given once - a later pass
-       must never re-lay the row from a fresh measurement, or a text change moves every tile in the row. */
-    const rows = dks.filter(el => el.dataset.scParked !== '1' && L[keyOf(el)] && L[keyOf(el)][1] * innerHeight > innerHeight * 0.7);
+    const rows = dks.filter(el => L[keyOf(el)] && L[keyOf(el)][1] * innerHeight > innerHeight * 0.7);
     if (rows.length >= 2) {
       const W = innerWidth, H = vh(), n = DOCKI.length, gap = 3, bw = Math.floor((W - 8 - gap * (n - 1)) / n), bh = 62;
       const top = H - bh - 10 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sc-safe-b')) || 0);
@@ -3679,7 +3677,6 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const ra = rectOf(a);
         const off = ra.left < -2 || ra.top < -2 || ra.right > innerWidth + 2 || ra.bottom > vh() + 2;
         const hit = sel.some(b => b !== a && inter(ra, rectOf(b)) > 0.25 * Math.min(ra.width * ra.height, rectOf(b).width * rectOf(b).height));
-        if (a.dataset.scParked === '1' && a.closest('#scDock')) return; // v3576 (Main 12:18): a parked dock tile keeps its slot
         if (a.dataset.scFull === '1') return; // v274 (Main 16:52): a full-width dock row restores y only; the overlap rule would unpark it straight away
         if (off || hit) { unpark(a); moved = true; changed = true; } // v274 (Main 16:50): never delete the saved key
       });

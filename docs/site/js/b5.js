@@ -4968,10 +4968,6 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
   function pin(el, x, y, w, h) {
     if (!el) return;
-    /* v3576 (Main 12:18, owner's arrangement): a dock tile already placed from the saved sc_layout is not re-pinned by this
-       engine. Two writers laid out the same row with two different gaps (this one shares the leftover width, the saved
-       layout uses 2 px), so any text change re-collected the row and moved every tile. The saved arrangement wins. */
-    if (el.classList && el.classList.contains('sc-dk') && el.dataset && el.dataset.scParked === '1') return;
     /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
     if (el.id) { var dups = document.querySelectorAll('[id="' + el.id + '"]'); if (dups.length > 1) { for (var di = 0; di < dups.length; di++) { if (dups[di] !== el) pin(dups[di], x, y, w, h); } } }
     try { if (el.__pinWatch) { el.__pinWatch.disconnect(); el.__pinWatch = { disconnect: function () {} }; } } catch (e) {}
