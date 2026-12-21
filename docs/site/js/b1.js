@@ -1564,7 +1564,9 @@ function panBlit() {
     const o = window.__scOffCv;
     if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
     const dpr = window.SC_dpr || 1;
-    const dx = Math.round((offsetX - window.__scOffX) * dpr), dy = Math.round((offsetY - window.__scOffY) * dpr);
+    /* v3582 (Main 15:22): the blit rounded the move to whole device pixels while render() draws at the fractional offsets, so the
+       settled frame never matched a full redraw. The copy now uses the same fractional distance as the render. */
+    const dx = (offsetX - window.__scOffX) * dpr, dy = (offsetY - window.__scOffY) * dpr;
     /* v3527 (owner 20 Dec: 'the board disappears while I drag it and comes back after'): the cached frame is only as big
        as the screen, so past a margin the moved picture left empty ground behind it and the drawing looked gone until the
        finger stopped. Past the margin the frame is rebuilt once (and the cache re-taken) instead of sliding further, so
@@ -1577,7 +1579,12 @@ function panBlit() {
     ctx.restore();
     window.__blitN = (window.__blitN || 0) + 1;
     if (__scSettleT) clearTimeout(__scSettleT);
-    __scSettleT = setTimeout(function () { __scSettleT = null; render(); }, 200);
+    /* v3582 (Main 15:21, measured): after a drag the settled frame did not match a full redraw - the blit leaves a translated
+       copy of the previous frame on the canvas and render() draws the new frame over it without clearing, so the old edges
+       stayed visible. The canvas is cleared before the settling render, so the settled screen is exactly a full redraw. */
+    __scSettleT = setTimeout(function () { __scSettleT = null;
+      try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+      render(); }, 200);
 }
 function render() {
     window.__scGen = (window.__scGen || 0) + 1;   // v255: frame counter, lets per-point helpers cache settings for one frame

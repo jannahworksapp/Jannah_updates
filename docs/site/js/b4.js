@@ -3668,7 +3668,7 @@ window.SC_acadText = function (t) {
     let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar' || localStorage.getItem('sc_lang') === 'ar'; } catch (e) {}
     const lb = el.querySelector('.sc-dk-lb');
     const txt = _ar ? (!on ? '\u0627\u0644\u0645\u0648\u0642\u0639' : (fix ? '\u062a\u062b\u0628\u064a\u062a' : '\u0627\u0646\u062a\u0638\u0627\u0631'))
-                    : (!on ? 'GPS Options' : (fix ? 'GPS: FIX' : 'GPS: WAIT'));
+                    : (!on ? 'GPS' : (fix ? 'GPS: FIX' : 'GPS: WAIT')); /* v3582 (Main 16:16): the English tile reads «GPS», the same word as the Arabic «الموقع», so it fits at every width */ /* v3582 (Main 15:12, owner's 16 Dec order for the narrow buttons): «GPS Options» overflowed its own label on every width (27.0 / 27.7 / 22.7 / 9.5 px at 320/360/412/480) */
     if (lb && lb.textContent !== txt) lb.textContent = txt;
   } catch (e) {}
   }
