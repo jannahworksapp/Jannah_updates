@@ -2609,26 +2609,51 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         'Sound': 'الصوت', 'Vibration': 'الاهتزاز', 'Language': 'اللغة', 'Arabic': 'العربية', 'English': 'الإنجليزية',
         'Permissions & Notifications': 'الأذونات والإشعارات', 'Storage': 'التخزين', 'About': 'حول', 'Version': 'الإصدار'
     };
+    const SET_EN = {}; for (const k in SET_AR) SET_EN[SET_AR[k]] = k;
     function arFixSettings() {
         let isAr = false;
         try { isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || localStorage.getItem('sc_lang') === 'ar'; } catch (e) {}
-        if (!isAr) return;
         const pg = document.getElementById('scSetPage'); if (!pg) return;
+        /* the pass runs both ways: in Arabic it puts the Arabic word in, in English it puts the English word back, so a
+           language switch can never leave the other language's word behind. */
+        const map = isAr ? SET_AR : SET_EN;
         const walk = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT, null);
         const jobs = []; let n;
         while ((n = walk.nextNode())) {
             const raw = n.nodeValue || ''; const key = raw.trim(); if (!key || key.length > 80) continue;
-            if (!/^[\x20-\x7E]+$/.test(key)) continue;
-            let ar = SET_AR[key];
-            if (!ar) { const m = key.match(/^Check for update \(v(.+)\)$/); if (m) ar = 'التحقق من التحديث (نسخة ' + m[1] + ')'; }
-            if (!ar) { const m2 = key.match(/^Update app \(v(.+)\)$/); if (m2) ar = 'تحديث التطبيق (نسخة ' + m2[1] + ')'; }
-            if (ar) jobs.push([n, raw.replace(key, ar)]);
+            if (isAr && !/^[\x20-\x7E]+$/.test(key)) continue;
+            let out = map[key];
+            if (!out) { /* a row's text can carry a trailing marker after the word - match the longest known word at its start */
+                let best = '';
+                for (const kk in map) { if (kk.length > best.length && key.indexOf(kk) === 0 && (key.length === kk.length || !/[A-Za-z\u0600-\u06FF]/.test(key.charAt(kk.length)))) best = kk; }
+                if (best) out = map[best] + key.slice(best.length);
+            }
+            if (!out && isAr) { const m = key.match(/^Check for update \(v(.+)\)$/); if (m) out = 'التحقق من التحديث (نسخة ' + m[1] + ')'; }
+            if (!out && !isAr) { const m = key.match(/^التحقق من التحديث \(نسخة (.+)\)$/); if (m) out = 'Check for update (v' + m[1] + ')'; }
+            if (out) jobs.push([n, raw.replace(key, out)]);
         }
         jobs.forEach(([node, txt]) => { node.nodeValue = txt; });
+        /* a language switch rebuilds parts of the page: re-arm the watch on the live element and take one more pass on the
+           next frame, so the other language's word is never left on screen. Both passes are inside the same frame as the
+           rebuild, so nothing is painted in the wrong language first. */
+        try { watchSettings(); } catch (e) {}
+        if (!arFixSettings._q) { arFixSettings._q = 1; try { requestAnimationFrame(function () { arFixSettings._q = 0; try { arFixSettings(); } catch (e) {} }); } catch (e) { arFixSettings._q = 0; } }
+    }
+    /* The Layout section is mounted after the page is built. Watching the page and translating each node the moment it is
+       added keeps the English word from ever being painted, so there is no flash of English before the Arabic. */
+    let _setObs = null;
+    function watchSettings() {
+        try { if (_setObs) _setObs.disconnect(); } catch (e) {}
+        const pg = document.getElementById('scSetPage'); if (!pg) return;
+        try {
+            _setObs = new MutationObserver(function (recs) {
+                for (let i = 0; i < recs.length; i++) { if (recs[i].addedNodes && recs[i].addedNodes.length) { arFixSettings(); return; } }
+            });
+            _setObs.observe(pg, { childList: true, subtree: true });
+        } catch (e) {}
     }
     window.SC_arFixSettings = arFixSettings;
-    /* the Layout section is built after the page is mounted, so the words are replaced again once it exists */
-    window.SC_openSettingsPage = function () { openSettingsPage(); [0, 250, 700, 1500].forEach(function (d) { setTimeout(function () { try { arFixSettings(); } catch (e) {} }, d); }); };
+    window.SC_openSettingsPage = function () { openSettingsPage(); try { arFixSettings(); } catch (e) {} try { watchSettings(); } catch (e) {} };
     // v61: home look (Light/Dark) and brightness/contrast for the main screen and Settings page
     window.SC_applyHomeLook = function () {
         const p = prefs(), b = (typeof p.bright === 'number' ? p.bright : 100) / 100, c = (typeof p.contrast === 'number' ? p.contrast : 100) / 100;
