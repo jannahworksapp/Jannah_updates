@@ -4692,6 +4692,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var l = lbs[i], b = l.closest('.sc-tb'); if (!b) continue;
       var room = Math.max(14, b.clientHeight - 18 - 2);
       if (l.style.getPropertyValue('height') !== 'auto' || l.style.getPropertyPriority('height') !== 'important') { l.style.setProperty('height', 'auto', 'important'); l.style.setProperty('max-height', room + 'px', 'important'); }
+      /* a line box taller than the glyphs is what leaves the 1 px: the label's own box holds the text, the line box does not */
+      if (l.style.getPropertyValue('line-height') !== '1') { l.style.setProperty('line-height', '1', 'important'); }
       var g = 0, fs = parseFloat(getComputedStyle(l).fontSize) || 9;
       while (g < 4 && (l.scrollHeight > l.clientHeight + 0.5 || l.scrollWidth > l.clientWidth + 0.5)) {
         fs = Math.max(6.5, Math.round((fs - 0.5) * 10) / 10); l.style.setProperty('font-size', fs + 'px', 'important'); g++;
