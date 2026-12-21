@@ -1569,7 +1569,8 @@
         ]));
         T.push(folder('📊', 'Field Modules', 'Traverse, leveling, volumes, converter', [
             cmd('🧮', 'Traverse', 'Legs + azimuths, Bowditch, 1:N, area', () => SC_openTraverse()),
-            cmd('📏', 'Leveling', 'Rise & fall booking with checks', () => SC_openLeveling()),
+            /* v3589 (Mando's order 21 Dec 17:18, via Main): «الميزانيات كلها تتحذف خالص» - the Leveling command is deleted, not
+               hidden. The row is gone from the Field tab and the dialog is unreachable; the other rows keep their own layout. */
             cmd('🌐', 'Coord Converter', 'Lat/Lon <-> UTM, AUTO zone, Earth link', () => SC_openCoordConv())
         ]));
         T.push(folder('🛰️', 'GPS & Location', 'Zone, live GPS, record, options', [
