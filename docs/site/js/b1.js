@@ -2368,7 +2368,20 @@ function zoomExtents() {
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = height - 12;
+    /* v3626 (Main 21:45, Mando 21:01 «اللوحه تكمل تحت الأيقونات لحد كل الشاشه من فوق»): the fit used B = height - 12,
+       i.e. the bottom of the CANVAS - but the last 150 px of the canvas are the reserved ad band (#scAdSlot, which paints
+       its own background over the grid), so a height-limited drawing was fitted into a strip that is not visible. B is now
+       the top of the visible drawing area: the ad band's top, else the drawing-tabs row's top, else height - 12. Nothing
+       about the layout changes - the ad band keeps its 150 px and its place, the bars keep theirs. */
+    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = (function () {
+        try {
+            const ad = document.getElementById('scAdSlot');
+            if (ad) { const r = ad.getBoundingClientRect(); if (r.height > 2 && r.top > 80) return Math.round(r.top) - 2; }
+            const tb = document.getElementById('scDwgTabs');
+            if (tb) { const r = tb.getBoundingClientRect(); if (r.height > 2 && r.top > 80) return Math.round(r.top) - 2; }
+        } catch (e) { }
+        return height - 12;
+    })();
     const aw = Math.max(80, R - L), ah = Math.max(80, B - T);
     // v284 (Main): Zoom All fills the SCREEN, not the narrow strip between the side bars. Fitting to aw/ah
     // left a wide drawing at 38% (240) / 59% (390) of the canvas width, which reads as a tiny drawing.
