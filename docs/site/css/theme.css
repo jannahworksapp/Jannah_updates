@@ -1431,4 +1431,6 @@ body.sc-home-on #scDock { z-index: 90001 !important; }
    for ~2 s - 17.9 of its 25 px tall and 196 of its 209 px wide were covered. The toast is lifted so its bottom edge sits 4 px
    above the readout's top edge, which is innerHeight - 176 px in this layout (the command row's bottom is 151 px and the row is
    25 px tall). The toast keeps its size, shape, colour and text; the readout keeps its place and its size. */
-body.sc-dock #scToastHost { top: auto !important; bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important; }
+/* the id is repeated so this wins over the !important block b5.js appends to <head> later (#scToastHost{bottom:70px!important}):
+   equal specificity, later sheet wins, and that sheet is appended after theme.css. Same property, same intent. */
+body.sc-dock #scToastHost#scToastHost { top: auto !important; bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important; }
