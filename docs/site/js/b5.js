@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3667';
+window.SC_VERSION = 'v3668';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3527,6 +3527,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     function hide() { if (root) root.style.display = 'none'; document.body.classList.remove('sc-home-on'); }
     window.SC_showHome = show; window.SC_hideHome = hide;
+    /* v3668: Escape closes the home screen (it used to be one-way). */
+    try { document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && window.SC_homeVisible && window.SC_homeVisible()) { hide(); } }, true); } catch (e) { }
     window.SC_homeVisible = () => !!(root && root.style.display === 'flex');
     function homeRefresh() {
         try {
@@ -3543,7 +3545,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         const d = document.getElementById('scDock'); if (!d || d.querySelector('.sc-dk-home')) return;
         const b = document.createElement('button'); b.className = 'sc-dk sc-dk-home';
         b.innerHTML = '<span class="sc-dk-ic">🏠</span><span class="sc-dk-lb">Home</span><span class="sc-dk-ar">الرئيسية</span>';
-        b.onclick = show; d.insertBefore(b, d.firstChild);
+        /* v3668 (reviewer, v3666): the Home tab only ever OPENED the home screen - a second tap, Escape and the board tab
+           did not bring the board back, so the only way out was a page reload. It is a toggle now, and Escape closes the
+           home screen too. Nothing is re-rendered on the way back: the drawing, the selection and the zoom stay as they are. */
+        b.onclick = function () { try { (window.SC_homeVisible && window.SC_homeVisible()) ? hide() : show(); } catch (e) { } };
+        d.insertBefore(b, d.firstChild);
     }
     const saveView = () => { try { sessionStorage.setItem('sc_view', root && root.style.display === 'flex' ? 'home' : 'board'); } catch (e) { } };
     window.addEventListener('pagehide', saveView); document.addEventListener('visibilitychange', saveView);

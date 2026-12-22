@@ -2731,7 +2731,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
         ['tbFit', '⤢', 'Zoom All', 'الكل', () => zoomExtents()],
-        ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say('REDRAWN'); }]
+        ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say((function(){try{var l=(localStorage.getItem('sc_lang')||document.documentElement.getAttribute('data-sc-lang')||'');return /^ar/i.test(l)||document.documentElement.lang==='ar';}catch(e){return false;}})() ? 'تمت إعادة الرسم' : 'REDRAWN'); }]
     ];
     function sync() {
         const on = enabled(), rib = document.querySelector('.top-ribbon');
