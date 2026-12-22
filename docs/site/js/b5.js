@@ -5150,7 +5150,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
   if (window.__scFmt3386) return; window.__scFmt3386 = 1;
   try { localStorage.setItem('sc_sketch', '0'); } catch (e) {}
-  var M = 3, R1H = 41, R2H = 42, R3H = 20, GAP = 1, CW = 40, TOGW = 30;
+  var M = 3, R1H = 41, R2H = 39, R3H = 20, GAP = 1, CW = 40, TOGW = 30;
   var HK = 'sc_fmt_strip', CK = 'sc_fmt_col';
   function txt(e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dk(re) { var a = [].slice.call(document.querySelectorAll('#scDock .sc-dk')); for (var i = 0; i < a.length; i++) if (re.test(txt(a[i]))) return a[i]; return null; }
@@ -5829,7 +5829,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        (icon 6->22, label 14->25) so the two overlapped; the other tiles were clean. The word is moved below the icon. The
        tile is 41 px tall and 16 + 11 + 2 still fits, so nothing about the tile changes but the label's own margin. */
     { var _gl = q1('#scDock .sc-dk[data-i="6"] .sc-dk-lb'); if (_gl) set(_gl, { 'margin-top': '8px' }); }
-    var y2 = M + H1 + GV, y3 = y2 + 42 * k + GV;
+    /* v3647 (owner order 8/12: every icon square, one size): row 2 used to be 3 px taller than it is wide (39x42 at
+       412). The buttons are now B2 square and the row follows them, so nothing is taller than it is wide. */
+    var y2 = M + H1 + GV, y3 = y2 + B2 + GV;
     var stripOff = hidden(HK), colOff = hidden(CK);
     /* row 2: ten equal buttons, the leftover width shared equally between the nine gaps */
     /* v3516: row 2 is placed here, so it is hidden here too. Off = the strip state or the class; every control in the row
@@ -5854,7 +5856,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       else {
         var g2 = (W - 2 * EDGE - r2.length * B2) / (r2.length - 1);
         if (g2 < GV) g2 = GV;
-        for (var i2 = 0; i2 < r2.length; i2++) { pin(r2[i2], EDGE + i2 * (B2 + g2), y2, B2, 42 * k); scale(r2[i2], 42 * k, 40, I2 + 1); }
+        for (var i2 = 0; i2 < r2.length; i2++) { pin(r2[i2], EDGE + i2 * (B2 + g2), y2, B2, B2); scale(r2[i2], B2, 40, I2 + 1); }
         r2.forEach(function (e) { set(e, { 'z-index': '91' }); });
       }
     }
