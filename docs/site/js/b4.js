@@ -1591,13 +1591,10 @@ window.SC_acadText = function (t) {
             if (reg.waiting) apply(reg);           // a version is already waiting: show the bar, never activate it
         }).catch(() => {});
     };
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    setInterval(check, 5 * 60 * 1000);
-    // v263+2 (Main 05:44): the check also runs once at boot, 1.2 s after load, so a release published while the app
-    // was closed shows its bar on the first screen instead of waiting for a foreground return or five minutes. It is
-    // one fetch of js/version.js after the first paint, so the first seconds of the app are not held up.
-    const bootCheck = () => setTimeout(() => { try { check(); } catch (_) { } }, 1200);
-    if (document.readyState === 'complete') bootCheck(); else window.addEventListener('load', bootCheck);
+    /* v3660 (owner 08:26, via Main): this engine checked js/version.js at boot, on every return to the foreground and every
+       five minutes, and put a bar over the screen when a new build existed. None of that runs any more - the update is
+       applied only from the update icon. */
+    window.SC_noAutoUpdateB4 = 1;
     // v260: after an update reload, confirm the version really changed. Coming back on the old version is
     // reported and the bar comes back; it is never left looking like a finished update.
     (function verifyLanded() {

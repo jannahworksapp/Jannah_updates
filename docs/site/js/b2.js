@@ -3111,7 +3111,9 @@ window.addEventListener('load', () => {
             navigator.serviceWorker.addEventListener('controllerchange', () => { if (!window.SC_updTap) return; if (window.SC_reloadForUpdate) window.SC_reloadForUpdate(); else { try { if (typeof saveProjectLocal === 'function') saveProjectLocal(); } catch (_) {} SC_reloadOnce(); } });
         }
         // v257 (item 13): the app version has ONE source, version.js, read at boot. settings.json no longer carries one.
-        checkUpdates(window.SC_VERSION || '');
+        /* v3660 (owner 08:26, via Main): nothing checks for an update by itself. This boot check read updates.json and put an
+           update bar over the screen; it is gone. The update is applied only from the update icon. */
+        window.SC_noAutoUpdateB2 = 1;
         checkUsers();
     });
 })();
