@@ -2630,7 +2630,7 @@ window.SC_acadText = function (t) {
             t = t.replace(/^(\d+) paper-space layouts \((.+?)\) are not imported: this app draws model space only\. They are left in the file unchanged, nothing is lost\.$/, (m, n, d) => n + ' ورقة (Paper Space) (' + String(d).replace(/^(\d+) items in /, '$1 عنصرًا في ') + ') لم تُستورَد: التطبيق يرسم فضاء النموذج (Model Space) فقط. بقيت في الملف كما هي، ولم يُفقد منها شيء.');
             t = t.replace(/^attribute templates \(AutoCAD shows only the inserted values\)$/, 'قوالب خصائص يعرضها AutoCAD بالقيم المدخلة');
             t = t.replace(/^hidden attribute \(invisible in the original\)$/, 'خاصية مخفية (غير ظاهرة في الأصل)');
-            t = t.replace(/^(\d+) lines, arcs, circles, fills and texts$/, '$1 \u062e\u0637\u064b\u0627 \u0648\u0642\u0648\u0633\u064b\u0627 \u0648\u062f\u0627\u0626\u0631\u0629 \u0648\u062a\u0639\u0628\u0626\u0629 \u0648\u0646\u0635\u064b\u0627');
+            t = t.replace(/(\d+) lines, arcs, circles, fills and texts/g, '$1 \u062e\u0637\u064b\u0627 \u0648\u0642\u0648\u0633\u064b\u0627 \u0648\u062f\u0627\u0626\u0631\u0629 \u0648\u062a\u0639\u0628\u0626\u0629 \u0648\u0646\u0635\u064b\u0627');
             t = t.replace(/^hatch has no closed loop$/, '\u0627\u0644\u062a\u0647\u0634\u064a\u0631 \u0628\u0644\u0627 \u062d\u0644\u0642\u0629 \u0645\u0642\u0641\u0648\u0644\u0629');
             return t;
         };

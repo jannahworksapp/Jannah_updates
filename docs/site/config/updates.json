@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3742",
-  "releaseNotes": "v3742: رسائل أخطاء GPS وفحص التكرار بالعربية الكاملة (رمز الخطأ واسم المتصفح).",
+  "latestVersion": "v3743",
+  "releaseNotes": "v3743: تقرير DWG عربي بالكامل — أسماء الأنواع وأكواد العناصر مع الاسم العربي، سطر الطبقات التي لم يُرسم منها شيء، وسطر كائنات الحديد.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

@@ -1,5 +1,5 @@
 {
-  "version": "v3742",
+  "version": "v3743",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3742: رسائل أخطاء GPS وفحص التكرار بالعربية الكاملة (رمز الخطأ واسم المتصفح)."
+  "releaseNotes": "v3743: تقرير DWG عربي بالكامل — أسماء الأنواع وأكواد العناصر مع الاسم العربي، سطر الطبقات التي لم يُرسم منها شيء، وسطر كائنات الحديد."
 }
