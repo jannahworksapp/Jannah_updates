@@ -1407,7 +1407,7 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    11 px line, so it is drawn at 9 px and clipped without dots instead of being shortened with "...". The value and the
    words are unchanged. */
 @media (max-width: 300px) {
-  #scCmdBar .pr { text-overflow: clip !important; font-size: 9px !important; }
+  #scCmdBar .pr { text-overflow: ellipsis !important; font-size: 8px !important; }
   .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 30px !important; }
 }
 

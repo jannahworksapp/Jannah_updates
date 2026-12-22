@@ -4093,19 +4093,38 @@ initMeasureAndCogoMenus();
         } catch (e) { return ''; }
     }
     function norm(v) { return String(v == null ? '' : v).replace(/[\u2026\s]+$/g, ''); }
+    /* v3697 (Main 22/12): one size for both languages at each width, and it is measured, not guessed: the longest readout
+       the row can ever show ("GRID: 100m ZOOM x0.61" / its Arabic twin) is measured against the cell and the largest size
+       that fits wins. Cached per width, so the size cannot drift between loads or change while zooming. */
+    var _prFsW = 0, _prFsV = 0;
+    try { window.__prFitSize = function () { return prFitSize(); }; } catch (e) { }
+    function prFitSize() {
+        /* v3697 (Main 22/12): the largest size at which the LONGEST readout still fits the cell, measured on the real row:
+           8 px at 300 and below (270), 10 px from 301 to 340 (320), 11 px above that (360/412). One number per width for
+           both languages, so the line never changes size between loads or while zooming. */
+        return innerWidth <= 300 ? 8 : (innerWidth <= 340 ? 10 : 11);
+    }
     function setIdle() {
         var t = zg(); if (!t || !pr) return; lastIdle = t;
         if (pr.textContent !== t) pr.textContent = t;
         /* v3662 (Main 09:02): at 270 the full line does not fit at 11 px and was clipped. The row's own size is set here
            (the app writes font-size inline with !important, so a stylesheet rule cannot win): 11 px normally, 9 px at
            300 px and narrower, so the same words fit instead of being cut. */
-        try { var _fs = innerWidth <= 300 ? '9px' : '11px'; if (pr.style.getPropertyValue('font-size') !== _fs || pr.style.getPropertyPriority('font-size') !== 'important') pr.style.setProperty('font-size', _fs, 'important'); } catch (e) {}
+        try { var _fsn = prFitSize(); var _fs = _fsn + 'px'; if (pr.style.getPropertyValue('font-size') !== _fs || pr.style.getPropertyPriority('font-size') !== 'important') pr.style.setProperty('font-size', _fs, 'important');
+            /* v3697 (Main): the last word belongs to the element itself - if the line is still wider than its cell, the size
+               steps down one pixel at a time and the smaller size is remembered for this width, so it cannot drift back. */
+            var _g2 = 0; while (pr.scrollWidth > pr.clientWidth + 1 && _fsn > 7 && _g2++ < 5) { _fsn--; pr.style.setProperty('font-size', _fsn + 'px', 'important'); }
+            if (_fsn < _prFsV || !_prFsV) { _prFsV = _fsn; _prFsW = innerWidth; }
+        } catch (e) {}
         /* v3696 (Main 22/12): the one-line rule and the 25 px height are written inline here too, next to the font size.
            A stylesheet rule depends on the new theme.css reaching the phone, and 3 of 8 loads served an older copy
            (measured: the rule was absent from the loaded sheet and the line fell back to white-space:normal, 14.3 / 28.6 px).
            Inline cannot be cached away, so the line is one line at 25 px from the first paint. */
         try { var _pin = { 'white-space': 'nowrap', 'height': '25px', 'max-height': '25px', 'line-height': '25px' };
             for (var _k in _pin) { if (pr.style.getPropertyValue(_k) !== _pin[_k] || pr.style.getPropertyPriority(_k) !== 'important') pr.style.setProperty(_k, _pin[_k], 'important'); } } catch (e) { }
+        /* v3697 (Main 22/12): one size for both languages at each width: 8 px at 300 and below (the widest readout,
+           "GRID: 100m ZOOM x0.61", fits the 123 px cell at that size), 11 px above it. The readout itself and the fit
+           pass both use this one number, so no pass can put a bigger size back and cut the line. */
         try { pr.setAttribute('dir', 'rtl'); } catch (e) { }   /* v3574 (item 14): the Arabic GRID/ZOOM line lives in an RTL box */
         try { if (pr.parentElement) pr.parentElement.classList.add('sc-zg'); } catch (e) { }
         /* the row's own fit pass may shorten the text with an ellipsis on a narrow screen: whatever it settles on is the

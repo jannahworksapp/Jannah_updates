@@ -3974,7 +3974,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            this pass must not shorten it and must not force 11 px - it keeps the full line and only picks a size that fits
            the row (9 px at 300 and narrower). The hint line keeps the old behaviour. */
         if (el.parentElement && el.parentElement.classList.contains('sc-zg')) {
-            el.style.setProperty('font-size', innerWidth <= 300 ? '9px' : '11px', 'important');
+            el.style.setProperty('font-size', (window.__prFitSize ? window.__prFitSize() : (innerWidth <= 300 ? 8 : 11)) + 'px', 'important');
             if (el.dataset.full && full !== el.dataset.full) { busy = true; el.textContent = el.dataset.full; busy = false; }
             return;
         }
@@ -4337,7 +4337,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 var isPr = !!(el.matches && el.matches('#scCmdBar .pr'));
                 var inCol0 = !!(el.closest && el.closest('#scPropBtns'));
                 var base;
-                if (isPr) { base = 11; } /* v3422: a saved base, never read back from the DOM: this pass must give the same result on every run, whatever the other writer left behind */
+                if (isPr) { base = (window.__prFitSize ? window.__prFitSize() : (innerWidth <= 300 ? 8 : 11)); } /* v3697 (Main 22/12): this pass wrote 11 px at 270 too, and an 11 px line is 15 px wider than the cell - the readout was cut. The base is the same 9 px the readout itself uses at 300 and below, so the two writers cannot disagree. */ /* v3422: a saved base, never read back from the DOM: this pass must give the same result on every run, whatever the other writer left behind */
                 else if (!inCol0) { el.style.removeProperty('font-size'); sp.style.removeProperty('font-size'); base = parseFloat(getComputedStyle(sp).fontSize) || 11; }
                 /* v3424: a column button is not touched at all - not even the removal. Removing the inline size let the CSS 13.33 px
                    through for part of every cycle, so the button flipped 8.1 <-> 13.33 after the first fix. The v283 fit owns it. */
@@ -4367,7 +4367,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     /* v3422: the move hint has one owner, this pass. Its size is a function of the saved base (11 px), the
                        label's own box and its text - nothing else - so the same inputs always give the same size. When none
                        of the three changed since the last pass the cached size is written back, which is a no-op. */
-                    var _key = (el.clientWidth | 0) + '|' + (sp.clientWidth | 0) + '|' + (sp.textContent || '') + '|' + innerWidth;
+                    var _key = (el.clientWidth | 0) + '|' + (sp.clientWidth | 0) + '|' + (sp.textContent || '') + '|' + innerWidth + '|' + base; /* v3697 (Main): the base is part of the key - a size cached when the base was 9 px was being written back at 270 and cut the line */
                     /* v3461: with the same inputs there is nothing to do. The old code wrote the cached size back, and that
                        write fought fitLabels (which owns label sizes now) on every pass - the last 2 writes/s at rest. */
                     if (el.dataset.prKey === _key && el.dataset.prSz) return;
@@ -4391,6 +4391,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                            order (9 px, wrap, the row takes the height) is about the hint, so it stays exactly as it is below.
                            The numbers never wrap: one line at 25 px, cut with an ellipsis, the row keeps its height, both
                            languages. Decided by which text is in the cell, never by the width. */
+                        wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px'); /* the 9 px probe above must not be left on the cell */
                         [el].concat(sp !== el ? [sp] : []).forEach(function (n) {
                             n.style.setProperty('white-space', 'nowrap', 'important');
                             n.style.setProperty('overflow', 'hidden', 'important');
