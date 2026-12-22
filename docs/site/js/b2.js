@@ -3889,7 +3889,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
     const LOCS_APK = [{ v: 'dl', t: 'Choose place (Save as)' }, { v: 'share', t: 'Share via Apps' }];
     const PT_ONLY = ['csv', 'txt', 'xyz', 'pts', 'gsi', 'sdr']; // v274: point-only formats
-    const NOPTS_MSG = 'No points to export in this format - these formats hold points only / لا توجد نقاط للتصدير بهذه الصيغة';
+    const NOPTS_MSG = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'لا توجد نقاط للتصدير بهذه الصيغة — الصيغتان للنقاط فقط' : 'No points to export in this format - these formats hold points only');
     const PICK = () => !!(window.SC_pickMode && window.SC_pickMode());
     let scope = 'all';
     let fmt = 'scad';
