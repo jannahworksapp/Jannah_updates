@@ -667,7 +667,10 @@ function openLayersModal() {
     const cur = window.SC_curLayer;
     const keys = Array.from(layers.keys());
     if (cur) { keys.splice(keys.indexOf(cur), 1); keys.unshift(cur); }
-    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">CURRENT LAYER / \u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629: <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
+    /* v3719: Arabic mode shows Arabic only (owner order). These two strings already carried an Arabic half - the
+       English half is now dropped in Arabic mode; English mode is byte-identical to before. */
+    var _arL = (function () { try { if (typeof window.SC_isAr === 'function') return !!window.SC_isAr(); } catch (e) { } return document.documentElement.getAttribute('data-sc-lang') === 'ar'; })();
+    layRows += `<div class="sc-cur-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;font-size:11px;color:#ffd54f;border-bottom:1px solid #30363d;">${_arL ? '\u0627\u0644\u0637\u0628\u0642\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629:' : 'CURRENT LAYER:'} <b style="margin:0;white-space:normal;overflow-wrap:anywhere;">${cur ? scEsc(SC_layName(cur)) : 'Auto (each command uses its own layer)'}</b>` + (cur ? `<button class="m-btn" style="padding:2px 8px;flex:none;" onclick="SC_setCurLayer('')">Auto</button>` : '') + `</div>`;
     keys.forEach(key => {
         const val = layers.get(key);
         const cnt = entities.filter(x => x.layer === key).length;
@@ -676,7 +679,7 @@ function openLayersModal() {
         layRows += `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:5px;border-bottom:1px solid #30363d;${isCur ? 'background:#1f2a37;' : ''}">` +
             `<input type="color" value="${scEsc(/^#[0-9a-fA-F]{6}$/.test(val.color) ? val.color : '#ffffff')}" data-n="${scEsc(key)}" aria-label="Layer colour" onchange="SC_setLayerColor(this.dataset.n,this.value)" style="width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;flex:none;background:none;">` +
             `<span data-n="${scEsc(key)}" onclick="window.SC_pickLayer(this.dataset.n)" style="flex:1 1 96px;min-width:96px;color:${scEsc(val.color)};font-weight:bold;white-space:normal;overflow-wrap:anywhere;">${isCur ? '&#9733; ' : ''}${scEsc(SC_layName(key))}${({POINTS:' / \u0646\u0642\u0627\u0637',LINES:' / \u062E\u0637\u0648\u0637',DESIGN:' / \u062A\u0635\u0645\u064A\u0645'})[key] || ''} <span style="color:#8b949e;font-weight:normal;font-size:10px;">(${cnt} item${cnt === 1 ? '' : 's'})</span></span>` +
-            `<button class="sys-btn sc-vis" data-n="${scEsc(key)}" aria-label="${val.visible ? 'Visible / ظاهر' : 'Hidden / مخفي'}" aria-pressed="${val.visible ? 'true' : 'false'}" onclick="toggleLayerVis(this.dataset.n)" style="width:44px;min-width:44px;height:44px;padding:0;font-size:24px;line-height:1;font-weight:bold;color:${val.visible ? '#3fb950' : '#f85149'}">${val.visible ? '\u2713' : '\u2715'}</button>` +
+            `<button class="sys-btn sc-vis" data-n="${scEsc(key)}" aria-label="${val.visible ? (_arL ? 'ظاهر' : 'Visible') : (_arL ? 'مخفي' : 'Hidden')}" aria-pressed="${val.visible ? 'true' : 'false'}" onclick="toggleLayerVis(this.dataset.n)" style="width:44px;min-width:44px;height:44px;padding:0;font-size:24px;line-height:1;font-weight:bold;color:${val.visible ? '#3fb950' : '#f85149'}">${val.visible ? '\u2713' : '\u2715'}</button>` +
             `</div>`;
 
     });
