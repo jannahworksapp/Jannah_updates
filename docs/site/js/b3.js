@@ -2979,7 +2979,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function refreshCount() {
         const el = document.getElementById('scQmCount');
-        if (el) el.innerText = selectedIndices.size + ' selected';
+        if (el) el.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ('\u0645\u062d\u062f\u062f: ' + selectedIndices.size) : (selectedIndices.size + ' selected');
     }
 
     function doDelete() {

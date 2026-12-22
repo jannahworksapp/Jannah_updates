@@ -4125,7 +4125,7 @@ initMeasureAndCogoMenus();
                shortened and the two numbers stay exactly as they are: "G 100m \u00b7 \u00d70.61". 340 and above keeps the full line. */
             if (!ar) { if (innerWidth <= 300) { var g0 = String(nd.gt || '').replace(/^GRID: /, ''), z0 = String(nd.zt || '').replace(/^ZOOM x/, ''); return 'Grid ' + g0 + ' \u00b7 \u00d7' + z0; } return (nd.gt || '') + '   ' + (nd.zt || ''); }
             /* the numbers stay left-to-right inside the Arabic line: LRI/PDI around each run, exactly like the canvas note */
-            var g = String(nd.gt || '').replace(/^GRID: /, ''), z = String(nd.zt || '').replace(/^ZOOM x/, '');
+            var g = String(nd.gt || '').replace(/^GRID: /, '').replace(/(\d)\s*m$/, '$1 \u0645'), z = String(nd.zt || '').replace(/^ZOOM x/, '');
             /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
                numbers only ("5m x10") - the row keeps its height and the command field keeps its place, and nothing is cut. */
             /* v3653 (Main 08:30, owner's rule): the same words, in the same order, in the same language at every width.
