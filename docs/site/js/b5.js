@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3697';
+window.SC_VERSION = 'v3698';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5859,7 +5859,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        v3681 before this: dock 15/16 px, top ribbon 18 px, column 15 px, against a text ink 18.2-32.6 px wide - the symbol
        was smaller than its own word. The tile keeps its size; the room above (2-3 px) and below the label (4.2-9.8 px)
        takes the extra pixel. */
-    var I1 = 17 * k, I2 = 18 * k, IC = 16 * k;
+    /* v3698 (owner 22/12, via Main): one symbol size inside every icon. The three tiers were 17, 18 and 16, so the same
+       drawing showed two symbol sizes on one screen (measured 16 and 17 at 412). One tier now, 17 - the larger of the two
+       the owner measured and the value already proven to sit inside its tile at 412 / 360 / 320. Tile size, place, colour
+       and order untouched; the +1 that row 2 added is gone with it. */
+    var I1 = 17 * k, I2 = 17 * k, IC = 17 * k;
     /* v3576 (Main 13:07): the same label-text lookup as the row above. In Arabic "Draw" and "Measure" are not found, so the
        right column lost two members and Edit landed on Draw's slot (two buttons on the same spot). Found by data-i now. */
     var col = [q1('#scDock .sc-dk[data-i="0"]'), q1('#scDock .sc-dk[data-i="2"]'), q1('#scDock .sc-dk[data-i="1"]'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
@@ -5909,7 +5913,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       else {
         var g2 = (W - 2 * EDGE - r2.length * B2) / (r2.length - 1);
         if (g2 < GV) g2 = GV;
-        for (var i2 = 0; i2 < r2.length; i2++) { pin(r2[i2], EDGE + i2 * (B2 + g2), y2, B2, B2); scale(r2[i2], B2, 40, I2 + 1); }
+        for (var i2 = 0; i2 < r2.length; i2++) { pin(r2[i2], EDGE + i2 * (B2 + g2), y2, B2, B2); scale(r2[i2], B2, 40, I2); }
         r2.forEach(function (e) { set(e, { 'z-index': '91' }); });
       }
     }
