@@ -6754,13 +6754,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   function show(t) {
     t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return;
     var s = el(); place(); s.textContent = t; s.style.display = 'block';
-    clearTimeout(timer); timer = setTimeout(function () { try { s.style.display = 'none'; s.textContent = ''; } catch (e) { } }, 3000);
+    clearTimeout(timer);
+    if (busy > 0) return; /* a marked operation owns the strip until it ends */
+    timer = setTimeout(function () { try { if (busy > 0) return; s.style.display = 'none'; s.textContent = ''; } catch (e) { } }, 3000);
   }
+  /* v3699 (Main 22/12): a long operation can outlive the 3 s timer, and the strip used to vanish while the work was still
+     running - the owner saw an empty board and could tap again. While an operation marks itself busy the strip keeps its
+     text; the moment it finishes or fails, the mark is dropped and the strip goes at once. Shape, size and place unchanged. */
+  var busy = 0;
+  window.SC_msgStripBusy = function (on) {
+    try {
+      busy = on ? (busy + 1) : Math.max(0, busy - 1);
+      clearTimeout(timer);
+      if (busy > 0) { var s3 = el(); place(); if (!s3.textContent) s3.textContent = '\u2026'; s3.style.display = 'block'; }
+      else { var s4 = el(); s4.style.display = 'none'; s4.textContent = ''; }
+    } catch (e) { }
+    return busy;
+  };
   window.SC_msgStrip = show;
   /* v3691 (owner's report on board-1, 412): the strip kept "LOADING: 25445 of 19952" over the drawing after the import
      had finished. The strip now has an explicit hide, and the import calls it when it ends or fails. */
   window.SC_msgStripHide = function () {
-    try { clearTimeout(timer); var s2 = el(); s2.style.display = 'none'; s2.textContent = ''; } catch (e) { }
+    try { busy = 0; clearTimeout(timer); var s2 = el(); s2.style.display = 'none'; s2.textContent = ''; } catch (e) { }
   };
   function watch() {
     var pr = document.querySelector('#scCmdBar .pr');

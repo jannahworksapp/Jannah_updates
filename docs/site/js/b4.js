@@ -2764,6 +2764,7 @@ window.SC_acadText = function (t) {
                    which keeps the screen alive and still reports progress, but stops paying for frames nobody sees. */
                 if (_firstPaint && done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
             };
+            try { if (window.SC_msgStripBusy) window.SC_msgStripBusy(true); } catch (_) { } /* v3699: the strip stays until this import ends */
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
@@ -2792,7 +2793,8 @@ window.SC_acadText = function (t) {
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
-                try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3691: the loading line leaves the screen the moment the import ends, whether or not the final message is written */
+                try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3699: also drops the busy mark */
+                /* v3691: the loading line leaves the screen the moment the import ends, whether or not the final message is written */
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
                 const _dwgVer = _dwgVer0;
                 const _noObjs = !((db && db.entities) || []).length;
@@ -2893,7 +2895,7 @@ window.SC_acadText = function (t) {
                 const arCard = fmtReportAr(rep, nm) + arNote + '\nالعناصر المقروءة من الملف: ' + seen + '\nالعناصر المضافة إلى اللوحة: ' + NAR(added) + (_dups ? ' (تم تخطي ' + NAR(_dups) + ' عنصراً مكرراً في الملف: نفس الهندسة على نفس الطبقة)' : '') + '\nأسطر التعليق المتخطاة: ' + NAR(cmtN) + '\nالأسطر الناقصة التي لم تُستورد: ' + NAR(incN) + (added ? '' : (_noObjs ? '\n0 عناصر: القارئ لم يُرجع أي كائن من هذا الملف' + (_dwgVer ? ' (إصدار ' + _dwgVer + ')' : '') + '. لم يُرسم شيء وملفك لم يتغيّر. إن كان الملف يفتح في أوتوكاد فاحفظه DXF وافتح ذلك الملف هنا؛ وإن لم يفتح هناك أيضاً فالملف تالف.' : '\n0 عناصر: لا شيء قابل للرسم في model space (ورق فقط، أو كائنات غير مدعومة). البديل: AutoCAD SAVEAS DXF.'));
                 window.SC_dwgReportAr = arCard;
                 ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + '\nEntities read from file: ' + seen + '\nItems added to the board: ' + added + (_dups ? ' (' + _dups + ' repeated item(s) in the file were skipped: same geometry on the same layer)' : '') + (added ? '' : (_noObjs ? '\n0 ITEMS: the reader returned no objects at all for this file' + (_dwgVer ? ' (DWG version ' + _dwgVer + ')' : '') + '. Nothing was drawn and your file was not changed. If the file opens in AutoCAD, SAVEAS DXF and open that file here; if it does not open there either, the file is damaged.' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.')), arCard);
-            } catch (e) { try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من AutoCAD ثم افتحه هنا.'); }
+            } catch (e) { try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { } try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من AutoCAD ثم افتحه هنا.'); }
             return true;
         }
         return false;
