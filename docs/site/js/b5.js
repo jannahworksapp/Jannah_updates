@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3680';
+window.SC_VERSION = 'v3681';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5736,7 +5736,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        over the icon (4.3 px overlap measured on v3445). */
     set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'flex-start',
       gap: '0px', padding: '2px 0 0 0', 'box-sizing': 'border-box', overflow: 'hidden' });
-    var iw = ic ? ic : Math.max(5, Math.round(16 * r) - 1);
+    /* v3681 (owner's voice order, 22/12: "الكتابة داخل كل الأيقونات واضح إن الأيقونات حجمها أصغر من حجم الكتابة ... كل
+       الأيقونات ممكن تكبر واحد بكسل"): the icon was 16*r-1 px inside a tile of h px, so the word was wider than the symbol
+       (measured on v3680: icon 15-16 px against a text ink 18.2-32.6 px wide). One pixel more, from this one line - the
+       single writer of the icon size - so it scales with the tile by the same ratio at 412, 360 and 320 and no other pass
+       has to be touched. Measured room per tile: 2-3 px above, 4.2-9.8 px under the label, 9.2-12.5 px either side. */
+    var iw = ic ? ic : Math.max(5, Math.round(17 * r) - 1);
     var _par = [];
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
       if (g.parentElement) _par.push(g.parentElement);
