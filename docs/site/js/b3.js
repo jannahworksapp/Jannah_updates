@@ -3558,15 +3558,19 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        top - the same pixels, because the cache holds exactly the base frame this overlay was drawn over. */
     function drawSelOverlay() {
         // grips on selected entities
-        ctx.fillStyle = '#ffd54f';
-        ctx.strokeStyle = '#0a0e14';
+        /* v3664 (owner 09:09, via Main): the selection was drawn as 8x8 SOLID yellow squares on every grip of every selected
+           entity. A window selection over a big drawing therefore painted thousands of filled blocks over the geometry and
+           the drawing looked deformed ("blocks of yellow"). A selection is now an OUTLINE only - never a filled area: a
+           hollow 7x7 marker, and only for a small selection (AutoCAD shows grips for a handful, not for thousands). Nothing
+           is filled, so the hatch and the lines stay visible. */
+        ctx.fillStyle = 'transparent';
+        ctx.strokeStyle = '#ffd54f';
         ctx.lineWidth = 1;
-        if (selectedIndices.size <= 100) selectedIndices.forEach(idx => {
+        if (selectedIndices.size <= 12) selectedIndices.forEach(idx => {
             const ent = entities.at(idx);
             (window.SC_gripsV2 && ent && ent.type !== 'point' && ent.type !== 'text' ? [] : gripPoints(ent)).forEach(p => {
                 const s = worldToScreen(p.e, p.n);
-                ctx.fillRect(s.x - 4, s.y - 4, 8, 8);
-                ctx.strokeRect(s.x - 4, s.y - 4, 8, 8);
+                ctx.strokeRect(s.x - 3.5, s.y - 3.5, 7, 7);
             });
         });
         // window-selection rectangle: blue solid = window (left-to-right), green dashed = crossing (right-to-left), AutoCAD convention
