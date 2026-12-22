@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3665';
+window.SC_VERSION = 'v3666';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6622,4 +6622,32 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   setInterval(tr, 600);
   setTimeout(tr, 2000); setTimeout(tr, 3600); setTimeout(tr, 6000);
   addEventListener('resize', function () { setTimeout(tr, 500); });
+})();
+
+/* ===== v3666 (owner's order via Main 09:24): one label size for every icon =====
+   Every icon's word is drawn at ONE size - 9 px - at 412, 360 and 320, with one line-height: 1.35 x the size (12.15 px)
+   everywhere except the top ribbon, whose word sits inside the icon's own box (line-height 0 there, which is what keeps it
+   from being clipped). Measured before: the dock row and the two column buttons were 10 px, the top ribbon 14 px,
+   color/text 11 px and size 9 px - five sizes in one row of icons. Nothing but the size changes: no tile, no icon, no
+   place, no wording. Written only when a value is not already right, so the row does not repaint every tick. */
+(function () {
+  if (window.__scLabelUnif) return; window.__scLabelUnif = 1;
+  var SEL = '#scDock .sc-dk .sc-dk-lb, #scDock .sc-dk .lb, .fab-container .fab-btn .lb, .fab-container .fab-btn .sc-dk-lb, .top-ribbon .sc-tb-lb, #scBtnColor span, #scBtnSize span, #scBtnText span, #scFabGps .lb';
+  function put(el, k, v) {
+    try { if (el.style.getPropertyValue(k) === v && el.style.getPropertyPriority(k) === 'important') return; el.style.setProperty(k, v, 'important'); } catch (e) { }
+  }
+  function apply() {
+    try {
+      var list = document.querySelectorAll(SEL);
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        var inRibbon = !!(el.closest && el.closest('.top-ribbon'));
+        put(el, 'font-size', '9px');
+        put(el, 'line-height', inRibbon ? '0px' : '12.15px');
+      }
+    } catch (e) { }
+  }
+  apply();
+  setInterval(apply, 400);
+  window.addEventListener('load', function () { setTimeout(apply, 600); setTimeout(apply, 2000); });
 })();
