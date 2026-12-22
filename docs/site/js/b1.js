@@ -3686,7 +3686,12 @@ initDrawAndEditMenus();
                 'import board dxf scad': () => { if (window.SC_openFile) SC_openFile(); },
                 'export board dxf autocad': () => { window.SC_saPreset = { scope: 'all', fmt: 'dxf' }; openDynamicModal('export'); },
                 'export board pdf': () => { window.SC_saPreset = { scope: 'all', fmt: 'pdf' }; openDynamicModal('export'); },
-                'board info': () => { if (window.SC_boardInfo) SC_boardInfo(); }
+                'board info': () => { if (window.SC_boardInfo) SC_boardInfo(); },
+                /* v3673 (reviewer, measured on v3671): these two names never reached a function - the command sheet holds
+                   them, but the sheet is closed, so the tree lookup found nothing and the bar said Unknown command. They are
+                   wired to the very functions their sheet rows run. */
+                'leveling': () => { if (window.SC_openLeveling) SC_openLeveling(); else { const b = [].slice.call(document.querySelectorAll('button')).filter(x => /^(Leveling|ميزانية)$/.test((x.textContent || '').trim()))[0]; if (b) b.click(); } },
+                'paste': () => { const b = [].slice.call(document.querySelectorAll('button')).filter(x => /^(Paste|لصق)$/.test((x.textContent || '').trim()) && x.getClientRects().length)[0]; if (b) b.click(); }
             };
             if (NAME[nq1]) { try { cmdPrompt.innerText = 'COMMAND: ' + String(v).toUpperCase(); NAME[nq1](); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v; } return; }
             if (window.SC_runByLabel && window.SC_runByLabel(v)) return;
