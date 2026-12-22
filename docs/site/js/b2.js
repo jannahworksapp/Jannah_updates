@@ -4124,7 +4124,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         const locNames = { auto: (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0644\u0623\u0641\u0636\u0644 \u0627\u0644\u0645\u062a\u0627\u062d' : 'Best available'), picker: 'Folder picker', share: 'Share sheet', dl: 'Downloads folder / مجلد التنزيلات' };
         let bodyPrev;
         if (isText) {
-            bodyPrev = '<pre id="scSaPrev" style="max-height:45vh;overflow:auto;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:8px;font-size:11px;white-space:pre;">' + head + (lines.length > 25 ? '\n... (' + (lines.length - 25) + ' more lines)' : '') + '</pre>';
+            bodyPrev = '<pre id="scSaPrev" style="max-height:45vh;overflow:auto;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:8px;font-size:11px;white-space:pre;">' + head + (lines.length > 25 ? '\n... ' + ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? '(باقي ' + (lines.length - 25) + ' سطرًا)' : '(' + (lines.length - 25) + ' more lines)') : '') + '</pre>';
         } else if (/pdf/i.test(mm) || /\.pdf$/i.test(fname)) {
             let url = '';
             try { url = URL.createObjectURL(new Blob([bytes], { type: mm || 'application/pdf' })); } catch (_) { }
