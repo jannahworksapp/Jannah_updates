@@ -2500,9 +2500,10 @@ window.SC_acadText = function (t) {
     // v283 (Main 02:28): every text that reaches the board is decoded once here - %%C diameter, %%D degree,
     // %%P plus/minus, %%% percent, %%u / %%o toggles - whichever reader produced it (cadkit, MTEXT, multileader, table).
     const ACADT = t => (window.SC_acadText ? window.SC_acadText(t) : t);
-    async function importDb(db, fileName) { // v3499: built in chunks so a big drawing can be painted while it builds
+    async function importDb(db, fileName, convForce) { // v3499: built in chunks so a big drawing can be painted while it builds
         const _before = entities.length, _UC = { inch: 1, foot: 2, millimeter: 4, centimeter: 5 }; let _conv = null, _rawUnk = '';
-        if (db.meta) { const _u = db.meta.unit || ''; if (_UC[_u] && window.SC_unitFactors && window.SC_unitFactors[_UC[_u]]) { _conv = window.SC_unitFactors[_UC[_u]]; window.SC_dwgUnit = 'meter'; } else { window.SC_dwgUnit = ''; const _r = db.meta.units && typeof db.meta.units.unit === 'string' ? db.meta.units.unit : ''; if (_r && !/^(meter|metre|m|unitless|undefined|none|unknown)$/i.test(_r)) _rawUnk = _r; } } // v274 (Main 15:10): the same factor table as DXF (SC_unitFactors); the four units the reader passes are converted to metres, any other declared unit is left as stored and said so. UNVERIFIED end to end: no real DWG in a non-metre unit was available if (db.meta && db.meta.pdmode != null && !isNaN(+db.meta.pdmode)) { const pm = +db.meta.pdmode, ps = +db.meta.pdsize || 0; window.SC_dwgPd = { mode: pm, size: ps }; }
+        if (convForce) { _conv = convForce; } // v4142: the rebar pass carries the first pass's unit factor; it has no meta of its own, so without this its items stayed in the file's own unit (x1000 too big)
+        else if (db.meta) { const _u = db.meta.unit || ''; if (_UC[_u] && window.SC_unitFactors && window.SC_unitFactors[_UC[_u]]) { _conv = window.SC_unitFactors[_UC[_u]]; window.SC_dwgUnit = 'meter'; } else { window.SC_dwgUnit = ''; const _r = db.meta.units && typeof db.meta.units.unit === 'string' ? db.meta.units.unit : ''; if (_r && !/^(meter|metre|m|unitless|undefined|none|unknown)$/i.test(_r)) _rawUnk = _r; } } // v274 (Main 15:10): the same factor table as DXF (SC_unitFactors); the four units the reader passes are converted to metres, any other declared unit is left as stored and said so. UNVERIFIED end to end: no real DWG in a non-metre unit was available if (db.meta && db.meta.pdmode != null && !isNaN(+db.meta.pdmode)) { const pm = +db.meta.pdmode, ps = +db.meta.pdsize || 0; window.SC_dwgPd = { mode: pm, size: ps }; }
         const rep = { read: {}, got: {}, skipped: {}, notes: {}, layers: 0 };
         // v257 (21): paper-space layouts are dropped on purpose (model space only), but never silently: the count goes in the report.
         if (db.layouts && db.layouts.n) rep.notes.layouts = db.layouts;
@@ -2586,10 +2587,11 @@ window.SC_acadText = function (t) {
           if (_hook && _tot % CH) { try { await _hook(_tot, _tot); } catch (_) { } }
         }
         try {
-            if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); }
+            if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); if (!convForce) { const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); } }
             else if (_rawUnk) setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file declares the unit {unit}, which JannahCAD cannot convert. The numbers were used exactly as stored (nothing was scaled).', { unit: _rawUnk }), 9000); } catch (_) { } }, 1500);
         } catch (_) { }
         window.SC_dwgPre = 1; // v3500: the conversion is done, the guard compares the drawing as it now stands
+        rep.conv = _conv || null; // v4142: the factor this pass used, so a second pass (rebar) converts the same way
         return rep;
     }
     function fmtReport(rep, name) {
@@ -2806,7 +2808,7 @@ window.SC_acadText = function (t) {
                         if (!_hitRbcr && rdb && rdb.entities && rdb.entities.length) { _hitRbcr = rdb.entities; if (_ck) _dmark(_ck, _hitRbcr); try { _idbPut(_ck, db, file.size, (db.entities || []).length, _hitRbcr); } catch (_) { } }
                         if (rdb.entities && rdb.entities.length) {
                             const unitKeep = (window.SC_unitOf ? window.SC_unitOf() : window.SC_dwgUnit); // v256: the second stage has no unit of its own; keep the one the first stage read
-                            const rep2 = await importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm);
+                            const rep2 = await importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm, rep.conv); // v4142: same unit as the first pass
                             window.SC_dwgUnit = unitKeep;
                             rbKeys.forEach(k => { delete rep.skipped[k]; });
                             rep.notes.rbcrDrawn = Object.keys(rep2.got).reduce((n, k) => n + rep2.got[k], 0);
