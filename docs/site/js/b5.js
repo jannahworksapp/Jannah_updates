@@ -1869,7 +1869,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3728';
+window.SC_VERSION = 'v3729';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5315,7 +5315,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     try {
       var ics = document.querySelectorAll('.sc-tb .sc-tb-ic');
       for (var i = 0; i < ics.length; i++) { var e = ics[i]; if (e.dataset.scIcDown) continue; e.dataset.scIcDown = '1';
-        e.style.setProperty('transform', 'translateY(4px)', 'important'); }
+        e.style.setProperty('transform', 'translateY(4px)', 'important');
+        /* v3729: one icon box in the ribbon had no size of its own and measured 13x14 while the rest measured 17x17.
+           The box is now the same 17x17 on every ribbon button, so the glyph and the word line up the same way. */
+        e.style.setProperty('width', '17px', 'important'); e.style.setProperty('height', '17px', 'important'); e.style.setProperty('line-height', '0', 'important'); }
     } catch (err) {}
   }
   try { setInterval(fitIconDown, 400); } catch (e) {}
@@ -5404,6 +5407,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
+        /* v3729 (owner 22/12 order 2: every icon the same size): the ribbon ICON box was being sized as if it were a
+           label on #tbSelect, so that one icon measured 12x13 with a 0 gap while the other five measured 17x17 with a
+           4 px gap. The icon box has its own sizing rule; it is not a label. */
+        if (c.classList && c.classList.contains('sc-tb-ic')) return;
         /* v3718: two writers fought over every ribbon/dock label - this fitting pass wrote line-height 1.35 while the
            dock fitter (put/apply below) wrote 0px, so each pass undid the other: measured 347 style writes in 10 s on
            6 labels (150x line-height=1.35 ping-ponging with 150x line-height=0px) and the picture moved under the

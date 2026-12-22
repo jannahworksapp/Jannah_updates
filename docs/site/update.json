@@ -1,5 +1,5 @@
 {
-  "version": "v3728",
+  "version": "v3729",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3728: أمر «حقول التسمية» بقى ينفّذ «Label Fields» بالكتابة في خانة الأمر (alias بحث فقط، من غير صف جديد في الشجرة ولا تغيير شكل)."
+  "releaseNotes": "v3729: توحيد مقاسات الأيقونات في شريط الأدوات — صندوق الأيقونة 17×17 على كل زر (كان زر واحد 12×13 و13×14)، والمسافة بين الأيقونة والكلمة −4px على كل الأزرار (كانت 0 على زر و−4 على الباقي)، وحجم الكلمة 9px زي ما هو. الأزرار نفسها 39×39 بدون تغيير في المكان."
 }
