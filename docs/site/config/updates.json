@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3740",
-  "releaseNotes": "v3740: تقرير DWG — سطر تخطيطات الورق بصياغة فصحى، وتسمية فضاء النموذج (Model Space) وفضاء الورق (Paper Space).",
+  "latestVersion": "v3741",
+  "releaseNotes": "v3741: سطر الأمر يعرض الاسم العربي للأمر (٢١ أمرًا) بدل الاسم الإنجليزي.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

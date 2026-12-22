@@ -1875,7 +1875,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3740';
+window.SC_VERSION = 'v3741';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6983,7 +6983,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var t = el.innerText || ''; if (!t) return;
     var n = tr(t); if (n === null || n === t) return;
     /* v3741: the command line "أمر: <English command name>" must carry the Arabic name; map the name through SC_arLabel. */
-    try { var _mm = /^(\u0623\u0645\u0631|\u0627\u0644\u0623\u0645\u0631):\s*([^.;]+)$/.exec(String(n).trim()); if (_mm) { var _lb = (window.SC_arLabel && window.SC_arLabel(_mm[2].trim())) || ''; if (_lb) n = _mm[1] + ': ' + _lb; } } catch (e) { }
+    try { var _mm = /^(\u0623\u0645\u0631|\u0627\u0644\u0623\u0645\u0631):\s*(.+)$/.exec(String(n).trim()); if (_mm) { var _lb = (window.SC_arLabel && window.SC_arLabel(_mm[2].trim())) || ''; if (_lb) n = _mm[1] + ': ' + _lb; } } catch (e) { }
     busy = true;
     try { el.innerText = n; } catch (e) { }
     busy = false;

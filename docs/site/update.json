@@ -1,5 +1,5 @@
 {
-  "version": "v3740",
+  "version": "v3741",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3740: تقرير DWG — سطر تخطيطات الورق بصياغة فصحى، وتسمية فضاء النموذج (Model Space) وفضاء الورق (Paper Space)."
+  "releaseNotes": "v3741: سطر الأمر يعرض الاسم العربي للأمر (٢١ أمرًا) بدل الاسم الإنجليزي."
 }
