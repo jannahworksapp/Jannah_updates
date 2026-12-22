@@ -3121,7 +3121,7 @@ initDrawAndEditMenus();
             if (FN[nq]) { try { cmdPrompt.innerText = 'COMMAND: ' + v.toUpperCase(); FN[nq](); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + v.toUpperCase(); } return; }
             if (T2[nq]) q = T2[nq];
         }
-        if (/^(id|id point|idpoint|idp)$/.test(norm(q).replace(/^id ?point$/, 'idpoint').replace(/^id$/, 'idpoint').replace(/^idp$/, 'idpoint'))) { try { cmdPrompt.innerText = 'COMMAND: ID POINT'; activateTool('idPoint'); } catch (e) { cmdPrompt.innerText = 'Command failed: ID POINT'; } return; }
+        if (/^(id|id point|idpoint|idp)$/.test(norm(q).replace(/^id ?point$/, 'idpoint').replace(/^id$/, 'idpoint').replace(/^idp$/, 'idpoint'))) { try { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? '\u0623\u0645\u0631: ID POINT. \u0627\u0636\u063a\u0637 \u0636\u063a\u0637\u0629 \u0648\u0627\u062d\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 \u0644\u062a\u0633\u062c\u064a\u0644 \u0646\u0642\u0637\u0629' : 'COMMAND: ID POINT. Tap once on the drawing to record a point'; activateTool('idPoint'); } catch (e) { cmdPrompt.innerText = 'Command failed: ID POINT'; } return; }
         /* v3515 (owner order 19 Dec 20:15): every name the NOTES screen lists is accepted in the command bar.
            (a) the nine snap names are SNAP MODES, not draw commands - "Center" used to fall through the loose match
                below and armed CIRCLE; it now toggles the snap and says so. Auto-Snap toggles all of them.
@@ -3381,7 +3381,11 @@ initDrawAndEditMenus();
     window.SC_bi = function (m) {
         m = String(m == null ? '' : m);
         if (/[\u0600-\u06FF]/.test(m)) return m;
-        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return m + '\n' + BI[i][1]; }
+        /* v3711: one language only. Arabic mode shows the Arabic line, English mode the English one -
+           the two were printed together (English above Arabic) which the owner forbids. */
+        var _ar = false;
+        try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (document.documentElement.lang === 'ar'); } catch (e) { }
+        for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return _ar ? BI[i][1] : m; }
         return m;
     };
     function norm(v) {

@@ -2077,8 +2077,12 @@ window.SC_acadText = function (t) {
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
         t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
-        t.style.whiteSpace = 'pre-line'; t.textContent = (window.SC_bi ? window.SC_bi(msg) : msg);
-        if (ar) { const ad = document.createElement('div'); ad.setAttribute('dir', 'rtl'); ad.style.cssText = 'text-align:right;color:#7ee787;border-top:1px solid #30363d;margin-top:6px;padding-top:6px;'; ad.textContent = ar; t.appendChild(ad); } t.onclick = () => t.remove(); document.body.appendChild(t);
+        t.style.whiteSpace = 'pre-line';
+        /* v3711: Arabic mode shows the Arabic text only; English mode shows the English text only. */
+        var _tAr = false;
+        try { _tAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (document.documentElement.lang === 'ar'); } catch (e) { }
+        t.textContent = _tAr && ar ? ar : (window.SC_bi ? window.SC_bi(msg) : msg);
+        if (ar && !_tAr) { const ad = document.createElement('div'); ad.setAttribute('dir', 'rtl'); ad.style.cssText = 'text-align:right;color:#7ee787;border-top:1px solid #30363d;margin-top:6px;padding-top:6px;'; ad.textContent = ar; t.appendChild(ad); } t.onclick = () => t.remove(); document.body.appendChild(t);
         setTimeout(() => { if (t.parentNode) t.remove(); }, ms || 9000);
         const cv = document.getElementById('cadCanvas'); if (cv) cv.addEventListener('touchstart', () => { if (t.parentNode) t.remove(); }, { once: true, passive: true });
     };

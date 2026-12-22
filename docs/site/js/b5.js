@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3710';
+window.SC_VERSION = 'v3711';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3905,7 +3905,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // v146: command option strip (Pick / E,N,Z / Point ID / Dist+Az / FINISH / X) sits at the TOP, under the yellow prompt box, with the red X at the LEFT end. Same for every command.
 (function () {
     const st = document.createElement('style');
-    st.textContent = '#scOptBar .sc-opt-row{overflow:hidden!important;gap:2px!important}#scOptBar .sc-opt-row>button{flex:1 1 0!important;min-width:44px!important;padding:1px 1px!important;font-size:9px!important;letter-spacing:-.2px;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;overflow:hidden}body.sc-dock #scOptBar,#scOptBar{flex-wrap:nowrap!important;overflow:hidden}body.sc-dock #scOptBar .sc-opt-row,#scOptBar .sc-opt-row{flex-wrap:nowrap!important;overflow-x:auto!important}#scOptBar .sc-opt-btn{white-space:nowrap}#scOptBar .sc-opt-cancel{order:-2!important}#scOptBar .sc-opt-lbl{order:-1!important}#scOptBar .sc-opt-row{order:0}#scOptBar .sc-opt-btn,body.sc-dock #scOptBar button{min-height:44px!important}#scOptBar .sc-opt-coll{order:5}#scOptBar .sc-opt-fin{order:4}';
+    st.textContent = '#scOptBar .sc-opt-row{overflow:hidden!important;gap:2px!important}#scOptBar .sc-opt-row>button{flex:1 1 0!important;min-width:44px!important;padding:1px 1px!important;font-size:9px!important;letter-spacing:-.2px;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;overflow:hidden}body.sc-dock #scOptBar,#scOptBar{flex-wrap:nowrap!important;overflow:hidden}body.sc-dock #scOptBar .sc-opt-row,#scOptBar .sc-opt-row{flex-wrap:nowrap!important;overflow-x:auto!important}#scOptBar .sc-opt-btn{white-space:nowrap}#scOptBar .sc-opt-cancel{order:-2!important}#scOptBar .sc-opt-lbl{order:-1!important}#scOptBar .sc-opt-row{order:0}#scOptBar .sc-opt-btn,body.sc-dock #scOptBar button{min-height:44px!important}#scOptBar .sc-opt-coll{order:5}#scOptBar .sc-opt-fin{order:4}#scDock{pointer-events:none!important}#scDock>*{pointer-events:auto!important}';
     document.head.appendChild(st);
     function pos() {
         try {
@@ -6891,6 +6891,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     [/^AUTO-SNAP: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a: \u062a\u0634\u063a\u064a\u0644'],
     [/^AUTO-SNAP: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a: \u0625\u064a\u0642\u0627\u0641'],
     [/^SNAP: SEARCHING$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b'],
+    [/^(ID: .*?)\(text object added: Erase removes it; Clear ID labels removes all\)$/, '$1(\u0623\u064f\u0636\u064a\u0641 \u0643\u0646\u0635 \u0646\u0635\u064a: \u0627\u0644\u0645\u0633\u062d \u064a\u0632\u064a\u0644\u0647\u060c \u0648\u00ab\u0645\u0633\u062d \u062a\u0633\u0645\u064a\u0627\u062a ID\u00bb \u064a\u0632\u064a\u0644\u0647\u0627 \u0643\u0644\u0647\u0627)'],
     [/^(.*?:) OFF$/, '$1 \u0625\u064a\u0642\u0627\u0641'],
     [/^(.*?:) ON$/, '$1 \u062a\u0634\u063a\u064a\u0644'],
     [/^IMPORT: (\d+) duplicate line\(s\) skipped$/, '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: \u062a\u0645 \u062a\u062e\u0637\u064a $1 \u062e\u0637 \u0645\u0643\u0631\u0631'],
