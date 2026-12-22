@@ -4665,7 +4665,7 @@ initMeasureAndCogoMenus();
                    seconds and the numbers appeared at +7 s. The hint now gives the row straight back (50 ms); a tool's own
                    command prompt keeps the old 5 s. The numbers are the resting state from the first frame. */
                 var _isHint = /تحريك: اسحب|PAN: drag/i.test(String(base || ''));
-                timer = setTimeout(function () { lastBase = ''; setIdle(); }, _isHint ? 50 : 5000);
+                timer = setTimeout(function () { lastBase = ''; setIdle(); }, 250); /* v3676: the message itself is shown in the strip above the bar, so the readout comes back at once */
             }).observe(pr, { childList: true, characterData: true, subtree: true });
         } catch (e) { }
         setInterval(function () { if (pr.textContent === lastIdle) { var t = zg(); if (t && t !== lastIdle) setIdle(); } }, 500);

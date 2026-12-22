@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3674';
+window.SC_VERSION = 'v3676';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6664,4 +6664,50 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   apply();
   setInterval(apply, 400);
   window.addEventListener('load', function () { setTimeout(apply, 600); setTimeout(apply, 2000); });
+})();
+
+/* ===== v3676 (reviewer, v3674 at 320 after a pinch): the GRID/ZOOM line must never change =====
+   Every transient message of the app ("OPENING: <file>", "COMMAND: ...", a hint) was written into the same cell that holds
+   the GRID/ZOOM readout, so the readout disappeared and a long file name wrapped the row to two lines. Messages now go to
+   their own thin strip above the command bar: one line, 3 s, then it hides itself. The readout cell is left alone. */
+(function () {
+  if (window.__scMsgStrip) return; window.__scMsgStrip = 1;
+  var strip = null, timer = 0;
+  function el() {
+    if (strip && strip.parentNode) return strip;
+    strip = document.createElement('div'); strip.id = 'scMsg';
+    strip.style.cssText = 'position:fixed;left:6px;right:6px;height:18px;line-height:16px;box-sizing:border-box;' +
+      'font:700 11px system-ui,sans-serif;color:#e6edf3;background:#0d1117;border:1px solid #f0c040;border-radius:6px;' +
+      'padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:clip;z-index:61;display:none;text-align:center';
+    document.body.appendChild(strip);
+    return strip;
+  }
+  function place() {
+    try {
+      var bar = document.getElementById('scCmdBar');
+      var h = bar && bar.getBoundingClientRect().height > 2 ? Math.round(bar.getBoundingClientRect().height) : 26;
+      el().style.bottom = (h + 4) + 'px';
+    } catch (e) { }
+  }
+  function show(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return;
+    var s = el(); place(); s.textContent = t; s.style.display = 'block';
+    clearTimeout(timer); timer = setTimeout(function () { try { s.style.display = 'none'; s.textContent = ''; } catch (e) { } }, 3000);
+  }
+  window.SC_msgStrip = show;
+  function watch() {
+    var pr = document.querySelector('#scCmdBar .pr');
+    if (!pr) { setTimeout(watch, 400); return; }
+    try {
+      new MutationObserver(function () {
+        var t = (pr.textContent || '').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
+        if (!t) return;
+        if (/^(شبكية|GRID|ZOOM)/i.test(t) || /^[0-9.]+m? ×/.test(t)) return;
+        show(t);
+      }).observe(pr, { childList: true, characterData: true, subtree: true });
+    } catch (e) { }
+    window.addEventListener('resize', place);
+    setTimeout(place, 1500); setTimeout(place, 4000);
+  }
+  watch();
 })();
