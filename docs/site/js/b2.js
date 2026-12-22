@@ -1102,6 +1102,25 @@ function scDxfBulge(verts, closed) {
 // flattened dxfv still equals pts and falls back to plain chords instead of writing geometry the screen does not show.
 function scDxfPline(verts, closed, layer) {
     const e = { type: 'pline', pts: scDxfBulge(verts, closed), closed: closed, layer: layer };
+    /* v3686 (owner: "تصدير rect ثم إعادة استيراده بيرجّع النوع pline بدل rect - الرسمة لازم ترجع بنفس النوع"): DXF has no
+       RECTANGLE entity, so a rectangle leaves the app as a closed 4-vertex LWPOLYLINE (see SC_buildDXF) and used to come
+       back as a polyline. A closed 4-vertex ring with no bulge whose four corners are the corners of its own bounding box
+       (checked by comparing the polygon's area with the box area, so a skewed or self-crossing ring cannot pass) is the
+       rectangle it was written from, and it is read back as one. Everything else keeps its type. */
+    try {
+        if (closed && e.pts && e.pts.length === 4 && !(e.dxfv && e.dxfv.length)) {
+            const P = e.pts;
+            const xs = P.map(p => p.e), ys = P.map(p => p.n);
+            const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+            const w = x1 - x0, h = y1 - y0, tol = Math.max(1e-9, Math.max(w, h) * 1e-9);
+            if (w > tol && h > tol) {
+                const atCorner = P.every(p => (Math.abs(p.e - x0) <= tol || Math.abs(p.e - x1) <= tol) && (Math.abs(p.n - y0) <= tol || Math.abs(p.n - y1) <= tol));
+                let A = 0; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; A += a.e * b.n - b.e * a.n; }
+                A = Math.abs(A / 2);
+                if (atCorner && Math.abs(A - w * h) <= 1e-6 * w * h) e.type = 'rect';
+            }
+        }
+    } catch (_) { }
     if (verts && verts.some(v => v.b)) e.dxfv = verts.map(v => ({ e: v.e, n: v.n, z: v.z || 0, b: v.b || 0 }));
     return e;
 }
