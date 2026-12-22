@@ -4092,6 +4092,11 @@ initMeasureAndCogoMenus();
                The room comes from the row's distribution, never from shortening the text. */
 
             if (innerWidth <= 300) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3702 (Main 23:45, measured on 320: scrollWidth 162 against a 154 px cell, the last 8 px of the zoom number cut):
+               the full line does not fit at 320 either. Per the owner's rule the WORDS are shortened, never the size - the
+               definite article and the colon go, the word for zoom stays, and both numbers are untouched:
+               "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" measures 154 = the cell exactly. 360 and 412 keep the full line as before. */
+            if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
             return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }
