@@ -1492,10 +1492,22 @@ canvas.addEventListener('touchmove', e => {
 });
 
 canvas.addEventListener('touchend', () => {
+/* v3705 (Main 01:18, the owner's answer): a tap that does not complete ID POINT used to say nothing at all - the bar kept
+   whatever the previous command had written there. The message is written only when ID POINT is the command running and the
+   tap produced no mark; a normal pan, select or move never reaches it. */
+function scIdPointNoMark() {
+    try {
+        var ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
+        var msg = ar ? '\u0644\u0645 \u062a\u064f\u0633\u062c\u0651\u0644 \u0646\u0642\u0637\u0629. \u0627\u0636\u063a\u0637 \u0636\u063a\u0637\u0629 \u0648\u0627\u062d\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645.'
+                         : 'No point recorded. Tap once on the drawing.';
+        var el = document.getElementById('cmdPrompt'); if (el) el.innerText = msg;
+        var pr = document.querySelector('#scCmdBar .pr'); if (pr) pr.innerText = msg;
+    } catch (e) { }
+}
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     /* v3527: the finger is up - the picture is redrawn once from the entities, so the frame the drag left behind is
        complete immediately instead of waiting for the 200 ms settle timer. */
-    if (isDragging) { isDragging = false; try { render(); } catch (_) {} return; }
+    if (isDragging) { isDragging = false; try { render(); } catch (_) {} if (activeTool === 'idPoint') scIdPointNoMark(); return; }
     if (showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {
@@ -1509,7 +1521,7 @@ canvas.addEventListener('touchend', () => {
         activeSnap = null;
         snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
         render();
-    }
+    } else if (activeTool === 'idPoint') { scIdPointNoMark(); }
     initialPinchDist = null;
 });
 
@@ -1573,6 +1585,7 @@ canvas.addEventListener('mouseup', e => {
     if (Date.now() - lastTouchTime < 700) return;
     if (isMouseDragging) { isMouseDragging = false; return; } // also the middle button ends its pan here
     if (e.button !== 0) return;
+    if (mouseDownOnTool && !showCrosshair && activeTool === 'idPoint') scIdPointNoMark();
     if (mouseDownOnTool && showCrosshair && activeTool !== 'pan') {
         if (activeTool === 'idPoint') {
             if (window.SC_idPick) window.SC_idPick(cursorWorld, activeSnap); else {
