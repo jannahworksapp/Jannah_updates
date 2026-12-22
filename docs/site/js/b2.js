@@ -3889,7 +3889,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
     const LOCS_APK = [{ v: 'dl', t: 'Choose place (Save as)' }, { v: 'share', t: 'Share via Apps' }];
     const PT_ONLY = ['csv', 'txt', 'xyz', 'pts', 'gsi', 'sdr']; // v274: point-only formats
-    const NOPTS_MSG = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'لا توجد نقاط للتصدير بهذه الصيغة — الصيغتان للنقاط فقط' : 'No points to export in this format - these formats hold points only');
+    const NOPTS_MSG = 'No points to export in this format - these formats hold points only / لا توجد نقاط للتصدير بهذه الصيغة';
     const PICK = () => !!(window.SC_pickMode && window.SC_pickMode());
     let scope = 'all';
     let fmt = 'scad';
@@ -4124,7 +4124,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         const locNames = { auto: (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0644\u0623\u0641\u0636\u0644 \u0627\u0644\u0645\u062a\u0627\u062d' : 'Best available'), picker: 'Folder picker', share: 'Share sheet', dl: 'Downloads folder / مجلد التنزيلات' };
         let bodyPrev;
         if (isText) {
-            bodyPrev = '<pre id="scSaPrev" style="max-height:45vh;overflow:auto;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:8px;font-size:11px;white-space:pre;">' + head + (lines.length > 25 ? '\n... ' + ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? '(باقي ' + (lines.length - 25) + ' سطرًا)' : '(' + (lines.length - 25) + ' more lines)') : '') + '</pre>';
+            bodyPrev = '<pre id="scSaPrev" style="max-height:45vh;overflow:auto;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:8px;font-size:11px;white-space:pre;">' + head + (lines.length > 25 ? '\n... (' + (lines.length - 25) + ' more lines)' : '') + '</pre>';
         } else if (/pdf/i.test(mm) || /\.pdf$/i.test(fname)) {
             let url = '';
             try { url = URL.createObjectURL(new Blob([bytes], { type: mm || 'application/pdf' })); } catch (_) { }
@@ -4212,7 +4212,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             return viaDownload();
         } catch (e) {
             // v3385: a cancelled or broken folder picker never leaves the user without a file: always fall back to a plain download.
-            try { return viaDownload() + ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ' — (المتصفح مش بيسأل عن مكان الحفظ — نزل في مجلد التنزيلات)' : ' - note: the browser did not ask where to save, so it went to Downloads'); }
+            try { return viaDownload() + ' - note: folder picker unavailable (' + ((e && (e.name || e.message)) || 'error') + '), downloaded instead'; }
             catch (e2) { return 'SAVE FAILED: ' + ((e2 && e2.message) || e2); }
         }
     };
