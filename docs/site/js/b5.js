@@ -842,7 +842,7 @@
     /* v3721 (owner wording, via Main): the owner calls this command by another name; the alias only resolves what he types. */
     try { window.SC_AR_ALIAS = { "\u0634\u0643\u0644 \u0645\u0627\u0626\u0644 \u0628 \u0663 \u0646\u0642\u0627\u0637": "Rotated Rect (3-Pts)", "\u062d\u0642\u0648\u0644 \u0627\u0644\u062a\u0633\u0645\u064a\u0629": function () { if (window.SC_openLabelFields) window.SC_openLabelFields(); },
       "\u0646\u0635 (\u0639\u0631\u0628\u064a / \u0625\u0646\u062c\u0644\u064a\u0632\u064a)": "Text (Arabic / English)",
-      "\u062f\u0645\u062c": "Join",
+      "\u062f\u0645\u062c": "Join", "\u0636\u0645\u0651": "Join",
       "\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0644\u0639\u0645\u0642: \u0645\u064f\u0639\u0637\u0651\u0644": "Height / Depth: OFF",
       "\u0645\u0633\u062d \u062a\u0633\u0645\u064a\u0627\u062a ID": "Clear ID labels / \u0645\u0633\u062d \u062a\u0633\u0645\u064a\u0627\u062a ID",
       "\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u062d\u0627\u0644\u0629 \u0633\u0644\u064a\u0645\u0629": "Restore last good state / \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0622\u062e\u0631 \u062d\u0627\u0644\u0629 \u0633\u0644\u064a\u0645\u0629"}; } catch (e) { }
@@ -1874,7 +1874,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3731';
+window.SC_VERSION = 'v3732';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6744,7 +6744,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     ['MIRROR: SELECT items (tap, or drag a window); MIRROR continues by itself','انعكاس: حدّد العناصر'],
     ['SCALE: SELECT items (tap, or drag a window); SCALE continues by itself','تكبير وتصغير: حدّد العناصر'],
     ['MODIFY: Tap near a Point to edit','تعديل: اضغط قرب نقطة لتعديلها'],
-    ['JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself','ضمّ: اضغط الخطوط المراد ضمّها'],
+    ['JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself','دمج: اضغط الخطوط المراد دمجها'],
     ['TRIM: Tap line segment part to trim','قصّ: اضغط الجزء المراد قصّه'],
     ['EXTEND: Tap near line end to extend','تمديد: اضغط قرب نهاية الخط لتمديده'],
     ['Precision: 4 decimals (display only)','الدقة: ٤ منازل عشرية (للعرض فقط)'],

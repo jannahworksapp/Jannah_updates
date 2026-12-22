@@ -1587,7 +1587,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             cmd('⊥', 'Perp Dist to Line', 'Point to line distance', () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start'))
         ]));
         T.push((() => {
-            const hd = cmd('⬚', 'Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF'), 'Optional: adds Volume = Area x Height to area results', () => {
+            const hd = cmd('⬚', (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع / العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مُعطّل')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF')), 'Optional: adds Volume = Area x Height to area results', () => {
                 window.SC_askNum('Height / Depth (m), negative = cut, 0 = off / الارتفاع أو العمق', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
