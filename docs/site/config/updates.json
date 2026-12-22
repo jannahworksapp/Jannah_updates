@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3745",
-  "releaseNotes": "v3745: البابل الأصفر — أسماء أنواع العناصر عربية (pline → خط متعدد)، ورسالة الإعادة بلا سابقة عربية.",
+  "latestVersion": "v3746",
+  "releaseNotes": "v3746: رسالة GPS المحجوب — «الرمز» بدل «code»؛ البابل والتوستات صفر لاتيني في الـ٩٠ أمر.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
