@@ -142,9 +142,8 @@ setTimeout(chk,12000)})();</script>
 <div style="margin-top:4px;font:italic 600 17px Georgia,'Times New Roman','Noto Serif',serif;color:#bfe3dc;letter-spacing:.4px;">In The Name of Allah</div></div></div>
 <div id="scSplBlurb" style="display:none;padding:0 22px;max-width:100%;box-sizing:border-box;text-align:center"><div style="font:bold 28px system-ui,sans-serif;color:#e6c36a;letter-spacing:.3px;">JanH CAD GPS</div>
 <div style="margin-top:4px;font:bold 15px system-ui,sans-serif;color:#f3f6f9;">Precision tools for the field</div>
-<div style="margin-top:2px;font:16px/1.6 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#f3f6f9;direction:rtl;">أدوات دقيقة للميدان</div>
 <div style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, compute and export - accurate work, offline.</div>
-<div style="margin-top:4px;font:14px/1.7 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#bfe3dc;direction:rtl;">ارسم، قِس، احسب، وصدّر - عمل دقيق بلا إنترنت.</div></div>
+</div>
 <script>(function(){/* v3635 (Main 22/12 02:32): Mando's order is that the splash shows the description block, and the basmala stays
 hidden. The old one-liner read window.SC_FLAGS here, before b1.js had defined it, so it always fell into the "no flag" branch by
 accident and nobody could tell what the rule was. The rule is now written down and applied whatever order the scripts load in:
@@ -160,10 +159,10 @@ if(!scSplashCopy()){var _n=0,_iv=setInterval(function(){if(window.SC_FLAGS||++_n
 <div id="scSplTag">Everything You Need</div>
 <div id="scSplDev">Eng. Mohamed Saeed Hammad</div>
 </div>
-<div id="scSplHint" style="margin-top:auto;margin-bottom:16px;font:12px system-ui,sans-serif;color:#6e7681;">اضغط للمتابعة</div>
+<div id="scSplHint" style="margin-top:auto;margin-bottom:16px;font:12px system-ui,sans-serif;color:#6e7681;">tap to continue</div>
 <script>(function(){/* v3635 (Main 01:51): the hint was written as "Arabic / English" and showed both halves at once. One language now, the same way the rest of the app picks its half; nothing about its size, place or colour changes. */
 var h=document.getElementById('scSplHint');if(!h)return;var l='ar';try{l=localStorage.getItem('sc_lang')||document.documentElement.getAttribute('data-sc-lang')||'ar';}catch(e){}
-h.textContent=/^(ar|fa)/i.test(String(l))?'اضغط للمتابعة':'tap to continue';})();</script></div>
+h.textContent='tap to continue';})();</script></div>
 <script>(function(){/* the developer name is DRAWN with the bundled public-domain Hershey stroke font (no font file, works offline); the DOM text is the fallback until it is drawn */
 var t=function(){if(!window.SC_HER)return setTimeout(t,150);var txt='Eng. Mohamed Saeed Hammad';if(!SC_HER.ok(txt))return;
 var ls=window.innerHeight<520;
