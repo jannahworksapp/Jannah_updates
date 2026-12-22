@@ -4,6 +4,11 @@ SC_LANGPACK("ar",{
 "dir": "rtl",
 "review": true,
 "strings": {
+"Move": "نقل",
+"Copy": "نسخ",
+"Rotate": "تدوير",
+"Mirror": "انعكاس",
+
 "Select All": "تحديد الكل",
 "Color": "لون",
 "Clear": "مسح",
