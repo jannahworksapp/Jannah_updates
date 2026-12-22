@@ -3103,6 +3103,12 @@ initDrawAndEditMenus();
             if (window.SC_AR && /[\u0600-\u06FF]/.test(String(v))) {
                 var _w = String(v).trim(), _hit = null, _ks = Object.keys(window.SC_AR);
                 for (var _i = 0; _i < _ks.length; _i++) { if (String(window.SC_AR[_ks[_i]]).trim() === _w) { _hit = _ks[_i]; break; } }
+                /* v3721: an alias the owner uses for the same command, searchable only - no visible name changes. */
+                if (!_hit && window.SC_AR_ALIAS) {
+                    var _nA = String(v).replace(/\s+/g, '').replace(/\u0663/g, '3');
+                    var _aM = window.SC_AR_ALIAS, _aK = Object.keys(_aM);
+                    for (var _mi = 0; _mi < _aK.length; _mi++) { if (String(_aK[_mi]).replace(/\s+/g, '').replace(/\u0663/g, '3') === _nA) { _hit = _aM[_aK[_mi]]; break; } }
+                }
                 if (!_hit && window.SC_AR_SHEET) {
                     var _s2 = window.SC_AR_SHEET, _k2 = Object.keys(_s2);
                     for (var _j = 0; _j < _k2.length; _j++) { if (String(_s2[_k2[_j]]).trim() === _w) { _hit = _k2[_j]; break; } }
