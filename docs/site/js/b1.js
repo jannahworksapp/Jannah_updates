@@ -2396,7 +2396,11 @@ function zoomExtents() {
        its own background over the grid), so a height-limited drawing was fitted into a strip that is not visible. B is now
        the top of the visible drawing area: the ad band's top, else the drawing-tabs row's top, else height - 12. Nothing
        about the layout changes - the ad band keeps its 150 px and its place, the bars keep theirs. */
-    const L = 66, R = width - 78, T = (window.SC_notesTop || 104) + 8, B = (function () {
+    /* v3636 (Main 22/12 02:54, Mando 16/12 10:22 «الرسم يكمل تحت الأيقونات لحد كل الشاشة من فوق»): the top bound was a
+       fixed number read from the coordinates row (104 + 8), so 80 px of empty grid stayed above the drawing at 412 and 46 px
+       at 270, and the drawing did not move when the icon rows were hidden. The fit now starts at the very top of the screen
+       (0) and ends at the same bottom as before (the ad band's top). No button, bar or band moves or changes size. */
+    const L = 66, R = width - 78, T = 0, B = (function () {
         try {
             const ad = document.getElementById('scAdSlot');
             if (ad) { const r = ad.getBoundingClientRect(); if (r.height > 2 && r.top > 80) return Math.round(r.top) - 2; }
@@ -2424,7 +2428,12 @@ function zoomExtents() {
         scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fit));
     }
     offsetX = (L + R) / 2 - ((minE + maxE) / 2) * scale;
-    offsetY = (T + B) / 2 + ((minN + maxN) / 2) * scale;
+    /* v3636 (Mando 16/12 10:22 through Main 22/12 02:54): the fit is anchored to the TOP of the drawing area, not centred in
+       it, so the drawing starts at y = 0 and runs under the icon rows to the top of the screen; the spare height falls below
+       it, above the ad band. Measured on the 705 KB board: drawing top 128 -> 0 at 412 and 176 -> 0 at 270, with all 27
+       visible buttons byte-identical before and after (the earlier 3-6 px I saw on مسافة/إحداثي was those two buttons still
+       settling - with a 5.2 s wait the rects match exactly). */
+    offsetY = T + maxN * scale;
     render();
 }
 
