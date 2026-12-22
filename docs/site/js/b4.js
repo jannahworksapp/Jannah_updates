@@ -2463,8 +2463,6 @@ window.SC_acadText = function (t) {
         try { render(); } catch (_) {}
         say('RENAMED: ' + old + ' -> ' + nn);
     };
-    // launch queue (installed PWA file handlers)
-    if (window.launchQueue && window.launchQueue.setConsumer) window.launchQueue.setConsumer(async p => { for (const h of (p.files || [])) { try { window.SC_openExternal(await h.getFile()); } catch (_) {} } });
 })();
 
 // ===== js/dwg.js =====
@@ -2613,6 +2611,18 @@ window.SC_acadText = function (t) {
     // v263+1 (Main 05:05): the import report card speaks Arabic in the Arabic interface. Same lines, same order, same
     // numbers; layer names, type codes, units and the importer's own reason text stay exactly as the file gives them.
     function isAr() { return document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar'); }
+    /* v3713 (Main): the reader worker posts its stage messages in English. They are translated here, at the receiving end,
+       so the Arabic interface reads Arabic without touching the worker: same order, same timing, nothing else changed. */
+    function stageMsg(m) {
+        var t = String(m == null ? '' : m); if (!isAr()) return t;
+        var M = [['Loading the DWG reader', 'جارٍ تجهيز قارئ DWG'], ['Using the backup DWG reader', 'استخدام القارئ الاحتياطي'],
+            ['Reading the drawing', 'جارٍ قراءة الرسم'], ['Converting drawing data', 'جارٍ تحويل بيانات الرسم'],
+            ['Adding items to the board', 'جارٍ إضافة العناصر إلى اللوحة'],
+            ['Reading the rebar drawing stored in the file', 'جارٍ قراءة رسم الحديد المخزَّن في الملف'],
+            ['Reading attribute visibility', 'جارٍ قراءة ظهور الخصائص'], ['Placing tables', 'جارٍ وضع الجداول']];
+        for (var i = 0; i < M.length; i++) { if (t.indexOf(M[i][0]) === 0) return M[i][1] + t.slice(M[i][0].length); }
+        return t;
+    }
     const NAR = n => String(n); // numbers are never rewritten
     function fmtReportAr(rep, name) {
         const g = Object.keys(rep.got).map(k => rep.got[k] + ' ' + k).join(', ') || 'لا شيء';
@@ -2651,7 +2661,7 @@ window.SC_acadText = function (t) {
         let el = document.getElementById('scDwgProg'); if (el) el.remove();
         el = document.createElement('div'); el.id = 'scDwgProg';
         el.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
-        el.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(90vw,340px);color:#e6edf3;font:14px sans-serif;"><div style="font-weight:bold;margin-bottom:6px;">Opening DWG / فتح DWG</div><div style="font-size:12px;color:#8b949e;word-break:break-all;">' + name.replace(/</g, '&lt;') + '</div><div id="scDwgSt" style="margin:10px 0;">Starting</div><div style="height:6px;background:#21262d;border-radius:3px;overflow:hidden;"><div id="scDwgBar" style="height:100%;width:8%;background:#2ea043;transition:width .4s;"></div></div><pre id="scDwgRep" style="display:none;white-space:pre-wrap;font:12px sans-serif;margin:10px 0 0;max-height:40vh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;word-break:break-word;"></pre><div id="scDwgDk" data-no-i18n="1" style="height:30px;line-height:30px;margin-top:8px;text-align:center;direction:rtl;font-family:Amiri,serif;font-size:17px;color:#e6c36a;white-space:nowrap;overflow:hidden;opacity:1;transition:opacity .35s;"></div><div id="scDwgEl" style="font-size:12px;color:#8b949e;margin-top:6px;"></div><button id="scDwgBtn" style="display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;border:1px solid #30363d;background:#7ee787;color:#0b2a12;font-size:15px;font-weight:bold;">Cancel / إلغاء</button></div>';
+        el.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(90vw,340px);color:#e6edf3;font:14px sans-serif;"><div style="font-weight:bold;margin-bottom:6px;">' + (isAr() ? 'فتح DWG' : 'Opening DWG') + '</div><div style="font-size:12px;color:#8b949e;word-break:break-all;">' + name.replace(/</g, '&lt;') + '</div><div id="scDwgSt" style="margin:10px 0;">' + (isAr() ? 'جارٍ البدء' : 'Starting') + '</div><div style="height:6px;background:#21262d;border-radius:3px;overflow:hidden;"><div id="scDwgBar" style="height:100%;width:8%;background:#2ea043;transition:width .4s;"></div></div><pre id="scDwgRep" style="display:none;white-space:pre-wrap;font:12px sans-serif;margin:10px 0 0;max-height:40vh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;word-break:break-word;"></pre><div id="scDwgDk" data-no-i18n="1" style="height:30px;line-height:30px;margin-top:8px;text-align:center;direction:rtl;font-family:Amiri,serif;font-size:17px;color:#e6c36a;white-space:nowrap;overflow:hidden;opacity:1;transition:opacity .35s;"></div><div id="scDwgEl" style="font-size:12px;color:#8b949e;margin-top:6px;"></div><button id="scDwgBtn" style="display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;border:1px solid #30363d;background:#7ee787;color:#0b2a12;font-size:15px;font-weight:bold;">' + (isAr() ? 'إلغاء' : 'Cancel') + '</button></div>';
         document.body.appendChild(el);
         // adhkar ticker: fixed height, fades, one every 4 s (wording: well-known adhkar; not the Basmala shown on Home)
         const DK = ['سبحان الله وبحمده', 'سبحان الله العظيم', 'لا إله إلا الله', 'الحمد لله', 'أستغفر الله', 'اللهم صل على محمد', 'لا حول ولا قوة إلا بالله', 'الله أكبر']; let dki = Math.floor(Math.random() * DK.length);
@@ -2663,9 +2673,9 @@ window.SC_acadText = function (t) {
         const ui = { cancelled: false, onCancel: null, tick, dkT,
             // The rebar (RBCR) pass reports an earlier stage key after the import stage, which used to drag the bar back
             // from 92% to 80% and the text from Step 5/5 to Step 4/5. An older key is now ignored: one advancing stage only.
-            stage(msg, key) { const K = ['stage', 'load', 'parse', 'convert', 'import'], ix = K.indexOf(key); if (ix >= 0) { if (ix < maxIx) return; maxIx = ix; } const a = document.getElementById('scDwgSt'), b = document.getElementById('scDwgBar'); if (a) a.innerText = (ix >= 0 ? 'Step ' + (ix + 1) + '/5: ' : '') + msg; if (b) b.style.width = (W[key] || 10) + '%'; },
+            stage(msg, key) { const K = ['stage', 'load', 'parse', 'convert', 'import'], ix = K.indexOf(key); if (ix >= 0) { if (ix < maxIx) return; maxIx = ix; } const a = document.getElementById('scDwgSt'), b = document.getElementById('scDwgBar'); if (a) a.innerText = (ix >= 0 ? (isAr() ? 'خطوة ' : 'Step ') + (ix + 1) + '/5: ' : '') + msg; if (b) b.style.width = (W[key] || 10) + '%'; },
             done(kind, text, arText) { clearInterval(tick); clearInterval(dkT); { const q = document.getElementById('scDwgDk'); if (q) q.style.display = 'none'; } const a = document.getElementById('scDwgSt'), b = document.getElementById('scDwgBar'), r = document.getElementById('scDwgRep'), n = document.getElementById('scDwgBtn'), q = document.getElementById('scDwgEl');
-                if (!a) return; if (q) q.innerText = Math.round((Date.now() - t0) / 1000) + ' s total'; a.innerText = kind === 'OK' ? 'Done / تم' : kind === 'CANCEL' ? 'Cancelled / تم الإلغاء' : kind === 'ZERO' ? '0 items read / لم تُقرأ عناصر' : 'FAILED / فشل';
+                if (!a) return; if (q) q.innerText = Math.round((Date.now() - t0) / 1000) + (isAr() ? ' ث إجمالًا' : ' s total'); a.innerText = kind === 'OK' ? (isAr() ? 'تم' : 'Done') : kind === 'CANCEL' ? (isAr() ? 'تم الإلغاء' : 'Cancelled') : kind === 'ZERO' ? (isAr() ? 'لم تُقرأ عناصر' : '0 items read') : (isAr() ? 'فشل' : 'FAILED');
                 if (b) { b.style.width = '100%'; b.style.background = kind === 'OK' ? '#2ea043' : '#b62324'; } if (r) { r.style.display = 'block'; r.innerText = text; }
                 // v263+1 (Main 05:05): in the Arabic interface the card carries the Arabic report under the English one
                 if (r && arText && isAr()) { let ad = document.getElementById('scDwgRepAr'); if (ad) ad.remove(); ad = document.createElement('div'); ad.id = 'scDwgRepAr'; ad.setAttribute('dir', 'rtl'); ad.setAttribute('data-no-i18n', '1'); ad.style.cssText = 'white-space:pre-wrap;font:12px/1.65 "SC Naskh","Noto Naskh Arabic",Amiri,serif;text-align:right;margin-top:10px;padding-top:8px;border-top:1px solid #30363d;max-height:38vh;overflow-y:auto;overflow-wrap:anywhere;'; ad.textContent = arText; r.insertAdjacentElement('afterend', ad); }
@@ -2683,9 +2693,9 @@ window.SC_acadText = function (t) {
             const LIMIT = 240000; // 4 minutes hard limit for the whole read
             timer = setTimeout(() => bad(new Error('timed out after ' + (LIMIT / 1000) + ' s. This phone could not finish reading this file (size ' + Math.round(ab.byteLength / 1024) + ' KB). Use AutoCAD SAVEAS DXF, or send the DXF')), LIMIT);
             try { w = new Worker(new URL('js/dwgworker.js', document.baseURI).href, { type: 'module' }); } catch (e) { return bad(new Error('this phone browser cannot run the reader in the background (' + e.message + ')')); }
-            w.onmessage = ev => { const d = ev.data || {}; if (d.stage === 'done') ok(d.db); else if (d.stage === 'error') bad(new Error(d.msg)); else ui.stage(d.msg, d.stage); };
+            w.onmessage = ev => { const d = ev.data || {}; if (d.stage === 'done') ok(d.db); else if (d.stage === 'error') bad(new Error(d.msg)); else ui.stage(stageMsg(d.msg), d.stage); };
             w.onerror = ev => bad(new Error('the reader stopped: ' + (ev && ev.message || 'worker error')));
-            ui.stage('Starting the reader', 'load');
+            ui.stage(isAr() ? 'جارٍ تجهيز القارئ' : 'Starting the reader', 'load');
             w.postMessage(Object.assign({ base: base, ab: ab }, xtra || {}), [ab]);
         });
     }
@@ -2750,7 +2760,7 @@ window.SC_acadText = function (t) {
             let _firstPaint = false;
             window.SC_dwgChunk = async (done, tot) => {
                 if (window.SC_guardNudge) { try { SC_guardNudge(); } catch (_) { } } /* v3502: run the guard's pass now instead of waiting up to 400 ms for its timer */
-                try { cmdPrompt.innerText = 'LOADING: ' + Math.min(done, tot) + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { } /* v3691: the count was entities.length (the whole board, including what was already on it) against the file's total, so it read 25445 of 19952. It is this import's own progress now and can never pass the total. */
+                try { cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ('جارٍ التحميل: ' + Math.min(done, tot) + ' من ' + tot) : ('LOADING: ' + Math.min(done, tot) + ' of ' + tot); } catch (_) { } /* v3691: the count was entities.length (the whole board, including what was already on it) against the file's total, so it read 25445 of 19952. It is this import's own progress now and can never pass the total. */
                 /* v3503: paint the first chunk at once, then at most every 120 ms. Each paint is a full redraw of everything
                    built so far, so painting every 4000-item chunk on a fast phone spent more time drawing than building;
                    the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
@@ -2797,7 +2807,7 @@ window.SC_acadText = function (t) {
                     if (_needRb) { try { _rbP = readInWorker(await file.arrayBuffer(), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; } }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
-                ui.stage('Adding items to the board', 'import');
+                ui.stage(isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
                 try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3699: also drops the busy mark */
