@@ -1991,7 +1991,7 @@ window.SC_acadText = function (t) {
     /* v3512: the OPENING line was written AFTER guardReplace, so for a file whose import finishes in the same tick the
        prompt kept saying OPENING after the OPENED line had already been printed (reviewer, 19 Dec). The text is set
        before the import starts, so the OPENED line is always the last word. */
-    function openFileObj(file) { if (!file) return; try { closeModal(); } catch (_) {} cmdPrompt.innerText = 'OPENING: ' + file.name; guardReplace(file, () => runImport(file)); }
+    function openFileObj(file) { if (!file) return; try { closeModal(); } catch (_) {} cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'جارٍ الفتح: ' : 'OPENING: ') + file.name; guardReplace(file, () => runImport(file)); }
     window.SC_openFileObj = openFileObj;
 
     // explicit picker (phone file picker, any file type)
@@ -2359,7 +2359,7 @@ window.SC_acadText = function (t) {
         const d0 = !!window.SC_dirty;
         const rollbackHist = () => { try { while (typeof undoStack !== 'undefined' && undoStack && undoStack.length > u0) undoStack.pop(); window.SC_dirty = d0; } catch (_) {} };
         say('OPENING: ' + file.name);
-        const opT0 = Date.now(), opIv = setInterval(() => { try { const s = Math.floor((Date.now() - opT0) / 1000); if (s >= 2 && cmdPrompt.innerText.indexOf('OPENING:') === 0) cmdPrompt.innerText = 'OPENING: ' + file.name + ' (' + s + 's)'; } catch (_) {} }, 1000);
+        const opT0 = Date.now(), opIv = setInterval(() => { try { const s = Math.floor((Date.now() - opT0) / 1000); if (s >= 2 && /^(OPENING:|جارٍ الفتح:)/.test(cmdPrompt.innerText)) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'جارٍ الفتح: ' : 'OPENING: ') + file.name + ' (' + s + 's)'; } catch (_) {} }, 1000);
         let how = 'handleFileImport';
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
         if (isText && !ord0) { const m = 'IMPORT STOPPED: ' + noDetectMsg(txt); say(m); if (window.SC_toast) SC_toast(window.SC_t(m), 8000); return; }
