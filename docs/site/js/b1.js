@@ -1786,7 +1786,7 @@ document.addEventListener('keydown', function (e) {
 // prevented or stopped, so a drawing tool's own Escape still runs as before.
 document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' && e.key !== 'Esc') return;
-    const open = [].slice.call(document.querySelectorAll('.sc-hm-dlg, #scLblDlg')).filter(function (d) { return getComputedStyle(d).display !== 'none'; });
+    const open = [].slice.call(document.querySelectorAll('.sc-hm-dlg, #scLblDlg, #scImpOpts')).filter(function (d) { return getComputedStyle(d).display !== 'none'; });
     if (!open.length) return;
     const top = open[open.length - 1];
     const btn = [].slice.call(top.querySelectorAll('button')).filter(function (b) { return /\u0625\u0644\u063a\u0627\u0621|Cancel|\u0625\u063a\u0644\u0627\u0642|Close|\u2715/.test(b.textContent || ''); })[0];

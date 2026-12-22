@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3750",
-  "releaseNotes": "v3750: Escape بيقفل كل النوافذ — «معلومات اللوحة» و«حقول التسمية» كانوا مش بيستجيبوا.",
+  "latestVersion": "v3751",
+  "releaseNotes": "v3751: Escape بيقفل نافذة الاستيراد (#scImpOpts) كمان — ١٥/١٥ نوافذ بتستجيب.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
