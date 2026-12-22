@@ -78,6 +78,7 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
 (function () {
     const realSet = window.setInterval.bind(window);
     const realClear = window.clearInterval.bind(window);
+    const realClearTO = window.clearTimeout.bind(window);
     const reg = new Map(); let seq = 1;
     const arm = e => { e.native = realSet(() => { if (!document.hidden) { try { e.fn(); } catch (err) { try { console.error('[sc interval] ' + ((err && err.message) || err) + ' @ ' + String((err && err.stack) || '').split('\n')[1].trim()); } catch (_) { } } } }, e.ms); };
     /* v3638: this shim's ids live in their own range (BASE + n). setTimeout is NOT shimmed, so its ids are native, and
@@ -91,6 +92,13 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
         const e = { fn, ms: ms || 0, native: null }; const id = BASE + (seq++);
         // always arm: a page that LOADS hidden (background tab) must not stall; the hide transition below does the real stopping
         reg.set(id, e); arm(e); return id;
+    };
+    /* v3638: clearTimeout and clearInterval share one id space in the browser, so a shim id handed to clearTimeout must
+       reach the shim too - otherwise a shim interval cleared that way could never be stopped. */
+    window.clearTimeout = function (id) {
+        const e = reg.get(id);
+        if (e) { reg.delete(id); if (e.native !== null) realClear(e.native); return; }
+        realClearTO(id);
     };
     window.clearInterval = function (id) {
         const e = reg.get(id);

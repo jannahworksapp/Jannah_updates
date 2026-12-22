@@ -849,6 +849,9 @@
 })();
 
 // ===== js/seldetail.js =====
+// v3638: the selection strip is finished but NOT shown in a published version yet - the owner decides whether a new strip
+// appears on screen. One line turns it on: window.SC_SELINFO = true. The timer below keeps running either way.
+window.SC_SELINFO = window.SC_SELINFO === true;
 // SurveyCAD Pro v158 - selection details strip (top, under the toolbar): real data of the selected item(s) only.
 (function () {
     const f3 = v => (typeof v === 'number' && isFinite(v)) ? v.toFixed(3) : '-';
@@ -882,8 +885,8 @@
     function top() { if (innerWidth > innerHeight) { const l = 6, r = innerWidth - (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))), h = el.offsetHeight || 24; for (let t = 2; t < innerHeight - h; t += 3) if (free(t, l, r, h)) return t; return 2; } const zs = [...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^(Zoom All|Undo|Redo|Redraw|Snap|GPS:)/.test((b.innerText || '').trim())); if (zs.length) return Math.round(Math.max.apply(null, zs.map(b => b.getBoundingClientRect().bottom)) + 3); return document.documentElement.classList.contains('sc-qt-off') ? 84 : 134; }
     setInterval(() => {
         try {
-            if (!el) { el = document.createElement('div'); el.id = 'scSelInfo'; el.style.cssText = 'position:fixed;left:6px;z-index:58;display:none;box-sizing:border-box;padding:3px 7px;background:rgba(22,27,34,.94);border:1px solid #30363d;border-radius:8px;color:#e6edf3;font:11px/1.35 system-ui,sans-serif;pointer-events:none;overflow:hidden;max-height:50px'; document.body.appendChild(el); }
-            const home = window.SC_homeVisible && SC_homeVisible(); const a = home ? null : info();
+            if (!el) { el = document.createElement('div'); el.id = 'scSelInfo'; el.style.cssText = 'position:fixed;left:6px;z-index:58;display:none;direction:ltr;text-align:left;box-sizing:border-box;padding:3px 7px;background:rgba(22,27,34,.94);border:1px solid #30363d;border-radius:8px;color:#e6edf3;font:11px/1.35 system-ui,sans-serif;pointer-events:none;overflow:hidden;max-height:50px'; document.body.appendChild(el); }
+            const home = window.SC_homeVisible && SC_homeVisible(); const a = (!window.SC_SELINFO || home) ? null : info();
             if (!a) { if (el.style.display !== 'none') el.style.display = 'none'; last = ''; return; }
             const t = a.join('  \u00b7  ');
             if (el.textContent !== t) { el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
