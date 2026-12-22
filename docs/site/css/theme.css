@@ -1368,7 +1368,11 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    coordinate-system chip (#scZoneChip) starts at x=34, so a tap at (40,95) inside the chip folded the whole quick row
    instead of being read by the chip. The layer keeps the button's own width and only grows up and down (44 px tall),
    so it never reaches the chip. Measured after: elementFromPoint(40,95) = scZoneChip at 412, 360 and 320. */
-#scQtTog::after{ width:auto !important; height:44px !important; left:0 !important; right:0 !important; top:-7px !important; bottom:-7px !important; translate:0 !important; }
+/* v3672 (reviewer, measured on v3670/v3671): the touch layer of the quick-row toggle was `position:fixed` with left:0 and
+   right:0, so it stretched across the WHOLE screen at 44 px tall and swallowed every tap on the first row - 9 of 26 buttons
+   returned scQtTog from elementFromPoint. The layer is gone; the button's own 30x30 box is the touch target, exactly its
+   own bounds, and nothing else is covered. */
+#scQtTog::after{ display:none !important; }
 
 /* v3651 (owner 08:26, via Main): the GRID/ZOOM line sits 50 px further left. The text is right-aligned inside its own
    box, so 50 px of right padding moves the ink exactly 50 px left and nothing else moves: the box, the row height, the
