@@ -1374,4 +1374,9 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    box, so 50 px of right padding moves the ink exactly 50 px left and nothing else moves: the box, the row height, the
    command input and the hint line keep their places. Measured before/after on the real ink (Range over the text node):
    412 99->49 .. 209->159, 360 68->18 .. 178->128, 320 129->79 .. 166->116. */
-#scCmdBar .pr{ padding-right:50px !important; }
+#scCmdBar .pr{ transform: translateX(-50px) !important; }
+
+/* v3652 (Main 08:26, measured on v3651): padding moved the ink by 48/47/41 px because the box itself grows on the
+   narrow row; a transform moves the same rendered text by exactly 50 px at every width. Measured ink, v3650 -> v3652:
+   412 99..209 -> 49..159, 360 68..178 -> 18..128, 320 129..166 -> 79..116. The box, the row height, the command input
+   and the hint line do not move (a transform is not layout). */
