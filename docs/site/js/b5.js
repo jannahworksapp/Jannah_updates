@@ -4478,10 +4478,16 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                      text, size and place the timer gives it. The dock's GPS Options tile is unaffected (it has its own
                      Arabic word, v3576). */
                   if (ar && b.id === 'scFabGps') {
-                    /* keep exactly the box the fab's own timer gives the Arabic label (2 tight lines inside the tile) */
-                    if (lb.style.getPropertyValue('overflow') !== 'hidden') lb.style.setProperty('overflow', 'hidden', 'important');
-                    if (lb.style.getPropertyValue('line-height') !== '1') lb.style.setProperty('line-height', '1', 'important');
-                    if (parseFloat(getComputedStyle(lb).fontSize) > 9) lb.style.setProperty('font-size', '9px', 'important');
+                    /* v3645 (Main 07:04, on the owner's behalf): the label is pinned to the shape it already shows most of
+                       the time - two lines in a 36 px box, 9 px, line-height 1, no scaling - so the size and the wrap stop
+                       changing. Nothing here invents a new look: these are the exact values the dominant state already had.
+                       The size-fitting pass no longer touches this label (see the skip above), so nothing writes it twice. */
+                    var _want = [['white-space', 'normal'], ['word-break', 'break-word'], ['overflow-wrap', 'anywhere'],
+                                 ['line-height', '1'], ['font-size', '9px'], ['max-width', '36px'], ['overflow', 'hidden'],
+                                 ['transform', 'none'], ['transform-origin', 'center center']];
+                    for (var _wi = 0; _wi < _want.length; _wi++) {
+                      if (lb.style.getPropertyValue(_want[_wi][0]) !== _want[_wi][1]) lb.style.setProperty(_want[_wi][0], _want[_wi][1], 'important');
+                    }
                     return;
                   }
                 } catch (e) {}
@@ -5348,6 +5354,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
+        /* v3645: the GPS fab label is pinned to one line by its own writer below (the fab's Arabic branch). Letting this
+           fitting pass size it too made the label flip between a one-line and a two-line layout (measured 33x9, 36x26,
+           36x18 across 12 samples, the word broken as "GPS:" / "إيقاف"). */
+        if (el.id === 'scFabGps' && c.classList && c.classList.contains('lb')) return;
         /* v3576 (owner 21 Dec, final): a label shows ONE language - the interface's. In Arabic mode the Arabic string
            replaces the English text in the same box (and its ::after line is hidden), so the fit measures the Arabic
            alone and can give it 13-14 px instead of shrinking two stacked lines to 6.5 px. */
