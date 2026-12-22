@@ -1744,7 +1744,7 @@ window.SC_acadText = function (t) {
         d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
         const B = (id, t, bg) => `<button id="${id}" style="display:block;width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:${bg};color:#fff;font-size:15px;font-weight:bold;">${t}</button>`;
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;">' +
-            '<div style="font-size:17px;font-weight:bold;text-align:center;">مشروع جديد<br>New project</div>' +
+            '<div style="font-size:17px;font-weight:bold;text-align:center;">' + (isAr() ? 'مشروع جديد' : 'New project') + '</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">سيتم مسح الرسم الحالي (' + entities.length + ') . هل تريد حفظه؟ / Current drawing (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') will be cleared.</div>' +
             '<input id="scNewName" placeholder="' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0627\u0644\u0627\u0633\u0645' : 'Name') + '" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
             B('scNewSave', 'حفظ ثم جديد / Save then New', '#238636') +
@@ -2284,9 +2284,9 @@ window.SC_acadText = function (t) {
             const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
             d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;width:min(92vw,360px);max-height:92vh;overflow:auto;color:#e6edf3;">' +
                 '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + (window.SC_T2?SC_T2('استيراد','Import'):'Import') + '</div><div style="font-size:11px;color:#8b949e;direction:ltr;word-break:break-all;">' + esc(file.name) + ' | ' + Math.round(file.size / 1024 * 10) / 10 + ' KB</div>' +
-                '<div style="font-size:11px;color:#8b949e;">Command: Data > Open / Import (OPEN)</div>' +
+                (isAr() ? '' : '<div style="font-size:11px;color:#8b949e;">Command: Data > Open / Import (OPEN)</div>') +
                 (isText ? '<div style="font-size:11px;color:#8b949e;margin-top:8px;">البيانات / DATA (first rows):</div><pre id="scIoPrev" style="margin:2px 0;padding:6px;background:#0d1117;border-radius:8px;font-size:11px;direction:ltr;overflow:auto;max-height:110px;">' + esc(rows.join('\n')) + '</pre><div id="scIoParsed" style="font-size:11px;color:#3fb950;"></div>' : '') +
-                '<label style="' + lab + '">اسم المشروع / Project name</label><input id="scIoName" dir="auto" style="' + inp + '" value="' + esc(baseName(file.name)).replace(/"/g, '&quot;') + '">' +
+                '<label style="' + lab + '">' + (isAr() ? 'اسم المشروع' : 'Project name') + '</label><input id="scIoName" dir="auto" style="' + inp + '" value="' + esc(baseName(file.name)).replace(/"/g, '&quot;') + '">' +
                 (isText ? '<label style="' + lab + '">ترتيب الأعمدة / Column order</label><select id="scIoOrd" style="' + inp + '">' + Object.keys(ORD).map(k => '<option value="' + k + '">' + (k === 'auto' ? 'Auto-detect / تلقائي' : k) + '</option>').join('') + '</select>' +
                     '<label style="' + lab + '">الفاصل / Delimiter</label><select id="scIoDel" style="' + inp + '"><option value="auto">Auto / تلقائي</option><option value="comma">Comma ,</option><option value="space">Space / Tab</option><option value="semi">Semicolon ;</option></select>' +
                     '<label style="' + lab + '">الوحدات / Units</label><select id="scIoUnit" style="' + inp + '"><option value="m">Meters / متر</option><option value="ftus">US survey feet</option><option value="ft">International feet</option></select>' +
