@@ -1385,14 +1385,15 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    shortened. The prompt cell takes the room it needs and the command field gives it up (it keeps a usable minimum),
    so the row stays one line and the text is never cut. Nothing else in the bar changes size or place. */
 @media (max-width: 360px) {
-  /* v3655 (Main 08:34, measured on v3652): the 50 px move must be inside the text cell only. The cell keeps the room
-     the full line needs; the command field gives it up and keeps 56 px. */
-  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 164px !important; }
-  #scCmdBar input { flex: 0 1 56px !important; min-width: 56px !important; }
+  /* v3656 (Main 08:34, measured on v3655): the cell must keep its v3650 width (206/175/163 at 412/360/320) - letting it
+     grow moved the readout's right edge away from the ordered 159/128/116. The row's own distribution is the v3650 one;
+     the 50 px move is made inside the cell by its right padding, so nothing else in the row changes. */
+  #scCmdBar .pr { flex: 1 1 58% !important; min-width: 0 !important; }
+  #scCmdBar input { flex: 1 1 40% !important; min-width: 0 !important; }
 }
 
 /* v3655 (Main 08:34): only the GRID/ZOOM readout moves 50 px left - the hint line that shares the same cell keeps its
    exact place. The move is 54 px of right padding on the cell, written only while the readout is the resting text
    (the app puts .sc-zg on the cell's parent for exactly that state, b1.js setIdle), so the box never leaves the screen
    and the hint is untouched: measured hint ink 10..201.5 at 412 before and after. */
-.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 54px !important; }
+.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 50px !important; }
