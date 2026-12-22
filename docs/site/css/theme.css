@@ -1406,3 +1406,8 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
   #scCmdBar .pr { text-overflow: clip !important; font-size: 9px !important; }
   .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 30px !important; }
 }
+
+/* v3669 (reviewer, v3666/v3668): while the home screen is open it covered the dock, so the Home tab could not be tapped a
+   second time to come back to the board (the only way out was Escape or a reload). The dock now sits above the home screen
+   while it is open - same place, same size, same look; it simply stays tappable. */
+body.sc-home-on #scDock { z-index: 90001 !important; }
