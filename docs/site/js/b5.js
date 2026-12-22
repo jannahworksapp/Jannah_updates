@@ -6960,7 +6960,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   ];
   function tr(t) {
     var i, k, v, best = -1, bv = null, m, o, q;
-    if (t.indexOf('COMMAND: ') === 0) { var _r = t.slice(9); var _m = /^(.*?)\.\s*Tap on the drawing( \(Cancel to exit\))?$/.exec(_r); if (_m) return '\u0623\u0645\u0631: ' + _m[1] + '. \u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 (\u0625\u0644\u063A\u0627\u0621 \u0644\u0644\u062E\u0631\u0648\u062C)'; return '\u0623\u0645\u0631: ' + _r; }
+    if (t.indexOf('COMMAND: ') === 0) { var _r = t.slice(9); var _m = /^(.*?)\.\s*Tap on the drawing( \(Cancel to exit\))?$/.exec(_r); if (_m) return '\u0623\u0645\u0631: ' + (function(nm){ try { var a=(window.SC_arLabel&&window.SC_arLabel(nm))||''; return a||nm; } catch(e){ return nm; } })(_m[1]) + '. \u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 (\u0625\u0644\u063A\u0627\u0621 \u0644\u0644\u062E\u0631\u0648\u062C)'; return '\u0623\u0645\u0631: ' + _r; }
+    if (t.indexOf('COMMAND: ') === 0) { var _nm = t.slice(9).trim(); if (_nm && !/\.\s*Tap on the drawing/.test(_nm)) { try { var _la = (window.SC_arLabel && window.SC_arLabel(_nm)) || ''; if (_la) return '\u0623\u0645\u0631: ' + _la; } catch (e) { } } }
     if (t.indexOf('Command failed: ') === 0) return '\u0641\u0634\u0644 \u0627\u0644\u0623\u0645\u0631: ' + t.slice(16);
     for (i = 0; i < RXMAP.length; i++) { m = RXMAP[i][0].exec(t); if (m) { o = RXMAP[i][1]; for (q = 1; q < m.length; q++) o = o.split('$' + q).join(m[q]); /* v3715: a translated line can still carry the English zone warning in its tail; translate it here, once, for every rule. */ o = o.replace(/WARNING: coordinates look like UTM (\d+[NS]), drawing is UTM (\d+[NS]) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }); return o; } }
     for (i = 0; i < MAP.length; i++) { if (t === MAP[i][0]) return MAP[i][1]; }
@@ -6970,6 +6971,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     }
     if (best < 0) return null;
     var tail = t.slice(best).replace(/^\s+/, '');
+    /* v3741: "COMMAND: <English name>" must show the ARABIC command name (the Arabic label map knows it); the English
+       name is kept only when no Arabic label exists. */
+    if (tail) { try { if (/^\u0623\u0645\u0631:?\s*$/.test(String(bv))) { var _a = (window.SC_arLabel && window.SC_arLabel(tail)) || ''; if (_a && _a !== tail) tail = _a; } } catch (e) { } }
     return bv + (tail ? ' ' + tail : '');
   }
   var busy = false;
@@ -6978,6 +6982,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var el = document.getElementById('cmdPrompt'); if (!el) return;
     var t = el.innerText || ''; if (!t) return;
     var n = tr(t); if (n === null || n === t) return;
+    /* v3741: the command line "أمر: <English command name>" must carry the Arabic name; map the name through SC_arLabel. */
+    try { var _mm = /^(\u0623\u0645\u0631|\u0627\u0644\u0623\u0645\u0631):\s*([^.;]+)$/.exec(String(n).trim()); if (_mm) { var _lb = (window.SC_arLabel && window.SC_arLabel(_mm[2].trim())) || ''; if (_lb) n = _mm[1] + ': ' + _lb; } } catch (e) { }
     busy = true;
     try { el.innerText = n; } catch (e) { }
     busy = false;
