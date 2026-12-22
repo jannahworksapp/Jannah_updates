@@ -88,8 +88,12 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
     };
     window.clearInterval = function (id) {
         const e = reg.get(id);
+        /* v3638: an id that is not in the registry was never handed out by this shim (or was already cleared), so it is
+           NOT a native id - passing it to realClear killed whatever native timer happened to hold that number. Measured:
+           a stale clearInterval(3) killed the selection strip's 250 ms timer about one second after start, so #scSelInfo
+           never appeared again. Every interval created after this shim is in the registry; the shim's own timers are
+           cleared through realClear directly, so nothing real is lost. */
         if (e) { reg.delete(id); if (e.native !== null) realClear(e.native); }
-        else realClear(id);
     };
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
