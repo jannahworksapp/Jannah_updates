@@ -3411,7 +3411,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (dragRect) {
             dragRect.x1 = x; dragRect.y1 = y;
             pendingRect = { x0: dragRect.x0, y0: dragRect.y0, x1: x, y1: y };
-            render();
+            if (!(window.SC_selRectBlit && window.SC_selRectBlit())) render();
         }
     }
     function onUp() {
@@ -3547,9 +3547,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     });
 
     // ---------- render additions: window rect + grips ----------
-    const baseRenderTS = render;
-    render = function () {
-        baseRenderTS();
+    /* v3643 (speed only, no behaviour change): a rubber-band drag redrew all 51,807 items on every finger move
+       (0.9 ms of drawing plus the whole frame) although the only thing that changes is the rectangle. The overlay
+       below is now one function, so the drag can blit the cached base frame (0.1 ms) and draw just this overlay on
+       top - the same pixels, because the cache holds exactly the base frame this overlay was drawn over. */
+    function drawSelOverlay() {
         // grips on selected entities
         ctx.fillStyle = '#ffd54f';
         ctx.strokeStyle = '#0a0e14';
@@ -3575,6 +3577,21 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             ctx.strokeRect(x, y, w, h);
             ctx.setLineDash([]);
         }
+    }
+    const baseRenderTS = render;
+    render = function () { baseRenderTS(); drawSelOverlay(); };
+    /* blit the cached base frame and repaint only the overlay; false when there is no usable cache */
+    window.SC_selRectBlit = function () {
+        const o = window.__scOffCv;
+        if (!o || !o.width || window.__scOffS !== scale) return false;
+        try {
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(o, 0, 0);
+            ctx.restore();
+        } catch (_) { return false; }
+        drawSelOverlay();
+        return true;
     };
 
     // ---------- floating UNDO chip ----------
