@@ -639,6 +639,19 @@ function calcLineIntersection(a, b, c, d, extend) {
 }
 
 try { document.addEventListener('touchstart', () => { window.__scTouchT = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+/* v3718 (owner 21:53: 'رعشة في كل الكلام جوّه الأيقونات'): a finger on the board must not make the layout engine re-fit every
+   label. While a touch or pointer is down the flag below is on, the label passes stand down, and one real resize is fired
+   250 ms after the finger lifts so nothing is left stale. Nothing about any size, place, colour or word changes. */
+try {
+    var __scDragOn = function () { window.__scDrag = 1; };
+    var __scDragOff = function () { setTimeout(function () { window.__scDrag = 0; if (window.__scFitPend) { window.__scFitPend = 0; try { window.dispatchEvent(new Event('resize')); } catch (_) { } } }, 250); };
+    document.addEventListener('touchstart', __scDragOn, { capture: true, passive: true });
+    document.addEventListener('pointerdown', __scDragOn, { capture: true, passive: true });
+    document.addEventListener('touchend', __scDragOff, { capture: true, passive: true });
+    document.addEventListener('touchcancel', __scDragOff, { capture: true, passive: true });
+    document.addEventListener('pointerup', __scDragOff, { capture: true, passive: true });
+    document.addEventListener('pointercancel', __scDragOff, { capture: true, passive: true });
+} catch (_) { }
 function SC_snapWarm() { /* v3506: build the snap grid while the board is idle, so the owner's first tap does not pay for it */
     try { if (typeof entities === 'undefined' || entities.length < 3001) return; const _sv = (typeof snapConfig !== 'undefined') ? snapConfig.enabled : null; if (typeof snapConfig !== 'undefined') snapConfig.enabled = true; try { findAutoSnap(-99999, -99999, true); } finally { if (typeof snapConfig !== 'undefined' && _sv !== null) snapConfig.enabled = _sv; } } catch (_) { }
 }
@@ -1684,7 +1697,7 @@ function activateTool(toolName, promptText) {
        line - a second line would change the strip's height. Tool name stays Latin, the words are MSA. */
     var _cName = String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase();
     var _cAr = false; try { _cAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (localStorage.getItem('sc_lang') === 'ar'); } catch (e) { }
-    cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + String(_cName).replace(/\(Pick \/ /, '(اختيار / ') + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
+    cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + (function (nm) { var t = ''; try { t = (window.SC_arLabel && window.SC_arLabel(nm)) || (window.SC_AR && window.SC_AR[nm]) || ''; } catch (e) { } return String(t || nm).replace(/\(Pick \/ /, '(اختيار / ').replace(/\(font \/ height\)/, '(الخط / الارتفاع)'); })(_cName) + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
     render();
 }
 
