@@ -3615,6 +3615,10 @@ initDrawAndEditMenus();
             if (window.SC_AR && /[\u0600-\u06FF]/.test(String(v))) {
                 var _w = String(v).trim(), _hit = null, _ks = Object.keys(window.SC_AR);
                 for (var _i = 0; _i < _ks.length; _i++) { if (String(window.SC_AR[_ks[_i]]).trim() === _w) { _hit = _ks[_i]; break; } }
+                if (!_hit && window.SC_AR_SHEET) {
+                    var _s2 = window.SC_AR_SHEET, _k2 = Object.keys(_s2);
+                    for (var _j = 0; _j < _k2.length; _j++) { if (String(_s2[_k2[_j]]).trim() === _w) { _hit = _k2[_j]; break; } }
+                }
                 if (_hit) v = _hit;
             }
         } catch (e) { }
