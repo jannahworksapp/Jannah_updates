@@ -398,6 +398,11 @@ function resizeCanvas() {
     /* v3627 (Mando 21:51 «إيقاف التدوير نهائي»): while the phone is held sideways the board keeps its portrait size - the
        layout is frozen behind the portrait-only layer, so nothing is re-laid out or clipped. Back in portrait everything runs. */
     if (window.SC_portraitFreeze && innerWidth > innerHeight) return;
+    /* v3718 (owner 22 Dec: the board 'shivers' 3-6 px under a moving finger): on a phone the URL bar collapses and
+       re-appears while a finger drags, so innerHeight changes 100+ times inside one gesture; each real height change
+       rebuilt the backing store AND moved the view centre (offsetY / height), which shifted the whole picture. A resize
+       that lands while a finger is down is remembered and applied once, after the gesture, so nothing moves mid-drag. */
+    if (window.__scTouchDown || window.__scDrag) { window.__scResizePend = 1; return; }
     // v127: crisp text on high-density phones: backing store = CSS size x dpr (max 2), drawing code keeps using CSS pixels
     window.SC_dpr = Math.min(2, window.devicePixelRatio || 1); // v3504: back to the 2x cap - the owner's order is speed first, and drawing at 2.625 made the board 1.72x the pixels for 7-9 fewer pan frames.
     /* v3528 (owner 20 Dec: 'every touch on the board and everything shakes'): the label-fit guard in b5 dispatches a
@@ -418,7 +423,7 @@ function resizeCanvas() {
         function goHigh() { if (!low) return; low = false; }
         /* v3442: one flag for "a finger is down", used by the label-fit pass in b5 so it never runs inside a gesture */
         function down() { window.__scTouchDown = 1; }
-        function up() { setTimeout(function () { window.__scTouchDown = 0; }, 300); }
+        function up() { setTimeout(function () { window.__scTouchDown = 0; if (window.__scResizePend) { window.__scResizePend = 0; try { resizeCanvas(); } catch (e) { } } }, 300); }
         ['touchstart', 'pointerdown', 'mousedown'].forEach(function (e) { addEventListener(e, down, { passive: true, capture: true }); });
         ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (e) { addEventListener(e, up, { passive: true, capture: true }); });
         addEventListener('touchstart', goLow, { passive: true, capture: true });

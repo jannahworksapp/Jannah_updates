@@ -4468,7 +4468,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     /* v3524 (owner order 13/12): the label floor was 9.5 px, so a two-line label (English word + Arabic
                        ::after line) could not fit a 32-36 px dock button and the word stayed cut. The floor is 7 px, the
                        icon is still only touched when the label can go no lower. */
-                    if (dlb) { var df = parseFloat(getComputedStyle(dlb).fontSize) || 10; if (df > 9) { df = Math.max(9, df - 0.5); b.dataset.ncFit = '1'; dlb.dataset.fitN = '1'; /* v310: the sanctioned 'fittext owns this label' flag, so the 400 ms 10 px pass in b3 leaves it alone */ b.style.setProperty('--sc-fit-dock', df + 'px'); dlb.style.setProperty('font-size', df + 'px', 'important'); did = true; } }
+                    if (dlb) { var df = parseFloat(getComputedStyle(dlb).fontSize) || 10; if (df > 9) { df = Math.max(9, df - 0.5); if (b.dataset.ncFit !== '1') b.dataset.ncFit = '1'; if (dlb.dataset.fitN !== '1') dlb.dataset.fitN = '1'; /* v310: the sanctioned 'fittext owns this label' flag, so the 400 ms 10 px pass in b3 leaves it alone */ b.style.setProperty('--sc-fit-dock', df + 'px'); dlb.style.setProperty('font-size', df + 'px', 'important'); did = true; } }
                     else leaves.forEach(function (e) { var fs = parseFloat(getComputedStyle(e).fontSize) || 10; if (fs > 9) { e.style.setProperty('font-size', Math.max(9, fs - 0.5) + 'px', 'important'); did = true; } /* v312: only the rail label has the 9.5 px floor; the topbar keeps its own size */ });
                     if (!did) icons.forEach(function (s) { var sw = s.getBoundingClientRect().width; if (sw > 12) { s.style.setProperty('width', (sw - 1) + 'px', 'important'); s.style.setProperty('height', (sw - 1) + 'px', 'important'); did = true; } });
                     if (!did) break;
@@ -4545,7 +4545,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     return;
                 }
                 var cs = getComputedStyle(b), room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-                b.dataset.n1 = '1'; b.dataset.ncFit = '1'; lb.dataset.fitN = '1';
+                if (b.dataset.n1 !== '1') b.dataset.n1 = '1'; if (b.dataset.ncFit !== '1') b.dataset.ncFit = '1'; if (lb.dataset.fitN !== '1') lb.dataset.fitN = '1';
                 if (arOnly) {
                     var a = gpsOpt ? 'خيارات' : arO;
                     if (a && tw(a, lb, true) > room - 0.5) a = word(a);
@@ -5401,6 +5401,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       if (lim < 4 || availH < 6) return;
       [].slice.call(el.querySelectorAll('span,div,b,i,em')).forEach(function (c) {
         if (c.classList && c.classList.contains('sc-dk-ic')) return; /* the icon box is sized by scale() */
+        /* v3718: two writers fought over every ribbon/dock label - this fitting pass wrote line-height 1.35 while the
+           dock fitter (put/apply below) wrote 0px, so each pass undid the other: measured 347 style writes in 10 s on
+           6 labels (150x line-height=1.35 ping-ponging with 150x line-height=0px) and the picture moved under the
+           finger. The dock fitter already stamps data-fit-n='1' to claim a label (same flag this pass checks at the
+           top-level skip); honour it here too, so exactly one writer owns each label. */
+        if (c.dataset && c.dataset.fitN === '1') return;
         /* v3645: the GPS fab label is pinned to one line by its own writer below (the fab's Arabic branch). Letting this
            fitting pass size it too made the label flip between a one-line and a two-line layout (measured 33x9, 36x26,
            36x18 across 12 samples, the word broken as "GPS:" / "إيقاف"). */
@@ -6501,11 +6507,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (!el || !el.offsetWidth) continue;
         /* the label is capped by an older fit pass (max-width + overflow-wrap:anywhere), which breaks it even with nowrap;
            the cap is lifted here so the ONE-LINE width can be measured, then the label is squeezed back into the button */
-        el.style.setProperty('white-space', 'nowrap', 'important');
-        el.style.setProperty('overflow-wrap', 'normal', 'important');
-        el.style.setProperty('word-break', 'normal', 'important');
-        el.style.setProperty('max-width', 'none', 'important');
-        el.style.setProperty('display', 'inline-block', 'important');
+        /* v3718: these five writes were unconditional, so every re-key of this pass rewrote 5 properties on every label
+           (measured 30 attribute writes in one drag) and each write invalidated style for the whole label layer. Write
+           only when the value really differs - the measured width below is identical either way. */
+        var _sp = function (k, v) { try { if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } catch (e) { } };
+        _sp('white-space', 'nowrap');
+        _sp('overflow-wrap', 'normal');
+        _sp('word-break', 'normal');
+        _sp('max-width', 'none');
+        _sp('display', 'inline-block');
         var r = document.createRange(); r.selectNodeContents(el);
         var tw = r.getBoundingClientRect().width;
         var host = el.closest('button') || el.parentElement;
@@ -7045,7 +7055,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var inRibbon = !!(el.closest && el.closest('.top-ribbon'));
         /* the sanctioned "this label is owned" flag (same one the fitting pass uses): without it that pass re-sized every
            dock label to 10 px a moment after this one wrote 9, so the row never settled on one size. */
-        try { el.dataset.fitN = '1'; var btn = el.closest('button'); if (btn) btn.style.setProperty('--sc-fit-dock', '9px'); } catch (e) { }
+        try { if (el.dataset.fitN !== '1') el.dataset.fitN = '1'; var btn = el.closest('button'); if (btn) btn.style.setProperty('--sc-fit-dock', '9px'); } catch (e) { }
         put(el, 'font-size', '9px');
         put(el, 'line-height', inRibbon ? '0px' : '12.15px');
       }
