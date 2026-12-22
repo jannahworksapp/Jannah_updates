@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3676';
+window.SC_VERSION = 'v3677';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6645,7 +6645,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   if (window.__scLabelUnif) return; window.__scLabelUnif = 1;
   var SEL = '#scDock .sc-dk .sc-dk-lb, #scDock .sc-dk .lb, .fab-container .fab-btn .lb, .fab-container .fab-btn .sc-dk-lb, .top-ribbon .sc-tb-lb, #scBtnColor span, #scBtnSize span, #scBtnText span, #scFabGps .lb';
   function put(el, k, v) {
-    try { if (el.style.getPropertyValue(k) === v && el.style.getPropertyPriority(k) === 'important') return; el.style.setProperty(k, v, 'important'); } catch (e) { }
+    try {
+      var cur = el.style.getPropertyValue(k);
+      if ((cur === v || (parseFloat(cur) === parseFloat(v) && /px$|^0/.test(cur))) && el.style.getPropertyPriority(k) === 'important') return;
+      el.style.setProperty(k, v, 'important');
+    } catch (e) { }
   }
   function apply() {
     try {
@@ -6661,9 +6665,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       }
     } catch (e) { }
   }
+  /* v3677 (owner: "a shake in every icon from the text size"): this pass ran every 400 ms and wrote line-height again on
+     every tick - measured 35 style writes a second on an idle board, all of them from here. It now runs on the moments the
+     row can actually change (load, a resize, a rotation) and once more after the layout settles, never on a timer. */
   apply();
-  setInterval(apply, 400);
   window.addEventListener('load', function () { setTimeout(apply, 600); setTimeout(apply, 2000); });
+  window.addEventListener('resize', function () { setTimeout(apply, 300); });
+  window.addEventListener('orientationchange', function () { setTimeout(apply, 500); });
 })();
 
 /* ===== v3676 (reviewer, v3674 at 320 after a pinch): the GRID/ZOOM line must never change =====
