@@ -900,7 +900,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<button class="m-btn blue" id="scPermsAskNotif">Ask Notifications</button></div>' +
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scPermsLog">Notification Log (' + log.length + ')</button></div>' +
             '<div class="m-row"><button class="m-btn blue" id="scPermsPrivacy">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'سياسة الخصوصية' : 'Privacy policy') + '</button></div>' +
-            ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">الموقع بيتطلب على الجهاز ده بس. على الآيفون الإشعارات بتشتغل بس لما التطبيق يتضاف للشاشة الرئيسية (iOS 16.4 أو أحدث)؛ في تبويب سفاري عادي مش مدعومة.</div></div>' : '<div class="sc-note">Location is requested only on this device. On iPhone, notifications work only when the app is added to the Home Screen (iOS 16.4+); in a plain Safari tab they are unsupported.</div></div>');
+            ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">الموقع يُطلب على هذا الجهاز فقط. على الآيفون تعمل الإشعارات فقط عند إضافة التطبيق إلى الشاشة الرئيسية (iOS 16.4 أو أحدث)، ولا تعمل في تبويب سفاري عادي.</div></div>' : '<div class="sc-note">Location is requested only on this device. On iPhone, notifications work only when the app is added to the Home Screen (iOS 16.4+); in a plain Safari tab they are unsupported.</div></div>');
     }
     function bindPermsSection() {
         const ao = document.getElementById('scGpsAutoOff');
@@ -1261,7 +1261,7 @@ window.SC_acadText = function (t) {
             d.innerHTML = '<div class="sc-set-title">Label Font</div><div class="sc-chips">' +
                 Object.keys(FONTS).map(k => '<button class="sc-chip' + (k === window.SC_fontKey ? ' on' : '') + '" data-f="' + k + '">' + FONTS[k].t + '</button>').join('') +
                 '</div><div class="sc-note" style="font-family:' + window.SC_fontFamily + ';font-weight:bold;direction:ltr;">PS-5 \u2022 Manhole 12</div>' +
-                ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">الحجم بيتبع إعداد ارتفاع النص فوق (بالمتر مع التحجيم التلقائي). الخطوط مضمّنة وبتشتغل بدون إنترنت.</div>' : '<div class="sc-note">Size follows the text-height setting above (meters at Auto-Scale). Fonts are bundled, work offline.</div>');
+                ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">الحجم يتبع إعداد ارتفاع النص أعلاه. الخطوط مضمّنة وتعمل دون إنترنت.</div>' : '<div class="sc-note">Size follows the text-height setting above (meters at Auto-Scale). Fonts are bundled, work offline.</div>');
             last.parentNode.insertBefore(d, last.nextSibling);
             d.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { apply(b.getAttribute('data-f')); modalHandlers.get('settings')(); });
         });
@@ -1355,8 +1355,8 @@ window.SC_acadText = function (t) {
             const secs = document.querySelectorAll('.sc-set-section'); const last = secs[secs.length - 1]; if (!last) return;
             const d = document.createElement('div'); d.className = 'sc-set-section'; d.id = 'scDragSec';
             d.innerHTML = '<div class="sc-set-title">One-finger drag (no command)</div><div class="sc-chips">' +
-                [['pan', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحريك (زي الماوس)' : 'Pan (like a mouse)')], ['window', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحديد بنافذة' : 'Window select')]].map(o => '<button class="sc-chip' + (window.SC_dragMode === o[0] ? ' on' : '') + '" data-d="' + o[0] + '">' + o[1] + '</button>').join('') +
-                '</div><div class="sc-note">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'إصبعين دايمًا بيعملوا تحريك وتكبير، حتى أثناء الأوامر.' : 'Two fingers always pan + pinch-zoom, also during commands.') + '</div>';
+                [['pan', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحريك (مثل الماوس)' : 'Pan (like a mouse)')], ['window', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحديد بنافذة' : 'Window select')]].map(o => '<button class="sc-chip' + (window.SC_dragMode === o[0] ? ' on' : '') + '" data-d="' + o[0] + '">' + o[1] + '</button>').join('') +
+                '</div><div class="sc-note">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'إصبعان دائمًا يقومان بالتحريك والتكبير، حتى أثناء الأوامر.' : 'Two fingers always pan + pinch-zoom, also during commands.') + '</div>';
             last.parentNode.insertBefore(d, last.nextSibling);
             d.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { window.SC_dragMode = b.getAttribute('data-d'); try { localStorage.setItem('sc_dragmode', window.SC_dragMode); } catch (_) {} modalHandlers.get('settings')(); });
         });
