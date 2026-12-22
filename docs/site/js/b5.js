@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3684';
+window.SC_VERSION = 'v3685';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5734,8 +5734,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var r = h / (base || 40); if (r > 1) r = 1;
     /* v3446: stack from the top so the label always sits below the icon; with centring, a label taller than the room rode up
        over the icon (4.3 px overlap measured on v3445). */
+    /* v3685: with the +1 px icon, its own edge sat 0.1 px past a 31 px tile at 320 (ratio 0.775). One pixel off the top
+       gap (2 px -> 1 px only below a 0.9 ratio, which is 320 alone) puts it back inside. */
+    var _pt = (r < 0.9) ? 1 : 2;
     set(el, { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'flex-start',
-      gap: '0px', padding: '2px 0 0 0', 'box-sizing': 'border-box', overflow: 'hidden' });
+      gap: '0px', padding: _pt + 'px 0 0 0', 'box-sizing': 'border-box', overflow: 'hidden' });
     /* v3681 (owner's voice order, 22/12: "الكتابة داخل كل الأيقونات واضح إن الأيقونات حجمها أصغر من حجم الكتابة ... كل
        الأيقونات ممكن تكبر واحد بكسل"): the icon was 16*r-1 px inside a tile of h px, so the word was wider than the symbol
        (measured on v3680: icon 15-16 px against a text ink 18.2-32.6 px wide). One pixel more, from this one line - the
@@ -6679,6 +6682,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
      every tick - measured 35 style writes a second on an idle board, all of them from here. It now runs on the moments the
      row can actually change (load, a resize, a rotation) and once more after the layout settles, never on a timer. */
   apply();
+  /* v3685 (measured twice on the live site: v3679 and v3683): any change of shape re-runs the format pass, and that pass
+     puts the dock label back to the root --sc-fit-dock (10 px) - 12 labels dropped to 10 px at 412 while the other widths
+     stayed at 9. The size is now re-asserted the moment another writer changes a label's style, which costs nothing while
+     the board is at rest (no change, no write, no timer). */
+  function watch() {
+    try {
+      var mo = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var el = muts[i].target;
+          if (!el || !el.style || el.nodeType !== 1) continue;
+          if (el.style.getPropertyValue('font-size') === '9px' && el.style.getPropertyPriority('font-size') === 'important') continue;
+          if (!el.matches || !el.matches(SEL)) continue;
+          put(el, 'font-size', '9px');
+          put(el, 'line-height', el.closest && el.closest('.top-ribbon') ? '0px' : '12.15px');
+        }
+      });
+      ['scDock', 'scTopbar'].forEach(function (id) { var n = document.getElementById(id); if (n) mo.observe(n, { attributes: true, attributeFilter: ['style'], subtree: true }); });
+      var fab = document.querySelector('.fab-container'); if (fab) mo.observe(fab, { attributes: true, attributeFilter: ['style'], subtree: true });
+      var rb = document.querySelector('.top-ribbon'); if (rb) mo.observe(rb, { attributes: true, attributeFilter: ['style'], subtree: true });
+    } catch (e) { }
+  }
+  setTimeout(watch, 800); setTimeout(watch, 2500);
   window.addEventListener('load', function () { setTimeout(apply, 600); setTimeout(apply, 2000); });
   window.addEventListener('resize', function () { setTimeout(apply, 300); });
   window.addEventListener('orientationchange', function () { setTimeout(apply, 500); });
