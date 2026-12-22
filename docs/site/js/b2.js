@@ -4103,8 +4103,8 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             showPreview(out, name + '.' + (f.ext || fmt), f.mime);
             // v3498 (reviewer, v3497): pressing SAVE opens the review step and the SAVE button becomes CONFIRM SAVE. That read
             // as "the button did nothing": no file, no message. The command line and a short toast now say what it waits for.
-            try { cmdPrompt.innerText = 'REVIEW: ' + name + '.' + (f.ext || fmt) + ' - press CONFIRM SAVE / \u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638'; } catch (_) {}
-            try { if (window.SC_toast) SC_toast('REVIEW: press CONFIRM SAVE to save the file / \u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638 \u0644\u062d\u0641\u0638 \u0627\u0644\u0645\u0644\u0641', 5000); } catch (_) {}
+            try { cmdPrompt.innerText = ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ('\u0645\u0631\u0627\u062c\u0639\u0629: ' + name + '.' + (f.ext || fmt) + ' - \u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638') : ('REVIEW: ' + name + '.' + (f.ext || fmt) + ' - press CONFIRM SAVE'); } catch (_) {}
+            try { if (window.SC_toast) SC_toast(((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0636\u063a\u0637 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0641\u0638 \u0644\u062d\u0641\u0638 \u0627\u0644\u0645\u0644\u0641' : 'REVIEW: press CONFIRM SAVE to save the file', 5000); } catch (_) {}
         } catch (e) { const m = 'SAVE FAILED: ' + ((e && e.message) || e); try { cmdPrompt.innerText = m; } catch (_) {} try { if (window.SC_toast) SC_toast(m, 8000); } catch (_) {} } };
     }
     // v274 (Main 19:35): remember which coordinate system the drawing in memory was in. Changing the system afterwards does NOT convert
@@ -4121,7 +4121,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         const kb = Math.max(1, Math.ceil(bytes.length / 1024));
         const lines = isText ? String(out).split('\n') : [];
         const head = isText ? lines.slice(0, 25).join('\n').slice(0, 3000).replace(/&/g, '&amp;').replace(/</g, '&lt;') : '';
-        const locNames = { auto: 'Best available', picker: 'Folder picker', share: 'Share sheet', dl: 'Downloads folder / مجلد التنزيلات' };
+        const locNames = { auto: (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0644\u0623\u0641\u0636\u0644 \u0627\u0644\u0645\u062a\u0627\u062d' : 'Best available'), picker: 'Folder picker', share: 'Share sheet', dl: 'Downloads folder / مجلد التنزيلات' };
         let bodyPrev;
         if (isText) {
             bodyPrev = '<pre id="scSaPrev" style="max-height:45vh;overflow:auto;background:#010409;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:8px;font-size:11px;white-space:pre;">' + head + (lines.length > 25 ? '\n... (' + (lines.length - 25) + ' more lines)' : '') + '</pre>';
@@ -4134,7 +4134,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         }
         const html =
             '<div class="sc-set-section"><div class="sc-set-title">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0645\u0639\u0627\u064a\u0646\u0629' : 'Preview') + '</div>' +
-            '<div class="sc-note"><b>' + fname + '</b> | ' + (isText ? (lines.length + ' lines | ') : '') + kb + ' KB | ' + (PICK() ? (loc === 'share' ? 'Share sheet' : 'You choose the place when you confirm') : (window.SCAndroid && SCAndroid.saveFile) ? ('Internal storage > Download > ' + fname) : (locNames[loc] || loc)) + '</div>' +
+            '<div class="sc-note"><b>' + fname + '</b> | ' + (isText ? (lines.length + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ' \u0633\u0637\u0631 | ' : ' lines | ')) : '') + kb + ' KB | ' + (PICK() ? (loc === 'share' ? 'Share sheet' : 'You choose the place when you confirm') : (window.SCAndroid && SCAndroid.saveFile) ? ('Internal storage > Download > ' + fname) : (locNames[loc] || loc)) + '</div>' +
             ((window.SC_fmtNotes && window.SC_fmtNotes.tint > 0) ? '<div class="sc-note" style="color:#d29922">' + window.SC_fmtNotes.tint + ' fill(s) whose pattern is too dense to draw at this size were filled solid instead of hatched (nothing is left blank)</div>' : '') +
             (/\.(kml|kmz|gpx|geojson)$/i.test(fname) ? (window.SC_dataSys && window.SC_dataSys !== activeCoordSys ? '<div class="sc-note" id="scSaSysWarn" style="color:#f0b429"><b>COORDINATE SYSTEM CHANGED / تغيّر نظام الإحداثيات:</b> the drawing was made in ' + window.SC_dataSys + ' and the system is now ' + activeCoordSys + '. The coordinates were NOT converted, so this file places every point as if it were in ' + activeCoordSys + '. Switch back to ' + window.SC_dataSys + ' before saving unless that is what you want. / لم تُحوَّل الإحداثيات: سيُحسب موضع كل نقطة وكأنها في ' + activeCoordSys + '.</div>' : '<div class="sc-note" id="scSaSysNote">Positions are computed from the grid coordinates in ' + activeCoordSys + '.</div>') : '') +
             bodyPrev + '</div>' +
@@ -4193,7 +4193,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             a.href = URL.createObjectURL(blob);
             a.download = filename;
             a.click();
-            return (window.SCAndroid && SCAndroid.saveFile) ? ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder');
+            return (window.SCAndroid && SCAndroid.saveFile) ? (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ('\u062a\u0645 \u0627\u0644\u062a\u0646\u0632\u064a\u0644: ' + filename + ' \u2192 \u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062f\u0627\u062e\u0644\u064a\u0629 > Download > ' + filename) : ('DOWNLOADED: ' + filename + ' -> Internal storage > Download > ' + filename)) : (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ('\u062a\u0645 \u0627\u0644\u062a\u0646\u0632\u064a\u0644: ' + filename + ' \u2192 \u0645\u062c\u0644\u062f \u0627\u0644\u062a\u0646\u0632\u064a\u0644\u0627\u062a \u0641\u064a \u0627\u0644\u0645\u062a\u0635\u0641\u062d') : ('DOWNLOADED: ' + filename + ' -> this browser\'s Downloads folder'));
         }
 
         // v3497 (reviewer, v3496): a folder picker, a share sheet or the APK bridge that never answers left SAVE doing nothing

@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3711';
+window.SC_VERSION = 'v3712';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3479,7 +3479,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         items.forEach((b, i) => { h += '<div class="sc-hm-card" data-i="' + i + '"><div class="sc-hm-th" data-th="' + i + '"></div><div class="sc-hm-meta"><b>' + (b.fav ? '★ ' : '') + esc(b.name) + (b.cur ? ' •' : '') + '</b><span' + (_arUI ? ' dir="rtl" data-no-i18n="1">' + esc(infoAr(b.d)) : '>' + info(b.d)) + '</span><span' + (_arUI ? ' dir="rtl"' : '') + '>' + fmtDate(b.d.updatedAt) + '</span></div><button class="sc-hm-dots" data-m="' + i + '">⋮</button></div>'; });
         if (!folders.length && !items.length) h += '<div class="sc-hm-empty">' + (q ? 'No match' : (tab === 'fav' ? 'No favorites yet' : 'No boards yet. Tap +')) + '</div>';
         h += '</div>';
-        h += '<div class="sc-hm-plus" id="hmPlusMenu" style="display:' + (menuOpen ? 'flex' : 'none') + '"><button data-p="new">＋ New Board</button><button data-p="open">'+(window.SC_ico||(()=>''))('open')+' Open File</button><button data-p="fld">'+(window.SC_ico||(()=>''))('folder')+' New Folder</button></div>';
+        h += '<div class="sc-hm-plus" id="hmPlusMenu" style="display:' + (menuOpen ? 'flex' : 'none') + '"><button data-p="new">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\uff0b \u0644\u0648\u062d\u0629 \u062c\u062f\u064a\u062f\u0629' : '\uff0b New Board') + '</button><button data-p="open">' + (window.SC_ico || (() => ''))('open') + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ' \u0641\u062a\u062d \u0645\u0644\u0641' : ' Open File') + '</button><button data-p="fld">' + (window.SC_ico || (() => ''))('folder') + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? ' \u0645\u062c\u0644\u062f \u062c\u062f\u064a\u062f' : ' New Folder') + '</button></div>';
         h += '<button class="sc-hm-fab" id="hmPlus">' + (menuOpen ? '✕' : '＋') + '</button>';
         h += navHtml();
         root.innerHTML = h;
@@ -6892,6 +6892,13 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     [/^AUTO-SNAP: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a: \u0625\u064a\u0642\u0627\u0641'],
     [/^SNAP: SEARCHING$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b'],
     [/^(ID: .*?)\(text object added: Erase removes it; Clear ID labels removes all\)$/, '$1(\u0623\u064f\u0636\u064a\u0641 \u0643\u0646\u0635 \u0646\u0635\u064a: \u0627\u0644\u0645\u0633\u062d \u064a\u0632\u064a\u0644\u0647\u060c \u0648\u00ab\u0645\u0633\u062d \u062a\u0633\u0645\u064a\u0627\u062a ID\u00bb \u064a\u0632\u064a\u0644\u0647\u0627 \u0643\u0644\u0647\u0627)'],
+    [/^WAITING: (.+) - tap Import in the dialog to continue, or Cancel$/, '\u0628\u0627\u0646\u062a\u0638\u0627\u0631\u0643: $1 - \u0627\u0636\u063a\u0637 \u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0641\u064a \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0644\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u060c \u0623\u0648 \u0625\u0644\u063a\u0627\u0621'],
+    [/^READING: (.+)$/, '\u062c\u0627\u0631\u064d \u0642\u0631\u0627\u0621\u0629: $1'],
+    [/^OPENING (.+)$/, '\u062c\u0627\u0631\u064d \u0641\u062a\u062d $1'],
+    [/^DXF IMPORTED: (\d+) ENTIT(?:Y|IES) \(units: not declared\)( \| .+)?$/, '\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f DXF: $1 \u0639\u0646\u0635\u0631 (\u0627\u0644\u0648\u062d\u062f\u0629: \u063a\u064a\u0631 \u0645\u0639\u0644\u0646\u0629)$2'],
+    [/^DXF IMPORTED: (\d+) ENTIT(?:Y|IES) \(units: (.+?)\)( \| .+)?$/, '\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f DXF: $1 \u0639\u0646\u0635\u0631 (\u0627\u0644\u0648\u062d\u062f\u0629: $2)$3'],
+    [/^NOTHING IMPORTED from (.+)$/, '\u0644\u0645 \u064a\u064f\u0633\u062a\u0648\u0631\u062f \u0634\u064a\u0621 \u0645\u0646 $1'],
+    [/^IMPORTED (\d+) POINTS?$/, '\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f $1 \u0646\u0642\u0637\u0629'],
     [/^(.*?:) OFF$/, '$1 \u0625\u064a\u0642\u0627\u0641'],
     [/^(.*?:) ON$/, '$1 \u062a\u0634\u063a\u064a\u0644'],
     [/^IMPORT: (\d+) duplicate line\(s\) skipped$/, '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: \u062a\u0645 \u062a\u062e\u0637\u064a $1 \u062e\u0637 \u0645\u0643\u0631\u0631'],

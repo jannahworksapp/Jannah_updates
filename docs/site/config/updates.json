@@ -1,1 +1,12 @@
-{"latestVersion": "v3711", "releaseNotes": "v3711: شريط الأدوات بقى بيستقبل اللمس على ٢٧٠ (الدوك كان بيغطي ١٠ أزرار) · رسائل ID POINT عربي · نافذة «مراجعة قبل الحفظ» عربي كامل (معاينة · تأكيد الحفظ · رجوع) · SC_bi و SC_toast بقوا لغة واحدة بس حسب الوضع: عربي فقط في العربي وإنجليزي فقط في الإنجليزي.", "force": false, "downloadUrl": "", "base": "https://jannahworksapp.github.io/Jannah_updates/site/", "versionCode": 40, "apkVersionName": "1.25", "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c", "apkBytes": 8385354, "updateBytes": 23159282}
+{
+  "latestVersion": "v3712",
+  "releaseNotes": "v3712: سطر الشبكية/التكبير مش بيتقص على ٣٦٠ كمان مش بس ٢٧٠ و٣٢٠ (الصيغة القصيرة على ٣٦٠، والأرقام زي ما هي) · «حفظ باسم» وقائمة ＋ ونافذة المراجعة قبل الحفظ عربي كامل · رسائل الاستيراد والتصدير والفتح عربي في الوضع العربي · الشريط السفلي والتنبيهات لغة واحدة في كل وضع",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282
+}

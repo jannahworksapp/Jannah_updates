@@ -1002,7 +1002,7 @@ function drawGrid() {
     } catch (e) { }
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
-        const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (function (v) { if (!(v > 0) || !isFinite(v)) return '0'; var t; if (v >= 10) t = v.toFixed(0); else if (v >= 1) t = v.toFixed(1); else { t = String(Number(v.toPrecision(3))); if (t.length > 5) t = String(Number(v.toPrecision(2))); if (t.length > 5) t = String(Number(v.toPrecision(1))); } return t; })(scale), gt = 'GRID: ' + stepTxt;
+        const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (function (v) { if (!(v > 0) || !isFinite(v)) return '0'; if (v >= 10) return v.toFixed(0); if (v >= 1) return v.toFixed(1); if (v >= 0.1) return v.toFixed(2); return String(Number(v.toPrecision(1))); })(scale), gt = 'GRID: ' + stepTxt;
         let gb = null; try { gb = document.getElementById('scFabGps'); gb = gb ? gb.getBoundingClientRect() : null; if (gb && !gb.width) gb = null; } catch (_) {}
         // v127: GRID / ZOOM centred in their own cell (between the GPS box and the right edge), vertically centred on the GPS box
         const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = true; /* v3537: the note always sits at the bottom-left of the visible drawing rect */ { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; cw = 9999; /* v3537: one place only - bottom-left - so the width no longer decides it */ } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
@@ -4114,6 +4114,8 @@ initMeasureAndCogoMenus();
                definite article and the colon go, the word for zoom stays, and both numbers are untouched:
                "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" measures 154 = the cell exactly. 360 and 412 keep the full line as before. */
             if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3712: at 360 the line with the word for zoom still overflows the cell by up to 12 px (measured: "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" = 138 against 126 usable), so 360 shows the two numbers with the grid word only, exactly as 320 does without the zoom word. */
+            if (innerWidth <= 360) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
             return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }

@@ -1787,7 +1787,7 @@ window.SC_acadText = function (t) {
     S.browser = browser;
     const NAMES = { 1: 'PERMISSION_DENIED', 2: 'POSITION_UNAVAILABLE', 3: 'TIMEOUT' };
     function note(s) { S.log.push(new Date().toLocaleTimeString() + ' ' + s); if (S.log.length > 25) S.log.shift(); }
-    function say(t) { try { cmdPrompt.innerText = t; } catch (_) {} }
+    function say(t) { try { var _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); cmdPrompt.innerText = (_ar && window.SC_t) ? window.SC_t(t) : t; } catch (_) {} }
     async function permState() { try { return (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (_) { return 'n/a (browser has no Permissions API)'; } }
     S.permState = permState;
 
@@ -2945,12 +2945,12 @@ window.SC_acadText = function (t) {
         const opt = (v, t, sel) => '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
         const st = 'width:100%;min-height:44px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:15px;padding:0 10px;box-sizing:border-box;';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;color:#e6edf3;">' +
-            '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">SAVE AS / حفظ باسم</div>' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">File name / اسم الملف</label><input id="scSaNm" value="' + esc(nm) + '" style="' + st + '">' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Format / الصيغة</label><select id="scSaFm" style="' + st + '">' +
+            '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u062d\u0641\u0638 \u0628\u0627\u0633\u0645' : 'SAVE AS') + '</div>' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0633\u0645 \u0627\u0644\u0645\u0644\u0641' : 'File name') + '</label><input id="scSaNm" value="' + esc(nm) + '" style="' + st + '">' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0627\u0644\u0635\u064a\u063a\u0629' : 'Format') + '</label><select id="scSaFm" style="' + st + '">' +
             opt('scad', 'JannahCAD project (.scad)', true) + opt('dxf', 'AutoCAD DXF (.dxf)') + opt('csv', 'Points CSV (.csv)') + '</select>' +
             '<div id="scSaDest" style="font-size:12px;color:#8b949e;margin-top:8px;line-height:1.5"></div>' +
-            '<button id="scSaGo2" style="width:100%;min-height:46px;margin-top:12px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;position:sticky;bottom:54px;z-index:2;">Save / حفظ</button>' +
+            '<button id="scSaGo2" style="width:100%;min-height:46px;margin-top:12px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;position:sticky;bottom:54px;z-index:2;">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u062d\u0641\u0638' : 'Save') + '</button>' +
             '<button id="scSaNo2" style="width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;position:sticky;bottom:0;z-index:2;">Cancel / إلغاء</button></div>';
         document.body.appendChild(d);
         const g = id => document.getElementById(id);
