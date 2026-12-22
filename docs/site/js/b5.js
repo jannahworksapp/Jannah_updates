@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3703';
+window.SC_VERSION = 'v3704';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6670,6 +6670,152 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   setInterval(tr, 600);
   setTimeout(tr, 2000); setTimeout(tr, 3600); setTimeout(tr, 6000);
   addEventListener('resize', function () { setTimeout(tr, 500); });
+})();
+
+/* ===== v3704 (Main 01:10, owner's order: the panel is Arabic - no English line in Arabic mode) =====
+   Every command writes its own message into #cmdPrompt, in English, in both languages. Instead of editing dozens of
+   writers (and risking their text, sizes and places), the bar is translated where it is shown: an observer on the bar
+   rewrites an English message to its Arabic wording ONLY while the interface is Arabic. English mode is untouched.
+   Nothing but the characters changes: the bar's size, place, colour, font and the command field stay as they were.
+   Each entry is a prefix, so the numbers and names that follow it survive. */
+(function () {
+  if (window.__scArPrompt) return; window.__scArPrompt = 1;
+  var MAP = [
+    ['AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again','مساحة المحدد: حدّد أشكالًا مغلقة (اضغط أو اسحب نافذة)، ثم اضغط «مساحة المحدد» مرة أخرى'],
+    ['LINE [1/2]: Pick START point or Snap','الخط [١/٢]: حدّد نقطة البداية'],
+    ['POLYLINE: Pick points then tap FINISH','خط متعدد: حدّد النقاط ثم اضغط «إنهاء»'],
+    ['RECT [1/2]: Pick 1st corner','مستطيل [١/٢]: حدّد الركن الأول'],
+    ['ROT-RECT [1/3]: Pick Base Start','مستطيل مائل [١/٣]: حدّد بداية القاعدة'],
+    ['CIRCLE [1/2]: Pick CENTER point','دائرة [١/٢]: حدّد المركز'],
+    ['CIRCLE-DIA [1/2]: Pick 1st Diameter Pt','دائرة بقطر [١/٢]: حدّد أول نقطة للقطر'],
+    ['ARC [1/3]: Pick Start Point','قوس [١/٣]: حدّد نقطة البداية'],
+    ['OFFSET: Tap near a Line to offset','إزاحة: اضغط قرب خط لإزاحته'],
+    ['LEADER [1/2]: Pick Arrow Tip Point','سهم ملاحظة [١/٢]: حدّد طرف السهم'],
+    ['TEXT: Pick position on screen','نص: حدّد الموضع على الشاشة'],
+    ['TEXT-LINE [1/2]: Pick start of text baseline','نص على خط [١/٢]: حدّد بداية سطر النص'],
+    ['MOVE [1/3]: Tap near item to move','تحريك [١/٣]: اضغط قرب العنصر المراد تحريكه'],
+    ['COPY: SELECT items (tap, or drag a window); COPY continues by itself','نسخ: حدّد العناصر'],
+    ['ROTATE: SELECT items (tap, or drag a window); ROTATE continues by itself','تدوير: حدّد العناصر'],
+    ['MIRROR: SELECT items (tap, or drag a window); MIRROR continues by itself','انعكاس: حدّد العناصر'],
+    ['SCALE: SELECT items (tap, or drag a window); SCALE continues by itself','تكبير وتصغير: حدّد العناصر'],
+    ['MODIFY: Tap near a Point to edit','تعديل: اضغط قرب نقطة لتعديلها'],
+    ['JOIN: tap the lines / polylines to join (2 or more), then tap FINISH - continues by itself','ضمّ: اضغط الخطوط المراد ضمّها'],
+    ['TRIM: Tap line segment part to trim','قصّ: اضغط الجزء المراد قصّه'],
+    ['EXTEND: Tap near line end to extend','تمديد: اضغط قرب نهاية الخط لتمديده'],
+    ['Precision: 4 decimals (display only)','الدقة: ٤ منازل عشرية (للعرض فقط)'],
+    ['DELETE: Tap near item or ID tag','حذف: اضغط قرب العنصر أو تسمية المعرّف'],
+    ['2D DIST [1/2]: حدّد النقطة الأولى','مسافة أفقية وزاوية [١/٢]: حدّد النقطة الأولى'],
+    ['3D DIST [1/2]: حدّد النقطة الأولى','مسافة مائلة ونسبة [١/٢]: حدّد النقطة الأولى'],
+    ['CHAINAGE: Pick points then tap FINISH','مسافات متتابعة: حدّد النقاط ثم اضغط «إنهاء»'],
+    ['ANGLE [1/3]: Pick 1st Leg Point','زاوية [١/٣]: حدّد أول نقطة للضلع'],
+    ['PERP DIST [1/3]: Pick Line Start','مسافة عمودية [١/٣]: حدّد بداية الخط'],
+    ['AREA: Pick corners then tap FINISH','مساحة: حدّد الأركان ثم اضغط «إنهاء»'],
+    ['AREA: Tap closed Polygon or Circle','مساحة: اضغط مضلعًا مغلقًا أو دائرة'],
+    ['AREA: Tap each parcel (closed shape), then FINISH','مساحة: اضغط كل قطعة'],
+    ['AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected','مساحة المحدد: حدّد أشكالًا مغلقة'],
+    ['SUBTRACT [1/2]: tap the OUTER parcel','طرح [١/٢]: اضغط القطعة الخارجية'],
+    ['لا توجد أشكال مغلقة على اللوحة (Polygon, Rectangle, Circle)','لا توجد أشكال مغلقة على اللوحة (مضلع، مستطيل، دائرة)'],
+    ['SO-ANG [1/2]: Pick Station Point','توقيع زاوية [١/٢]: حدّد نقطة المحطة'],
+    ['SO-OFF [1/2]: Pick Reference P1','توقيع إزاحة [١/٢]: حدّد النقطة المرجعية الأولى'],
+    ['SO-LINE: Tap near Reference Line','توقيع على خط: اضغط قرب الخط المرجعي'],
+    ['INTERVAL: Tap near Line to stake','مسافات متساوية: اضغط قرب الخط'],
+    ['AREA-OFF: Tap Base Line','إزاحة بمساحة: اضغط الخط الأساسي'],
+    ['DROP-PT [1/3]: Pick Line Start','إسقاط نقطة [١/٣]: حدّد بداية الخط'],
+    ['STA/OFF [1/3]: Pick Line Start','محطة وإزاحة [١/٣]: حدّد بداية الخط'],
+    ['DIVIDE: Tap Line to divide','تقسيم: اضغط الخط المراد تقسيمه'],
+    ['INTERSECT [1/4]: Pick Line 1 Start','تقاطع [١/٤]: حدّد بداية الخط الأول'],
+    ['Z-INTERP [1/3]: Pick 1st Known Z Pt','استكمال المنسوب [١/٣]: حدّد أول نقطة منسوب معلوم'],
+    ['No in-memory snapshot (the page was reloaded). Open your last saved drawing from Home / لا','لا توجد نسخة محفوظة في الذاكرة (أُعيد تحميل الصفحة). افتح آخر رسم محفوظ من الشاشة الرئيسية'],
+    ['CHECK DUPLICATES: 0 found','فحص التكرار: لم يُعثر على شيء']
+  ];
+  function isAr() {
+    try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (e) { return false; }
+  }
+  function tr(t) {
+    var i, k, v;
+    for (i = 0; i < MAP.length; i++) { if (t === MAP[i][0]) return MAP[i][1]; }
+    for (i = 0; i < MAP.length; i++) {
+      k = MAP[i][0]; v = MAP[i][1];
+      if (k.charAt(k.length - 1) === ':' && t.indexOf(k) === 0) {
+        var tail = t.slice(k.length).replace(/^\s+/, '');
+        var num = /^(\d+)/.exec(tail);
+        return v + (num ? ' ' + num[1] : '');
+      }
+    }
+    return null;
+  }
+  var busy = false;
+  function run() {
+    if (busy || !isAr()) return;
+    var el = document.getElementById('cmdPrompt'); if (!el) return;
+    var t = el.innerText || ''; if (!t) return;
+    var n = tr(t); if (n === null || n === t) return;
+    busy = true;
+    try { el.innerText = n; } catch (e) { }
+    busy = false;
+  }
+  function runPr() {
+    if (busy || !isAr()) return;
+    var el = document.querySelector('#scCmdBar .pr'); if (!el) return;
+    var t = el.innerText || ''; if (!t) return;
+    var n = tr(t); if (n === null || n === t) return;
+    busy = true;
+    try { el.innerText = n; } catch (e) { }
+    busy = false;
+  }
+  window.SC_arPrompt = run;
+  /* v3704c (Main 01:14): the message the user reads is the command row's own cell (span.pr), not #cmdPrompt - the bar shows
+     the readout there and the running command's message in the same place. Both are watched; the wording rule is the same
+     one, Arabic mode only, and nothing but the characters changes. */
+  function attach() {
+    var el = document.getElementById('cmdPrompt'), pr = document.querySelector('#scCmdBar .pr');
+    if (!el && !pr) return false;
+    try { if (el) new MutationObserver(run).observe(el, { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    try { if (pr) new MutationObserver(runPr).observe(pr, { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    run(); runPr(); return true;
+  }
+  if (!attach()) { var n = 0; var iv = setInterval(function () { if (attach() || ++n > 60) clearInterval(iv); }, 250); }
+})();
+
+/* ===== v3704b (Main 01:13): the same rule inside the windows =====
+   The command bar is done; what is left in Arabic mode is a handful of English fragments written into a window's HTML.
+   They are rewritten in place, text node by text node, ONLY in Arabic mode: the window's markup, sizes, places, colours
+   and order are untouched. Coordinate-system names ("Egypt Red Belt (ETM) - Egypt 1907 datum", "UTM 1N - Russia ...") are
+   NOT translated: they are the datum/projection names the surveyor reads on the drawing, not interface text. */
+(function () {
+  if (window.__scArModal) return; window.__scArModal = 1;
+  function isAr() { try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (e) { return false; } }
+  var FRAG = [
+    [/^\s*Check Duplicates\s*$/, 'فحص التكرار'],
+    [/\((\d+)\s*Points?\)/, '(النقاط: $1)'],
+    [/No in-memory snapshot \(the page was reloaded\)\. Open your last saved drawing from Home[^.]*\./,
+     'لا توجد نسخة محفوظة في الذاكرة (أُعيد تحميل الصفحة). افتح آخر رسم محفوظ من الشاشة الرئيسية.']
+  ];
+  function fixText(t) {
+    var out = t;
+    for (var i = 0; i < FRAG.length; i++) out = out.replace(FRAG[i][0], FRAG[i][1]);
+    return out;
+  }
+  var busy = false;
+  function sweep() {
+    if (busy || !isAr()) return;
+    var root = document.getElementById('universalModal'); if (!root || getComputedStyle(root).display === 'none') return;
+    busy = true;
+    try {
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      var n, hits = [];
+      while ((n = w.nextNode())) { var t = n.nodeValue; if (!t || !/[A-Za-z]{3,}/.test(t)) continue; var f = fixText(t); if (f !== t) hits.push([n, f]); }
+      for (var i = 0; i < hits.length; i++) hits[i][0].nodeValue = hits[i][1];
+    } catch (e) { }
+    busy = false;
+  }
+  window.SC_arModal = sweep;
+  function attach() {
+    var root = document.getElementById('universalModal'); if (!root) return false;
+    try { new MutationObserver(sweep).observe(root, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+    return true;
+  }
+  if (!attach()) { var k = 0; var iv = setInterval(function () { if (attach() || ++k > 80) clearInterval(iv); }, 250); }
 })();
 
 /* ===== v3666 (owner's order via Main 09:24): one label size for every icon =====
