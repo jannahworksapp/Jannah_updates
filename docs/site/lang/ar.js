@@ -327,7 +327,7 @@ SC_LANGPACK("ar",{
 "⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)": "⚠ كُتبت البيانات على ذاكرة الجهاز لكنها غير موجودة في القائمة الأخيرة: {name} ({n} عنصر)",
 "✔ SAVED\n{name}: {n} items (large drawing, device storage)": "✔ تم الحفظ\n{name}: {n} عنصر (رسم كبير، على ذاكرة الجهاز)",
 "✖ SAVE FAILED\n{name}: {err}": "✖ لم يتم الحفظ\n{name}: {err}",
-"Saving the large drawing before the update ... please wait": "جاري حفظ الرسم الكبير قبل التحديث ... استنى شوية",
+"Saving the large drawing before the update ... please wait": "جاري حفظ الرسم الكبير قبل التحديث ... انتظر قليلًا",
 "✖ Update postponed: the large drawing could not be saved. Nothing was changed.": "✖ تم تأجيل التحديث: تعذر حفظ الرسم الكبير. لم يتغيّر شيء.",
 "⚠ Saved copy of \"{name}\" has {got} items, but the list recorded {rec}. Opening did not change the stored copy; saving will replace it with what is on screen.": "⚠ النسخة المحفوظة فيها {got} عنصر بينما المسجّل {rec}. الفتح لم يغيّر النسخة المخزّنة، والحفظ سيستبدلها بما على الشاشة.",
 "⚠ \"{name}\" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.": "⚠ \"{name}\" حُفظ بنسخة أقدم من التطبيق. إذا جاء من ملف DWG، افتح نفس ملف DWG مرة أخرى: النسخة الجديدة تقرأ منه أكثر بتتغيرش غير لما تحفظ.",

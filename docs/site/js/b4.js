@@ -29,7 +29,7 @@
     PR.unshift(["^CANNOT FINISH CHAINAGE: need at least 2 points to measure\\. Nothing shown\\. Pick the next point, then tap FINISH again\\.$", "لا يمكن الإنهاء: محتاج نقطتين على الأقل. اختر النقطة التالية ثم اضغط إنهاء مرة أخرى."]);
     // v252 reviewers #363/#364/#365: result messages on the data-ar channel, proper Arabic plurals
     const ARN = (n, one, two, few) => { n = +n; return n === 1 ? '1 ' + one : n === 2 ? two : (n >= 3 && n <= 10) ? n + ' ' + few : n + ' ' + one; };
-    const kept = h => h ? ' (بقي ' + h + ' مخفي)' : '';
+    const kept = h => h ? ' (ظل ' + h + ' مخفيًا)' : '';
     const skip = h => h ? ' (تم تخطي ' + h + ' مخفي)' : '';
     // #366: dual adjective agreement + DXF skipped-type names with ARN plurals
     const arDup = n => (+n === 2) ? 'نقطتين مكررتين' : ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' مكررة';
@@ -47,12 +47,12 @@
     PR.unshift(["^DELETED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم حذف ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
     PR.unshift(["^MOVED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم نقل ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
     PR.unshift(["^ROTATED (\\d+) ITEM\\(S\\) by (\\S+)°(?: \\((\\d+) hidden kept\\))?$", (m, n, d, h) => 'تم تدوير ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' بزاوية ' + d + '°' + kept(h)]);
-    PR.unshift(["^MIRRORED (\\d+) ITEM\\(S\\) \\(originals kept\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم قلب ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (الأصول محفوظة' + (h ? '، بقي ' + h + ' مخفي' : '') + ')']);
+    PR.unshift(["^MIRRORED (\\d+) ITEM\\(S\\) \\(originals kept\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم قلب ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (الأصول محفوظة' + (h ? '، ظل ' + h + ' مخفيًا' : '') + ')']);
     PR.unshift(["^SCALED (\\d+) ITEM\\(S\\) x(\\S+)(?: \\((\\d+) hidden kept\\))?$", (m, n, f, h) => 'تم تحجيم ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' ×' + f + kept(h)]);
     PR.unshift(["^(\\d+) item\\(s\\): layer = (.+?)(?: \\((\\d+) hidden skipped\\))?$", (m, n, v, h) => ARN(n, 'عنصر', 'عنصران', 'عناصر') + ': الطبقة = ' + v + skip(h)]);
     PR.unshift(["^(\\d+) item\\(s\\): color = (.+?)(?: \\((\\d+) hidden skipped\\))?$", (m, n, v, h) => ARN(n, 'عنصر', 'عنصران', 'عناصر') + ': اللون = ' + v + skip(h)]);
     PR.unshift(["^MOVED TO LAYER: (.+?)(?: \\((\\d+) hidden skipped\\))?$", (m, v, h) => 'تم النقل إلى الطبقة: ' + v + skip(h)]);
-    PR.unshift(["^DELETED the whole block / dimension \\((\\d+) parts\\)(?: \\((\\d+) hidden part\\(s\\) kept\\))?$", (m, n, h) => 'تم حذف الكتلة/البعد بالكامل (' + ARN(n, 'جزء', 'جزءان', 'أجزاء') + (h ? '، بقي ' + h + ' مخفي' : '') + ')']);
+    PR.unshift(["^DELETED the whole block / dimension \\((\\d+) parts\\)(?: \\((\\d+) hidden part\\(s\\) kept\\))?$", (m, n, h) => 'تم حذف الكتلة/البعد بالكامل (' + ARN(n, 'جزء', 'جزءان', 'أجزاء') + (h ? '، ظل ' + h + ' مخفيًا' : '') + ')']);
     PR.unshift(["^ITEM DELETED$", "تم حذف العنصر"]);
     // v263e (Main 23:52): one complete Arabic sentence per prompt state, Arabic only
     PR.unshift(["^PAN: drag to move the view\\. Tap an item to select it\\.$", "التمرير: اسحب لتحريك العرض. اضغط على عنصر لتحديده."]);
@@ -61,7 +61,7 @@
        Arabic). The Arabic of the third line is the wording the map already uses for that sentence; the two PAN lines are new
        and are reported to Main for Mando to read. */
     PR.unshift(["^Tap an item to select it\\.?$", "اضغط عنصراً لتحديده."]);
-    PR.unshift(["PAN ON: one finger moves the view, the command stays armed", "تحريك مفعّل: إصبع واحد يحرّك العرض، والأمر يبقى جاهزاً."]);
+    PR.unshift(["PAN ON: one finger moves the view, the command stays armed", "تحريك مفعّل: إصبع واحد يحرّك العرض، والأمر يظل جاهزًا."]);
     PR.unshift(["^PAN OFF$", "التحريك متوقف."]);
     PR.unshift(["^SELECT: nothing at tap \\(drag a window for many\\)$", "التحديد: لا شيء عند هذه النقطة."]);
     PR.unshift(["^SELECT: drag RIGHT = WINDOW[\\s\\S]*$", "اسحب إطارًا لتحديد أكثر من عنصر."]);
@@ -842,7 +842,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<p class="sc-pg-sub">'+bi('Before you start, the app asks for these permissions. It works without them, but these features need them:','قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:')+'</p>' +
             row((window.SC_ico||(()=>''))('pin'), bi('Location (GPS)','الموقع (GPS)'), bi('Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.','يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط GPS. موقعك لا يغادر هذا الجهاز.')) +
             row((window.SC_ico||(()=>''))('bell'), bi('Notifications','الإشعارات'), bi('Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.','تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة GPS.')) +
-            row((window.SC_ico||(()=>''))('disk'), bi('Local storage','التخزين المحلي'), bi('Your drawings stay saved on this device. No account, no upload, everything works offline.','رسوماتك تبقى محفوظة على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.')) +
+            row((window.SC_ico||(()=>''))('disk'), bi('Local storage','التخزين المحلي'), bi('Your drawings stay saved on this device. No account, no upload, everything works offline.','تُحفظ رسوماتك على هذا الجهاز. بدون حساب وبدون رفع، كل شيء يعمل بدون إنترنت.')) +
             '<div class="sc-pg-btns">' +
             '<button class="m-btn ok" id="scPgAllow">'+bi('ALLOW &amp; START','السماح والبدء')+'</button>' +
             '<button class="m-btn" id="scPgSkip">'+bi('START WITHOUT','البدء بدون أذونات')+'</button>' +
@@ -2628,7 +2628,7 @@ window.SC_acadText = function (t) {
         if (nt.rbcrObjs) nn.push(NAR(nt.rbcrObjs) + ' كائن حديد (Autodesk Structural Detailing) مرسوم من رسوماته المخزنة: ' + NAR(nt.rbcrDrawn) + ' خط وقوس ودائرة وتعبئة ونص');
         if (nt.rbcrBad) nn.push((nt.rbcrBad === 1 ? 'سجل رسم حديد واحد كان' : NAR(nt.rbcrBad) + ' سجل رسم حديد كانت') + ' تالفًا أو غير مقروء وتم تخطيه');
         if (nt.rbcrSkip) nn.push('رسومات حديد لم تُفك (لم تُرسم): ' + Object.keys(nt.rbcrSkip).map(k => NAR(nt.rbcrSkip[k]) + ' ' + k).join(', '));
-        if (nt.invis) nn.push(NAR(nt.invis) + ' عنصر معلَّم كغير مرئي في الأصل بقي مخفيًا (لم يُرسم، كما في أوتوكاد)');
+        if (nt.invis) nn.push(NAR(nt.invis) + ' عنصر معلَّم كغير مرئي في الأصل ظل مخفيًا (لم يُرسم، كما في أوتوكاد)');
         if (nt.hatchNoFill) nn.push(NAR(nt.hatchNoFill) + ' تعبئة HATCH بلا نمط مقروء رُسمت كحدود فقط');
         if (nt.mleader) nn.push(NAR(nt.mleader) + ' خط إشارة متعدد رُسم كنص وخطوط');
         if (nt.mline) nn.push(NAR(nt.mline) + ' خط متعدد MLINE رُسم كخط واحد');
