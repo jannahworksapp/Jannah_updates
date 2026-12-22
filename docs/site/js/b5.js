@@ -782,6 +782,7 @@
     const S = (b) => '<svg viewBox="0 0 240 170" width="100%" style="max-width:340px;background:#0d1117;border-radius:8px;display:block;margin:10px auto" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">' + b + '</svg>';
     const L = (x1, y1, x2, y2, c, w, d) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (c || '#3fb950') + '" stroke-width="' + (w || 3) + '"' + (d ? ' stroke-dasharray="5"' : '') + '/>';
     const P = (x, y, c) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + (c || '#ffd54f') + '"/>';
+    const TW = (en, ar) => (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? ar : en;
     const T = (x, y, t, c, s) => '<text x="' + x + '" y="' + y + '" fill="' + (c || '#c9d1d9') + '" font-size="' + (s || 12) + '">' + t + '</text>';
     const B = '#58a6ff', G = '#3fb950', Y = '#ffd54f', R = '#f85149', W = '#c9d1d9';
     const arrow = '<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6z" fill="#58a6ff"/></marker></defs>';
@@ -823,11 +824,11 @@
         grid: S('<rect x="40" y="30" width="160" height="100" fill="none" stroke="#3fb950"/>' + L(93, 30, 93, 130, G, 1) + L(147, 30, 147, 130, G, 1) + L(40, 63, 200, 63, G, 1) + L(40, 97, 200, 97, G, 1) + T(60, 155, 'Grid: Cut / Fill', Y)),
         conv: S(T(30, 70, 'Lat / Lon', Y, 18) + L(30, 85, 210, 85, B, 3) + T(30, 120, 'E / N (UTM)', G, 18) + T(60, 150, 'Zone 35N', W)),
         imp: S('<rect x="40" y="40" width="70" height="90" fill="none" stroke="#58a6ff"/>' + T(52, 90, 'File', B, 16) + L(115, 85, 190, 85, G, 3) + P(195, 85)),
-        exp: S('<rect x="130" y="40" width="70" height="90" fill="none" stroke="#58a6ff"/>' + T(142, 90, 'File', B, 16) + L(40, 85, 120, 85, G, 3) + P(40, 85)),
+        exp: S('<rect x="130" y="40" width="70" height="90" fill="none" stroke="#58a6ff"/>' + T(142, 90, TW('File', '\u0645\u0644\u0641'), B, 16) + L(40, 85, 120, 85, G, 3) + P(40, 85)),
         table: S('<rect x="30" y="30" width="180" height="110" fill="none" stroke="#58a6ff"/>' + L(30, 55, 210, 55, B, 1) + L(80, 30, 80, 140, B, 1) + L(130, 30, 130, 140, B, 1) + T(45, 48, 'ID', W) + T(95, 48, 'E', W) + T(145, 48, 'N', W)),
-        dup: S(P(100, 85, R) + P(108, 90, '#ffd54f') + T(60, 125, 'Duplicates', R, 16)),
-        snap: S(L(40, 120, 200, 60) + '<rect x="110" y="75" width="20" height="20" fill="none" stroke="#ffd54f" stroke-width="2"/>' + T(80, 140, 'Snap marker', Y)),
-        gps: S('<circle cx="120" cy="85" r="30" fill="none" stroke="#58a6ff" stroke-dasharray="4"/>' + P(120, 85, R) + T(80, 140, 'GPS ±1 to 5 m', W)),
+        dup: S(P(100, 85, R) + P(108, 90, '#ffd54f') + T(60, 125, TW('Duplicates', '\u0645\u0643\u0631\u0631'), R, 16)),
+        snap: S(L(40, 120, 200, 60) + '<rect x="110" y="75" width="20" height="20" fill="none" stroke="#ffd54f" stroke-width="2"/>' + T(80, 140, TW('Snap marker', '\u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637'), Y)),
+        gps: S('<circle cx="120" cy="85" r="30" fill="none" stroke="#58a6ff" stroke-dasharray="4"/>' + P(120, 85, R) + T(80, 140, TW('GPS ±1 to 5 m', 'GPS ±\u0661 \u0625\u0644\u0649 \u0665 \u0645'), W)),
         save: S('<rect x="70" y="40" width="100" height="90" rx="6" fill="none" stroke="#58a6ff" stroke-width="2"/>' + '<rect x="90" y="40" width="50" height="30" fill="#58a6ff55"/>' + T(95, 105, 'Save', B, 16)),
         layers: S('<polygon points="120,40 200,70 120,100 40,70" fill="#3fb95055" stroke="#3fb950"/><polygon points="120,65 200,95 120,125 40,95" fill="#58a6ff55" stroke="#58a6ff"/>')
     };
@@ -1868,7 +1869,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3722';
+window.SC_VERSION = 'v3723';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

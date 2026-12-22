@@ -581,9 +581,10 @@ render = function() {
         ctx.fillStyle = '#1f6feb';
         ctx.beginPath(); ctx.arc(sg.x, sg.y, 7, 0, Math.PI * 2); ctx.fill();
         ctx.font = 'bold 11px Arial';
-        { const t = 'YOU ±' + (liveGpsPos.acc || 0).toFixed(0) + 'm', w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sg.x + 12, sg.y - 22, w + 4, 15); }
+        const _youT = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u0645\u0648\u0642\u0639\u0643 ±' + (liveGpsPos.acc || 0).toFixed(0) + ' \u0645') : ('YOU ±' + (liveGpsPos.acc || 0).toFixed(0) + 'm');
+        { const t = _youT, w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sg.x + 12, sg.y - 22, w + 4, 15); }
         ctx.fillStyle = '#58a6ff';
-        ctx.fillText('YOU ±' + (liveGpsPos.acc || 0).toFixed(0) + 'm', sg.x + 14, sg.y - 10);
+        ctx.fillText(_youT, sg.x + 14, sg.y - 10);
     }
 };
 
