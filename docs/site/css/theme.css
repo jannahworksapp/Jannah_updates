@@ -1363,3 +1363,9 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    z-index only - no position, size, font or spacing is touched. */
 #scStrip, body.sc-dock #scStrip, body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas,
 #scLayMenu, #scQuickMenu, #scOptBar, #scRepBar, #scMagnifier, .sc-update-bar, .sc-gate, .sc-dk { z-index: 205 !important; }
+
+/* v3650 (Main 08:16, measured on v3649): the 44 x 44 touch layer of #scQtTog sat from x=7 to x=51 while the
+   coordinate-system chip (#scZoneChip) starts at x=34, so a tap at (40,95) inside the chip folded the whole quick row
+   instead of being read by the chip. The layer keeps the button's own width and only grows up and down (44 px tall),
+   so it never reaches the chip. Measured after: elementFromPoint(40,95) = scZoneChip at 412, 360 and 320. */
+#scQtTog::after{ width:auto !important; height:44px !important; left:0 !important; right:0 !important; top:-7px !important; bottom:-7px !important; translate:0 !important; }

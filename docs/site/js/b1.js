@@ -4633,7 +4633,12 @@ initMeasureAndCogoMenus();
                 if (base === norm(lastIdle)) { lastIdle = pr.textContent; return; }   // the row is back on GRID/ZOOM
                 try { if (pr.parentElement) pr.parentElement.classList.remove('sc-zg'); } catch (e) { }
                 clearTimeout(timer);
-                timer = setTimeout(function () { lastBase = ''; setIdle(); }, 5000);
+                /* v3650 (Main 08:16, measured on v3649): the idle PAN hint ("تحريك: اسحب لنقل العرض") was written over the
+                   GRID/ZOOM numbers and the numbers only came back 5 s later, so the row showed the hint for the first
+                   seconds and the numbers appeared at +7 s. The hint now gives the row straight back (50 ms); a tool's own
+                   command prompt keeps the old 5 s. The numbers are the resting state from the first frame. */
+                var _isHint = /تحريك: اسحب|PAN: drag/i.test(String(base || ''));
+                timer = setTimeout(function () { lastBase = ''; setIdle(); }, _isHint ? 50 : 5000);
             }).observe(pr, { childList: true, characterData: true, subtree: true });
         } catch (e) { }
         setInterval(function () { if (pr.textContent === lastIdle) { var t = zg(); if (t && t !== lastIdle) setIdle(); } }, 500);
