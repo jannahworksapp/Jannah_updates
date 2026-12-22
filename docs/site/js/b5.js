@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3678';
+window.SC_VERSION = 'v3679';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6672,6 +6672,42 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   window.addEventListener('load', function () { setTimeout(apply, 600); setTimeout(apply, 2000); });
   window.addEventListener('resize', function () { setTimeout(apply, 300); });
   window.addEventListener('orientationchange', function () { setTimeout(apply, 500); });
+})();
+
+/* ===== v3679 (owner's voice order, 22/12): every icon one pixel bigger =====
+   Mando: "الكتابة داخل كل الأيقونات واضح إن الأيقونات حجمها أصغر من حجم الكتابة ... حاول تكبّر الأيقونات بنسبة نص بكسل لو
+   المساحة تسمح" and then "كل الأيقونات ... ممكن تكبر واحد بكسل". Measured on v3678: the dock icon is 15 px against a text
+   ink 18.2-32.6 px wide, the top ribbon 18 px, and each tile keeps 2-3 px above the icon, 4.2-9.8 px under the label and
+   9.2-12.5 px either side - so +1 px fits everywhere. The icon's size is an inline width/height with a matching
+   max-width/max-height (writing width alone changes nothing: the max clamps it back). Only the icon box grows here: no
+   tile, no label, no place, no wording. Event-driven, so an idle board still writes nothing. */
+(function () {
+  if (window.__scIcPlus) return; window.__scIcPlus = 1;
+  var SEL = '#scDock .sc-dk svg, .fab-container .fab-btn svg, #scTopbar .sc-tb svg, .top-ribbon .sc-tb svg';
+  function bump() {
+    try {
+      var list = document.querySelectorAll(SEL);
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i], r = s.getBoundingClientRect();
+        if (!r.width) continue;
+        /* a copy that sits off the screen (a hidden duplicate of the same button) is left alone */
+        if (r.left < -0.5 || r.right > innerWidth + 0.5) continue;
+        var inl = s.style.getPropertyValue('width');
+        var num = parseFloat(inl);
+        if (!num) continue; /* a CSS-sized icon keeps its CSS size: there is no inline base to scale from */
+        if (s.dataset.scIcLast === inl) continue; /* this size is the one we already wrote: never grow twice */
+        var eff = r.width;
+        var t = (num * (eff + 1) / eff).toFixed(2) + 'px';
+        ['width', 'height', 'max-width', 'max-height'].forEach(function (k) { try { s.style.setProperty(k, t, 'important'); } catch (e) { } });
+        s.dataset.scIcLast = t;
+      }
+    } catch (e) { }
+  }
+  window.SC_icPlus = bump;
+  bump();
+  window.addEventListener('load', function () { setTimeout(bump, 700); setTimeout(bump, 2200); });
+  window.addEventListener('resize', function () { setTimeout(bump, 350); });
+  window.addEventListener('orientationchange', function () { setTimeout(bump, 550); });
 })();
 
 /* ===== v3676 (reviewer, v3674 at 320 after a pinch): the GRID/ZOOM line must never change =====
