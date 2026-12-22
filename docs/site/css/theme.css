@@ -1385,6 +1385,9 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    shortened. The prompt cell takes the room it needs and the command field gives it up (it keeps a usable minimum),
    so the row stays one line and the text is never cut. Nothing else in the bar changes size or place. */
 @media (max-width: 360px) {
-  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 0 !important; }
-  #scCmdBar input { flex: 0 1 auto !important; min-width: 54px !important; }
+  /* v3654 (measured on v3653): with the full line at 320 the prompt cell was only 101 px wide and the 50 px shift
+     pushed the text off the left edge (ink started at -34). The cell now takes the room the line needs (>= 50 px of
+     shift + ~110 px of text) and the command field gives it up; the field keeps 54 px, still usable. */
+  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 168px !important; }
+  #scCmdBar input { flex: 0 1 54px !important; min-width: 54px !important; }
 }
