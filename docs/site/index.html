@@ -145,7 +145,15 @@ setTimeout(chk,12000)})();</script>
 <div style="margin-top:2px;font:16px/1.6 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#f3f6f9;direction:rtl;">أدوات دقيقة للميدان</div>
 <div style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, compute and export - accurate work, offline.</div>
 <div style="margin-top:4px;font:14px/1.7 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#bfe3dc;direction:rtl;">ارسم، قِس، احسب، وصدّر - عمل دقيق بلا إنترنت.</div></div>
-<script>(function(){var r=window.SC_FLAGS&&window.SC_FLAGS.religiousText;document.getElementById('scSplRel').parentNode.style.display=r?'':'none';document.getElementById('scSplBlurb').style.display=r?'none':'block'})();</script>
+<script>(function(){/* v3635 (Main 22/12 02:32): Mando's order is that the splash shows the description block, and the basmala stays
+hidden. The old one-liner read window.SC_FLAGS here, before b1.js had defined it, so it always fell into the "no flag" branch by
+accident and nobody could tell what the rule was. The rule is now written down and applied whatever order the scripts load in:
+the description block is the splash copy (shown), the basmala block stays hidden. The verse block still follows
+SC_FLAGS.religiousText in b1.js, so the 100 verses are untouched. */
+function scSplashCopy(){var rel=document.getElementById('scSplRel'),bl=document.getElementById('scSplBlurb');if(!rel||!bl)return false;
+var r=!!(window.SC_FLAGS&&window.SC_FLAGS.religiousText);
+rel.parentNode.style.display='none';bl.style.display='block';return r;}
+if(!scSplashCopy()){var _n=0,_iv=setInterval(function(){if(window.SC_FLAGS||++_n>60){clearInterval(_iv);scSplashCopy();}},50);}})();</script>
 <div id="scSplMid">
 <img id="scSplLogo" src="icons/logo.svg" alt="JannahCAD" width="216" height="216" style="width:min(216px,27vh);height:min(216px,27vh)">
 <div id="scSplApp">JannahCAD</div>
