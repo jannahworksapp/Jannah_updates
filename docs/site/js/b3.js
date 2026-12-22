@@ -2357,7 +2357,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         pbar = document.createElement('div'); pbar.id = 'scPrompt'; pbar.style.display = 'none'; document.body.appendChild(pbar);
         const upd = () => {
             const t0 = (src.innerText || '').trim();
-            const t = (window.SC_langHalf ? window.SC_langHalf(t0) : t0);   /* v3634: only the interface language's half */
+            /* v3748: an Arabic-only line has no second half to pick; SC_langHalf split "أمر: نمط النص (الخط / الارتفاع)" on the
+               slash and left "الارتفاع)". Only split when the line actually carries Latin. */
+            const _isArNow = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
+            const t = ((_isArNow && !/[A-Za-z]/.test(t0)) ? t0 : (window.SC_langHalf ? window.SC_langHalf(t0) : t0));
             if (!document.body.classList.contains('sc-dock') || !t || /^(MODE:|\u0627\u0644\u0648\u0636\u0639:)/i.test(t)) { pbar.style.display = 'none'; return; }
             { const ar = window.SC_arPrompt ? window.SC_arPrompt(t) : ''; const isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar');
               // v263e (Main 23:52): Arabic UI shows the Arabic sentence alone, never the English line with Arabic under it

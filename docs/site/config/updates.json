@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3747",
-  "releaseNotes": "v3747: البابل — «تمت الإعادة» و«تم إنشاء خط» بالعربي بدل REDO DONE / LINE CREATED.",
+  "latestVersion": "v3748",
+  "releaseNotes": "v3748: البابل الأصفر — السطر العربي اللي فيه «/» كان بيتقطع (نمط النص كان يظهر «الارتفاع)»)؛ بقى كامل.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
