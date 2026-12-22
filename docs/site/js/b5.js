@@ -6981,7 +6981,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (busy || !isAr()) return;
     var el = document.getElementById('cmdPrompt'); if (!el) return;
     var t = el.innerText || ''; if (!t) return;
-    var n = tr(t); if (n === null || n === t) return;
+    var n = tr(t); if (n === null) n = t;
+    /* v3742: lines the rule tables miss (GPS error codes and browser names, a duplicate-check head with a tail). */
+    try {
+      n = String(n)
+        .replace(/^GPS: (PERMISSION_DENIED|POSITION_UNAVAILABLE|TIMEOUT) on (.+?)\. Phone Location may be ON but this browser cannot get a position\. Open this same link in Chrome\./, function (m, c, bn) { var A = { PERMISSION_DENIED: '\u0627\u0644\u0625\u0630\u0646 \u0645\u0631\u0641\u0648\u0636', POSITION_UNAVAILABLE: '\u0627\u0644\u0645\u0648\u0642\u0639 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d', TIMEOUT: '\u0627\u0646\u062a\u0647\u062a \u0627\u0644\u0645\u0647\u0644\u0629' }; return 'GPS: ' + (A[c] || c) + ' \u0639\u0644\u0649 ' + bn + '. \u0642\u062f \u064a\u0643\u0648\u0646 \u0645\u0648\u0642\u0639 \u0627\u0644\u0647\u0627\u062a\u0641 \u0645\u0641\u0639\u0651\u0644\u064b\u0627\u060c \u0644\u0643\u0646 \u0647\u0630\u0627 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639. \u0627\u0641\u062a\u062d \u0646\u0641\u0633 \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064a Chrome.'; })
+        .replace(/^GPS: (PERMISSION_DENIED|POSITION_UNAVAILABLE|TIMEOUT)( \(permission is OK\))?\. Go outdoors \/ open sky and retry\./, function (m, c, ok) { var A = { PERMISSION_DENIED: '\u0627\u0644\u0625\u0630\u0646 \u0645\u0631\u0641\u0648\u0636', POSITION_UNAVAILABLE: '\u0627\u0644\u0645\u0648\u0642\u0639 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d', TIMEOUT: '\u0627\u0646\u062a\u0647\u062a \u0627\u0644\u0645\u0647\u0644\u0629' }; return 'GPS: ' + (A[c] || c) + (ok ? ' (\u0627\u0644\u0625\u0630\u0646 \u0633\u0644\u064a\u0645)' : '') + '. \u0627\u062e\u0631\u062c \u0625\u0644\u0649 \u0627\u0644\u062e\u0644\u0627\u0621 \u0648\u0623\u0639\u062f \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629.'; })
+        .replace(/^CHECK DUPLICATES: (\d+) found/, '\u0641\u062d\u0635 \u0627\u0644\u062a\u0643\u0631\u0627\u0631: \u0648\u064f\u062c\u062f $1')
+        .replace(/PERMISSION_DENIED/g, '\u0627\u0644\u0625\u0630\u0646 \u0645\u0631\u0641\u0648\u0636')
+        .replace(/POSITION_UNAVAILABLE/g, '\u0627\u0644\u0645\u0648\u0642\u0639 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d')
+        .replace(/\bTIMEOUT\b/g, '\u0627\u0646\u062a\u0647\u062a \u0627\u0644\u0645\u0647\u0644\u0629')
+        .replace(/In-app WebView \/ custom browser/g, '\u0645\u062a\u0635\u0641\u062d \u062f\u0627\u062e\u0644 \u062a\u0637\u0628\u064a\u0642 / \u0645\u062a\u0635\u0641\u062d \u0645\u062e\u0635\u0635')
+        .replace(/Chrome-engine browser \(Chrome, Via, Brave or similar\)/g, '\u0645\u062a\u0635\u0641\u062d \u0628\u0646\u0648\u0627\u0629 Chrome');
+    } catch (e) { }
+    if (n === t) return;
     /* v3741: the command line "أمر: <English command name>" must carry the Arabic name; map the name through SC_arLabel. */
     try { var _mm = /^(\u0623\u0645\u0631|\u0627\u0644\u0623\u0645\u0631):\s*(.+)$/.exec(String(n).trim()); if (_mm) { var _lb = (window.SC_arLabel && window.SC_arLabel(_mm[2].trim())) || ''; if (_lb) n = _mm[1] + ': ' + _lb; } } catch (e) { }
     busy = true;
