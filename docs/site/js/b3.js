@@ -851,7 +851,7 @@
 // ===== js/seldetail.js =====
 // v3638: the selection strip is finished but NOT shown in a published version yet - the owner decides whether a new strip
 // appears on screen. One line turns it on: window.SC_SELINFO = true. The timer below keeps running either way.
-window.SC_SELINFO = window.SC_SELINFO === true;
+window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip is ON. One line back to false hides it again - nothing else changes. */
 // SurveyCAD Pro v158 - selection details strip (top, under the toolbar): real data of the selected item(s) only.
 (function () {
     const f3 = v => (typeof v === 'number' && isFinite(v)) ? v.toFixed(3) : '-';
