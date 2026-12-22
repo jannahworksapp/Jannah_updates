@@ -4082,7 +4082,7 @@ initMeasureAndCogoMenus();
             var ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
             /* v3697 (Main 22/12, owner's 9 px floor): at 300 and below the full sentence does not fit at 9 px, so the WORDS are
                shortened and the two numbers stay exactly as they are: "G 100m \u00b7 \u00d70.61". 340 and above keeps the full line. */
-            if (!ar) { if (innerWidth <= 300) { var g0 = String(nd.gt || '').replace(/^GRID: /, ''), z0 = String(nd.zt || '').replace(/^ZOOM x/, ''); return 'G ' + g0 + ' \u00b7 \u00d7' + z0; } return (nd.gt || '') + '   ' + (nd.zt || ''); }
+            if (!ar) { if (innerWidth <= 300) { var g0 = String(nd.gt || '').replace(/^GRID: /, ''), z0 = String(nd.zt || '').replace(/^ZOOM x/, ''); return 'Grid ' + g0 + ' \u00b7 \u00d7' + z0; } return (nd.gt || '') + '   ' + (nd.zt || ''); }
             /* the numbers stay left-to-right inside the Arabic line: LRI/PDI around each run, exactly like the canvas note */
             var g = String(nd.gt || '').replace(/^GRID: /, ''), z = String(nd.zt || '').replace(/^ZOOM x/, '');
             /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
