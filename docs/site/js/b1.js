@@ -4080,7 +4080,9 @@ initMeasureAndCogoMenus();
         try {
             var nd = window.__nd; if (!nd) return '';
             var ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
-            if (!ar) return (nd.gt || '') + '   ' + (nd.zt || '');
+            /* v3697 (Main 22/12, owner's 9 px floor): at 300 and below the full sentence does not fit at 9 px, so the WORDS are
+               shortened and the two numbers stay exactly as they are: "G 100m \u00b7 \u00d70.61". 340 and above keeps the full line. */
+            if (!ar) { if (innerWidth <= 300) { var g0 = String(nd.gt || '').replace(/^GRID: /, ''), z0 = String(nd.zt || '').replace(/^ZOOM x/, ''); return 'G ' + g0 + ' \u00b7 \u00d7' + z0; } return (nd.gt || '') + '   ' + (nd.zt || ''); }
             /* the numbers stay left-to-right inside the Arabic line: LRI/PDI around each run, exactly like the canvas note */
             var g = String(nd.gt || '').replace(/^GRID: /, ''), z = String(nd.zt || '').replace(/^ZOOM x/, '');
             /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
@@ -4089,6 +4091,7 @@ initMeasureAndCogoMenus();
                The short "5m x10" form and the .0 compaction are gone: 320 shows the full Arabic line exactly like 412.
                The room comes from the row's distribution, never from shortening the text. */
 
+            if (innerWidth <= 300) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
             return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }
@@ -4100,9 +4103,9 @@ initMeasureAndCogoMenus();
     try { window.__prFitSize = function () { return prFitSize(); }; } catch (e) { }
     function prFitSize() {
         /* v3697 (Main 22/12): the largest size at which the LONGEST readout still fits the cell, measured on the real row:
-           8 px at 300 and below (270), 10 px from 301 to 340 (320), 11 px above that (360/412). One number per width for
+           9 px at 300 and below (the owner's 9 px floor), 10 px from 301 to 340, 11 px above that. One number per width for
            both languages, so the line never changes size between loads or while zooming. */
-        return innerWidth <= 300 ? 8 : (innerWidth <= 340 ? 10 : 11);
+        return innerWidth <= 300 ? 9 : (innerWidth <= 340 ? 10 : 11);
     }
     function setIdle() {
         var t = zg(); if (!t || !pr) return; lastIdle = t;
