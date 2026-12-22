@@ -32,7 +32,7 @@
             '<div id="cv2Prev" class="cv2-note"></div></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">FORMAT</div>' +
             '<div id="cv2Det" class="cv2-note" style="margin:0 0 4px;"></div>' +
-            '<div class="sc-chips" id="fmCcDir"><button class="sc-chip on" data-v="fwd">Lat/Lon to UTM</button><button class="sc-chip" data-v="inv">UTM to Lat/Lon</button></div>' +
+            '<div class="sc-chips" id="fmCcDir"><button class="sc-chip on" data-v="fwd">' + ("+A+" ? '\u062e\u0637 \u0627\u0644\u0637\u0648\u0644/\u0627\u0644\u0639\u0631\u0636 \u0625\u0644\u0649 UTM' : 'Lat/Lon to UTM') + '</button><button class="sc-chip" data-v="inv">' + ("+A+" ? 'UTM \u0625\u0644\u0649 \u062e\u0637 \u0627\u0644\u0637\u0648\u0644/\u0627\u0644\u0639\u0631\u0636' : 'UTM to Lat/Lon') + '</button></div>' +
             '<div id="cv2Amb" style="display:none;margin-top:6px;"><div class="cv2-note" style="color:#f0b429;margin:0 0 4px;">The file does not say which column is which. Both orders are possible. Choose:</div><div class="sc-chips"><button class="sc-chip" id="cv2OLL">Lat, Lon</button><button class="sc-chip" id="cv2OLO">Lon, Lat</button></div></div>' +
             '<label class="cv2-top" style="margin-top:6px;"><input type="checkbox" id="cv2Sw"><span>Swap the two columns</span></label>' +
             '<div id="cv2Ex" class="cv2-note"></div><div id="cv2Chg"></div></div>' +

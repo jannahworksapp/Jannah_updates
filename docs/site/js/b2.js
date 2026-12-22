@@ -4635,7 +4635,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         let sysOpts = window.SC_zoneOptsHtml(activeCoordSys);
         const html =
             '<div class="sc-set-section"><div class="sc-set-title">Direction</div>' +
-            '<div class="sc-chips" id="fmCcDir"><button class="sc-chip on" data-v="fwd">Lat/Lon → UTM</button><button class="sc-chip" data-v="inv">UTM → Lat/Lon</button></div></div>' +
+            '<div class="sc-chips" id="fmCcDir"><button class="sc-chip on" data-v="fwd">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u062e\u0637 \u0627\u0644\u0637\u0648\u0644/\u0627\u0644\u0639\u0631\u0636 \u0625\u0644\u0649 UTM' : 'Lat/Lon \u2192 UTM') + '</button><button class="sc-chip" data-v="inv">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'UTM \u0625\u0644\u0649 \u062e\u0637 \u0627\u0644\u0637\u0648\u0644/\u0627\u0644\u0639\u0631\u0636' : 'UTM \u2192 Lat/Lon') + '</button></div></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Zone</div>' +
             '<select id="fmCcSys">' + sysOpts + '</select>' +
             '<label style="font-size:12px;display:block;margin-top:6px;"><input type="checkbox" id="fmCcAuto" checked style="width:auto;"> AUTO zone from longitude (workbook: INT((lon+180)/6)+1)</label></div>' +
