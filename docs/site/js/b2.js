@@ -3277,7 +3277,7 @@ window.SC_pickLayout = function (v) {
             '<div style="height:8px;"></div>' +
             chipRow([{ v: 'auto', t: 'Text Auto-Scale' }, { v: 'fixed', t: 'Fixed Pixels' }], o => o.v === txtMode, 'scSetTxtMode') +
             '<div style="height:8px;"></div>' +
-            chipRow([1, 2, 3.5, 5, 10].map(h => ({ v: h, t: h + 'm text' })), o => Math.abs(o.v - txtHeightM) < 1e-9, 'scSetTxtH') +
+            chipRow([1, 2, 3.5, 5, 10].map(h => ({ v: h, t: (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u0646\u0635 ' + ({1:'\u0661',2:'\u0662','3.5':'\u0663\u066b\u0665',5:'\u0665',10:'\u0661\u0660'}[h]) + '\u0645') : h + 'm text' })), o => Math.abs(o.v - txtHeightM) < 1e-9, 'scSetTxtH') +
             '<div style="height:8px;"></div>' +
             chipRow([{ v: 'decl', t: 'Declutter Labels' }], () => txtDeclutter, 'scSetTxtDecl') +
             '<div class="sc-note">Theme restyles menus and panels. Interface: side rail (vertical buttons), folder sheet (one COMMANDS button) or classic top tabs. Text Auto-Scale: annotations grow/shrink with zoom at the chosen meter height; Declutter hides overlapping labels when zoomed out.</div></div>' +
@@ -3288,7 +3288,7 @@ window.SC_pickLayout = function (v) {
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scSetImport">Import File</button>' +
             '<button class="m-btn red" id="scSetNew">New Project</button></div>' +
             '<div class="sc-note" id="scSetBk"></div></div>' +
-            '<div class="sc-set-section"><div class="sc-set-title">About</div><div class="m-row"><button class="m-btn" style="background:#30363d;" id="scSetLic">Licenses &amp; Notices</button></div></div>' +
+            '<div class="sc-set-section"><div class="sc-set-title">About</div><div class="m-row"><button class="m-btn" style="background:#30363d;" id="scSetLic">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0627\u0644\u062a\u0631\u0627\u062e\u064a\u0635 \u0648\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a' : 'Licenses &amp; Notices') + '</button></div></div>' +
 
             '<div class="m-row"><button class="m-btn ok" id="scSetSavePrefs">SAVE AS MY DEFAULTS</button></div>' +
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scSetReset">Reset To App Defaults</button>' +
@@ -3805,7 +3805,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         // the global entities array for the length of the call and restored straight after (synchronous, nothing else runs).
         { v: 'dxf', t: 'AutoCAD (.dxf)', gen: () => { const list = getScoped(); const orig = entities.slice(); try { entities.length = 0; list.forEach(e => entities.push(e)); return capture(exportDXF); } finally { entities.length = 0; orig.forEach(e => entities.push(e)); } }, mime: 'application/dxf' },
         { v: 'kml', t: 'Google Earth (.kml)', gen: () => capture(exportKML), mime: 'application/vnd.google-earth.kml+xml' },
-        { v: 'kmz', t: 'Google Earth zipped (.kmz)', gen: () => { const u = new TextEncoder().encode(SC_kmlBuild()); return SC_fmt.buildZip([{ name: 'doc.kml', data: u }]); }, mime: 'application/vnd.google-earth.kmz', bin: true },
+        { v: 'kmz', t: (document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u062c\u0648\u062c\u0644 \u0625\u064a\u0631\u062b (.kmz)' : 'Google Earth zipped (.kmz)', gen: () => { const u = new TextEncoder().encode(SC_kmlBuild()); return SC_fmt.buildZip([{ name: 'doc.kml', data: u }]); }, mime: 'application/vnd.google-earth.kmz', bin: true },
         { v: 'gsi', t: 'Leica (.gsi)', gen: () => capture(exportLeicaGSI), mime: 'text/plain' },
         { v: 'sdr', t: 'Sokkia (.sdr)', gen: () => capture(exportSokkiaSDR), mime: 'text/plain' },
         // --- Phase 3: advanced formats (builders live in js/formats.js) ---
@@ -3819,7 +3819,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         { v: 'svg', t: 'Drawing (.svg)', gen: () => SC_fmt.buildSVG(getScoped(), { layers: printLayers }), mime: 'image/svg+xml' },
         /* v3519 (owner 20 Dec): the DXF writer existed (SC_buildDXF, b5.js:42) but had no route in Save As, so the command
            name in the 84-command catalogue led nowhere. It is a format in this existing list - no new button, no new dialog. */
-        { v: 'dxf', t: 'AutoCAD DXF (.dxf)', gen: () => window.SC_buildDXF((window.getExportEntitiesAll || window.getExportEntities)()), mime: 'application/dxf' },
+        { v: 'dxf', t: (document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0623\u0648\u062a\u0648\u0643\u0627\u062f DXF (.dxf)' : 'AutoCAD DXF (.dxf)', gen: () => window.SC_buildDXF((window.getExportEntitiesAll || window.getExportEntities)()), mime: 'application/dxf' },
         { v: 'png', t: 'Image (.png)', gen: () => SC_fmt.dataURLtoBytes(SC_fmt.buildPNGDataURL({ area: pngOpts.area, layers: printLayers })), mime: 'image/png', bin: true },
         { v: 'pdf', t: 'Drawing (.pdf)', gen: () => SC_fmt.buildPDF(getScoped(), Object.assign({}, pdfOpts, { layers: printLayers })), mime: 'application/pdf', bin: true },
         { v: 'shp', t: 'Shapefile (.zip)', ext: 'zip', gen: () => SC_fmt.buildShapefileZip(getScoped()), mime: 'application/zip', bin: true }

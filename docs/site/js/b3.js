@@ -240,7 +240,7 @@
             '<div class="bar"><button class="m-btn" id="c2PasteB" style="background:#30363d;">' + B('Paste') + '</button><button class="m-btn" id="c2ImpB" style="background:#30363d;">' + B('Import file') + '</button></div>' +
             '<div class="row2"><div><label>' + B('Adjustment') + '</label><select id="c2Meth"><option value="bowditch">Bowditch (compass)</option><option value="transit">Transit</option></select></div><div><label>' + B('Decimals') + '</label><select id="c2Dec"><option>3</option><option>4</option><option>5</option></select></div></div>' +
             '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;direction:rtl;unicode-bidi:plaintext;text-align:right;">' + B('Closed loop back to start') + ' - ON / OFF?</label>' +
-            '<button class="m-btn" id="c2ClosedOn" style="flex:1;">ON</button><button class="m-btn" id="c2ClosedOff" style="flex:1;">OFF</button></div>' +
+            '<button class="m-btn" id="c2ClosedOn" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0645\u0641\u0639\u0651\u0644' : 'ON') + '</button><button class="m-btn" id="c2ClosedOff" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0645\u0639\u0637\u0651\u0644' : 'OFF') + '</button></div>' +
             '<div id="c2Msg" class="kv bad"></div><div class="bar"><button class="m-btn ok" id="c2Next" style="flex:1 1 100%;">' + B('Next: review') + '</button></div></div>';
         showModal('Traverse', html); $('universalModal').classList.add('cv2');
         $('c2Mode').value = T.mode; $('c2Txt').value = T.text; $('c2Meth').value = T.method; $('c2Dec').value = T.dec;
@@ -3510,7 +3510,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const crossing = pendingRect.x1 < pendingRect.x0; // right-to-left = crossing (AutoCAD/FastView)
             pendingRect = null;
             entities.forEach((ent, i) => { if (window.SC_entVisible(ent) && entInsideRect(ent, w0, w1, crossing)) selectedIndices.add(i); });
-            cmdPrompt.innerText = (crossing ? 'CROSSING SELECT: ' : 'WINDOW SELECT: ') + selectedIndices.size + ' item(s)';
+            cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ((crossing ? '\u062a\u062d\u062f\u064a\u062f \u0628\u0639\u0628\u0648\u0631: ' : '\u062a\u062d\u062f\u064a\u062f \u0628\u0646\u0627\u0641\u0630\u0629: ') + selectedIndices.size + ' \u0639\u0646\u0635\u0631') : ((crossing ? 'CROSSING SELECT: ' : 'WINDOW SELECT: ') + selectedIndices.size + ' item(s)');
             if (selectedIndices.size > 0 && contPending()) { render(); return; }
             if (selectedIndices.size > 0 && lastTapClient) showQuickMenu(lastTapClient.x, lastTapClient.y);
             render();
