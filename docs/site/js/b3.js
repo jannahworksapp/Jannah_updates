@@ -865,13 +865,13 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         var A = _arI();
         var L = [A ? 'الطبقة ' + (e.layer || '0') : 'Layer ' + (e.layer || '0')], c = colorOf(e); if (c && !A) L.push(String(c));
         switch (e.type) {
-            case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
-            case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + f3(e.p1.e) + ', ' + f3(e.p1.n), (A ? 'النهاية ' : 'End ') + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
+            case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), '\u2066E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z) + '\u2069'].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
+            case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + '\u2066' + f3(e.p1.e) + ', ' + f3(e.p1.n) + '\u2069', (A ? 'النهاية ' : 'End ') + '\u2066' + f3(e.p2.e) + ', ' + f3(e.p2.n) + '\u2069'].concat(L);
             case 'pline': { const p = e.pts || []; const a = [A ? (e.closed ? 'خط متعدد مغلق' : 'خط متعدد') : (e.closed ? 'Closed polyline' : 'Polyline'), A ? (p.length + ' رأس') : (p.length + (p.length === 1 ? ' vertex' : ' vertices') + ''), (A ? 'الطول ' : 'Length ') + f3(plen(p, e.closed)) + (A ? ' م' : ' m')]; if (e.closed) a.push((A ? 'المساحة ' : 'Area ') + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
             case 'rect': return [A ? 'مستطيل' : 'Rectangle'].concat(L);
-            case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n), (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
-            case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
-            case 'text': return [(A ? 'نص "' : 'Text "') + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), (A ? 'الارتفاع ' : 'Height ') + f3(e.h) + (A ? ' م' : ' m')].concat(L);
+            case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + '\u2066' + f3(e.center.e) + ', ' + f3(e.center.n) + '\u2069', (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
+            case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + '\u2066' + f3(e.center.e) + ', ' + f3(e.center.n) + '\u2069'].concat(L);
+            case 'text': return [(A ? 'نص "' : 'Text "') + String(e.text).slice(0, 40) + '"', '\u2066E ' + f3(e.e) + '  N ' + f3(e.n) + '\u2069', (A ? 'الارتفاع ' : 'Height ') + f3(e.h) + (A ? ' م' : ' m')].concat(L);
             default: return [e.type].concat(L);
         }
     }
@@ -3282,8 +3282,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     toolHandlers.set('selRotate', pt => {
         if (!needSelection()) return;
         stepPoints.push({ e: pt.e, n: pt.n });
-        if (stepPoints.length === 1) { cmdPrompt.innerText = 'ROTATE [2/3]: tap REFERENCE direction point'; return; }
-        if (stepPoints.length === 2) { cmdPrompt.innerText = 'ROTATE [3/3]: tap NEW direction point'; return; }
+        if (stepPoints.length === 1) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تدوير [٢/٣]: اضغط نقطة الاتجاه المرجعي' : 'ROTATE [2/3]: tap REFERENCE direction point'); return; }
+        if (stepPoints.length === 2) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تدوير [٣/٣]: اضغط نقطة الاتجاه الجديد' : 'ROTATE [3/3]: tap NEW direction point'); return; }
         const b = stepPoints.at(0), r1 = stepPoints.at(1), r2 = stepPoints.at(2);
         const ang = azOf(b, r2) - azOf(b, r1);
         saveHistory();
@@ -3298,7 +3298,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     toolHandlers.set('selMirror', pt => {
         if (!needSelection()) return;
         stepPoints.push({ e: pt.e, n: pt.n });
-        if (stepPoints.length === 1) { cmdPrompt.innerText = 'MIRROR [2/2]: tap 2ND mirror-line point'; return; }
+        if (stepPoints.length === 1) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'انعكاس [٢/٢]: اضغط نقطة محور الانعكاس الثانية' : 'MIRROR [2/2]: tap 2ND mirror-line point'); return; }
         const a = stepPoints.at(0), b = stepPoints.at(1);
         // v274 (Main 15:23): the same point twice used to push an exact duplicate of every selected item, silently
         { const ax = b.e - a.e, an = b.n - a.n; if (SC_tol.below(ax * ax + an * an, SC_tol.M.TINY)) { stepPoints = new Array(); cmdPrompt.innerText = 'MIRROR: the two axis points are the same, so there is no mirror line. Nothing mirrored'; return; } }
@@ -3325,8 +3325,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     toolHandlers.set('selScale', pt => {
         if (!needSelection()) return;
         stepPoints.push({ e: pt.e, n: pt.n });
-        if (stepPoints.length === 1) { cmdPrompt.innerText = 'SCALE [2/3]: tap REFERENCE length point'; return; }
-        if (stepPoints.length === 2) { cmdPrompt.innerText = 'SCALE [3/3]: tap NEW length point'; return; }
+        if (stepPoints.length === 1) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تغيير المقياس [٢/٣]: اضغط نقطة الطول المرجعي' : 'SCALE [2/3]: tap REFERENCE length point'); return; }
+        if (stepPoints.length === 2) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تغيير المقياس [٣/٣]: اضغط نقطة الطول الجديد' : 'SCALE [3/3]: tap NEW length point'); return; }
         const b = stepPoints.at(0), r1 = stepPoints.at(1), r2 = stepPoints.at(2);
         const d1 = Math.hypot(r1.e - b.e, r1.n - b.n), d2 = Math.hypot(r2.e - b.e, r2.n - b.n);
         if (SC_tol.below(d1, SC_tol.M.POINT)) { cmdPrompt.innerText = 'SCALE: reference length is zero, cancelled'; stepPoints = new Array(); enterSelectMode(); return; }

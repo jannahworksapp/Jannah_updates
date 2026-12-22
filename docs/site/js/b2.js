@@ -370,7 +370,7 @@ function scZoneOutWarn(list) {
         const zOf = p => { try { const gg = gridToLatLon(p.e, p.n, activeCoordSys); const lon = (((gg.lon + 180) % 360) + 360) % 360; return (Math.floor(lon / 6) + 1) + (gg.lat >= 0 ? 'N' : 'S'); } catch (_) { return ''; } };
         const warn = zs => {
             const zl = [...zs].filter(Boolean).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-            return 'WARNING: coordinates look like UTM ' + (zl.length ? zl.join('/') : '?') + ', drawing is UTM ' + zA + hA + ' - check before saving';
+            return (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('تحذير: الإحداثيات تبدو UTM ' + (zl.length ? zl.join('/') : '?') + '، والرسم UTM ' + zA + hA + ' — راجع قبل الحفظ') : ('WARNING: coordinates look like UTM ' + (zl.length ? zl.join('/') : '?') + ', drawing is UTM ' + zA + hA + ' - check before saving');
         };
         const _drawAll = (typeof entities !== 'undefined' && entities ? entities : []).filter(x => x && x.type === 'point' && isFinite(x.e) && isFinite(x.n));
         const _ds = Math.max(1, Math.ceil(_drawAll.length / 4000));
@@ -453,7 +453,7 @@ function centerOnGps(manual) {
             far = ' - FAR FROM DRAWING, check active zone';
         }
     }
-    cmdPrompt.innerText = `CENTERED ON YOU [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m${far}`;
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التمركز على موقعك [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)} م${far}` : `CENTERED ON YOU [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m${far}`);
 }
 
 function toggleOfflineGPS() {
@@ -483,7 +483,7 @@ function toggleOfflineGPS() {
         }
         liveGpsPos = { e: g.e, n: g.n, z: pos.coords.altitude || 0, acc: pos.coords.accuracy };
         updateLiveCoords(liveGpsPos.e, liveGpsPos.n, liveGpsPos.z);
-        cmdPrompt.innerText = `GPS [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `GPS [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)} م` : `GPS [${activeCoordSys}] ±${liveGpsPos.acc.toFixed(1)}m`);
         if (firstFix) {
             // first fix ever: bring the view to the user so the marker is never off-screen
             firstFix = false;
@@ -526,7 +526,7 @@ function recordGpsPoint() {
     if (liveGpsPos.rawAcc != null && Number(liveGpsPos.rawAcc) !== Number(liveGpsPos.acc)) pt.gpsAccRaw = Number(liveGpsPos.rawAcc);
     if (_acc > SC_GPS_WEAK_ACC) pt.gpsWeak = true;
     entities.push(pt);
-    cmdPrompt.innerText = `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)` + (pt.gpsWeak ? ' - WEAK SIGNAL' : '');
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم تسجيل ${id} (±${liveGpsPos.acc.toFixed(1)} م)` : `RECORDED ${id} (±${liveGpsPos.acc.toFixed(1)}m)`) + (pt.gpsWeak ? ' - WEAK SIGNAL' : '');
     render();
     return true;
 }
@@ -744,7 +744,7 @@ function saveProjectLocal() {
     // wait for that write and report its real result, never print a success line before the device confirms it.
     if (window.SC_isBig && SC_isBig()) {
         const _n = entities.length;
-        cmdPrompt.innerText = 'SAVING... / \u062C\u0627\u0631\u064D \u0627\u0644\u062D\u0641\u0638 (' + _n + ' items)';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('جارٍ الحفظ (' + _n + ' عنصر)') : ('SAVING... (' + _n + ' items)'));
         closeModal();
         let _nm = null;
         try { _nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || null; } catch (_) { }
@@ -1305,7 +1305,8 @@ function parseDXF(raw) {
            the file also draws is merged into that boundary above (the parked hatch is dropped), so counting the pushes
            said one more than the drawing held (measured: "DXF IMPORTED: 7 ENTITIES" over 6 items). */
         const _landed = Math.max(0, entities.length - _e0);
-        cmdPrompt.innerText = `DXF IMPORTED: ${_landed} ${_landed === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : ''); } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
+        { const _unAr = ({ metres: 'متر', meters: 'متر', millimetres: 'مليمتر', millimeters: 'مليمتر', centimetres: 'سنتيمتر', centimeters: 'سنتيمتر', feet: 'قدم', inches: 'بوصة' }[String(_un).toLowerCase()] || _un);
+          cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('تم استيراد DXF: ' + _landed + ' عنصر (الوحدة: ' + _unAr + ')' + (_zwOut ? ' | ' + _zwOut : '')) : (`DXF IMPORTED: ${_landed} ${_landed === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '')); } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
 async function newProject() {
@@ -1425,7 +1426,7 @@ function sc_kmlWarn() {
     try {
         const sk = window.SC_kmlSkipped || {}, ks = Object.keys(sk);
         if (ks.length) cmdPrompt.innerText = 'KML: not exported (KML has no such geometry) - ' + ks.map(k => sk[k] + ' ' + k).join(', ');
-        else cmdPrompt.innerText = 'KML EXPORTED';
+        else cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تم تصدير KML' : 'KML EXPORTED');
         try { if (window.SC_sysTick) { /* keep the drawing's own system as it was */ } if (window.SC_dataSys && typeof activeCoordSys !== 'undefined' && window.SC_dataSys !== activeCoordSys) { const w = 'KML EXPORTED, BUT THE COORDINATE SYSTEM CHANGED: drawn in ' + window.SC_dataSys + ', now ' + activeCoordSys + '. Coordinates were NOT converted; every point is placed as if in ' + activeCoordSys + ' / \u062A\u063A\u064A\u0651\u0631 \u0646\u0638\u0627\u0645 \u0627\u0644\u0625\u062D\u062F\u0627\u062B\u064A\u0627\u062A \u0648\u0644\u0645 \u062A\u064F\u062D\u0648\u0651\u0644 \u0627\u0644\u0625\u062D\u062F\u0627\u062B\u064A\u0627\u062A'; cmdPrompt.innerText = w; if (window.SC_toast) SC_toast(w, 9000); } } catch (_) { }
     } catch (_) { }
 }
@@ -4147,7 +4148,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         showModal(((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u0645\u0631\u0627\u062c\u0639\u0629 \u0642\u0628\u0644 \u0627\u0644\u062dفظ' : 'Review before saving', html);
         document.getElementById('universalModal').classList.add('sc-export');
         document.getElementById('scSaBack').onclick = () => openSaveAsModal();
-        { const oi = document.getElementById('scSaOpenIn'); if (oi) oi.onclick = async () => { const r = await window.SC_nativeOpen(new Blob([out], { type: mime }), fname, mime); cmdPrompt.innerText = String(r || ('OPEN IN APP: ' + fname)); closeModal(); }; }
+        { const oi = document.getElementById('scSaOpenIn'); if (oi) oi.onclick = async () => { const r = await window.SC_nativeOpen(new Blob([out], { type: mime }), fname, mime); cmdPrompt.innerText = String(r || (((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'افتح في التطبيق: ' : 'OPEN IN APP: ') + fname)); closeModal(); }; }
         document.getElementById('scSaConfirm').onclick = async () => {
             let res; // v3497: the confirm can never end with the dialog open and no message
             try { cmdPrompt.innerText = 'SAVING: ' + fname; } catch (_) {} // v3498: the line changes on the tap, before any await

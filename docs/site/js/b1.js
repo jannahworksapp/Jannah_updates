@@ -2151,7 +2151,7 @@ function submitManualPoint() {
        view jumped and the point landed somewhere other than where the owner was looking. The view is left exactly as it
        was; a point outside the screen stays outside until the owner pans or zooms himself. */
     render();
-    cmdPrompt.innerText = `POINT ${id} PLOTTED`;
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `رُسمت النقطة ${id}` : `POINT ${id} PLOTTED`);
 }
 // =========================================================================
 // [END DRAW PART 1]
@@ -2160,15 +2160,15 @@ toolHandlers.set('drawPoint', pt => {
     saveHistory();
     const id = 'P' + (entities.filter(x => x.type === 'point').length + 1);
     entities.push({ type: 'point', id: id, e: pt.e, n: pt.n, z: pt.z || 0, code: '', layer: SC_dl('POINTS') });
-    cmdPrompt.innerText = `POINT ${id} ADDED`;
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `أُضيفت النقطة ${id}` : `POINT ${id} ADDED`);
 });
 
 toolHandlers.set('line', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'LINE [2/2]: Pick END point or Snap';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'خط [٢/٢]: حدّد نقطة النهاية أو الالتقاط' : 'LINE [2/2]: Pick END point or Snap');
     } else if (stepPoints.length === 2) {
-        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = 'LINE [2/2]: same point ignored, pick a different END point'; return; }
+        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'خط [٢/٢]: نفس النقطة — اختر نقطة نهاية أخرى' : 'LINE [2/2]: same point ignored, pick a different END point'); return; }
         saveHistory();
         entities.push({ type: 'line', p1: stepPoints.at(0), p2: stepPoints.at(1), layer: SC_dl('LINES') });
         stepPoints = new Array();
@@ -2206,9 +2206,9 @@ toolHandlers.set('pline_finish', () => {
 toolHandlers.set('rect', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'RECT [2/2]: Pick OPPOSITE corner';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'مستطيل [٢/٢]: حدّد الركن المقابل' : 'RECT [2/2]: Pick OPPOSITE corner');
     } else if (stepPoints.length === 2) {
-        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = 'RECT [2/2]: same point ignored, pick a different OPPOSITE corner'; return; }
+        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'مستطيل [٢/٢]: نفس النقطة — اختر الركن المقابل' : 'RECT [2/2]: same point ignored, pick a different OPPOSITE corner'); return; }
         saveHistory();
         const a = stepPoints.at(0), b = stepPoints.at(1);
         const rPts = new Array(
@@ -2225,8 +2225,8 @@ toolHandlers.set('rect', pt => {
 
 toolHandlers.set('rotRect', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'ROT-RECT [2/3]: Pick Base End';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'ROT-RECT [3/3]: Pick Width Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'مستطيل مائل [٢/٣]: حدّد نهاية القاعدة' : 'ROT-RECT [2/3]: Pick Base End');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'مستطيل مائل [٣/٣]: حدّد نقطة العرض' : 'ROT-RECT [3/3]: Pick Width Point');
     else if (stepPoints.length === 3) {
         const p1 = stepPoints.at(0), p2 = stepPoints.at(1), p3 = stepPoints.at(2);
         const dx = p2.e - p1.e, dy = p2.n - p1.n;
@@ -2246,30 +2246,30 @@ toolHandlers.set('rotRect', pt => {
 
 toolHandlers.set('circle', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'CIRCLE [2/2]: Pick RADIUS point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'دائرة بالمركز ونصف القطر [٢/٢]: حدّد نقطة نصف القطر' : 'CIRCLE [2/2]: Pick RADIUS point');
     else if (stepPoints.length === 2) {
-        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = 'CIRCLE [2/2]: same point ignored (radius 0), pick a different RADIUS point'; return; }
+        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'دائرة بالمركز ونصف القطر [٢/٢]: نفس النقطة — اختر نقطة نصف قطر أخرى' : 'CIRCLE [2/2]: same point ignored (radius 0), pick a different RADIUS point'); return; }
         saveHistory();
         const c = stepPoints.at(0), rPt = stepPoints.at(1);
         const rad = Math.hypot(rPt.e - c.e, rPt.n - c.n);
         entities.push({ type: 'circle', center: c, radius: rad, layer: SC_dl('DESIGN') });
         stepPoints = new Array();
-        cmdPrompt.innerText = `CIRCLE R=${rad.toFixed(PRECISION)}m CREATED`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `دائرة نصف قطرها ${rad.toFixed(PRECISION)} م — تم الرسم` : `CIRCLE R=${rad.toFixed(PRECISION)}m CREATED`);
     }
 });
 
 toolHandlers.set('circle2p', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'CIRCLE-DIA [2/2]: Pick 2nd Diameter Pt';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'دائرة بالقطر [٢/٢]: حدّد نقطة القطر الثانية' : 'CIRCLE-DIA [2/2]: Pick 2nd Diameter Pt');
     else if (stepPoints.length === 2) {
-        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = 'CIRCLE-DIA [2/2]: same point ignored, pick a different 2nd point'; return; }
+        if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'دائرة بالقطر [٢/٢]: نفس النقطة — اختر نقطة أخرى' : 'CIRCLE-DIA [2/2]: same point ignored, pick a different 2nd point'); return; }
         const a = stepPoints.at(0), b = stepPoints.at(1);
         const center = { e: (a.e + b.e) / 2, n: (a.n + b.n) / 2, z: (a.z + b.z) / 2 };
         const rad = Math.hypot(b.e - a.e, b.n - a.n) / 2;
         saveHistory();
         entities.push({ type: 'circle', center: center, radius: rad, layer: SC_dl('DESIGN') });
         stepPoints = new Array();
-        cmdPrompt.innerText = `CIRCLE D=${(rad * 2).toFixed(PRECISION)}m CREATED`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `دائرة قطرها ${(rad * 2).toFixed(PRECISION)} م — تم الرسم` : `CIRCLE D=${(rad * 2).toFixed(PRECISION)}m CREATED`);
     }
 });
 
@@ -2287,8 +2287,8 @@ function solveCircleFrom3Pts(p1, p2, p3) {
 
 toolHandlers.set('arc3p', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'ARC [2/3]: Pick Mid Point on Arc';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'ARC [3/3]: Pick End Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'قوس [٢/٣]: حدّد نقطة على منتصف القوس' : 'ARC [2/3]: Pick Mid Point on Arc');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'قوس [٣/٣]: حدّد نقطة النهاية' : 'ARC [3/3]: Pick End Point');
     else if (stepPoints.length === 3) {
         const arc = solveCircleFrom3Pts(stepPoints.at(0), stepPoints.at(1), stepPoints.at(2));
         if (arc) {
@@ -2346,7 +2346,7 @@ toolHandlers.set('offset', async pt => {
         const o = SC_offsetCalc(P.ent, P.d, pt);
         if (!o) { cmdPrompt.innerText = 'OFFSET: distance too large for this shape'; return; }
         saveHistory(); entities.push(o);
-        cmdPrompt.innerText = `OFFSET ${P.d.toFixed(PRECISION)}m CREATED`; return;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `إزاحة موازية ${P.d.toFixed(PRECISION)} م — تم الرسم` : `OFFSET ${P.d.toFixed(PRECISION)}m CREATED`); return;
     }
     /* v3561: the pick under the tap used to build every segment of the drawing as a fresh object first (303,818 of them
        on a 12.7 MB board, 138 ms a tap) and then test them. It walks the same entities in the same order and skips a
@@ -2388,7 +2388,7 @@ toolHandlers.set('offset', async pt => {
 
 toolHandlers.set('leader', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'LEADER [2/2]: Pick Text Location';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'سهم توضيح [٢/٢]: حدّد مكان النص' : 'LEADER [2/2]: Pick Text Location');
     else if (stepPoints.length === 2) {
         const txt = await SC_ask('Enter Leader Note:', (window.SC_lang && window.SC_lang() === 'ar') ? 'وسم / ملاحظة' : 'BM / Note');
         if (txt && txt.trim()) {
@@ -2414,7 +2414,7 @@ toolHandlers.set('drawText', async pt => {
 toolHandlers.set('textLine', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'TEXT-LINE [2/2]: Pick DIRECTION point';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'نص على امتداد خط [٢/٢]: حدّد نقطة الاتجاه' : 'TEXT-LINE [2/2]: Pick DIRECTION point');
         return;
     }
     const p1 = stepPoints[0], p2 = stepPoints[1];
@@ -2529,7 +2529,7 @@ toolHandlers.set('moveItem', pt => {
         cmdPrompt.innerText = 'MOVE [2/3]: Pick Base Point (Snap)';
     } else if (stepPoints.length === 1) {
         stepPoints.push({ e: pt.e, n: pt.n });
-        cmdPrompt.innerText = 'MOVE [3/3]: Pick Destination Point (Snap)';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'نقل عنصر [٣/٣]: حدّد نقطة الوجهة (الالتقاط)' : 'MOVE [3/3]: Pick Destination Point (Snap)');
     } else if (stepPoints.length === 2) {
         const de = pt.e - stepPoints.at(1).e;
         const dn = pt.n - stepPoints.at(1).n;
@@ -2538,7 +2538,7 @@ toolHandlers.set('moveItem', pt => {
             saveHistory();
             const parts = ent.grp ? entities.filter(x => x.grp === ent.grp) : [ent];
             let moved = 0; parts.forEach(x => { const _i = entities.indexOf(x); if (_i >= 0 && window.SC_cow) window.SC_cow(_i); if (SC_moveEntity(x, de, dn)) moved++; });
-            cmdPrompt.innerText = moved ? (parts.length > 1 ? 'ITEM MOVED (' + moved + ' parts)' : 'ITEM MOVED') : 'CANNOT MOVE this item (type: ' + ent.type + ')';
+            cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? (moved ? (parts.length > 1 ? ('تم نقل العنصر (' + moved + ' جزء)') : 'تم نقل العنصر') : ('لا يمكن نقل هذا العنصر (النوع: ' + ent.type + ')')) : (moved ? (parts.length > 1 ? 'ITEM MOVED (' + moved + ' parts)' : 'ITEM MOVED') : 'CANNOT MOVE this item (type: ' + ent.type + ')');
         }
         moveTargetIdx = -1;
         stepPoints = new Array();
@@ -3133,7 +3133,7 @@ initDrawAndEditMenus();
             if (SC_tol.above(L0, SC_tol.M.POINT)) { const d = +dm[1]; toolHandlers.get(activeTool)({ e: b.e + de / L0 * d, n: b.n + dn / L0 * d, z: b.z || 0 }); try { render(); } catch (_) { } return; }
             cmdPrompt.innerText = 'Move the cursor in the direction first, then type the distance.'; return;
         }
-        if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length && window.SC_runByLabel && window.SC_runByLabel(v, true)) return; if (!ah.length) { cmdPrompt.innerText = 'No match / \u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
+        if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length && window.SC_runByLabel && window.SC_runByLabel(v, true)) return; if (!ah.length) { cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'لا توجد نتائج' : 'No match'); return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
         const norm = t => String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (AL[norm(q)]) q = AL[norm(q)]; /* v3497: aliases to commands this app does not have (donut / ellipse / xline / multiline / align). They were removed from AL; without this line the loose 'includes' match below sent 'do' to UNDO and 'el'/'al' to OFFSET - a wrong command is worse than Unknown. */ if (/^(do|el|xl|ml|al)$/.test(norm(q))) { if (window.cmdPrompt || typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = 'Unknown command: ' + v; return; }
         {
             const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
@@ -3639,7 +3639,7 @@ function plotCogoPoint(e, n, z, codeText) {
 const handleDist = pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'DIST [2/2]: Pick 2nd Point';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'مسافة أفقية وسمت [٢/٢]: حدّد النقطة الثانية' : 'DIST [2/2]: Pick 2nd Point');
     } else if (stepPoints.length === 2) {
         const a = stepPoints.at(0), b = stepPoints.at(1);
         const de = b.e - a.e, dn = b.n - a.n, dz = (b.z || 0) - (a.z || 0);
@@ -3681,8 +3681,8 @@ toolHandlers.set('chainage_finish', () => {
 
 toolHandlers.set('angle3', pt => {
     stepPoints.push({ e: pt.e, n: pt.n });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'ANGLE [2/3]: Pick Vertex (Corner)';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'ANGLE [3/3]: Pick End Leg Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'زاوية [٢/٣]: حدّد رأس الزاوية' : 'ANGLE [2/3]: Pick Vertex (Corner)');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'زاوية [٣/٣]: حدّد نقطة نهاية الضلع' : 'ANGLE [3/3]: Pick End Leg Point');
     else if (stepPoints.length === 3) {
         const p1 = stepPoints.at(0), v = stepPoints.at(1), p2 = stepPoints.at(2);
         const a1 = Math.atan2(p1.n - v.n, p1.e - v.e);
@@ -3737,8 +3737,8 @@ toolHandlers.set('areaBound', pt => {
 
 toolHandlers.set('perpDist', pt => {
     stepPoints.push({ e: pt.e, n: pt.n });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'PERP DIST [2/3]: Pick Line End';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'PERP DIST [3/3]: Pick Target Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'المسافة العمودية على خط [٢/٣]: حدّد نهاية الخط' : 'PERP DIST [2/3]: Pick Line End');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'المسافة العمودية على خط [٣/٣]: حدّد النقطة الهدف' : 'PERP DIST [3/3]: Pick Target Point');
     else if (stepPoints.length === 3) {
         const a = stepPoints.at(0), b = stepPoints.at(1), p = stepPoints.at(2);
         const dx = b.e - a.e, dy = b.n - a.n, len = Math.hypot(dx, dy);
@@ -3789,7 +3789,7 @@ function runStakeoutAz() {
     const id = plotCogoPoint(e0 + dd * Math.sin(rad), n0 + dd * Math.cos(rad), 0, 'SO_AZ');
     closeModal();
     render(); /* v3529: plotting never moves the view (same rule as POINT) */
-    cmdPrompt.innerText = `STAKED ${id}`;
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التوقيع ${id}` : `STAKED ${id}`);
 }
 
 function openStakeoutDeltaModal() {
@@ -3816,13 +3816,13 @@ function runStakeoutDelta() {
     const id = plotCogoPoint(e0 + de / soUF(), n0 + dn / soUF(), 0, 'SO_DL');
     closeModal();
     render(); /* v3529: plotting never moves the view (same rule as POINT) */
-    cmdPrompt.innerText = `STAKED ${id}`;
+    cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التوقيع ${id}` : `STAKED ${id}`);
 }
 
 toolHandlers.set('soAngDist', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'SO-ANG [2/2]: Pick Backsight Point';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'انعطاف زاوية [٢/٢]: حدّد نقطة الرجوع' : 'SO-ANG [2/2]: Pick Backsight Point');
     } else if (stepPoints.length === 2) {
         const stn = stepPoints.at(0), bs = stepPoints.at(1);
         const angDeg = parseFloat(await SC_askNum('Turn Angle Right from BS (Decimal Deg):', '90'));
@@ -3831,7 +3831,7 @@ toolHandlers.set('soAngDist', async pt => {
             const bsAz = Math.atan2(bs.e - stn.e, bs.n - stn.n);
             const targetAz = bsAz + (angDeg * Math.PI / 180);
             const id = plotCogoPoint(stn.e + dist * Math.sin(targetAz), stn.n + dist * Math.cos(targetAz), stn.z, 'SO_ANG');
-            cmdPrompt.innerText = `STAKED ${id}`;
+            cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التوقيع ${id}` : `STAKED ${id}`);
         }
         stepPoints = new Array();
     }
@@ -3843,7 +3843,7 @@ function zAt(p1, p2, r) { const z1 = (typeof p1.z === 'number' ? p1.z : 0), z2 =
 toolHandlers.set('soOff2Pt', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = 'SO-OFF [2/2]: Pick Direction Point P2';
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'انعطاف مسافة أفقية وسمت [٢/٢]: حدّد نقطة الاتجاه P2' : 'SO-OFF [2/2]: Pick Direction Point P2');
     } else if (stepPoints.length === 2) {
         const p1 = stepPoints.at(0), p2 = stepPoints.at(1);
         const dx = p2.e - p1.e, dy = p2.n - p1.n, len = Math.hypot(dx, dy);
@@ -3854,7 +3854,7 @@ toolHandlers.set('soOff2Pt', async pt => {
             const off = parseFloat(await SC_askNum('Perp Offset (+Right / -Left) in meters:', '2.000')) / scF2();
             if (!isNaN(along) && !isNaN(off)) {
                 const id = plotCogoPoint(p1.e + ux * along + rx * off, p1.n + uy * along + ry * off, zAt(p1, p2, len ? along / len : 0), 'SO_OFF');
-                cmdPrompt.innerText = `STAKED ${id} (Along=${(along * scF2()).toFixed(PRECISION)}m, Off=${(off * scF2()).toFixed(PRECISION)}m)`;
+                cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التوقيع ${id} (الطولي=${(along * scF2()).toFixed(PRECISION)} م، الإزاحة=${(off * scF2()).toFixed(PRECISION)} م)` : `STAKED ${id} (Along=${(along * scF2()).toFixed(PRECISION)}m, Off=${(off * scF2()).toFixed(PRECISION)}m)`);
             }
         }
         stepPoints = new Array();
@@ -3876,7 +3876,7 @@ toolHandlers.set('soLineSta', async pt => {
     if (!isNaN(sta) && !isNaN(off)) {
         const ux = dx / len, uy = dy / len;
         const id = plotCogoPoint(best.p1.e + ux * sta + uy * off, best.p1.n + uy * sta - ux * off, zAt(best.p1, best.p2, sta / len), 'STA_OFF');
-        cmdPrompt.innerText = `STAKED ${id}`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التوقيع ${id}` : `STAKED ${id}`);
     }
 });
 // =========================================================================
@@ -3919,7 +3919,7 @@ toolHandlers.set('offInterval', async pt => {
             count++;
         }
         try { render(); } catch (_) { }
-        cmdPrompt.innerText = `GENERATED ${count} INTERVAL POINTS`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم توليد ${count} نقطة على مُدد متساوية` : `GENERATED ${count} INTERVAL POINTS`);
     }
 });
 
@@ -3950,14 +3950,14 @@ toolHandlers.set('offArea', async pt => {
         entities.push({ type: 'rect', pts: new Array(best.p1, best.p2, p3, p4), closed: true, layer: SC_dl('DESIGN') });
         plotCogoPoint(p3.e, p3.n, p3.z, 'AREA_COR');
         plotCogoPoint(p4.e, p4.n, p4.z, 'AREA_COR');
-        cmdPrompt.innerText = `AREA ${areaReq}m² CREATED (Width=${(Math.abs(widthOff) * soUF()).toFixed(PRECISION)}m)`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `مساحة ${areaReq} م² — تم الرسم (العرض=${(Math.abs(widthOff) * soUF()).toFixed(PRECISION)} م)` : `AREA ${areaReq}m² CREATED (Width=${(Math.abs(widthOff) * soUF()).toFixed(PRECISION)}m)`);
     }
 });
 
 toolHandlers.set('perpDrop', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'DROP-PT [2/3]: Pick Line End';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'DROP-PT [3/3]: Pick Point to Project';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'إسقاط نقطة عموديا على خط [٢/٣]: حدّد نهاية الخط' : 'DROP-PT [2/3]: Pick Line End');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'إسقاط نقطة عموديا على خط [٣/٣]: حدّد النقطة المطلوب إسقاطها' : 'DROP-PT [3/3]: Pick Point to Project');
     else if (stepPoints.length === 3) {
         const a = stepPoints.at(0), b = stepPoints.at(1), p = stepPoints.at(2);
         const dx = b.e - a.e, dy = b.n - a.n, l2 = dx * dx + dy * dy;
@@ -3968,7 +3968,7 @@ toolHandlers.set('perpDrop', pt => {
             // v266 (Main 08:09): the offset was written to the command line and replaced by the PAN line in the same
             // call, so the user never saw it. It now goes to the result box that stays on screen, like Station & Offset.
             const _off = (Math.hypot(p.e - pe, p.n - pn) * scF2()).toFixed(PRECISION);
-            cmdPrompt.innerText = `PROJECTED ${id} (Offset=${_off}m)`;
+            cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم إسقاط ${id} (الإزاحة=${_off} م)` : `PROJECTED ${id} (Offset=${_off}m)`);
             try { showCalcOutput('Perpendicular Drop', `Point: ${id}<br>E: ${pe.toFixed(PRECISION)}<br>N: ${pn.toFixed(PRECISION)}<br>Offset= ${_off} m`); } catch (_) { }
         }
         stepPoints = new Array();
@@ -3977,8 +3977,8 @@ toolHandlers.set('perpDrop', pt => {
 
 toolHandlers.set('staOff', pt => {
     stepPoints.push({ e: pt.e, n: pt.n });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'STA/OFF [2/3]: Pick Line End';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'STA/OFF [3/3]: Pick Query Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'استعلام محطة وإزاحة [٢/٣]: حدّد نهاية الخط' : 'STA/OFF [2/3]: Pick Line End');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'استعلام محطة وإزاحة [٣/٣]: حدّد نقطة الاستعلام' : 'STA/OFF [3/3]: Pick Query Point');
     else if (stepPoints.length === 3) {
         const a = stepPoints.at(0), b = stepPoints.at(1), p = stepPoints.at(2);
         const dx = b.e - a.e, dy = b.n - a.n, len = Math.hypot(dx, dy);
@@ -4023,15 +4023,15 @@ toolHandlers.set('divide', async pt => {
             });
         }
         try { render(); } catch (_) { }
-        cmdPrompt.innerText = `DIVIDED INTO ${parts} PARTS`;
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `تم التقسيم إلى ${parts} جزءًا` : `DIVIDED INTO ${parts} PARTS`);
     }
 });
 
 toolHandlers.set('extInt', pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 }); // v274 (z pass): z was dropped at collection, so the intersection could never carry it
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'INTERSECT [2/4]: Pick Line 1 End';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'INTERSECT [3/4]: Pick Line 2 Start';
-    else if (stepPoints.length === 3) cmdPrompt.innerText = 'INTERSECT [4/4]: Pick Line 2 End';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تقاطع خطين [٢/٤]: حدّد نهاية الخط الأول' : 'INTERSECT [2/4]: Pick Line 1 End');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تقاطع خطين [٣/٤]: حدّد بداية الخط الثاني' : 'INTERSECT [3/4]: Pick Line 2 Start');
+    else if (stepPoints.length === 3) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تقاطع خطين [٤/٤]: حدّد نهاية الخط الثاني' : 'INTERSECT [4/4]: Pick Line 2 End');
     else if (stepPoints.length === 4) {
         const inter = calcLineIntersection(stepPoints.at(0), stepPoints.at(1), stepPoints.at(2), stepPoints.at(3), true);
         if (inter) {
@@ -4089,8 +4089,8 @@ function runResection() {
 
 toolHandlers.set('zInterp', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
-    if (stepPoints.length === 1) cmdPrompt.innerText = 'Z-INTERP [2/3]: Pick 2nd Known Z Point';
-    else if (stepPoints.length === 2) cmdPrompt.innerText = 'Z-INTERP [3/3]: Pick Target Point';
+    if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'استيفاء المنسوب [٢/٣]: حدّد النقطة الثانية المعلومة' : 'Z-INTERP [2/3]: Pick 2nd Known Z Point');
+    else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'استيفاء المنسوب [٣/٣]: حدّد النقطة الهدف' : 'Z-INTERP [3/3]: Pick Target Point');
     else if (stepPoints.length === 3) {
         const p1 = stepPoints.at(0), p2 = stepPoints.at(1), t = stepPoints.at(2);
         const dBase=Math.hypot(p2.e-p1.e,p2.n-p1.n);if(!(dBase>0)){showCalcOutput('Z-Interpolation','Cannot interpolate: the two known points coincide. No point added. / لا يمكن الاستيفاء: النقطتان المعلومتان متطابقتان. لم تضف نقطة.');stepPoints=[];return;}

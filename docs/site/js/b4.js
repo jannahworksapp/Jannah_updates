@@ -172,7 +172,7 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         [/^DIST: Distance = (\S+), Azimuth = (\S+), Delta X = (\S+), Delta Y = (\S+)  \(display only, nothing saved\)$/, (m, d, az, de, dn) => 'DIST: المسافة = ' + d + '، زاوية الاتجاه = ' + az + '، فرق X = ' + de + '، فرق Y = ' + dn + ' (للعرض فقط، لا يُحفظ شيء)'],
         [/^DIVIDED INTO (\d+) PARTS$/, (m, n) => 'تم التقسيم إلى ' + ARN(n, 'جزء', 'جزءان', 'أجزاء')],
         [/^DRAFT RESTORED \((\d+) items\) - tap Save to keep it$/, (m, n) => 'تمت استعادة المسودة (' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ') - اضغط حفظ للاحتفاظ بها'],
-        [/^DXF IMPORTED: (\d+) ENTIT(?:Y|IES) \(units: (.+?)\)( \| .+)?$/, (m, n, u, t) => 'تم استيراد DXF: ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (الوحدات: ' + u + ')' + (t ? ' | ' + arTail(String(t).replace(/^ \| /, '')) : '')],
+        [/^DXF IMPORTED: (\d+) ENTIT(?:Y|IES) \(units: (.+?)\)( \| .+)?$/, (m, n, u, t) => 'تم استيراد DXF: ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (الوحدات: ' + ({ metres: 'متر', meters: 'متر', millimetres: 'مليمتر', millimeters: 'مليمتر', centimetres: 'سنتيمتر', feet: 'قدم', inches: 'بوصة' }[String(u).toLowerCase()] || u) + ')' + (t ? ' | ' + arTail(String(t).replace(/^ \| /, '')) : '')],
         [/^DXF export failed$/, 'فشل تصدير DXF'],
         [/^PDF export failed$/, 'فشل تصدير PDF'],
         [/^GENERATED (\d+) INTERVAL POINTS$/, (m, n) => 'تم توليد ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' على المسافات'],
@@ -3088,7 +3088,7 @@ window.SC_acadText = function (t) {
         var _A = (document.documentElement.getAttribute('data-sc-lang')==='ar');
         const de = e - g.e, dn = n - g.n, d = Math.hypot(de, dn);
         const mv = (p, q) => { p.e = q.e + de; p.n = q.n + dn; };
-        let txt = _A ? ('\u0641\u0631\u0642 \u0634\u0631\u0642 ' + f3(de) + '  \u0641\u0631\u0642 \u0634\u0645\u0627\u0644 ' + f3(dn) + '  \u0627\u0644\u0645\u0633\u0627\u0641\u0629 ' + f3(d)) : ('dE ' + f3(de) + '  dN ' + f3(dn) + '  D ' + f3(d));
+        let txt = _A ? ('\u2066\u0641\u0631\u0642 \u0634\u0631\u0642 ' + f3(de) + '  \u0641\u0631\u0642 \u0634\u0645\u0627\u0644 ' + f3(dn) + '  \u0627\u0644\u0645\u0633\u0627\u0641\u0629 ' + f3(d) + '\u2069') : ('dE ' + f3(de) + '  dN ' + f3(dn) + '  D ' + f3(d));
         if (ent.type === 'point' || ent.type === 'text') { ent.e = orig.e + de; ent.n = orig.n + dn; }
         else if (ent.type === 'line' || ent.type === 'leader') {
             if (g.k === 'v') { const p = g.i === 0 ? ent.p1 : ent.p2, o = g.i === 0 ? ent.p2 : ent.p1; p.e = e; p.n = n; const L = Math.hypot(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n); txt = (_A ? '\u0627\u0644\u0637\u0648\u0644 ' : 'Length ') + f3(L) + (_A ? '  \u0627\u0644\u0633\u0645\u062a ' : '  Az ') + (typeof formatAzimuthDMS === 'function' ? formatAzimuthDMS(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n) : ''); }
@@ -3104,7 +3104,7 @@ window.SC_acadText = function (t) {
             if (g.k === 'c') mv(ent.center, orig.center);
             else { const a = Math.atan2(-(n - ent.center.n), e - ent.center.e); if (g.k === 'sa') ent.startAngle = a; else ent.endAngle = a; txt = (_A ? '\u0646\u0635\u0641 \u0627\u0644\u0642\u0637\u0631 ' : 'Radius ') + f3(ent.radius) + (_A ? '  \u0627\u0644\u0632\u0627\u0648\u064a\u0629 ' : '  Angle ') + (a * 180 / Math.PI).toFixed(3) + '\u00B0'; }
         }
-        return txt;
+        return _A ? ('\u2066' + txt + '\u2069') : txt;
     }
     function worldAt(x, y, selfG, selfIdx) {
         let w = screenToWorld(x, y);
