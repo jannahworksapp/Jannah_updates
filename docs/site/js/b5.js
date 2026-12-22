@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3681';
+window.SC_VERSION = 'v3682';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5836,7 +5836,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var EDGE = 3;
     var H1 = 41 * k, B2 = 39 * k, CV = 40 * k;
     var GV = Math.max(1, 1 * k);
-    var I1 = 16 * k, I2 = 17 * k, IC = 15 * k;
+    /* v3682 (owner's voice order 22/12: every icon one pixel bigger, same ratio at 412/360/320): the three icon sizes are
+       scaled by the tile ratio k, so +1 px here is +1 px at every width and nothing else has to be touched. Measured on
+       v3681 before this: dock 15/16 px, top ribbon 18 px, column 15 px, against a text ink 18.2-32.6 px wide - the symbol
+       was smaller than its own word. The tile keeps its size; the room above (2-3 px) and below the label (4.2-9.8 px)
+       takes the extra pixel. */
+    var I1 = 17 * k, I2 = 18 * k, IC = 16 * k;
     /* v3576 (Main 13:07): the same label-text lookup as the row above. In Arabic "Draw" and "Measure" are not found, so the
        right column lost two members and Edit landed on Draw's slot (two buttons on the same spot). Found by data-i now. */
     var col = [q1('#scDock .sc-dk[data-i="0"]'), q1('#scDock .sc-dk[data-i="2"]'), q1('#scDock .sc-dk[data-i="1"]'), fab(/^DIST/), fab(/ID POINT/)].filter(Boolean);
