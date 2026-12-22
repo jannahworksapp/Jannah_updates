@@ -2070,10 +2070,13 @@ window.SC_acadText = function (t) {
 (function () {
     const say = t => { try { cmdPrompt.innerText = t; } catch (_) {} };
     // ---- toast (tap to dismiss) ----
+    /* v3701 (Main 23:36, measured): the toast was created at bottom:86px and covered the command row's readout (.pr,
+       [3,739.5,209x25]) by 17.9 of its 25 px and 195.5 of its 209 px for ~2 s. Its bottom edge now sits 4 px above the
+       readout's top edge (915-180 = 735 < 739.5). Size, shape, colour, text and timing are unchanged. */
     window.SC_toast = function (msg, ms, ar) {
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
-        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
+        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line'; t.textContent = (window.SC_bi ? window.SC_bi(msg) : msg);
         if (ar) { const ad = document.createElement('div'); ad.setAttribute('dir', 'rtl'); ad.style.cssText = 'text-align:right;color:#7ee787;border-top:1px solid #30363d;margin-top:6px;padding-top:6px;'; ad.textContent = ar; t.appendChild(ad); } t.onclick = () => t.remove(); document.body.appendChild(t);
         setTimeout(() => { if (t.parentNode) t.remove(); }, ms || 9000);
