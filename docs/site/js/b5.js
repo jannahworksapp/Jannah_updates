@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3658';
+window.SC_VERSION = 'v3659';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1932,6 +1932,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     // a new service worker took control (skipWaiting): reload now if idle, otherwise show a banner
     let shown = false;
     window.SC_reloadForUpdate = function () {
+        /* v3659 (owner 08:26, via Main): a new service worker taking control must never reload the page and never put a
+           bar over the screen. The update happens only from the update icon, which reloads the page itself. */
+        return false;
         const idle = () => {
             try {
                 if (activeTool !== 'select' && activeTool !== 'pan') return false;
@@ -3484,7 +3487,8 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         // when the live version file was read and matched; a failed or offline check says so instead.
         $('#hmUpd').onclick = async () => {
             let res = '';
-            try { if (window.SC_checkFresh) res = await window.SC_checkFresh(); } catch (_) { res = 'fail'; }
+            try { window.__scUpdFromIcon = true; if (window.SC_checkFresh) res = await window.SC_checkFresh(); } catch (_) { res = 'fail'; }
+            finally { window.__scUpdFromIcon = false; }
             await new Promise(r => setTimeout(r, 1500));
             if (window.SC_updAvail) { try { if (typeof saveProjectLocal === 'function') saveProjectLocal(); } catch (_) { } if (window.SC_updateNow) SC_updateNow({force:true}); else location.reload(); return; }
             if (!window.SC_toast) return;
@@ -3873,17 +3877,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                     if (t && t.closest && t.closest('#scNvUp')) { try { e.preventDefault(); } catch (_) {} nvStart(); }
                 }, true));
             };
-            go();
+            /* v3659: the full-screen "new update" dialog is never opened on its own. A check that finds a new version only
+               records it (window.SC_updAvail); the update is applied from the update icon. */
+            if (!window.__scUpdFromIcon) { window.__scUpdTap = false; }
         } catch (_) { window.SC_updCheck = 'fail'; busy = false; return 'fail'; }
         return window.SC_updCheck || 'ok';
     }
     window.SC_checkFresh = check;
     // v146: version number visible on the drawing screen (small, bottom-left above the command bar)
     setInterval(() => { try { let v = document.getElementById('scVerTag'); if (!v) { v = document.createElement('div'); v.id = 'scVerTag'; v.style.cssText = 'position:fixed;left:6px;bottom:48px;z-index:59;font:10px system-ui,sans-serif;color:#8b949e;opacity:.75;pointer-events:none'; document.body.appendChild(v); } const ua = window.SC_updAvail; const t = ua ? ((window.SC_t ? window.SC_t('\u2B06 Update') : '\u2B06 Update') + ' ' + ua) : String(window.SC_VERSION || ''); if (v.textContent !== t) v.textContent = t; v.style.pointerEvents = ua ? 'auto' : 'none'; v.style.color = ua ? '#fff' : '#8b949e'; v.style.background = ua ? '#d29922' : 'transparent'; v.style.padding = ua ? '3px 8px' : '0'; v.style.borderRadius = '10px'; v.style.opacity = ua ? '1' : '.75'; v.onclick = ua ? (() => { try { if (typeof saveProjectLocal === 'function') saveProjectLocal(); } catch (_) { } if (window.SC_updateNow) SC_updateNow({force:true}); else location.reload(); }) : null; const home = document.getElementById('scHome'); v.style.display = ''; } catch (_) { } }, 2000);
-    window.addEventListener('load', () => setTimeout(check, 2500));
-    setInterval(() => { if (!document.hidden) check(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    window.addEventListener('pageshow', () => setTimeout(check, 500));
+    /* v3659 (owner 08:26, via Main): NOTHING checks, downloads or installs an update by itself - not at start, not on a
+       timer, not when the app comes back to the foreground, not on pageshow. The only way to update is the owner's tap on
+       the update icon (#hmUpd), which runs this same check and then applies it. */
+    window.SC_noAutoUpdate = 1;
 })();
 // v146: command option strip (Pick / E,N,Z / Point ID / Dist+Az / FINISH / X) sits at the TOP, under the yellow prompt box, with the red X at the LEFT end. Same for every command.
 (function () {
