@@ -6912,7 +6912,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     var i, k, v, best = -1, bv = null, m, o, q;
     if (t.indexOf('COMMAND: ') === 0) { var _r = t.slice(9); var _m = /^(.*?)\.\s*Tap on the drawing( \(Cancel to exit\))?$/.exec(_r); if (_m) return '\u0623\u0645\u0631: ' + _m[1] + '. \u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 (\u0625\u0644\u063A\u0627\u0621 \u0644\u0644\u062E\u0631\u0648\u062C)'; return '\u0623\u0645\u0631: ' + _r; }
     if (t.indexOf('Command failed: ') === 0) return '\u0641\u0634\u0644 \u0627\u0644\u0623\u0645\u0631: ' + t.slice(16);
-    for (i = 0; i < RXMAP.length; i++) { m = RXMAP[i][0].exec(t); if (m) { o = RXMAP[i][1]; for (q = 1; q < m.length; q++) o = o.split('$' + q).join(m[q]); return o; } }
+    for (i = 0; i < RXMAP.length; i++) { m = RXMAP[i][0].exec(t); if (m) { o = RXMAP[i][1]; for (q = 1; q < m.length; q++) o = o.split('$' + q).join(m[q]); /* v3715: a translated line can still carry the English zone warning in its tail; translate it here, once, for every rule. */ o = o.replace(/WARNING: coordinates look like UTM (\d+[NS]), drawing is UTM (\d+[NS]) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }); return o; } }
     for (i = 0; i < MAP.length; i++) { if (t === MAP[i][0]) return MAP[i][1]; }
     for (i = 0; i < MAP.length; i++) {
       k = MAP[i][0];

@@ -139,11 +139,11 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     // English (Main's rule), the sentence after it is Arabic; dynamic tails (file names, errors, layer names) are data.
     // Vetted, so they return before the leftover-Latin guard in SC_arPrompt.
     const arTail = t => String(t || '')
-        .replace(/WARNING: coordinates look like UTM (\S+), drawing is UTM (\S+) - check before saving/g, (m, a, b) => 'تحذير: الإحداثيات تبدو UTM ' + a + ' والرسم UTM ' + b + ' - راجع قبل الحفظ')
+        .replace(/WARNING: coordinates look like UTM (\d+[NS]), drawing is UTM (\d+[NS]) - check before saving/g, (m, a, b) => 'تحذير: الإحداثيات تبدو UTM ' + a + ' والرسم UTM ' + b + ' - راجع قبل الحفظ')
         .replace(/WARNING: file is geographic \(lat\/lon degrees, positions fall in UTM ([^)]+)\) - projected into the drawing zone UTM (\S+)/g, (m, a, b) => 'تحذير: الملف جغرافي (خط طول/عرض) ونقاطه في UTM ' + a + ' - تم إسقاطه على زون الرسم UTM ' + b)
         .replace(/^(\d+) duplicate line\(s\) skipped$/g, (m, n) => 'تم تخطي ' + ARN(n, 'خط مكرر', 'خطان مكرران', 'خطوط مكررة'));
     const tailAr = t => arTail(t)
-        .replace(/ \| WARNING: coordinates look like UTM (\S+), drawing is UTM (\S+) - check before saving/g, (m, a, b) => ' | تحذير: الإحداثيات تبدو UTM ' + a + ' والرسم UTM ' + b + ' - راجع قبل الحفظ')
+        .replace(/ \| WARNING: coordinates look like UTM (\d+[NS]), drawing is UTM (\d+[NS]) - check before saving/g, (m, a, b) => ' | تحذير: الإحداثيات تبدو UTM ' + a + ' والرسم UTM ' + b + ' - راجع قبل الحفظ')
         .replace(/ \| WARNING: file is geographic \(lat\/lon degrees, positions fall in UTM ([^)]+)\) - projected into the drawing zone UTM (\S+)/g, (m, a, b) => ' | تحذير: الملف جغرافي (خط طول/عرض) ونقاطه في UTM ' + a + ' - تم إسقاطه على زون الرسم UTM ' + b)
         .replace(/ \| (\d+) duplicate line\(s\) skipped/g, (m, x) => ' | اتخطى ' + ARN(x, 'خط مكرر', 'خطان مكرران', 'خطوط مكررة'))
         .replace(/ \| (\d+) bad line\(s\) skipped/g, (m, x) => ' | غير مقروء: ' + x)
