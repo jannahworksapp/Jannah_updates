@@ -3411,10 +3411,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (dragRect) {
             dragRect.x1 = x; dragRect.y1 = y;
             pendingRect = { x0: dragRect.x0, y0: dragRect.y0, x1: x, y1: y };
+            /* v3647: while a selection rectangle is being dragged the frame is a cached blit plus the rectangle, so the
+               crosshair/snap pass in b1 must not also redraw the whole board on the same move (it did: one full frame of
+               51,807 items per finger move, ~25-30 ms, which is the dropped frame). */
+            window.SC_rectDrag = 1;
             if (!(window.SC_selRectBlit && window.SC_selRectBlit())) render();
         }
     }
     function onUp() {
+        window.SC_rectDrag = 0;
         clearTimeout(lpTimer);
         if (lpFired) { lpFired = false; downClient = null; dragRect = null; pendingRect = null; return; }
         // double-tap on empty space = Zoom Extents
@@ -3583,7 +3588,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     /* blit the cached base frame and repaint only the overlay; false when there is no usable cache */
     window.SC_selRectBlit = function () {
         const o = window.__scOffCv;
-        if (!o || !o.width || window.__scOffS !== scale) return false;
+        /* the cached frame is only usable at the view it was taken at: same scale AND same offset, otherwise the blit
+           would show a picture shifted by the difference (measured: 34,795 pixels of a 411x937 canvas). */
+        if (!o || !o.width || window.__scOffS !== scale || window.__scOffX !== offsetX || window.__scOffY !== offsetY) return false;
         try {
             ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, canvas.width, canvas.height);

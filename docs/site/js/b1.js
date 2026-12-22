@@ -2003,7 +2003,9 @@ canvas.addEventListener('touchmove', e => {
             const w = screenToWorld(t.clientX, t.clientY);
             updateLiveCoords(w.e, w.n, w.z);
             panBlit();
-        } else if (activeTool !== 'pan') {
+        } else if (activeTool !== 'pan' && !window.SC_rectDrag) {
+            /* v3647: a selection-rectangle drag paints its own frame (cached blit + rectangle). Redrawing the whole board
+               here as well made every finger move cost a full 51,807-item frame (~25-30 ms). */
             showCrosshair = true;
             const targetY = t.clientY - scFingerOff();
             activeSnap = findAutoSnap(t.clientX, targetY);
