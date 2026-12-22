@@ -231,8 +231,8 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     // v283 (Main 01:54): the 15 English-only strings from the format review, as table keys (English + Arabic)
     Object.assign(AR, {
         "+ NEW DRAWING": "\u002b \u0644\u0648\u062d\u0629 \u062c\u062f\u064a\u062f\u0629",
-        "Offset X from point (px)": "\u0625\u0632\u0627\u062d\u0629 \u0633 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)",
-        "Offset Y from point (px)": "\u0625\u0632\u0627\u062d\u0629 \u0635 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)",
+        "Offset X from point (px)": "\u0625\u0632\u0627\u062d\u0629 \u0633 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (\u2066px\u2069)",
+        "Offset Y from point (px)": "\u0625\u0632\u0627\u062d\u0629 \u0635 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (\u2066px\u2069)",
         "Bold text": "\u0646\u0635 \u0639\u0631\u064a\u0636",
         "Save setup": "\u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f",
         "Load setup": "\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f",
@@ -4020,12 +4020,12 @@ window.SC_acadText = function (t) {
         d.innerHTML = '<div style="margin:auto;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,320px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u062d\u0642\u0648\u0644 \u0627\u0633\u0645 \u0627\u0644\u0646\u0642\u0637\u0629' : 'Point label fields') + '</div>' +
             crow('scLc', 'scCc', (ARnow() ? '\u0627\u0644\u0643\u0648\u062f' : 'Line 1: Code'), c.code, c.cc) + crow('scLn', 'scCn', (ARnow() ? '\u0627\u0644\u0627\u0633\u0645' : 'Line 2: Name'), c.name, c.cn) + crow('scLz', 'scCz', (ARnow() ? '\u0627\u0644\u0633\u0637\u0631 \u0663: \u0627\u0644\u0645\u0646\u0633\u0648\u0628 Z' : 'Line 3: Elevation Z'), c.z, c.cz) +
             '<div style="max-height:calc(100vh - 330px);min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:4px;">' +
-            sl('scLp', (ARnow() ? '\u0627\u0644\u062d\u062c\u0645 (px\u060c \u0628\u0643\u0633\u0644 \u062b\u0627\u0628\u062a)' : 'Size (px, Fixed Pixels)'), 5, 60, 1, c.px, 'px') +
-            sl('scLhm', (ARnow() ? '\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 (m\u060c \u062a\u0643\u0628\u064a\u0631 \u062a\u0644\u0642\u0627\u0626\u064a)' : 'Height (m, Auto-Scale)'), 0.01, 10, 0.01, c.wh, 'm') +
+            sl('scLp', (ARnow() ? '\u0627\u0644\u062d\u062c\u0645 (\u2066px\u2069\u060c \u0628\u0643\u0633\u0644 \u062b\u0627\u0628\u062a)' : 'Size (px, Fixed Pixels)'), 5, 60, 1, c.px, 'px') +
+            sl('scLhm', (ARnow() ? '\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 (\u0645\u060c \u062a\u0643\u0628\u064a\u0631 \u062a\u0644\u0642\u0627\u0626\u064a)' : 'Height (m, Auto-Scale)'), 0.01, 10, 0.01, c.wh, 'm') +
             '<select id="scLwh" style="width:100%;min-height:36px;border-radius:8px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;font-size:14px;margin-top:4px;"><option value="">' + (ARnow() ? '\u0627\u0631\u062a\u0641\u0627\u0639\u0627\u062a \u0633\u0631\u064a\u0639\u0629...' : 'Quick heights...') + '</option>' + [0.01,0.02,0.05,0.1,0.15,0.2,0.3,0.5,1,2,3,5,10].map(v => '<option value="' + v + '">' + v + ' m</option>').join('') + '</select>' +
             sl('scLls', (ARnow() ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0628\u064a\u0646 \u0627\u0644\u0633\u0637\u0648\u0631' : 'Line spacing'), 0.8, 3, 0.05, c.ls, '') +
-            sl('scLox', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0633 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)' : 'Offset X from point (px)'), -60, 60, 1, c.ox, 'px') +
-            sl('scLoy', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0635 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)' : 'Offset Y from point (px)'), -60, 60, 1, c.oy, 'px') +
+            sl('scLox', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0633 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (\u2066px\u2069)' : 'Offset X from point (px)'), -60, 60, 1, c.ox, 'px') +
+            sl('scLoy', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0635 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (\u2066px\u2069)' : 'Offset Y from point (px)'), -60, 60, 1, c.oy, 'px') +
             row('scLb', (ARnow() ? '\u0646\u0635 \u0639\u0631\u064a\u0636' : 'Bold text'), c.bold) + '</div>' +
             '<button id="scLcx" style="width:100%;min-height:42px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">' + (ARnow() ? '\u0625\u0644\u063a\u0627\u0621' : 'Cancel') + '</button><button id="scLok" style="width:100%;min-height:46px;margin-top:10px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">OK</button></div>';
         document.body.appendChild(d);
