@@ -80,9 +80,15 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
     const realClear = window.clearInterval.bind(window);
     const reg = new Map(); let seq = 1;
     const arm = e => { e.native = realSet(() => { if (!document.hidden) { try { e.fn(); } catch (err) { try { console.error('[sc interval] ' + ((err && err.message) || err) + ' @ ' + String((err && err.stack) || '').split('\n')[1].trim()); } catch (_) { } } } }, e.ms); };
+    /* v3638: this shim's ids live in their own range (BASE + n). setTimeout is NOT shimmed, so its ids are native, and
+       window.clearInterval is shared by both. With small ids for both, a clearInterval(timeoutId) landed on a registry
+       entry that happened to have that number and killed a real interval: measured, the selection strip's 250 ms timer
+       died about one second after start, so #scSelInfo never appeared again. An id outside our range now goes straight
+       to the native clearInterval, which is what a timeout id needs. */
+    const BASE = 1000000000;
     window.setInterval = function (fn, ms) {
         if (typeof fn !== 'function') return realSet(fn, ms);
-        const e = { fn, ms: ms || 0, native: null }; const id = seq++;
+        const e = { fn, ms: ms || 0, native: null }; const id = BASE + (seq++);
         // always arm: a page that LOADS hidden (background tab) must not stall; the hide transition below does the real stopping
         reg.set(id, e); arm(e); return id;
     };
@@ -94,6 +100,7 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
            never appeared again. Every interval created after this shim is in the registry; the shim's own timers are
            cleared through realClear directly, so nothing real is lost. */
         if (e) { reg.delete(id); if (e.native !== null) realClear(e.native); }
+        else if (!(typeof id === 'number' && id >= BASE)) realClear(id); // a timeout id, not ours
     };
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
