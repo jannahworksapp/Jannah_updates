@@ -3591,15 +3591,16 @@ initDrawAndEditMenus();
     /* v3515: run the control that carries this exact label. Exact normalized match only (case, punctuation and extra
        spaces ignored), first on the visible text, then on aria-label, then on title; a miss returns false so the caller
        still reports Unknown command. */
-    window.SC_runByLabel = function (name) {
+    window.SC_runByLabel = function (name, allowHidden) {
         try {
             const nz = t => String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
             const want = nz(name); if (!want) return false;
             const els = [].slice.call(document.querySelectorAll('button,[role=button],.sc-dk,.fab-btn,.sc-st,.it,.sc-hm-btn,.sc-opt-btn'));
             const vis = e => { try { return e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; } catch (_) { return false; } };
-            let hit = els.filter(e => vis(e) && nz(e.textContent) === want)[0];
-            if (!hit) hit = els.filter(e => vis(e) && nz(e.getAttribute('aria-label')) === want)[0];
-            if (!hit) hit = els.filter(e => vis(e) && nz(e.getAttribute('title')) === want)[0];
+            const ok = e => allowHidden ? true : vis(e); /* v3670: the Arabic labels live on controls inside the closed command sheet */
+            let hit = els.filter(e => ok(e) && nz(e.textContent) === want)[0];
+            if (!hit) hit = els.filter(e => ok(e) && nz(e.getAttribute('aria-label')) === want)[0];
+            if (!hit) hit = els.filter(e => ok(e) && nz(e.getAttribute('title')) === want)[0];
             if (!hit) return false;
             try { cmdPrompt.innerText = 'COMMAND: ' + String(name).toUpperCase(); } catch (_) {}
             hit.click();
@@ -3624,7 +3625,7 @@ initDrawAndEditMenus();
             if (SC_tol.above(L0, SC_tol.M.POINT)) { const d = +dm[1]; toolHandlers.get(activeTool)({ e: b.e + de / L0 * d, n: b.n + dn / L0 * d, z: b.z || 0 }); try { render(); } catch (_) { } return; }
             cmdPrompt.innerText = 'Move the cursor in the direction first, then type the distance.'; return;
         }
-        if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length) { cmdPrompt.innerText = 'No match / \u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
+        if (/[\u0600-\u06FF]/.test(v)) { const ah = window.SC_cmdArSearch ? SC_cmdArSearch(v) : []; if (!ah.length && window.SC_runByLabel && window.SC_runByLabel(v, true)) return; if (!ah.length) { cmdPrompt.innerText = 'No match / \u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u062A\u0627\u0626\u062C'; return; } try { cmdPrompt.innerText = 'COMMAND: ' + ah[0].title; ah[0].run(); } catch (e) { cmdPrompt.innerText = 'Command failed: ' + ah[0].title; } return; }
         const norm = t => String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (AL[norm(q)]) q = AL[norm(q)]; /* v3497: aliases to commands this app does not have (donut / ellipse / xline / multiline / align). They were removed from AL; without this line the loose 'includes' match below sent 'do' to UNDO and 'el'/'al' to OFFSET - a wrong command is worse than Unknown. */ if (/^(do|el|xl|ml|al)$/.test(norm(q))) { if (window.cmdPrompt || typeof cmdPrompt !== 'undefined') cmdPrompt.innerText = 'Unknown command: ' + v; return; }
         {
             const nq = norm(q), FN = { 'esc': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'escape': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'cancel': () => { setPanMode(); cmdPrompt.innerText = 'CANCELLED'; render(); }, 'finish': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'done': () => { if (toolHandlers.has(activeTool + '_finish')) finishActiveCommand(); else { setPanMode(); } }, 'zoom': () => zoomExtents(), 'zoom e': () => zoomExtents(), 'zoom extents': () => zoomExtents(), 'zoom all': () => zoomExtents(), 'z': () => zoomExtents(), 'regen': () => render(), 'redraw': () => render(), 'ortho': () => window.SC_orthoToggle && window.SC_orthoToggle(), 'save': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, 'qsave': () => { if (window.SC_saveToDevice) window.SC_saveToDevice(); else if (window.SC_saveAs) window.SC_saveAs(); }, /* v273 (tester 2, Main 09:34): DXF, PDF and SAVE typed in the command line. Same path as the Export modal / Save As dialog -
