@@ -4470,14 +4470,19 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 try {
                   /* v3576 (Main 12:36): the dock's GPS tile now carries its own single Arabic word, so the old English-span
                      trick emptied it (label height 0). The fab keeps the old behaviour. */
+                  /* v3644 (owner order 14/12: stop every icon's shake; measured): this pass wrapped the GPS fab label's
+                     Arabic text into a hidden .sc-en span and marked the label data-sc-ar-only, while the fab's own
+                     500 ms timer (b5.js:676) unwrapped it and wrote the Arabic back into the label. The two ran against
+                     each other about once a second: the label measured 36x18 (text) then 0x0 (empty) - 7 of 12 samples
+                     visible. The fab owns its label, so this pass leaves #scFabGps alone; the label keeps exactly the
+                     text, size and place the timer gives it. The dock's GPS Options tile is unaffected (it has its own
+                     Arabic word, v3576). */
                   if (ar && b.id === 'scFabGps') {
-                    if (lb.getAttribute('data-sc-ar-only') !== '1') lb.setAttribute('data-sc-ar-only', '1');
-                    if (!lb.querySelector('.sc-en')) {
-                      var _en = document.createElement('span'); _en.className = 'sc-en';
-                      var _raw = [].slice.call(lb.childNodes).filter(function (n) { return n.nodeType === 3 && (n.nodeValue || '').trim(); });
-                      for (var _ri = 0; _ri < _raw.length; _ri++) _en.appendChild(_raw[_ri]);
-                      if (_en.firstChild) lb.insertBefore(_en, lb.firstChild);
-                    }
+                    /* keep exactly the box the fab's own timer gives the Arabic label (2 tight lines inside the tile) */
+                    if (lb.style.getPropertyValue('overflow') !== 'hidden') lb.style.setProperty('overflow', 'hidden', 'important');
+                    if (lb.style.getPropertyValue('line-height') !== '1') lb.style.setProperty('line-height', '1', 'important');
+                    if (parseFloat(getComputedStyle(lb).fontSize) > 9) lb.style.setProperty('font-size', '9px', 'important');
+                    return;
                   }
                 } catch (e) {}
 
