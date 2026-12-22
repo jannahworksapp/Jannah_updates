@@ -823,6 +823,16 @@ function checkDuplicates() {
     // v262 (Main 17:56): with nothing found the title says so plainly, not "Duplicate Points Found: 0".
     let html = pairs.length ? '<div class="sc-note"><b>Duplicate Points Found (&lt; 5 mm): ' + pairs.length + '</b></div>' : '<div class="sc-note"><b>No duplicates found</b></div>';
     if (_idDup.length) html += '<div class="sc-note"><b>Duplicate IDs: ' + _idDup.length + '</b> (' + _idDup.slice(0, 8).map(q => esc(q[0]) + ' ×' + q[1]).join(', ') + (_idDup.length > 8 ? ' ...' : '') + ')</div>';
+    /* v3703 (Main 00:00, owner's order): the two findings are different things and the window did not say so - "No duplicates
+       found" was read as "no duplicate IDs" too. ONE line is added that states both plainly, in the reader's language. Nothing
+       is removed, and no element changes size, place, colour or order; the two existing lines stay exactly as they are. */
+    var _dupAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar');
+    var _dupIdTxt = _idDup.length
+        ? (_idDup.length + ' (' + _idDup.slice(0, 8).map(function (q) { return esc(q[0]) + ' ×' + q[1]; }).join(', ') + (_idDup.length > 8 ? ' ...' : '') + ')')
+        : (_dupAr ? 'لا يوجد' : 'none');
+    html += '<div class="sc-note"><b>' + (_dupAr
+        ? (pairs.length ? 'تراكب في الإحداثيات: ' + pairs.length : 'لا يوجد تراكب في الإحداثيات') + ' · معرّفات مكررة: ' + _dupIdTxt
+        : (pairs.length ? 'Coordinate overlap: ' + pairs.length : 'No coordinate overlap') + ' · Duplicate IDs: ' + _dupIdTxt) + '</b></div>';
     if (pairs.length) {
         html += '<div style="max-height:40vh;overflow:auto;font-size:12px;border:1px solid #30363d;border-radius:8px;padding:6px">' +
             pairs.slice(0, 60).map(p => { const a = entities[p[0]], b = entities[p[1]]; return esc(a.id) + ' = ' + esc(b.id) + '<br><span style="color:#8b949e">E ' + a.e.toFixed(3) + '  N ' + a.n.toFixed(3) + '</span>'; }).join('<hr style="border:0;border-top:1px solid #21262d;margin:4px 0">') +
