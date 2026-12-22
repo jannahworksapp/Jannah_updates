@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3727",
-  "releaseNotes": "v3727: رسايل التوقيع بقت بالاسم الرسمي من شجرة الأوامر — «توقيع بالزاوية والمسافة» و«توقيع بإزاحة عن خط» بدل «انعطاف زاوية/مسافة»، للخطوتين [١/٢] و[٢/٢]. مفيش إضافة أي أمر للشجرة.",
+  "latestVersion": "v3728",
+  "releaseNotes": "v3728: أمر «حقول التسمية» بقى ينفّذ «Label Fields» بالكتابة في خانة الأمر (alias بحث فقط، من غير صف جديد في الشجرة ولا تغيير شكل).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
