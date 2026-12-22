@@ -2177,7 +2177,7 @@ toolHandlers.set('line', pt => {
         saveHistory();
         entities.push({ type: 'line', p1: stepPoints.at(0), p2: stepPoints.at(1), layer: SC_dl('LINES') });
         stepPoints = new Array();
-        cmdPrompt.innerText = 'LINE CREATED. Choose LINE again for the next line';
+        cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u062e\u0637. \u0627\u062e\u062a\u0631 \u00ab\u062e\u0637\u00bb \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0644\u0644\u0633\u0637\u0631 \u0627\u0644\u062a\u0627\u0644\u064a' : 'LINE CREATED. Choose LINE again for the next line';
     }
 });
 

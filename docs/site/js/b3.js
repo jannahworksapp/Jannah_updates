@@ -3630,7 +3630,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             document.body.appendChild(undoChip);
             const rc = document.createElement('button'); rc.id = 'scRedoChip'; rc.innerText = 'REDO ↻';
             rc.style.cssText = undoChip.style.cssText; rc.style.left = 'auto'; rc.style.right = '8px';
-            rc.onclick = () => { selectedIndices.clear(); hideQuickMenu(); redo(); refreshUndoChip(); cmdPrompt.innerText = 'REDO DONE'; };
+            rc.onclick = () => { selectedIndices.clear(); hideQuickMenu(); redo(); refreshUndoChip(); cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u062a\u0645\u062a \u0627\u0644\u0625\u0639\u0627\u062f\u0629' : 'REDO DONE'; };
             document.body.appendChild(rc);
         }
         { const tp = (window.SC_panelTop ? window.SC_panelTop + 80 : (window.SC_notesTop || 104) + 34) + 'px'; undoChip.style.top = tp; const r0 = document.getElementById('scRedoChip'); if (r0) r0.style.top = tp; }

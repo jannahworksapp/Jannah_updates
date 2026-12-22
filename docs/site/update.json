@@ -1,5 +1,5 @@
 {
-  "version": "v3746",
+  "version": "v3747",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3746: رسالة GPS المحجوب — «الرمز» بدل «code»؛ البابل والتوستات صفر لاتيني في الـ٩٠ أمر."
+  "releaseNotes": "v3747: البابل — «تمت الإعادة» و«تم إنشاء خط» بالعربي بدل REDO DONE / LINE CREATED."
 }
