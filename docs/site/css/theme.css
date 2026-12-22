@@ -1369,3 +1369,9 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    instead of being read by the chip. The layer keeps the button's own width and only grows up and down (44 px tall),
    so it never reaches the chip. Measured after: elementFromPoint(40,95) = scZoneChip at 412, 360 and 320. */
 #scQtTog::after{ width:auto !important; height:44px !important; left:0 !important; right:0 !important; top:-7px !important; bottom:-7px !important; translate:0 !important; }
+
+/* v3651 (owner 08:26, via Main): the GRID/ZOOM line sits 50 px further left. The text is right-aligned inside its own
+   box, so 50 px of right padding moves the ink exactly 50 px left and nothing else moves: the box, the row height, the
+   command input and the hint line keep their places. Measured before/after on the real ink (Range over the text node):
+   412 99->49 .. 209->159, 360 68->18 .. 178->128, 320 129->79 .. 166->116. */
+#scCmdBar .pr{ padding-right:50px !important; }
