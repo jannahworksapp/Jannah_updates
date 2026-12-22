@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3706';
+window.SC_VERSION = 'v3707';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6681,6 +6681,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 (function () {
   if (window.__scArPrompt) return; window.__scArPrompt = 1;
   var MAP = [
+    ['SELECT: drag RIGHT = WINDOW','تحديد: اسحب لليمين = إطار (أزرق، ما بداخله بالكامل) · اسحب لليسار = تقاطع (أخضر متقطع، يلمس) · الضغط = اختيار'],
     ['No in-memory snapshot (the page was reloaded)','لا توجد نسخة محفوظة في الذاكرة (أُعيد تحميل الصفحة). افتح آخر رسم محفوظ من الشاشة الرئيسية.'],
     ['AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again','مساحة المحدد: حدّد أشكالًا مغلقة (اضغط أو اسحب نافذة)، ثم اضغط «مساحة المحدد» مرة أخرى'],
     ['LINE [1/2]: Pick START point or Snap','الخط [١/٢]: حدّد نقطة البداية'],
@@ -6764,15 +6765,27 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     try { el.innerText = n; } catch (e) { }
     busy = false;
   }
+  function runSp() {
+    if (busy || !isAr()) return;
+    var el = document.getElementById('scPrompt'); if (!el) return;
+    var t = el.innerText || ''; if (!t) return;
+    var n = tr(t); if (n === null || n === t) return;
+    busy = true;
+    try { el.innerText = n; } catch (e) { }
+    busy = false;
+  }
   window.SC_arPrompt = run;
   /* v3704c (Main 01:14): the message the user reads is the command row's own cell (span.pr), not #cmdPrompt - the bar shows
      the readout there and the running command's message in the same place. Both are watched; the wording rule is the same
      one, Arabic mode only, and nothing but the characters changes. */
   function attach() {
-    var el = document.getElementById('cmdPrompt'), pr = document.querySelector('#scCmdBar .pr');
-    if (!el && !pr) return false;
+    var el = document.getElementById('cmdPrompt'), pr = document.querySelector('#scCmdBar .pr'), sp = document.getElementById('scPrompt');
+    if (!el && !pr && !sp) return false;
     try { if (el) new MutationObserver(run).observe(el, { childList: true, characterData: true, subtree: true }); } catch (e) { }
     try { if (pr) new MutationObserver(runPr).observe(pr, { childList: true, characterData: true, subtree: true }); } catch (e) { }
+    /* v3707 (Main 02:35): the hint bubble #scPrompt carries its own copy of the message and has its own writers, so it is
+       watched on its own. Same rule, same map: Arabic in Arabic mode, English untouched. */
+    try { if (sp) new MutationObserver(runSp).observe(sp, { childList: true, characterData: true, subtree: true }); } catch (e) { }
     run(); runPr(); return true;
   }
   if (!attach()) { var n = 0; var iv = setInterval(function () { if (attach() || ++n > 60) clearInterval(iv); }, 250); }
