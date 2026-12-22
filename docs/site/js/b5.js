@@ -6051,6 +6051,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
        has no box, so its top read 0 and the button jumped to y=4 - over the top bar. It keeps the y it had the last time
        the rows were visible, and it is never allowed above y=76, which is below the top bar on every width. */
     var _btnY = Math.max(76, _above - 40 - 4);
+    /* SANDBOX PROPOSAL (not for release): while the selection panel is open, the hide-rows button moves up so it stops
+       covering the panel's top-right chip (measured: 40x40 at y 696 over "Rotate" 308..403 x 704..748). Nothing else moves. */
+    try { var _qm = document.getElementById('scQuickMenu'); if (_qm && getComputedStyle(_qm).display !== 'none') { var _qr = _qm.getBoundingClientRect(); if (_qr.height > 0) _btnY = Math.max(76, Math.round(_qr.top) - 44); } } catch (_) { }
     if (botOff && window.__scBotBtnY) _btnY = window.__scBotBtnY; else window.__scBotBtnY = _btnY;
     pin(bb, innerWidth - EDGE - 40, _btnY, 40, 40);
     set(bb, { 'background-color': '#161b22', background: '#161b22', color: '#c9d1d9', 'font-size': '15px', 'line-height': '1',
