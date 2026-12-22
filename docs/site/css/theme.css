@@ -1362,4 +1362,4 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    already follows (#universalModal, z 210). Measured: the layers window #scStrip was at 80, so the prompt painted over it.
    z-index only - no position, size, font or spacing is touched. */
 #scStrip, body.sc-dock #scStrip, body.sc-dock #scStrip.sc-vs, body.sc-dock .sc-cas,
-#scLayMenu, #scQuickMenu, #scOptBar, #scRepBar, #scMagnifier, .sc-update-bar, .sc-gate, .sc-dk { z-index: 220 !important; }
+#scLayMenu, #scQuickMenu, #scOptBar, #scRepBar, #scMagnifier, .sc-update-bar, .sc-gate, .sc-dk { z-index: 205 !important; }
