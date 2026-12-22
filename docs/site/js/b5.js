@@ -840,7 +840,7 @@
        not see it. It is published here so the bar can translate an Arabic word back to its English command. */
     try { window.SC_AR_SHEET = AR; } catch (e) { }
     /* v3721 (owner wording, via Main): the owner calls this command by another name; the alias only resolves what he types. */
-    try { window.SC_AR_ALIAS = { "\u0634\u0643\u0644 \u0645\u0627\u0626\u0644 \u0628 \u0663 \u0646\u0642\u0627\u0637": "Rotated Rect (3-Pts)", "\u062d\u0642\u0648\u0644 \u0627\u0644\u062a\u0633\u0645\u064a\u0629": "Label Fields" }; } catch (e) { }
+    try { window.SC_AR_ALIAS = { "\u0634\u0643\u0644 \u0645\u0627\u0626\u0644 \u0628 \u0663 \u0646\u0642\u0627\u0637": "Rotated Rect (3-Pts)", "\u062d\u0642\u0648\u0644 \u0627\u0644\u062a\u0633\u0645\u064a\u0629": function () { if (window.SC_openLabelFields) window.SC_openLabelFields(); } }; } catch (e) { }
 
     const GL = [['Closed traverse', 'مضلع مقفل'], ['Instrument station', 'محطة الجهاز'], ['Formation level', 'المنسوب التصميمي'], ['Existing levels', 'المناسيب الحالية'], ['Central meridian', 'خط الطول المركزي'], ['Slope Distance', 'المسافة المائلة'], ['Base Line', 'خط الأساس'], ['Backsight', 'نقطة المرجع الخلفية'], ['Foresight', 'القراءة الأمامية'], ['Azimuth', 'زاوية الاتجاه'], ['Bearing', 'الاتجاه الزاوي'], ['Offset', 'الإزاحة'], ['Station', 'المحطة'], ['Misclosure', 'خطأ القفل'], ['Traverse', 'المضلع'], ['Bowditch', 'طريقة بودتش'], ['Intersection', 'التقاطع'], ['Resection', 'التقاطع العكسي'], ['Stakeout', 'التوقيع على الأرض'], ['Perimeter', 'المحيط'], ['Precision', 'الدقة النسبية'], ['Cut', 'الحفر'], ['Fill', 'الردم'], ['Shrink', 'الانكماش'], ['Swell', 'الانتفاخ'], ['Grid', 'الشبكة'], ['Zone', 'النطاق'], ['Easting', 'X'], ['Northing', 'الإحداثي الشمالي'], ['Latitude', 'خط العرض'], ['Longitude', 'خط الطول'], ['Ellipsoid', 'المجسم الإهليلجي'], ['Datum', 'النظام المرجعي'], ['Parallel', 'متوازي'], ['Chainage', 'المسافة التراكمية'], ['Elevation', 'المنسوب'], ['Snap', 'الالتقاط'], ['Interval', 'الفترة'], ['Boundary', 'حدود القطعة'], ['Vertex', 'الرأس'], ['Radius', 'نصف القطر'], ['Diameter', 'القطر'], ['Perpendicular', 'العمودي'], ['Tangent', 'المماس'], ['Clockwise', 'مع عقارب الساعة'], ['Cell', 'الخلية'], ['Feddan', 'الفدان'], ['Selection', 'التحديد'], ['Slope', 'الميل']];
     function gloss(text, seen) {
@@ -1869,7 +1869,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3729';
+window.SC_VERSION = 'v3730';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

@@ -3107,7 +3107,7 @@ initDrawAndEditMenus();
                 if (!_hit && window.SC_AR_ALIAS) {
                     var _nA = String(v).replace(/\s+/g, '').replace(/\u0663/g, '3');
                     var _aM = window.SC_AR_ALIAS, _aK = Object.keys(_aM);
-                    for (var _mi = 0; _mi < _aK.length; _mi++) { if (String(_aK[_mi]).replace(/\s+/g, '').replace(/\u0663/g, '3') === _nA) { _hit = _aM[_aK[_mi]]; break; } }
+                    for (var _mi = 0; _mi < _aK.length; _mi++) { if (String(_aK[_mi]).replace(/\s+/g, '').replace(/\u0663/g, '3') === _nA) { if (typeof _aM[_aK[_mi]] === 'function') { try { _aM[_aK[_mi]](); } catch (_) { } return; } _hit = _aM[_aK[_mi]]; break; } }
                 }
                 if (!_hit && window.SC_AR_SHEET) {
                     var _s2 = window.SC_AR_SHEET, _k2 = Object.keys(_s2);
