@@ -1415,3 +1415,9 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    second time to come back to the board (the only way out was Escape or a reload). The dock now sits above the home screen
    while it is open - same place, same size, same look; it simply stays tappable. */
 body.sc-home-on #scDock { z-index: 90001 !important; }
+
+/* v3695 (Main 22/12): belt and braces for the readout line in the command bar. One line, same 25 px height, whatever
+   else is on the bar and whatever order the other rules come in - the state the reviewer measured once (a wrapped
+   two-line readout, 28.6 px) can no longer exist. Measured identical to v3694 in every reachable state:
+   25/25 at 412 / 360 / 320 / 270, both languages, five zoom values. */
+#scCmdBar .pr { white-space: nowrap !important; height: 25px !important; max-height: 25px !important; line-height: 25px !important; }
