@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3647';
+window.SC_VERSION = 'v3648';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5776,7 +5776,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { if (_gl.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_gl, 'top'); _unpinLb(_gl, 'position'); } else { _pinLb(_gl, 'position', 'relative'); _pinLb(_gl, 'top', '-8px'); }
         } }
         var _gpsFab = document.getElementById('scFabGps');
-        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { if (_fl2.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_fl2, 'top'); _unpinLb(_fl2, 'position'); } else { _pinLb(_fl2, 'position', 'relative'); _pinLb(_fl2, 'top', '-2px'); } } }
+        if (_gpsFab) { var _fl2 = _gpsFab.querySelector('.sc-dk-lb') || _gpsFab.querySelector('.lb'); if (_fl2) { if (_fl2.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_fl2, 'top'); _unpinLb(_fl2, 'position'); } else { /* v3648 (Main 08:03, on the owner's behalf): squaring the tile took 3 px off its height and the two-line label was left with its last line against the bottom border. The label is lifted 3 px inside the tile and, on a narrower screen, it is scaled with the tile by exactly the tile's own ratio (34/39, 30/39) - the owner's rule is that the same design scales up and down together - so the shape is the same at 320, 360 and 412. Nothing else moves. */ var _bw2 = Math.round(_gpsFab.getBoundingClientRect().width) || 39; var _kf = _bw2 / 39; var _fs2 = Math.round(9 * _kf * 100) / 100; _pinLb(_fl2, 'position', 'relative'); _pinLb(_fl2, 'top', (-5 * _kf).toFixed(2) + 'px'); _pinLb(_fl2, 'font-size', _fs2 + 'px'); _pinLb(_fl2, 'line-height', _fs2 + 'px'); } } }
       } catch (e) {}
       /* v3456 (owner 16 Dec 12:27): the vertical command strip was pinned at the very top of the screen (inset 4px), so it
          covered the dock row and the coordinate readout - 2450 px2 over the readout and up to 1612 px2 over a dock button.
