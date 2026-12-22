@@ -2257,6 +2257,17 @@ function closeModal() {
     try { const cb = document.getElementById('calcOutBox'); if (cb) cb.removeAttribute('id'); } catch (_) {}
 }
 
+// v3636 (Main 22/12 02:42): the Import sheet stayed on screen after a successful DWG import and swallowed every tap on the
+// board underneath - the Layers panel could not be opened at all. Escape now closes any open sheet (until now it worked on
+// the export sheet only). It never calls preventDefault or stopPropagation, so a drawing tool's own Escape still runs exactly
+// as before, and nothing about the sheet's layout, buttons or size changes.
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    const um = document.getElementById('universalModal');
+    if (!um || getComputedStyle(um).display === 'none' || um.style.display === 'none') return;
+    closeModal();
+}, false);
+
 
 // v257 (16): EXPORT fill, one helper. The screen fills a hatched entity with SC_drawHatch below; SVG, PNG and PDF read this
 // so a filled area is never blank in an export. Solid fill = the same 0.9 alpha the screen uses. A patterned fill exports as the

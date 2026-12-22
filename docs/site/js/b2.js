@@ -866,7 +866,21 @@ function handleFileImport(input) {
     const file = input.files.item(0);
     if (!file) return;
     // v274 (Main 17:57): Data > Import takes the same DWG path as File > Open File (SC_routeFile in js/dwg.js). Before, only the Open File handler routed .dwg, so Import hit the 'DWG is a binary format' refusal on a file Open File reads.
-    if (/\.dwg$/i.test(file.name) && window.SC_routeFile) { window.SC_routeFile(file, 'import'); return; }
+    if (/\.dwg$/i.test(file.name) && window.SC_routeFile) {
+        /* v3636 (Main 22/12 02:42): the sheet used to stay open after the drawing had loaded, covering the board and taking
+           every tap meant for it. It now closes itself as soon as the import has settled: the entity count stops growing for
+           three polls, or the import guard is no longer armed. The sheet's own buttons, size and place are untouched. */
+        var _t0 = Date.now(), _last = -1, _stable = 0;
+        var _iv = setInterval(function () {
+            var n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            if (n > 0 && n === _last) _stable++; else _stable = 0;
+            _last = n;
+            var settled = false;
+            try { settled = (n > 0 && _stable >= 3) || (n > 0 && _stable >= 2 && window.SC_guardState && !window.SC_guardState().armed); } catch (_e) { settled = (n > 0 && _stable >= 3); }
+            if (settled || Date.now() - _t0 > 240000) { clearInterval(_iv); try { closeModal(); } catch (_e2) { } }
+        }, 500);
+        window.SC_routeFile(file, 'import'); return;
+    }
     if (/\.(zip|kmz)$/i.test(file.name)) {
         const zr = new FileReader();
         zr.onload = ev => { SC_importShapefileZip(new Uint8Array(ev.target.result)); };
