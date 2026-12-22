@@ -3822,7 +3822,7 @@ function runStakeoutDelta() {
 toolHandlers.set('soAngDist', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'انعطاف زاوية [٢/٢]: حدّد نقطة الرجوع' : 'SO-ANG [2/2]: Pick Backsight Point');
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بالزاوية والمسافة [٢/٢]: حدّد نقطة الرجوع' : 'SO-ANG [2/2]: Pick Backsight Point');
     } else if (stepPoints.length === 2) {
         const stn = stepPoints.at(0), bs = stepPoints.at(1);
         const angDeg = parseFloat(await SC_askNum('Turn Angle Right from BS (Decimal Deg):', '90'));
@@ -3843,7 +3843,7 @@ function zAt(p1, p2, r) { const z1 = (typeof p1.z === 'number' ? p1.z : 0), z2 =
 toolHandlers.set('soOff2Pt', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
-        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'انعطاف مسافة أفقية وسمت [٢/٢]: حدّد نقطة الاتجاه P2' : 'SO-OFF [2/2]: Pick Direction Point P2');
+        cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بإزاحة عن خط [٢/٢]: حدّد نقطة الاتجاه P2' : 'SO-OFF [2/2]: Pick Direction Point P2');
     } else if (stepPoints.length === 2) {
         const p1 = stepPoints.at(0), p2 = stepPoints.at(1);
         const dx = p2.e - p1.e, dy = p2.n - p1.n, len = Math.hypot(dx, dy);

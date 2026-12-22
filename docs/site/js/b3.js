@@ -1606,9 +1606,9 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         })());
         T.push(folder('🧭', 'COGO', 'Stakeout, offsets, intersections', [
             cmd('🎯', 'Stakeout (Az & Dist)', 'Type azimuth and distance', () => openStakeoutAzModal()),
-            cmd('🎯', 'Stakeout (Angle & Dist)', 'From a station point', () => activateTool('soAngDist', 'SO-ANG [1/2]: Pick Station Point')),
+            cmd('🎯', 'Stakeout (Angle & Dist)', 'From a station point', () => activateTool('soAngDist', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بالزاوية والمسافة [١/٢]: حدّد نقطة المحطة' : 'SO-ANG [1/2]: Pick Station Point'))),
             cmd('🎯', 'Stakeout (Delta dE,dN)', 'Type coordinate shifts', () => openStakeoutDeltaModal()),
-            cmd('🎯', 'Stakeout (Offset 2-Pts)', 'Offset from a reference line', () => activateTool('soOff2Pt', 'SO-OFF [1/2]: Pick Reference P1')),
+            cmd('🎯', 'Stakeout (Offset 2-Pts)', 'Offset from a reference line', () => activateTool('soOff2Pt', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بإزاحة عن خط [١/٢]: حدّد نقطة المرجع P1' : 'SO-OFF [1/2]: Pick Reference P1'))),
             cmd('🎯', 'Stakeout (Line Sta/Off)', 'Station & offset on a line', () => activateTool('soLineSta', 'SO-LINE: Tap near Reference Line')),
             cmd('📍', 'Offset by Interval (Sta)', 'Points every N meters', () => activateTool('offInterval', 'INTERVAL: Tap near Line to stake')),
             cmd('📍', 'Offset by Target Area', 'Split to reach an area', () => activateTool('offArea', 'AREA-OFF: Tap Base Line')),
