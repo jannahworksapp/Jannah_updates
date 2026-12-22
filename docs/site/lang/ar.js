@@ -4,6 +4,10 @@ SC_LANGPACK("ar",{
 "dir": "rtl",
 "review": true,
 "strings": {
+"Select All": "تحديد الكل",
+"Color": "لون",
+"Clear": "مسح",
+
 "Join": "دمج",
 "PDF options": "خيارات PDF",
 "Whole drawing": "الرسم كامله",
