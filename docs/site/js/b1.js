@@ -4608,10 +4608,10 @@ initMeasureAndCogoMenus();
             var g = String(nd.gt || '').replace(/^GRID: /, ''), z = String(nd.zt || '').replace(/^ZOOM x/, '');
             /* v3569 (owner 21 Dec): on a narrow screen the full sentence does not fit in the command row, so it shows the two
                numbers only ("5m x10") - the row keeps its height and the command field keeps its place, and nothing is cut. */
-            /* v3651 (owner 08:26, via Main): at 320 the row showed "100.0mm ×741 ..." - the number was cut with an
-               ellipsis. On the narrow row the same value is written without the trailing .0, so the whole line fits:
-               "100mm ×741". The value itself is unchanged, and the 50 px shift gives the row the room for it. */
-            if (innerWidth <= 340) { g = String(g).replace(/\.0+(?=[a-z\u00b5])/i, ''); return '\u2066' + g + ' \u00d7' + z + '\u2069'; }
+            /* v3653 (Main 08:30, owner's rule): the same words, in the same order, in the same language at every width.
+               The short "5m x10" form and the .0 compaction are gone: 320 shows the full Arabic line exactly like 412.
+               The room comes from the row's distribution, never from shortening the text. */
+
             return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }

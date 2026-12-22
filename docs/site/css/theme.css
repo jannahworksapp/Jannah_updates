@@ -1380,3 +1380,11 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    narrow row; a transform moves the same rendered text by exactly 50 px at every width. Measured ink, v3650 -> v3652:
    412 99..209 -> 49..159, 360 68..178 -> 18..128, 320 129..166 -> 79..116. The box, the row height, the command input
    and the hint line do not move (a transform is not layout). */
+
+/* v3653 (Main 08:30, owner's rule: one design at every width): the full GRID/ZOOM line must fit at 320 without being
+   shortened. The prompt cell takes the room it needs and the command field gives it up (it keeps a usable minimum),
+   so the row stays one line and the text is never cut. Nothing else in the bar changes size or place. */
+@media (max-width: 360px) {
+  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 0 !important; }
+  #scCmdBar input { flex: 0 1 auto !important; min-width: 54px !important; }
+}
