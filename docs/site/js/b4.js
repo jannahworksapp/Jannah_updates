@@ -2107,11 +2107,13 @@ window.SC_acadText = function (t) {
         let _e0 = Infinity, _e1 = -Infinity, _n0 = Infinity, _n1 = -Infinity, _out = 0;
         if (pts.length) { for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.e < _e0) _e0 = p.e; if (p.e > _e1) _e1 = p.e; if (p.n < _n0) _n0 = p.n; if (p.n > _n1) _n1 = p.n; } _out = outliers(pts); }
         const parts = Object.keys(c).map(k => c[k] + ' ' + k).join(', ');
-        let L = 'تم الفتح / Opened: ' + nameUsed + '\n' + added.length + (added.length === 1 ? ' item' : ' items') + ' (' + (parts || 'none') + ') from ' + file.name;
+        let L = (window.SC_isAr && window.SC_isAr())
+            ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nameUsed + ' \u2014 ' + added.length + ' \u0639\u0646\u0635\u0631 (' + (parts || '\u0644\u0627 \u0634\u064a\u0621') + ') \u0645\u0646 ' + file.name)
+            : ('Opened: ' + nameUsed + '\n' + added.length + (added.length === 1 ? ' item' : ' items') + ' (' + (parts || 'none') + ') from ' + file.name);
         if (pts.length) {
             const f = v => v.toFixed(3);
             L += '\nE ' + f(_e0) + ' .. ' + f(_e1) + '\nN ' + f(_n0) + ' .. ' + f(_n1);
-            if (_out) L += '\n⚠ ' + _out + ' point(s) far from the rest (check the file: wrong column or 0,0?)';
+            if (_out) L += (window.SC_isAr && window.SC_isAr()) ? ('\n\u26a0 ' + _out + ' \u0646\u0642\u0637\u0629 \u0628\u0639\u064a\u062f\u0629 \u0639\u0646 \u0627\u0644\u0628\u0627\u0642\u064a') : ('\n\u26a0 ' + _out + ' point(s) far from the rest (check the file: wrong column or 0,0?)');
         }
         if (txt) {
             const lines = txt.split(/\r?\n/).filter(l => l.trim());

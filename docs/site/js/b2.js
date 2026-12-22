@@ -3889,7 +3889,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
     const LOCS_APK = [{ v: 'dl', t: 'Choose place (Save as)' }, { v: 'share', t: 'Share via Apps' }];
     const PT_ONLY = ['csv', 'txt', 'xyz', 'pts', 'gsi', 'sdr']; // v274: point-only formats
-    const NOPTS_MSG = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'لا توجد نقاط للتصدير بهذه الصيغة — الصيغتان للنقاط فقط' : 'No points to export in this format - these formats hold points only');
+    const NOPTS_MSG = () => ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'لا توجد نقاط للتصدير بهذه الصيغة — الصيغتان للنقاط فقط' : 'No points to export in this format - these formats hold points only');
     const PICK = () => !!(window.SC_pickMode && window.SC_pickMode());
     let scope = 'all';
     let fmt = 'scad';
@@ -4094,7 +4094,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             const name = (document.getElementById('scSaName').value || 'JannahCAD_Project').trim().replace(/[\\/:*?"<>|]/g, '_');
             const f = FMTS.find(x => x.v === fmt);
             if (PT_ONLY.indexOf(fmt) >= 0 && !getScoped().some(e => e.type === 'point')) { // v274: no points = no file and a clear message, never silence or a header-only file
-                cmdPrompt.innerText = NOPTS_MSG; try { if (window.SC_toast) SC_toast(NOPTS_MSG, 6000); } catch (_) { } return;
+                cmdPrompt.innerText = NOPTS_MSG(); try { if (window.SC_toast) SC_toast(NOPTS_MSG(), 6000); } catch (_) { } return;
             }
             window.SC_exportScope = getScoped();
             let out = null;
