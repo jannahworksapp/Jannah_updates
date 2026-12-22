@@ -1780,6 +1780,19 @@ document.addEventListener('keydown', function (e) {
     closeModal();
 }, false);
 
+// v3750 (Main 01:17): Board Info is a plain dialog (.sc-hm-dlg), not the universal sheet, so Escape left it on screen and
+// it blocked the board (5 of 5 presses). Every dialog built by dlg() now answers Escape: its Cancel/Close button is clicked
+// if it has one (so the caller's promise resolves exactly as a tap would), otherwise the node is removed. Nothing is
+// prevented or stopped, so a drawing tool's own Escape still runs as before.
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    const open = [].slice.call(document.querySelectorAll('.sc-hm-dlg, #scLblDlg')).filter(function (d) { return getComputedStyle(d).display !== 'none'; });
+    if (!open.length) return;
+    const top = open[open.length - 1];
+    const btn = [].slice.call(top.querySelectorAll('button')).filter(function (b) { return /\u0625\u0644\u063a\u0627\u0621|Cancel|\u0625\u063a\u0644\u0627\u0642|Close|\u2715/.test(b.textContent || ''); })[0];
+    try { if (btn) { btn.click(); return; } top.remove(); } catch (_) { }
+}, false);
+
 
 // v257 (16): EXPORT fill, one helper. The screen fills a hatched entity with SC_drawHatch below; SVG, PNG and PDF read this
 // so a filled area is never blank in an export. Solid fill = the same 0.9 alpha the screen uses. A patterned fill exports as the
