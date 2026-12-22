@@ -2231,7 +2231,7 @@ window.SC_acadText = function (t) {
         const cols = []; for (let j = c0; j < colN && cols.length < 3; j++) if (numFrac(j) > 0.6) cols.push(j); else break;
         if (cols.length < 2) return null;
         const m1 = med(rows.filter(r => isNum(r[cols[0]])).map(r => Math.abs(val(r[cols[0]])))), m2 = med(rows.filter(r => isNum(r[cols[1]])).map(r => Math.abs(val(r[cols[1]]))));
-        let first = 'e', second = 'n', why = 'default E,N'; if (typeof window !== 'undefined' && window.__scNoIdBranch && !hasId) why = 'E,N,Z without ID (first column is coordinate-sized, third is a small elevation)';
+        let first = 'e', second = 'n', why = (window.SC_isAr ? (window.SC_isAr() ? 'الافتراضي E,N' : 'default E,N') : 'default E,N'); if (typeof window !== 'undefined' && window.__scNoIdBranch && !hasId) why = 'E,N,Z without ID (first column is coordinate-sized, third is a small elevation)';
         if (m1 > 1e6 && m2 < 1e6) { first = 'n'; second = 'e'; why = 'N ~ ' + Math.round(m1 / 1000) + 'k is larger than E ~ ' + Math.round(m2 / 1000) + 'k'; }
         else if (m2 > 1e6 && m1 < 1e6) { why = 'E ~ ' + Math.round(m1 / 1000) + 'k, N ~ ' + Math.round(m2 / 1000) + 'k (Egypt UTM ranges)'; }
         if (m1 >= 1e8 || m2 >= 1e8) return null; // absurd magnitudes mean misread IDs or a bad split
@@ -2441,7 +2441,7 @@ window.SC_acadText = function (t) {
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + _zwO; }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
-            say('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail);
+            say(window.SC_isAr() ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ' \u2014 ' + (entities.length - before) + ' \u0639\u0646\u0635\u0631' + (_uo ? ' (' + (function(u){ var M={metres:'متر',meters:'متر',millimetres:'مم',millimeters:'مم',centimetres:'سم',centimeters:'سم',feet:'قدم',foot:'قدم',inches:'بوصة',inch:'بوصة'}; return (window.SC_isAr() && M[String(u).toLowerCase()]) ? M[String(u).toLowerCase()] : u; })(_uo) + ')' : '') + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
         } else {
