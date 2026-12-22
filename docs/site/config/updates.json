@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3748",
-  "releaseNotes": "v3748: البابل الأصفر — السطر العربي اللي فيه «/» كان بيتقطع (نمط النص كان يظهر «الارتفاع)»)؛ بقى كامل.",
+  "latestVersion": "v3749",
+  "releaseNotes": "v3749: SC_langHalf — السطر العربي اللي فيه «/» مبقاش يتقطع؛ ٣٤ نص عربي محمي (نمط النص، نظام الإحداثيات/النطاق، مسح العنصر/علامة ID…).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

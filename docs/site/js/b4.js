@@ -748,7 +748,10 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             var i = t.lastIndexOf(' / ');
             if (i < 0) return t;
             var en = t.slice(0, i).trim(), ar = t.slice(i + 3).trim();
+            /* v3749: a bilingual line is "English / Arabic". An Arabic-only line that happens to contain " / "
+               ("أمر: نمط النص (الخط / الارتفاع)") is NOT bilingual: splitting it left "الارتفاع)" on screen. */
             if (!/[\u0600-\u06FF]/.test(ar)) return t;
+            if (!/[A-Za-z]/.test(en)) return t;
             var l = String(localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en');
             return /^(ar|fa)/.test(l) ? ar : en;
         } catch (_) { return String(s == null ? '' : s); }
