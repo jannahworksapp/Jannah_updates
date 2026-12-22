@@ -2618,13 +2618,13 @@ window.SC_acadText = function (t) {
            Arabic report reads Arabic end to end and the reader itself is untouched. */
         const trNote = function (x) {
             let t = String(x == null ? '' : x); if (!SC_isAr()) return t;
-            t = t.replace(/^Drawing units: (.+?)\. Distances, areas and the grid read in drawing units \(no conversion\), as in AutoCAD$/, 'وحدات الرسم: $1. المسافات والمساحات والشبكية بتتقرأ بوحدات الرسم (بدون تحويل)، زي AutoCAD');
+            t = t.replace(/^Drawing units: (.+?)\. Distances, areas and the grid read in drawing units \(no conversion\), as in AutoCAD$/, 'وحدات الرسم: $1. المسافات والمساحات والشبكية تُقرأ بوحدات الرسم (بدون تحويل)، مثل AutoCAD');
             t = t.replace(/^(\d+) dimensions drawn from their own lines and text$/, '$1 بُعد مرسوم من خطوطه ونصوصه');
             t = t.replace(/^(\d+) rebar objects \(Autodesk Structural Detailing\) drawn from their stored graphics: (.+)$/, '$1 كائن حديد (Autodesk Structural Detailing) مرسوم من رسوماته المخزَّنة: $2');
             t = t.replace(/^(\d+) items flagged invisible in the original kept hidden \(not drawn, as in AutoCAD\)$/, '$1 عنصر معلَّم مخفي في الأصل بقي مخفيًا (لم يُرسم، كما في أوتوكاد)');
-            t = t.replace(/^(\d+) paper-space layouts \((.+?)\) are not imported: this app draws model space only\. They are left in the file unchanged, nothing is lost\.$/, '$1 ورقة (Paper Space) ($2) لم تُستورَد: التطبيق يرسم فضاء النموذج (Model Space) فقط. بقيت في الملف كما هي، ولم يُفقد منها شيء.');
-            t = t.replace(/^attribute templates \(AutoCAD shows only the inserted values\)$/, 'قوالب خصائص (AutoCAD بيعرض القيم المدخلة بس)');
-            t = t.replace(/^hidden attribute \(invisible in the original\)$/, 'خصيصة مخفية (غير ظاهرة في الأصل)');
+            t = t.replace(/^(\d+) paper-space layouts \((.+?)\) are not imported: this app draws model space only\. They are left in the file unchanged, nothing is lost\.$/, (m, n, d) => n + ' ورقة (Paper Space) (' + String(d).replace(/^(\d+) items in /, '$1 عنصرًا في ') + ') لم تُستورَد: التطبيق يرسم فضاء النموذج (Model Space) فقط. بقيت في الملف كما هي، ولم يُفقد منها شيء.');
+            t = t.replace(/^attribute templates \(AutoCAD shows only the inserted values\)$/, 'قوالب خصائص يعرضها AutoCAD بالقيم المدخلة');
+            t = t.replace(/^hidden attribute \(invisible in the original\)$/, 'خاصية مخفية (غير ظاهرة في الأصل)');
             t = t.replace(/^hatch has no closed loop$/, 'التهشير مفيهوش حلقة مقفولة');
             return t;
         };
