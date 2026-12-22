@@ -3282,7 +3282,7 @@ window.SC_pickLayout = function (v) {
             chipRow([1, 2, 3.5, 5, 10].map(h => ({ v: h, t: (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u0646\u0635 ' + ({1:'\u0661',2:'\u0662','3.5':'\u0663\u066b\u0665',5:'\u0665',10:'\u0661\u0660'}[h]) + '\u0645') : h + 'm text' })), o => Math.abs(o.v - txtHeightM) < 1e-9, 'scSetTxtH') +
             '<div style="height:8px;"></div>' +
             chipRow([{ v: 'decl', t: 'Declutter Labels' }], () => txtDeclutter, 'scSetTxtDecl') +
-            '<div class="sc-note">Theme restyles menus and panels. Interface: side rail (vertical buttons), folder sheet (one COMMANDS button) or classic top tabs. Text Auto-Scale: annotations grow/shrink with zoom at the chosen meter height; Declutter hides overlapping labels when zoomed out.</div></div>' +
+            ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">النمط بيغيّر شكل القوايم واللوحات. الواجهة: شريط جانبي (أزرار رأسية)، أو لوحة مجلدات (زر أوامر واحد)، أو تبويبات علوية كلاسيكية. تحجيم النص التلقائي: النصوص بتكبر وتصغر مع التكبير حسب ارتفاع المتر المختار؛ وتبسيط العرض بيخفي التسميات المتراكبة عند التصغير.</div></div>' : '<div class="sc-note">Theme restyles menus and panels. Interface: side rail (vertical buttons), folder sheet (one COMMANDS button) or classic top tabs. Text Auto-Scale: annotations grow/shrink with zoom at the chosen meter height; Declutter hides overlapping labels when zoomed out.</div></div>') +
 
             '<div class="sc-set-section"><div class="sc-set-title">Data &amp; Backup</div>' +
             '<div class="m-row"><button class="m-btn blue" id="scSetSave">Save Project</button>' +

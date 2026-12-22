@@ -3105,9 +3105,9 @@ initDrawAndEditMenus();
                 for (var _i = 0; _i < _ks.length; _i++) { if (String(window.SC_AR[_ks[_i]]).trim() === _w) { _hit = _ks[_i]; break; } }
                 /* v3721: an alias the owner uses for the same command, searchable only - no visible name changes. */
                 if (!_hit && window.SC_AR_ALIAS) {
-                    var _nA = String(v).replace(/\s+/g, '').replace(/\u0663/g, '3');
+                    var _nA = String(v).replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, '').replace(/\u0663/g, '3');
                     var _aM = window.SC_AR_ALIAS, _aK = Object.keys(_aM);
-                    for (var _mi = 0; _mi < _aK.length; _mi++) { if (String(_aK[_mi]).replace(/\s+/g, '').replace(/\u0663/g, '3') === _nA) { if (typeof _aM[_aK[_mi]] === 'function') { try { _aM[_aK[_mi]](); } catch (_) { } return; } _hit = _aM[_aK[_mi]]; break; } }
+                    for (var _mi = 0; _mi < _aK.length; _mi++) { if (String(_aK[_mi]).replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, '').replace(/\u0663/g, '3') === _nA) { if (typeof _aM[_aK[_mi]] === 'function') { try { _aM[_aK[_mi]](); } catch (_) { } return; } _hit = _aM[_aK[_mi]]; break; } }
                 }
                 if (!_hit && window.SC_AR_SHEET) {
                     var _s2 = window.SC_AR_SHEET, _k2 = Object.keys(_s2);
