@@ -4100,6 +4100,12 @@ initMeasureAndCogoMenus();
            (the app writes font-size inline with !important, so a stylesheet rule cannot win): 11 px normally, 9 px at
            300 px and narrower, so the same words fit instead of being cut. */
         try { var _fs = innerWidth <= 300 ? '9px' : '11px'; if (pr.style.getPropertyValue('font-size') !== _fs || pr.style.getPropertyPriority('font-size') !== 'important') pr.style.setProperty('font-size', _fs, 'important'); } catch (e) {}
+        /* v3696 (Main 22/12): the one-line rule and the 25 px height are written inline here too, next to the font size.
+           A stylesheet rule depends on the new theme.css reaching the phone, and 3 of 8 loads served an older copy
+           (measured: the rule was absent from the loaded sheet and the line fell back to white-space:normal, 14.3 / 28.6 px).
+           Inline cannot be cached away, so the line is one line at 25 px from the first paint. */
+        try { var _pin = { 'white-space': 'nowrap', 'height': '25px', 'max-height': '25px', 'line-height': '25px' };
+            for (var _k in _pin) { if (pr.style.getPropertyValue(_k) !== _pin[_k] || pr.style.getPropertyPriority(_k) !== 'important') pr.style.setProperty(_k, _pin[_k], 'important'); } } catch (e) { }
         try { pr.setAttribute('dir', 'rtl'); } catch (e) { }   /* v3574 (item 14): the Arabic GRID/ZOOM line lives in an RTL box */
         try { if (pr.parentElement) pr.parentElement.classList.add('sc-zg'); } catch (e) { }
         /* the row's own fit pass may shorten the text with an ellipsis on a narrow screen: whatever it settles on is the
