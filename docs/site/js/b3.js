@@ -865,13 +865,13 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         var A = _arI();
         var L = [A ? 'الطبقة ' + (e.layer || '0') : 'Layer ' + (e.layer || '0')], c = colorOf(e); if (c && !A) L.push(String(c));
         switch (e.type) {
-            case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), '\u2066E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z) + '\u2069'].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
-            case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + '\u2066' + f3(e.p1.e) + ', ' + f3(e.p1.n) + '\u2069', (A ? 'النهاية ' : 'End ') + '\u2066' + f3(e.p2.e) + ', ' + f3(e.p2.n) + '\u2069'].concat(L);
+            case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
+            case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + f3(e.p1.e) + ', ' + f3(e.p1.n), (A ? 'النهاية ' : 'End ') + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
             case 'pline': { const p = e.pts || []; const a = [A ? (e.closed ? 'خط متعدد مغلق' : 'خط متعدد') : (e.closed ? 'Closed polyline' : 'Polyline'), A ? (p.length + ' رأس') : (p.length + (p.length === 1 ? ' vertex' : ' vertices') + ''), (A ? 'الطول ' : 'Length ') + f3(plen(p, e.closed)) + (A ? ' م' : ' m')]; if (e.closed) a.push((A ? 'المساحة ' : 'Area ') + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
             case 'rect': return [A ? 'مستطيل' : 'Rectangle'].concat(L);
-            case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + '\u2066' + f3(e.center.e) + ', ' + f3(e.center.n) + '\u2069', (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
-            case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + '\u2066' + f3(e.center.e) + ', ' + f3(e.center.n) + '\u2069'].concat(L);
-            case 'text': return [(A ? 'نص "' : 'Text "') + String(e.text).slice(0, 40) + '"', '\u2066E ' + f3(e.e) + '  N ' + f3(e.n) + '\u2069', (A ? 'الارتفاع ' : 'Height ') + f3(e.h) + (A ? ' م' : ' m')].concat(L);
+            case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n), (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
+            case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
+            case 'text': return [(A ? 'نص "' : 'Text "') + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), (A ? 'الارتفاع ' : 'Height ') + f3(e.h) + (A ? ' م' : ' m')].concat(L);
             default: return [e.type].concat(L);
         }
     }
@@ -896,10 +896,16 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             const home = window.SC_homeVisible && SC_homeVisible(); const a = (!window.SC_SELINFO || home) ? null : info();
             if (!a) { if (el.style.display !== 'none') el.style.display = 'none'; last = ''; return; }
             const t = a.join('  \u00b7  ');
-            if (el.textContent !== t) { el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
+            /* v3726 (Main 23:02): a coordinate pair was breaking across two lines ("80.000," at the end of one line and
+               "40.000" at the start of the next), so the reader pairs the wrong numbers. Each field is now one nowrap span:
+               the words and values are unchanged, the font/size/place are unchanged, only a line break inside a field is
+               no longer allowed. */
+            const _esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const h = a.map(x => '<span style="white-space:nowrap">' + _esc(x) + '</span>').join('  \u00b7  ');
+            if (el.__h !== h) { el.__h = h; el.innerHTML = h; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
             const tp = top(), key = t + '|' + tp + '|' + innerWidth;
             if (key === last) return; last = key;
-            el.textContent = t; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
+            el.innerHTML = h; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
     }, 250);
 })();
