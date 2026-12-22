@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3709';
+window.SC_VERSION = 'v3710';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1919,9 +1919,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:18px;width:min(86vw,320px);color:#e6edf3;text-align:center;">' +
             '<div style="font-size:17px;font-weight:bold;">JanH CAD GPS ' + V + '</div>' +
-            '<div style="font-size:12px;color:#8b949e;margin:8px 0;">تحديث الآن يمسح الذاكرة المؤقتة ويعيد التحميل (يُحفظ عملك أولاً). / Update now clears the cache and reloads (your work is saved first).</div>' +
-            '<button id="scVerUp" style="width:100%;min-height:48px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">تحديث الآن / Update now</button>' +
-            '<button id="scVerX" style="width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:15px;">إغلاق / Close</button></div>';
+            '<div style="font-size:12px;color:#8b949e;margin:8px 0;"' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0622\u0646 \u064a\u0645\u0633\u062d \u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u0645\u0624\u0642\u062a\u0629 \u0648\u064a\u0639\u064a\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 (\u064a\u064f\u062d\u0641\u0638 \u0639\u0645\u0644\u0643 \u0623\u0648\u0644\u0627\u064b).</div>' : '>Update now clears the cache and reloads (your work is saved first).</div>') + '' +
+            '<button id="scVerUp" style="width:100%;min-height:48px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;"' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0622\u0646</button>' : '>Update now</button>') + '' +
+            '<button id="scVerX" style="width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:15px;"' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u0625\u063a\u0644\u0627\u0642</button></div>' : '>Close</button></div>') + '';
         document.body.appendChild(d);
         document.getElementById('scVerX').onclick = () => d.remove();
         document.getElementById('scVerUp').onclick = () => { document.getElementById('scVerUp').textContent = '...'; window.SC_updateNow({force:true}); };
@@ -2382,7 +2382,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             '<div class="m-row"><button class="m-btn ok" id="scDwgNew">+ NEW DRAWING</button>' +
             '<button class="m-btn blue" id="scDwgSave">SAVE CURRENT</button></div>' +
             '<div class="m-row"><button class="m-btn blue" id="scDwgOpenFile">OPEN .scad FROM DEVICE</button></div>' +
-            '<div style="max-height:46vh;overflow-y:auto;margin-top:6px;">' + (rows || '<div class="sc-note">No saved drawings yet. / لا توجد رسومات محفوظة بعد.</div>') + '</div>' +
+            '<div style="max-height:46vh;overflow-y:auto;margin-top:6px;">' + (rows || '<div class="sc-note">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u0631\u0633\u0648\u0645\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629 \u0628\u0639\u062f' : 'No saved drawings yet.') + '.</div>') + '</div>' +
             '<div class="m-row"><button class="m-btn red" onclick="closeModal()">Close</button></div>' +
             '<input type="file" id="scDwgFile" accept=".scad,.json" style="display:none;">';
         showModal('My Drawings', html);
@@ -3800,10 +3800,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                 const d = document.createElement('div'); d.id = 'scNewVerDlg';
                 d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
                 d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:18px;width:min(88vw,330px);color:#e6edf3;text-align:center;">' +
-                    '<div style="font-size:17px;font-weight:bold;color:#58a6ff;">تحديث جديد / New update</div>' +
-                    '<div style="font-size:13px;margin:10px 0;">' + window.SC_VERSION + ' → ' + m[1] + '<br><span style="font-size:11px;color:#8b949e;">يُحفظ عملك أولاً / Your work is saved first</span></div>' +
-                    '<button id="scNvUp" style="width:100%;min-height:48px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">تحديث الآن / Update now</button>' +
-                    '<button id="scNvLater" style="width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">لاحقاً / Later</button>' +
+                    '<div style="font-size:17px;font-weight:bold;color:#58a6ff;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u062a\u062d\u062f\u064a\u062b \u062c\u062f\u064a\u062f</div>' : 'New update</div>') + '' +
+                    '<div style="font-size:13px;margin:10px 0;">' + window.SC_VERSION + ' → ' + m[1] + '<br><span style="font-size:11px;color:#8b949e;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u064a\u064f\u062d\u0641\u0638 \u0639\u0645\u0644\u0643 \u0623\u0648\u0644\u0627\u064b' : 'Your work is ') + 'saved first</span></div>' +
+                    '<button id="scNvUp" style="width:100%;min-height:48px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;"' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0622\u0646</button>' : '>Update now</button>') + '' +
+                    '<button id="scNvLater" style="width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u0644\u0627\u062d\u0642\u0627\u064b</button>' : '>Later</button>') + '' +
                     '<div id="scNvSt" style="font-size:12px;margin-top:8px;min-height:16px;color:#8b949e;"></div></div>';
                 document.body.appendChild(d);
                 document.getElementById('scNvLater').onclick = () => { d.remove(); localStorage.setItem('sc_upd_snooze', String(Date.now() + 30 * 60000)); busy = false; };
@@ -6859,6 +6859,40 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (e) { return false; }
   }
   var RXMAP = [
+    [/^([A-Z][A-Z0-9\- ]*): (\d+) pts? \(Tap FINISH, or pick the first point to Close\)$/, '$1: $2 \u0646\u0642\u0637\u0629 (\u0627\u0636\u063a\u0637 \u0625\u0646\u0647\u0627\u0621\u060c \u0623\u0648 \u0627\u0636\u063a\u0637 \u0627\u0644\u0646\u0642\u0637\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0644\u0644\u0625\u063a\u0644\u0627\u0642)'],
+    [/^([A-Z][A-Z0-9\- ]*): (\d+) pts?$/, '$1: $2 \u0646\u0642\u0637\u0629'],
+    [/^SNAP NODE: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0639\u0642\u062f\u0629: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP NODE: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0639\u0642\u062f\u0629: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: NODE$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0639\u0642\u062f\u0629'],
+    [/^SNAP ENDPOINT: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0646\u0647\u0627\u064a\u0629: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP ENDPOINT: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0646\u0647\u0627\u064a\u0629: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: ENDPOINT$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0646\u0642\u0637\u0629 \u0627\u0644\u0646\u0647\u0627\u064a\u0629'],
+    [/^SNAP MIDPOINT: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0645\u0646\u062a\u0635\u0641: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP MIDPOINT: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0646\u0642\u0637\u0629 \u0627\u0644\u0645\u0646\u062a\u0635\u0641: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: MIDPOINT$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0646\u0642\u0637\u0629 \u0627\u0644\u0645\u0646\u062a\u0635\u0641'],
+    [/^SNAP CENTER: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u0645\u0631\u0643\u0632: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP CENTER: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u0645\u0631\u0643\u0632: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: CENTER$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0627\u0644\u0645\u0631\u0643\u0632'],
+    [/^SNAP INTERSECTION: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0642\u0627\u0637\u0639: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP INTERSECTION: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0642\u0627\u0637\u0639: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: INTERSECTION$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0627\u0644\u062a\u0642\u0627\u0637\u0639'],
+    [/^SNAP QUADRANT: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0631\u0628\u0639 \u0627\u0644\u062f\u0627\u0626\u0631\u0629: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP QUADRANT: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0631\u0628\u0639 \u0627\u0644\u062f\u0627\u0626\u0631\u0629: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: QUADRANT$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0631\u0628\u0639 \u0627\u0644\u062f\u0627\u0626\u0631\u0629'],
+    [/^SNAP PERPENDICULAR: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0639\u0645\u0648\u062f\u064a: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP PERPENDICULAR: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0639\u0645\u0648\u062f\u064a: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: PERPENDICULAR$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0639\u0645\u0648\u062f\u064a'],
+    [/^SNAP TANGENT: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0645\u0645\u0627\u0633: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP TANGENT: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0645\u0645\u0627\u0633: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: TANGENT$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0645\u0645\u0627\u0633'],
+    [/^SNAP NEAREST: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u0623\u0642\u0631\u0628: \u062a\u0634\u063a\u064a\u0644'],
+    [/^SNAP NEAREST: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u0623\u0642\u0631\u0628: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: NEAREST$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u0627\u0644\u0623\u0642\u0631\u0628'],
+    [/^AUTO-SNAP: ON$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a: \u062a\u0634\u063a\u064a\u0644'],
+    [/^AUTO-SNAP: OFF$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a: \u0625\u064a\u0642\u0627\u0641'],
+    [/^SNAP: SEARCHING$/, '\u0627\u0644\u0627\u0644\u062a\u0642\u0627\u0637: \u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b'],
+    [/^(.*?:) OFF$/, '$1 \u0625\u064a\u0642\u0627\u0641'],
+    [/^(.*?:) ON$/, '$1 \u062a\u0634\u063a\u064a\u0644'],
     [/^IMPORT: (\d+) duplicate line\(s\) skipped$/, '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: \u062a\u0645 \u062a\u062e\u0637\u064a $1 \u062e\u0637 \u0645\u0643\u0631\u0631'],
     [/^SELECTED: (\S+) \((\d+) selected\)$/, '\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: $1 ($2 \u0639\u0646\u0635\u0631)'],
     [/^SELECTED: (\d+) items?$/, '\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: $1 \u0639\u0646\u0635\u0631'],

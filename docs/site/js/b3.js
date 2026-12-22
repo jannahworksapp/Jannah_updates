@@ -2577,7 +2577,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_saveToDevice = function () { openSave(); };
     function boardInfo() {
         const pts = entities.filter(e => e.type === 'point').length;
-        dlg('Board info / معلومات اللوحة', '<div class="sc-note" style="line-height:1.9">Name / الاسم: <b>' + esc(curName() || '(unsaved)') + '</b><br>Points / نقاط: <b>' + pts + '</b><br>Items / عناصر: <b>' + entities.length + '</b><br>Zone / نطاق: <b>' + esc(String(activeCoordSys)) + '</b></div>', [{ t: 'Close / إغلاق' }]);
+        dlg((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar'||(window.SC_lang&&SC_lang()==='ar'))?'\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0644\u0648\u062d\u0629':'Board info';}catch(e){return 'Board info';}})(), '<div class="sc-note" style="line-height:1.9">Name / الاسم: <b>' + esc(curName() || '(unsaved)') + '</b><br>Points / نقاط: <b>' + pts + '</b><br>Items / عناصر: <b>' + entities.length + '</b><br>Zone / نطاق: <b>' + esc(String(activeCoordSys)) + '</b></div>', [{ t: 'Close / إغلاق' }]);
     }
 
     // ---------------- SETTINGS PAGE (grouped dark toggles) ----------------

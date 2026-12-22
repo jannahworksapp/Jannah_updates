@@ -1746,7 +1746,7 @@ window.SC_acadText = function (t) {
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;">' +
             '<div style="font-size:17px;font-weight:bold;text-align:center;">مشروع جديد<br>New project</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">سيتم مسح الرسم الحالي (' + entities.length + ') . هل تريد حفظه؟ / Current drawing (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') will be cleared.</div>' +
-            '<input id="scNewName" placeholder="Name / الاسم" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
+            '<input id="scNewName" placeholder="' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0627\u0644\u0627\u0633\u0645' : 'Name') + '" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
             B('scNewSave', 'حفظ ثم جديد / Save then New', '#238636') +
             B('scNewDisc', 'تجاهل / Discard', '#b62324') +
             B('scNewCancel', 'إلغاء / Cancel', '#21262d') + '</div>';
@@ -2420,7 +2420,7 @@ window.SC_acadText = function (t) {
             }
             const dups = window.SC_lastImportSkipped || 0, bi1 = badInfo(txt), badLines = bi1.real.length;
             const dxfSk = (window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? window.SC_lastDxfSkipped.join(', ') : '';
-            let L = report(file, before, nm + (o.mode === 'add' ? '  (added to current project)' : '') + (o.mode === 'new' && nm !== nm0 ? '  (name existed, added a number)' : ''), txt);
+            let L = report(file, before, nm + (o.mode === 'add' ? '  (added to current project)' : '') + (o.mode === 'new' && nm !== nm0 ? ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '  (\u0627\u0644\u0627\u0633\u0645 \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0644\u0641\u0639\u0644\u060c \u0623\u0636\u064a\u0641 \u0631\u0642\u0645)' : '  (name existed, added a number)') : ''), txt);
             if (window.SC_dwgReport) { L = window.SC_dwgReport + '\n' + L; window.SC_dwgReport = ''; }
             let tail = '';
             if (window.SC_commentLines) tail += ' | ' + window.SC_commentLines + ' comment line(s) skipped';
@@ -3212,7 +3212,7 @@ window.SC_acadText = function (t) {
         document.body.appendChild(d); return d;
     }
     const ARnow = () => { try { return window.SC_inLang && SC_inLang() === 'ar'; } catch (_) { return false; } };
-    const BI = (en, ar) => ARnow() ? ('<span data-no-i18n style="display:block;line-height:1.25;">' + en + '</span><span data-no-i18n style="display:block;line-height:1.3;font-size:12px;color:#8b949e;">' + ar + '</span>') : en;
+    const BI = (en, ar) => ARnow() ? ('<span data-no-i18n style="display:block;line-height:1.25;">' + ar + '</span>') : en;
     const BTN = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-size:15px;">' + t + '</button>';
     const INP = 'width:100%;min-height:44px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:15px;padding:0 10px;box-sizing:border-box;';
     function uniqN(base) { const s = D().store(); let i = 1; while (s.list[base + ' ' + i]) i++; return base + ' ' + i; }
@@ -3223,10 +3223,10 @@ window.SC_acadText = function (t) {
         hook();
         const zones = (window.SC_zoneOptsHtml ? window.SC_zoneOptsHtml(activeCoordSys) : '');
         const d = overlay('scNewDwg', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('NEW drawing', 'رسم جديد') + '</div>' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Name / الاسم</label><input id="scNdName" value="' + esc(uniqN('Drawing')) + '" style="' + INP + '">' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0627\u0644\u0627\u0633\u0645' : 'Name') + '</label><input id="scNdName" value="' + esc(uniqN('Drawing')) + '" style="' + INP + '">' +
             '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Zone / النطاق</label><select id="scNdZone" style="' + INP + 'font-size:13px;text-overflow:ellipsis;">' + zones + '</select>' +
             '<div style="font-size:12px;color:#8b949e;margin-top:8px;">Units: meters. If the drawing now open has unsaved work, you are asked first: Save, Do not save, or Cancel.</div>' +
-            BTN('scNdGo', 'Create / إنشاء', '#238636') + BTN('scNdNo', 'Cancel / إلغاء', '#21262d'));
+            BTN('scNdGo', 'Create / إنشاء', '#238636') + BTN('scNdNo', (ARnow() ? '\u0625\u0644\u063a\u0627\u0621' : 'Cancel'), '#21262d'));
         const g = id => document.getElementById(id);
         g('scNdNo').onclick = () => d.remove();
         g('scNdGo').onclick = () => {
@@ -3967,21 +3967,22 @@ window.SC_acadText = function (t) {
     window.SC_ptLabelText = function (ent) { return window.SC_ptLabelLines(ent).map(l => l.t).join(' '); };
     const sl = (id, t, mn, mx, st, v, u) => '<div style="margin-top:6px;"><div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#8b949e;"><span style="flex:1">' + t + '</span><input type="number" id="' + id + 'n" value="' + v + '" step="' + st + '" inputmode="decimal" style="width:70px;font-size:14px;padding:3px 5px;box-sizing:border-box;"> ' + u + '</div><input type="range" id="' + id + '" min="' + mn + '" max="' + mx + '" step="' + st + '" value="' + Math.min(mx, Math.max(mn, v)) + '" style="width:100%;touch-action:pan-x;"></div>';
     window.SC_openLabelFields = function () {
+        const ARnow = () => { try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (window.SC_inLang && window.SC_inLang() === 'ar'); } catch (_) { return false; } };
         const c = get(), d = document.createElement('div'); d.id = 'scLblDlg';
         d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10040;background:rgba(0,0,0,.7);display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;';
         const row = (id, t, on) => '<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"> ' + t + '</label>';
         const crow = (id, cid, t, on, col) => '<div style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"><span style="flex:1">' + t + '</span><input type="color" id="' + cid + '" value="' + col + '" style="width:44px;height:36px;border:0;background:none;"></div>';
-        d.innerHTML = '<div style="margin:auto;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,320px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;color:#58a6ff;">حقول اسم النقطة / Point label fields</div>' +
-            crow('scLc', 'scCc', 'Line 1: Code / الكود', c.code, c.cc) + crow('scLn', 'scCn', 'Line 2: Name / الاسم', c.name, c.cn) + crow('scLz', 'scCz', 'Line 3: Elevation Z / المنسوب', c.z, c.cz) +
+        d.innerHTML = '<div style="margin:auto;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,320px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u062d\u0642\u0648\u0644 \u0627\u0633\u0645 \u0627\u0644\u0646\u0642\u0637\u0629' : 'Point label fields') + '</div>' +
+            crow('scLc', 'scCc', (ARnow() ? '\u0627\u0644\u0643\u0648\u062f' : 'Line 1: Code'), c.code, c.cc) + crow('scLn', 'scCn', (ARnow() ? '\u0627\u0644\u0627\u0633\u0645' : 'Line 2: Name'), c.name, c.cn) + crow('scLz', 'scCz', (ARnow() ? '\u0627\u0644\u0633\u0637\u0631 \u0663: \u0627\u0644\u0645\u0646\u0633\u0648\u0628 Z' : 'Line 3: Elevation Z'), c.z, c.cz) +
             '<div style="max-height:calc(100vh - 330px);min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:4px;">' +
-            sl('scLp', 'Size / الحجم (px, Fixed Pixels)', 5, 60, 1, c.px, 'px') +
-            sl('scLhm', 'Height / الارتفاع (m, Auto-Scale)', 0.01, 10, 0.01, c.wh, 'm') +
-            '<select id="scLwh" style="width:100%;min-height:36px;border-radius:8px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;font-size:14px;margin-top:4px;"><option value="">Quick heights...</option>' + [0.01,0.02,0.05,0.1,0.15,0.2,0.3,0.5,1,2,3,5,10].map(v => '<option value="' + v + '">' + v + ' m</option>').join('') + '</select>' +
-            sl('scLls', 'Line spacing / المسافة بين السطور', 0.8, 3, 0.05, c.ls, '') +
-            sl('scLox', 'Offset X from point (px)', -60, 60, 1, c.ox, 'px') +
-            sl('scLoy', 'Offset Y from point (px)', -60, 60, 1, c.oy, 'px') +
-            row('scLb', 'Bold text', c.bold) + '</div>' +
-            '<button id="scLcx" style="width:100%;min-height:42px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">Cancel / إلغاء</button><button id="scLok" style="width:100%;min-height:46px;margin-top:10px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">OK</button></div>';
+            sl('scLp', (ARnow() ? '\u0627\u0644\u062d\u062c\u0645 (px\u060c \u0628\u0643\u0633\u0644 \u062b\u0627\u0628\u062a)' : 'Size (px, Fixed Pixels)'), 5, 60, 1, c.px, 'px') +
+            sl('scLhm', (ARnow() ? '\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 (m\u060c \u062a\u0643\u0628\u064a\u0631 \u062a\u0644\u0642\u0627\u0626\u064a)' : 'Height (m, Auto-Scale)'), 0.01, 10, 0.01, c.wh, 'm') +
+            '<select id="scLwh" style="width:100%;min-height:36px;border-radius:8px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;font-size:14px;margin-top:4px;"><option value="">' + (ARnow() ? '\u0627\u0631\u062a\u0641\u0627\u0639\u0627\u062a \u0633\u0631\u064a\u0639\u0629...' : 'Quick heights...') + '</option>' + [0.01,0.02,0.05,0.1,0.15,0.2,0.3,0.5,1,2,3,5,10].map(v => '<option value="' + v + '">' + v + ' m</option>').join('') + '</select>' +
+            sl('scLls', (ARnow() ? '\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0628\u064a\u0646 \u0627\u0644\u0633\u0637\u0648\u0631' : 'Line spacing'), 0.8, 3, 0.05, c.ls, '') +
+            sl('scLox', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0633 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)' : 'Offset X from point (px)'), -60, 60, 1, c.ox, 'px') +
+            sl('scLoy', (ARnow() ? '\u0625\u0632\u0627\u062d\u0629 \u0635 \u0645\u0646 \u0627\u0644\u0646\u0642\u0637\u0629 (px)' : 'Offset Y from point (px)'), -60, 60, 1, c.oy, 'px') +
+            row('scLb', (ARnow() ? '\u0646\u0635 \u0639\u0631\u064a\u0636' : 'Bold text'), c.bold) + '</div>' +
+            '<button id="scLcx" style="width:100%;min-height:42px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;">' + (ARnow() ? '\u0625\u0644\u063a\u0627\u0621' : 'Cancel') + '</button><button id="scLok" style="width:100%;min-height:46px;margin-top:10px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;">OK</button></div>';
         document.body.appendChild(d);
         const g = id => document.getElementById(id);
         const old = localStorage.getItem(K), oldMode = (typeof txtMode !== 'undefined') ? txtMode : 'auto';

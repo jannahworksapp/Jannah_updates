@@ -970,7 +970,7 @@ function drawGrid() {
     }
     ctx.fillStyle = '#8b949e';
     ctx.font = '10px monospace';
-    const stepTxt = (window.SC_dwgUnit && entities.length) ? (+step.toPrecision(3)) + ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] : step >= 1 ? step + 'm' : (step < 0.001 ? (step * 1e6).toFixed(0) + 'µm' : (step * 1000).toFixed(step < 0.01 ? 0 : 1) + 'mm');
+    const stepTxt = (window.SC_dwgUnit && entities.length) ? (+step.toPrecision(3)) + ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] : step >= 1000 ? (step / 1000) + 'km' : step >= 1 ? step + 'm' : (step < 0.001 ? (step * 1e6).toFixed(0) + 'µm' : (step * 1000).toFixed(step < 0.01 ? 0 : 1) + 'mm');
     // v75: the notes live at the TOP-RIGHT of the drawing area (below the top bar), right-aligned, two lines
     let T0 = 104; try { const cd = document.getElementById('coordDisplay'); if (cd) { const r = (cd.closest('#scTopInfo, .status-bar, .top-info') || cd.parentElement).getBoundingClientRect(); if (r.bottom > 40 && r.bottom < 220) T0 = r.bottom; } } catch (e) {}
     window.SC_notesTop = T0;
@@ -1002,7 +1002,7 @@ function drawGrid() {
     } catch (e) { }
     ctx.textAlign = 'right';
     { // never let the GPS button cover the notes: shrink the font until the longest line ends right of the button
-        const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (scale >= 10 ? scale.toFixed(0) : scale >= 1 ? scale.toFixed(1) : scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4)), gt = 'GRID: ' + stepTxt;
+        const nx = window.SC_notesX || width - 8, zt = 'ZOOM x' + (function (v) { if (!(v > 0) || !isFinite(v)) return '0'; var t; if (v >= 10) t = v.toFixed(0); else if (v >= 1) t = v.toFixed(1); else { t = String(Number(v.toPrecision(3))); if (t.length > 5) t = String(Number(v.toPrecision(2))); if (t.length > 5) t = String(Number(v.toPrecision(1))); } return t; })(scale), gt = 'GRID: ' + stepTxt;
         let gb = null; try { gb = document.getElementById('scFabGps'); gb = gb ? gb.getBoundingClientRect() : null; if (gb && !gb.width) gb = null; } catch (_) {}
         // v127: GRID / ZOOM centred in their own cell (between the GPS box and the right edge), vertically centred on the GPS box
         const cellL = gb && gb.top < T0 + 60 && gb.bottom > T0 - 20 ? gb.right + 3 : 0; let cellR = nx + 2; if (!cellL) { try { const pg = document.getElementById('scPropBtns'); if (pg && pg.getClientRects().length) cellR = Math.min(cellR, pg.getBoundingClientRect().left - 4); } catch (_) {} } const _u = 0; let cx, cw, fb = true; /* v3537: the note always sits at the bottom-left of the visible drawing rect */ { let cR = cellR; try { const pb = document.getElementById('scOrthoPill'); if (pb && pb.getClientRects().length && gb) { const r = pb.getBoundingClientRect(); if (r.bottom > gb.top && r.top < gb.bottom && r.right > cellL && r.left < cR) cR = r.left - 3; } } catch (_) {} cx = (cellL + cR) / 2; cw = cR - cellL - 4; cw = 9999; /* v3537: one place only - bottom-left - so the width no longer decides it */ } // v263 item 24: the ORTHO pill never covers GRID/ZOOM; when no room is left beside it, both lines move to the bottom-left, above the board tabs
