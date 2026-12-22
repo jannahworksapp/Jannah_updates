@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3751",
-  "releaseNotes": "v3751: Escape بيقفل نافذة الاستيراد (#scImpOpts) كمان — ١٥/١٥ نوافذ بتستجيب.",
+  "latestVersion": "v3752",
+  "releaseNotes": "v3752: تسمية النقطة لا تُرسم فوق أزرار الشريط · اسم أمر «إظهار/إخفاء التسميات» ثابت لا يتغير · إصلاح تلعثم السحب (إطار واحد طويل بدل كل الإطارات).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

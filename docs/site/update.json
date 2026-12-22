@@ -1,5 +1,5 @@
 {
-  "version": "v3751",
+  "version": "v3752",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3751: Escape بيقفل نافذة الاستيراد (#scImpOpts) كمان — ١٥/١٥ نوافذ بتستجيب."
+  "releaseNotes": "v3752: تسمية النقطة لا تُرسم فوق أزرار الشريط · اسم أمر «إظهار/إخفاء التسميات» ثابت لا يتغير · إصلاح تلعثم السحب (إطار واحد طويل بدل كل الإطارات)."
 }

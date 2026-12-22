@@ -1100,6 +1100,23 @@ function panBlit() {
       try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
       render(); }, 200);
 }
+/* v3752 (Main 23 Dec 01:41): the canvas covers the whole screen, so a point near the top of the board drew its name on
+   top of the ribbon's buttons. The band is measured from the ribbon itself (dock / rail / folders modes move it) and is
+   re-read only when the viewport or a layout class changes, so a pan frame pays one string compare. Nothing about the
+   ribbon, its z-index or any button changes. */
+let _ribBot = -1, _ribKey = '';
+function _ribBand() {
+    let key;
+    try { key = innerWidth + 'x' + innerHeight + '|' + (document.body.className || '') + '|' + (document.documentElement.className || ''); } catch (e) { key = 'x'; }
+    if (key !== _ribKey) {
+        _ribKey = key; _ribBot = 0;
+        try {
+            const rb = document.querySelector('.top-ribbon');
+            if (rb) { const q = rb.getBoundingClientRect(); const c = canvas.getBoundingClientRect(); if (q.height > 0 && q.bottom > c.top) _ribBot = Math.max(0, q.bottom - c.top); }
+        } catch (e) { }
+    }
+    return _ribBot;
+}
 function render() {
     window.__scGen = (window.__scGen || 0) + 1;   // v255: frame counter, lets per-point helpers cache settings for one frame
     /* v3441: the transform the frame starts with, read once; the rotated text box composes its rotation onto it instead of
@@ -1307,6 +1324,9 @@ function render() {
     ptLabelQueue.forEach(q => {
         const cfgL = window.SC_ptLabelCfg ? window.SC_ptLabelCfg() : null, px = txtMode === 'auto' ? ((cfgL && cfgL.wh) || 0.15) * scale : (cfgL ? cfgL.px : 11), lh = px * ((cfgL && cfgL.ls) || 1.2), L = q.lines.filter(l => l.t);
         if (!L.length) return;
+        /* v3752: the ribbon band belongs to the buttons - a label whose box reaches into it is not drawn (no half glyph
+           on a button, and no hit box for a name that is not on screen). Every other label is untouched. */
+        { const _rb = _ribBand(); if (_rb > 0 && (q.y + ((cfgL && cfgL.oy) || 0) + 1) < _rb) return; }
         if (txtMode === 'auto') { if (px > 3000) return; if (px < 3) { const bw = Math.max(1, Math.max.apply(null, L.map(l => l.t.length)) * px * 0.6), bh = lh * L.length; ctx.save(); ctx.strokeStyle = L[0].col; ctx.globalAlpha = 0.8; ctx.lineWidth = 1; ctx.strokeRect(q.x, q.y + 4, bw, bh); ctx.restore(); return; } }
         ctx.font = ((cfgL && cfgL.bold === false) ? '' : 'bold ') + px + 'px ' + (window.SC_fontFamily || 'Arial');
         const qx = q.x + ((cfgL && cfgL.ox) || 0), qy = q.y + ((cfgL && cfgL.oy) || 0);
