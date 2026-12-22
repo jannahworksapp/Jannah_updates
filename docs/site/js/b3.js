@@ -860,25 +860,32 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
     const area = pts => { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a.e * b.n - b.e * a.n; } return Math.abs(s) / 2; };
     const az = (a, b) => { let t = Math.atan2(b.e - a.e, b.n - a.n) * 180 / Math.PI; if (t < 0) t += 360; return t; };
     const colorOf = e => { try { if (e.color) return e.color; const L = layers.get(e.layer); return L && L.color || ''; } catch (_) { return ''; } };
+    var _arI = function () { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; };
     function one(e) {
-        const L = ['Layer ' + (e.layer || '0')], c = colorOf(e); if (c) L.push(String(c));
+        var A = _arI();
+        var L = [A ? 'الطبقة ' + (e.layer || '0') : 'Layer ' + (e.layer || '0')], c = colorOf(e); if (c && !A) L.push(String(c));
         switch (e.type) {
-            case 'point': return ['Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? ['Code ' + e.code] : [], L);
-            case 'line': return ['Line', 'Length ' + f3(d(e.p1, e.p2)) + ' m', 'Azimuth ' + az(e.p1, e.p2).toFixed(4) + '\u00b0', 'Start ' + f3(e.p1.e) + ', ' + f3(e.p1.n), 'End ' + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
-            case 'pline': { const p = e.pts || []; const a = [e.closed ? 'Closed polyline' : 'Polyline', p.length + (p.length === 1 ? ' vertex' : ' vertices') + '', 'Length ' + f3(plen(p, e.closed)) + ' m']; if (e.closed) a.push('Area ' + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
-            case 'rect': return ['Rectangle'].concat(L);
-            case 'circle': return ['Circle', 'Radius ' + f3(e.radius) + ' m', 'Center ' + f3(e.center.e) + ', ' + f3(e.center.n), 'Area ' + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
-            case 'arc': return ['Arc', 'Radius ' + f3(e.radius) + ' m', 'Center ' + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
-            case 'text': return ['Text "' + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), 'Height ' + f3(e.h) + ' m'].concat(L);
+            case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
+            case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + f3(e.p1.e) + ', ' + f3(e.p1.n), (A ? 'النهاية ' : 'End ') + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
+            case 'pline': { const p = e.pts || []; const a = [A ? (e.closed ? 'خط متعدد مغلق' : 'خط متعدد') : (e.closed ? 'Closed polyline' : 'Polyline'), A ? (p.length + ' رأس') : (p.length + (p.length === 1 ? ' vertex' : ' vertices') + ''), (A ? 'الطول ' : 'Length ') + f3(plen(p, e.closed)) + (A ? ' م' : ' m')]; if (e.closed) a.push((A ? 'المساحة ' : 'Area ') + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
+            case 'rect': return [A ? 'مستطيل' : 'Rectangle'].concat(L);
+            case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n), (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
+            case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
+            case 'text': return [(A ? 'نص "' : 'Text "') + String(e.text).slice(0, 40) + '"', 'E ' + f3(e.e) + '  N ' + f3(e.n), (A ? 'الارتفاع ' : 'Height ') + f3(e.h) + (A ? ' م' : ' m')].concat(L);
             default: return [e.type].concat(L);
         }
     }
     function info() {
         if (typeof selectedIndices === 'undefined' || !selectedIndices || !selectedIndices.size) return null;
         const idx = [...selectedIndices].filter(i => entities[i]); if (!idx.length) return null;
+        const A = _arI();
         if (idx.length === 1) return one(entities[idx[0]]);
-        const c = {}; let len = 0, ar = 0; idx.forEach(i => { const e = entities[i]; c[e.type] = (c[e.type] || 0) + 1; if (e.type === 'line') len += d(e.p1, e.p2); else if (e.type === 'circle') len += 2 * Math.PI * e.radius; else if (e.type === 'arc') { const TP = 2 * Math.PI, sw = e.ccw === false ? (e.endAngle - e.startAngle) : (e.startAngle - e.endAngle); len += e.radius * (((sw % TP) + TP) % TP); } else if (e.type === 'pline') { len += plen(e.pts || [], e.closed); if (e.closed) ar += area(e.pts || []); } });
-        const a = [idx.length + ' selected', Object.keys(c).map(k => c[k] + ' ' + k).join(', ')]; if (len) a.push('Total length ' + f3(len) + ' m (lines, polylines, arcs, circles)'); if (ar) a.push('Total area ' + f3(ar) + ' m\u00b2'); return a;
+        const c = {}; let len = 0, ar = 0; idx.forEach(i => { const e = entities[i]; c[e.type] = (c[e.type] || 0) + 1; if (e.type === 'line') len += d(e.p1, e.p2); else if (e.type === 'circle') len += 2 * Math.PI * e.radius; else if (e.type === 'arc') len += e.radius * (e.a2 - e.a1 < 0 ? e.a2 - e.a1 + 2 * Math.PI : e.a2 - e.a1); else if (e.pts) len += plen(e.pts, e.closed); if (e.closed && e.pts) ar += area(e.pts); });
+        var TN = { point: 'نقطة', line: 'خط', pline: 'خط متعدد', rect: 'مستطيل', circle: 'دائرة', arc: 'قوس', text: 'نص', leader: 'خط دلالة' };
+        const a = [A ? ('محدد: ' + idx.length) : (idx.length + ' selected'), Object.keys(c).map(k => c[k] + ' ' + (A ? (TN[k] || k) : k)).join(', ')];
+        if (len) a.push(A ? ('الطول الكلي ' + f3(len) + ' م') : ('Total length ' + f3(len) + ' m (lines, polylines, arcs, circles)'));
+        if (ar) a.push(A ? ('المساحة الكلية ' + f3(ar) + ' م\u00b2') : ('Total area ' + f3(ar) + ' m\u00b2'));
+        return a;
     }
     let el = null, last = '';
     function free(t, l, r, h) { return ![...document.querySelectorAll('button,#scCmdBar,#scPrompt')].some(x => { if (!x.getClientRects().length || el.contains(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !(q.right <= l || q.left >= r || q.bottom <= t || q.top >= t + h); }); }

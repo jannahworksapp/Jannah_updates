@@ -3085,23 +3085,24 @@ window.SC_acadText = function (t) {
     const clone = o => JSON.parse(JSON.stringify(o));
     // apply grip g (taken from the ORIGINAL entity 'orig') moved to world (e,n); returns readout text
     function apply(ent, orig, g, e, n) {
+        var _A = (document.documentElement.getAttribute('data-sc-lang')==='ar');
         const de = e - g.e, dn = n - g.n, d = Math.hypot(de, dn);
         const mv = (p, q) => { p.e = q.e + de; p.n = q.n + dn; };
-        let txt = 'dE ' + f3(de) + '  dN ' + f3(dn) + '  D ' + f3(d);
+        let txt = _A ? ('\u0641\u0631\u0642 \u0634\u0631\u0642 ' + f3(de) + '  \u0641\u0631\u0642 \u0634\u0645\u0627\u0644 ' + f3(dn) + '  \u0627\u0644\u0645\u0633\u0627\u0641\u0629 ' + f3(d)) : ('dE ' + f3(de) + '  dN ' + f3(dn) + '  D ' + f3(d));
         if (ent.type === 'point' || ent.type === 'text') { ent.e = orig.e + de; ent.n = orig.n + dn; }
         else if (ent.type === 'line' || ent.type === 'leader') {
-            if (g.k === 'v') { const p = g.i === 0 ? ent.p1 : ent.p2, o = g.i === 0 ? ent.p2 : ent.p1; p.e = e; p.n = n; const L = Math.hypot(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n); txt = 'Length ' + f3(L) + '  Az ' + (typeof formatAzimuthDMS === 'function' ? formatAzimuthDMS(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n) : ''); }
+            if (g.k === 'v') { const p = g.i === 0 ? ent.p1 : ent.p2, o = g.i === 0 ? ent.p2 : ent.p1; p.e = e; p.n = n; const L = Math.hypot(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n); txt = (_A ? '\u0627\u0644\u0637\u0648\u0644 ' : 'Length ') + f3(L) + (_A ? '  \u0627\u0644\u0633\u0645\u062a ' : '  Az ') + (typeof formatAzimuthDMS === 'function' ? formatAzimuthDMS(ent.p2.e - ent.p1.e, ent.p2.n - ent.p1.n) : ''); }
             else { mv(ent.p1, orig.p1); mv(ent.p2, orig.p2); }
         } else if (ent.type === 'pline' || ent.type === 'rect') {
             const n2 = ent.pts.length;
-            if (g.k === 'v') { ent.pts[g.i].e = e; ent.pts[g.i].n = n; const a = ent.pts[(g.i + n2 - 1) % n2], b = ent.pts[(g.i + 1) % n2]; txt = 'Seg ' + f3(Math.hypot(e - a.e, n - a.n)) + ' / ' + f3(Math.hypot(e - b.e, n - b.n)); }
+            if (g.k === 'v') { ent.pts[g.i].e = e; ent.pts[g.i].n = n; const a = ent.pts[(g.i + n2 - 1) % n2], b = ent.pts[(g.i + 1) % n2]; txt = (_A ? '\u0627\u0644\u0636\u0644\u0639 ' : 'Seg ') + f3(Math.hypot(e - a.e, n - a.n)) + ' / ' + f3(Math.hypot(e - b.e, n - b.n)); }
             else { mv(ent.pts[g.i], orig.pts[g.i]); mv(ent.pts[(g.i + 1) % n2], orig.pts[(g.i + 1) % n2]); }
         } else if (ent.type === 'circle') {
             if (g.k === 'c') { mv(ent.center, orig.center); }
-            else { ent.radius = Math.max(1e-6, Math.hypot(e - ent.center.e, n - ent.center.n)); txt = 'Radius ' + f3(ent.radius) + '  Dia ' + f3(ent.radius * 2); }
+            else { ent.radius = Math.max(1e-6, Math.hypot(e - ent.center.e, n - ent.center.n)); txt = (_A ? '\u0646\u0635\u0641 \u0627\u0644\u0642\u0637\u0631 ' : 'Radius ') + f3(ent.radius) + (_A ? '  \u0627\u0644\u0642\u0637\u0631 ' : '  Dia ') + f3(ent.radius * 2); }
         } else if (ent.type === 'arc') {
             if (g.k === 'c') mv(ent.center, orig.center);
-            else { const a = Math.atan2(-(n - ent.center.n), e - ent.center.e); if (g.k === 'sa') ent.startAngle = a; else ent.endAngle = a; txt = 'Radius ' + f3(ent.radius) + '  Angle ' + (a * 180 / Math.PI).toFixed(3) + '\u00B0'; }
+            else { const a = Math.atan2(-(n - ent.center.n), e - ent.center.e); if (g.k === 'sa') ent.startAngle = a; else ent.endAngle = a; txt = (_A ? '\u0646\u0635\u0641 \u0627\u0644\u0642\u0637\u0631 ' : 'Radius ') + f3(ent.radius) + (_A ? '  \u0627\u0644\u0632\u0627\u0648\u064a\u0629 ' : '  Angle ') + (a * 180 / Math.PI).toFixed(3) + '\u00B0'; }
         }
         return txt;
     }
@@ -3126,7 +3127,7 @@ window.SC_acadText = function (t) {
         let p = document.getElementById('scGripCancel');
         if (!hot) { if (p) p.remove(); return; }
         if (p) return;
-        p = document.createElement('button'); p.id = 'scGripCancel'; p.textContent = '\u2715 Cancel grip / \u0625\u0644\u063A\u0627\u0621';
+        p = document.createElement('button'); p.id = 'scGripCancel'; p.textContent = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u2715 \u0625\u0644\u063a\u0627\u0621' : '\u2715 Cancel grip';
         p.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:' + (window.SC_panelTop ? window.SC_panelTop + 80 : (window.SC_notesTop || 100) + 6) + 'px;z-index:9001;min-height:34px;padding:0 14px;border-radius:17px;border:1px solid #f85149;background:#0d1117;color:#f85149;font-weight:bold;font-size:13px;';
         p.onclick = cancel; document.body.appendChild(p);
     }
