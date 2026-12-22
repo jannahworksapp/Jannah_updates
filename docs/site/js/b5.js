@@ -4976,7 +4976,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     if (!pr) return;
     var st = pr.style;
     if (st.getPropertyValue('white-space') !== 'nowrap') st.setProperty('white-space', 'nowrap', 'important');
-    if (st.getPropertyValue('line-height') !== '1.1') st.setProperty('line-height', '1.1', 'important');
+    if (st.getPropertyValue('line-height') !== '25px') st.setProperty('line-height', '25px', 'important'); /* v3696 (Main): 1.1 (11x1.1 = 12.1 px) was the height the reviewer caught; the row's own fitter now writes the same 25 px the readout is pinned to, so no path can put the line back to 12.1 */
     if (st.getPropertyValue('overflow') !== 'hidden') st.setProperty('overflow', 'hidden', 'important');
     var sib = pr.nextElementSibling;
     var limit = sib ? (sib.getBoundingClientRect().left - pr.getBoundingClientRect().left - 4) : 0;
