@@ -6486,15 +6486,25 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       var rb = document.querySelector('.top-ribbon');
       if (!rb) return;
       if (document.documentElement.classList.contains('sc-qt-off')) {
+        /* v3645: remember the height the bar had before it collapsed, so it can go straight back to it */
+        if (!rb.dataset.scH0) { var _h0 = Math.round(rb.getBoundingClientRect().height); if (_h0 > 1) rb.dataset.scH0 = _h0 + 'px'; }
         rb.style.setProperty('height', '0', 'important');
         rb.style.setProperty('min-height', '0', 'important');
         rb.style.setProperty('max-height', '0', 'important');
         rb.style.setProperty('overflow', 'hidden', 'important');
       } else {
+        /* v3645 (measured: pressing #scFmtBotBtn painted the bar at 108 -> 1 -> 108 in one frame): removing the
+           height left the bar with no height of its own, and a paint landed before the format pass wrote 108 px back.
+           The height is now put straight back to the value it already had (or the one remembered before the collapse),
+           so no frame is ever painted at the collapsed height. */
+        var keep = rb.dataset.scH0 || '';
+        if (!keep) { var _h1 = Math.round(rb.getBoundingClientRect().height); if (_h1 > 1) keep = _h1 + 'px'; }
+        delete rb.dataset.scH0;
         rb.style.removeProperty('max-height');
         rb.style.removeProperty('overflow');
-        rb.style.removeProperty('height');
-        rb.style.removeProperty('min-height');
+        /* v3645 (measured: one frame still painted at 1 px): the height was removed and written back, and a paint could
+           land between the two. It is never removed now - the bar keeps its height through the pass. */
+        if (keep) { rb.style.setProperty('height', keep, 'important'); rb.style.setProperty('min-height', keep, 'important'); }
       }
     } catch (e) { }
   }
