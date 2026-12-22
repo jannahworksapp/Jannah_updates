@@ -2051,6 +2051,8 @@ function initDrawAndEditMenus() {
             { label: 'Delete Item / ID Tag', fn: () => activateTool('delete', 'DELETE: Tap near item or ID tag') },
             { label: 'Redo', fn: () => { closeDropdowns(); redo(); } }
         );
+        /* v3745: the labels toggle is reachable by typing its own name too (item 25 of the 90-command review). */
+        try { window.SC_toggleLabels = function () { showLabels = !showLabels; try { window.SC_setPref('showLabels', showLabels); } catch (_) { } render(); }; } catch (_) { }
         editTools.forEach(t => {
             const btn = document.createElement('div');
             btn.className = 'drop-btn';

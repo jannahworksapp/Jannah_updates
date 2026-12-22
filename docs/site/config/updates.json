@@ -1,6 +1,6 @@
 {
   "latestVersion": "v3744",
-  "releaseNotes": "v3744: شاشة الدخول — إزالة السطر العربي (بند ١٢): الشاشة إنجليزي فقط عدا القرآن.",
+  "releaseNotes": "v3744: شاشة الدخول إنجليزي فقط عدا القرآن (بند ١٢) · إظهار/إخفاء النصوص والكتابة بيشتغلوا بالكتابة · Redo/Undo/Toggle Labels بالعربي.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
