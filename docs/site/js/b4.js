@@ -892,12 +892,12 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             const m = map[v] || ['#694a04', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'غير محدد' : 'NOT SET')];
             return '<span style="background:' + m[0] + ';color:#fff;border-radius:5px;padding:1px 7px;font-size:10px;">' + m[1] + '</span>';
         };
-        return '<div class="sc-set-section"><div class="sc-set-title">Permissions &amp; Notifications</div>' +
+        return '<div class="sc-set-section"><div class="sc-set-title">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الأذونات والإشعارات' : 'Permissions &amp; Notifications') + '</div>' +
             '<div class="m-row" style="justify-content:space-between;"><span>' + (window.SC_ico||(()=>''))('pin') + ' Location (GPS)</span>' + chip(s.loc) + '</div>' +
-            '<div class="m-row" style="justify-content:space-between;"><span>' + (window.SC_ico||(()=>''))('bell') + ' Notifications</span>' + chip(s.notif) + '</div>' +
+            '<div class="m-row" style="justify-content:space-between;"><span>' + (window.SC_ico||(()=>''))('bell') + ' ' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الإشعارات' : 'Notifications') + '</span>' + chip(s.notif) + '</div>' +
             '<label class="m-row" style="justify-content:space-between;"><span data-ar="إيقاف GPS تلقائياً عند الثبات 15 دقيقة بدون لمس">GPS auto-off when stationary 15 min with no touch</span><input type="checkbox" id="scGpsAutoOff"' + (localStorage.getItem('sc_gps_autooff') === '0' ? '' : ' checked') + '></label>' +
             '<div class="m-row"><button class="m-btn blue" id="scPermsAskLoc">Ask Location</button>' +
-            '<button class="m-btn blue" id="scPermsAskNotif">Ask Notifications</button></div>' +
+            '<button class="m-btn blue" id="scPermsAskNotif">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'طلب الإشعارات' : 'Ask Notifications') + '</button></div>' +
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scPermsLog">Notification Log (' + log.length + ')</button></div>' +
             '<div class="m-row"><button class="m-btn blue" id="scPermsPrivacy">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'سياسة الخصوصية' : 'Privacy policy') + '</button></div>' +
             ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<div class="sc-note">الموقع يُطلب على هذا الجهاز فقط. على الآيفون تعمل الإشعارات فقط عند إضافة التطبيق إلى الشاشة الرئيسية (iOS 16.4 أو أحدث)، ولا تعمل في تبويب سفاري عادي.</div></div>' : '<div class="sc-note">Location is requested only on this device. On iPhone, notifications work only when the app is added to the Home Screen (iOS 16.4+); in a plain Safari tab they are unsupported.</div></div>');

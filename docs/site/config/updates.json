@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3737",
-  "releaseNotes": "v3737: «الارتفاع / العمق: مُعطّل» بقى يفتح نافذة الإدخال مباشرة بدل ما يترجم لاسم أمر مش موجود في الشجرة (كان بيطلع Unknown command ثم Depth: إيقاف) · و«أمر غير معروف:» بدل Unknown command.",
+  "latestVersion": "v3738",
+  "releaseNotes": "v3738: رجوع الأقواس في فقرة الإعدادات (كانت بتتشال لأنها عربي بالكامل) · «الأذونات والإشعارات» و«الإشعارات» و«طلب الإشعارات» بدل الإنجليزية.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
