@@ -1,5 +1,5 @@
 {
-  "version": "v3738",
+  "version": "v3739",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3738: رجوع الأقواس في فقرة الإعدادات (كانت بتتشال لأنها عربي بالكامل) · «الأذونات والإشعارات» و«الإشعارات» و«طلب الإشعارات» بدل الإنجليزية."
+  "releaseNotes": "v3739: حقول التسمية (م بدل m، وأقواس LTR حول px) · صياغة فصحى لثمانية نصوص في ar.json (بدون/مثل/يوجد/يتوفر) · تحريك (مثل الفأرة)."
 }
