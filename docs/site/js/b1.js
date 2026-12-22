@@ -3608,6 +3608,16 @@ initDrawAndEditMenus();
         } catch (_) { return false; }
     };
     function runTyped(v) {
+        /* v3671 (reviewer: "Leveling" and "Paste" answered Unknown command: ميزانية / لصق): the Arabic word IS the app's own
+           name for the command - it is the value in window.SC_AR, keyed by the English name. The word is translated back to
+           its English command before anything is matched, so every Arabic name in that map runs its command. */
+        try {
+            if (window.SC_AR && /[\u0600-\u06FF]/.test(String(v))) {
+                var _w = String(v).trim(), _hit = null, _ks = Object.keys(window.SC_AR);
+                for (var _i = 0; _i < _ks.length; _i++) { if (String(window.SC_AR[_ks[_i]]).trim() === _w) { _hit = _ks[_i]; break; } }
+                if (_hit) v = _hit;
+            }
+        } catch (e) { }
         const tree = window.SC_cmdTree ? window.SC_cmdTree() : [];
         let L = leaves(tree, []), q = v.toLowerCase().replace(/\s+/g, ' ');
         // coordinate typed while a command waits for a point: "E,N" or "E N"
