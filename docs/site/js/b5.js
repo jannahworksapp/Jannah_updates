@@ -4386,6 +4386,20 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
                         wr(el, base + 'px'); if (sp !== el) wr(sp, base + 'px');
                         if (_nows) el.style.setProperty('white-space', _nows, 'important'); else el.style.removeProperty('white-space');
                         k = 1;
+                    } else if (el.parentElement && el.parentElement.classList.contains('sc-zg')) {
+                        /* v3696 (Main 22/12): the cell is showing the GRID/ZOOM readout now, not the move hint. Mando's v3623
+                           order (9 px, wrap, the row takes the height) is about the hint, so it stays exactly as it is below.
+                           The numbers never wrap: one line at 25 px, cut with an ellipsis, the row keeps its height, both
+                           languages. Decided by which text is in the cell, never by the width. */
+                        [el].concat(sp !== el ? [sp] : []).forEach(function (n) {
+                            n.style.setProperty('white-space', 'nowrap', 'important');
+                            n.style.setProperty('overflow', 'hidden', 'important');
+                            n.style.setProperty('text-overflow', 'ellipsis', 'important');
+                            n.style.setProperty('height', '25px', 'important');
+                            n.style.setProperty('max-height', '25px', 'important');
+                            n.style.setProperty('line-height', '25px', 'important');
+                        });
+                        k = 1;
                     } else {
                         [el].concat(sp !== el ? [sp] : []).forEach(function (n) {
                             n.style.setProperty('white-space', 'normal', 'important');
