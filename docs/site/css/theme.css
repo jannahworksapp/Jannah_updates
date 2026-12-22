@@ -1398,3 +1398,11 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    and the hint is untouched: measured hint ink 10..201.5 at 412 before and after. */
 .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; }
 @media (max-width: 340px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 42px !important; } }
+
+/* v3661 (Main 09:02): the GRID/ZOOM line never ends in an ellipsis at any width. Below 300 px the row is too narrow for the
+   11 px line, so it is drawn at 9 px and clipped without dots instead of being shortened with "...". The value and the
+   words are unchanged. */
+@media (max-width: 300px) {
+  #scCmdBar .pr { text-overflow: clip !important; font-size: 9px !important; }
+  .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 34px !important; }
+}

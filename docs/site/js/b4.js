@@ -974,9 +974,10 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     };
 
     // ---------------- boot ----------------
-    window.addEventListener('DOMContentLoaded', () => {
-        if (!localStorage.getItem(LS_DONE)) gate();
-    });
+    /* v3661 (owner 08:26 + Main 09:02): the permissions gate is NOT shown by itself any more. It covered the board on the
+       first open, which the owner forbade ("nothing may cover the screen"). It stays available on request from the
+       settings page; nothing opens it automatically. */
+    window.SC_showPermGate = gate;
 
     // ---------------- privacy policy (Google Play: privacy policy text/link inside the app) ----------------
     window.SC_privacyHtml = function () {
