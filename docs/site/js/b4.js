@@ -1355,7 +1355,7 @@ window.SC_acadText = function (t) {
             const secs = document.querySelectorAll('.sc-set-section'); const last = secs[secs.length - 1]; if (!last) return;
             const d = document.createElement('div'); d.className = 'sc-set-section'; d.id = 'scDragSec';
             d.innerHTML = '<div class="sc-set-title">One-finger drag (no command)</div><div class="sc-chips">' +
-                [['pan', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحريك (مثل الماوس)' : 'Pan (like a mouse)')], ['window', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحديد بنافذة' : 'Window select')]].map(o => '<button class="sc-chip' + (window.SC_dragMode === o[0] ? ' on' : '') + '" data-d="' + o[0] + '">' + o[1] + '</button>').join('') +
+                [['pan', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحريك (مثل الفأرة)' : 'Pan (like a mouse)')], ['window', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'تحديد بنافذة' : 'Window select')]].map(o => '<button class="sc-chip' + (window.SC_dragMode === o[0] ? ' on' : '') + '" data-d="' + o[0] + '">' + o[1] + '</button>').join('') +
                 '</div><div class="sc-note">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'إصبعان دائمًا يقومان بالتحريك والتكبير، حتى أثناء الأوامر.' : 'Two fingers always pan + pinch-zoom, also during commands.') + '</div>';
             last.parentNode.insertBefore(d, last.nextSibling);
             d.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { window.SC_dragMode = b.getAttribute('data-d'); try { localStorage.setItem('sc_dragmode', window.SC_dragMode); } catch (_) {} modalHandlers.get('settings')(); });
