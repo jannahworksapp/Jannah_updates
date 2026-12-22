@@ -938,7 +938,10 @@ window.SC_SELINFO = window.SC_SELINFO === true;
         if (r != null && r !== n.nodeValue) { n.__scO = o; n.__scT = r; n.nodeValue = r; }
     }
     function doEl(e) {
-        if (skip(e)) return;
+        /* v3641: skip() drops TEXTAREA so the user's own text is never translated - but a textarea's placeholder is UI
+           text and was left in English because of it (the import box: "Paste points: ID, E, N, Z, Code"). The attributes
+           are translated; the content still is not. */
+        if (skip(e)) { if (!(e && e.tagName === 'TEXTAREA') || (e.closest && e.closest('#scNotes,.sc-notes,[data-no-i18n]'))) return; }
         ATTR.forEach(a => { const v = e.getAttribute && e.getAttribute(a); if (!v) return; const o = e['__scA' + a] !== undefined && v === e['__scT' + a] ? e['__scA' + a] : v; const r = tr(o); if (r != null && r !== v) { e['__scA' + a] = o; e['__scT' + a] = r; e.setAttribute(a, r); } });
     }
     function walk(root) {
