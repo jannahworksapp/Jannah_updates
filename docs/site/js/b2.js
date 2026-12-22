@@ -4217,7 +4217,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             return viaDownload();
         } catch (e) {
             // v3385: a cancelled or broken folder picker never leaves the user without a file: always fall back to a plain download.
-            try { return viaDownload() + ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ' — (المتصفح مش بيسأل عن مكان الحفظ — نزل في مجلد التنزيلات)' : ' - note: the browser did not ask where to save, so it went to Downloads'); }
+            try { return viaDownload() + ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ' — (المتصفح لا يسأل عن مكان الحفظ — نُزّل في مجلد التنزيلات)' : ' - note: the browser did not ask where to save, so it went to Downloads'); }
             catch (e2) { return 'SAVE FAILED: ' + ((e2 && e2.message) || e2); }
         }
     };
