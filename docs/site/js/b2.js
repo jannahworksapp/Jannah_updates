@@ -3881,7 +3881,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         { v: 'lay', t: 'Choose Layers...' }
     ];
     const LOCS = [
-        { v: 'auto', t: 'Auto (best)' },
+        { v: 'auto', t: ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'تلقائي' : 'Auto (best)') },
         { v: 'picker', t: 'Choose Folder' },
         { v: 'share', t: 'Share via Apps' },
         { v: 'dl', t: 'Quick Download' }

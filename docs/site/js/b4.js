@@ -2079,7 +2079,7 @@ window.SC_acadText = function (t) {
     window.SC_toast = function (msg, ms, ar) {
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
-        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:10050;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
+        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:100002;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
         /* v3711: Arabic mode shows the Arabic text only; English mode shows the English text only. */
         var _tAr = false;
@@ -2107,8 +2107,11 @@ window.SC_acadText = function (t) {
         let _e0 = Infinity, _e1 = -Infinity, _n0 = Infinity, _n1 = -Infinity, _out = 0;
         if (pts.length) { for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.e < _e0) _e0 = p.e; if (p.e > _e1) _e1 = p.e; if (p.n < _n0) _n0 = p.n; if (p.n > _n1) _n1 = p.n; } _out = outliers(pts); }
         const parts = Object.keys(c).map(k => c[k] + ' ' + k).join(', ');
+        /* v3716: the Arabic line names the types in Arabic and keeps pline as it is (the owner's rule: command and type names stay Latin) */
+        const TAR = { line: 'خط', circle: 'دائرة', text: 'نص', arc: 'قوس', point: 'نقطة', solid: 'مصمت', hatch: 'تهشير' };
+        const partsAr = Object.keys(c).map(k => c[k] + ' ' + (TAR[k] || k)).join(', ');
         let L = (window.SC_isAr && window.SC_isAr())
-            ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nameUsed + ' \u2014 ' + added.length + ' \u0639\u0646\u0635\u0631 (' + (parts || '\u0644\u0627 \u0634\u064a\u0621') + ') \u0645\u0646 ' + file.name)
+            ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nameUsed + ' \u2014 ' + added.length + ' \u0639\u0646\u0635\u0631 (' + (partsAr || '\u0644\u0627 \u0634\u064a\u0621') + ') \u0645\u0646 ' + file.name)
             : ('Opened: ' + nameUsed + '\n' + added.length + (added.length === 1 ? ' item' : ' items') + ' (' + (parts || 'none') + ') from ' + file.name);
         if (pts.length) {
             const f = v => v.toFixed(3);
@@ -2441,9 +2444,9 @@ window.SC_acadText = function (t) {
             if (window.SC_lastImportSkippedLines) tail += ' | ' + window.SC_lastImportSkippedLines + ' duplicate line(s) skipped';
             // v300: only files that arrive as projected E/N can be in the wrong UTM zone. GPX/KML/KMZ/GeoJSON carry
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
-            if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + _zwO; }
+            if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + (window.SC_isAr && window.SC_isAr() ? String(_zwO).replace(/WARNING: coordinates look like UTM (\d+[NS](?:\/\d+[NS])?), drawing is UTM (\S+) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }) : _zwO); }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
-            say(window.SC_isAr() ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ' \u2014 ' + (entities.length - before) + ' \u0639\u0646\u0635\u0631' + (_uo ? ' (' + (function(u){ var M={metres:'متر',meters:'متر',millimetres:'مم',millimeters:'مم',centimetres:'سم',centimeters:'سم',feet:'قدم',foot:'قدم',inches:'بوصة',inch:'بوصة'}; return (window.SC_isAr() && M[String(u).toLowerCase()]) ? M[String(u).toLowerCase()] : u; })(_uo) + ')' : '') + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
+            say(window.SC_isAr() ? (String(L).split('\n')[0] + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
         } else {
