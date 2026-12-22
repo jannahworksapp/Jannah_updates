@@ -3924,7 +3924,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
 
     function chips(id, defs, cur, single) {
         return '<div class="sc-chips" id="' + id + '">' + defs.map(d =>
-            '<button class="sc-chip' + (cur === d.v ? ' on' : '') + '" data-v="' + d.v + '">' + d.t + '</button>').join('') + '</div>';
+            '<button class="sc-chip' + (cur === d.v ? ' on' : '') + '" data-v="' + d.v + '">' + ((d.v === 'auto' && (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar'))) ? 'تلقائي' : d.t) + '</button>').join('') + '</div>';
     }
 
     function openSaveAsModal() {
