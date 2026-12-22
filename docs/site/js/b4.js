@@ -2961,7 +2961,7 @@ window.SC_acadText = function (t) {
             opt('scad', 'JannahCAD project (.scad)', true) + opt('dxf', 'AutoCAD DXF (.dxf)') + opt('csv', 'Points CSV (.csv)') + '</select>' +
             '<div id="scSaDest" style="font-size:12px;color:#8b949e;margin-top:8px;line-height:1.5"></div>' +
             '<button id="scSaGo2" style="width:100%;min-height:46px;margin-top:12px;border-radius:10px;border:0;background:#238636;color:#fff;font-size:15px;font-weight:bold;position:sticky;bottom:54px;z-index:2;">' + (((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})()) ? '\u062d\u0641\u0638' : 'Save') + '</button>' +
-            '<button id="scSaNo2" style="width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;position:sticky;bottom:0;z-index:2;">Cancel / إلغاء</button></div>';
+            '<button id="scSaNo2" style="width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;position:sticky;bottom:0;z-index:2;">' + (isAr() ? 'إلغاء' : 'Cancel') + '</button></div>';
         document.body.appendChild(d);
         const g = id => document.getElementById(id);
         const dest = () => { const apk = !!(window.SCAndroid && SCAndroid.saveFile); const n = (g('scSaNm').value || '').trim().replace(/[\\/:*?"<>|]/g, '_') || 'name'; const f = g('scSaFm').value; const ext = f === 'csv' ? 'csv' : f === 'dxf' ? 'dxf' : 'scad'; const fn = esc(n) + '.' + ext;
