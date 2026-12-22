@@ -1,5 +1,5 @@
 {
-  "version": "v3736",
+  "version": "v3737",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3736: إزالة العامية من نصوص قديمة ظاهرة للمستخدم — «بقي مخفيًا (لم يُرسم، كما في أوتوكاد)» · «غير مستوردة: التطبيق يرسم…» · «المتصفح لا يسأل عن مكان الحفظ — نُزّل في مجلد التنزيلات»."
+  "releaseNotes": "v3737: «الارتفاع / العمق: مُعطّل» بقى يفتح نافذة الإدخال مباشرة بدل ما يترجم لاسم أمر مش موجود في الشجرة (كان بيطلع Unknown command ثم Depth: إيقاف) · و«أمر غير معروف:» بدل Unknown command."
 }
