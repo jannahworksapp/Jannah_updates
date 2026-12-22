@@ -2622,7 +2622,7 @@ window.SC_acadText = function (t) {
             t = t.replace(/^(\d+) dimensions drawn from their own lines and text$/, '$1 بُعد مرسوم من خطوطه ونصوصه');
             t = t.replace(/^(\d+) rebar objects \(Autodesk Structural Detailing\) drawn from their stored graphics: (.+)$/, '$1 كائن حديد (Autodesk Structural Detailing) مرسوم من رسوماته المخزَّنة: $2');
             t = t.replace(/^(\d+) items flagged invisible in the original kept hidden \(not drawn, as in AutoCAD\)$/, '$1 عنصر معلَّم مخفي في الأصل بقي مخفيًا (لم يُرسم، كما في أوتوكاد)');
-            t = t.replace(/^(\d+) paper-space layouts \((.+?)\) are not imported: this app draws model space only\. They are left in the file unchanged, nothing is lost\.$/, '$1 ورقة (paper space) ($2) غير مستوردة: التطبيق يرسم model space بس. باقية في الملف زي ما هي، مفيش حاجة ضاعت.');
+            t = t.replace(/^(\d+) paper-space layouts \((.+?)\) are not imported: this app draws model space only\. They are left in the file unchanged, nothing is lost\.$/, '$1 ورقة (Paper Space) ($2) لم تُستورَد: التطبيق يرسم فضاء النموذج (Model Space) فقط. بقيت في الملف كما هي، ولم يُفقد منها شيء.');
             t = t.replace(/^attribute templates \(AutoCAD shows only the inserted values\)$/, 'قوالب خصائص (AutoCAD بيعرض القيم المدخلة بس)');
             t = t.replace(/^hidden attribute \(invisible in the original\)$/, 'خصيصة مخفية (غير ظاهرة في الأصل)');
             t = t.replace(/^hatch has no closed loop$/, 'التهشير مفيهوش حلقة مقفولة');
@@ -2678,7 +2678,7 @@ window.SC_acadText = function (t) {
         if (nt.mleader) nn.push(NAR(nt.mleader) + ' خط إشارة متعدد رُسم كنص وخطوط');
         if (nt.mline) nn.push(NAR(nt.mline) + ' خط متعدد MLINE رُسم كخط واحد');
         if (nt.tol) nn.push(NAR(nt.tol) + ' إطار سماحية رُسم كنص');
-        if (nt.layouts && nt.layouts.n) nn.push(NAR(nt.layouts.n) + ' تخطيط ورق (paper space) فيه ' + NAR(nt.layouts.items) + ' عنصر' + (nt.layouts.names && nt.layouts.names.length ? ' في ' + nt.layouts.names.join(', ') : '') + ' غير مستورد: التطبيق يرسم النموذج (model space) فقط. وهي باقية في الملف كما هي، لم يُفقد شيء.');
+        if (nt.layouts && nt.layouts.n) nn.push(NAR(nt.layouts.n) + ' تخطيط فضاء الورق (Paper Space) فيه ' + NAR(nt.layouts.items) + ' عنصر' + (nt.layouts.names && nt.layouts.names.length ? ' في ' + nt.layouts.names.join(', ') : '') + ' غير مستورد: التطبيق يرسم فضاء النموذج (Model Space) فقط. وهي باقية في الملف كما هي، ولم يُفقد منها شيء.');
         if (nn.length) t += '\nمرسوم مع تغييرات: ' + nn.join('؛ ');
         if (nt.rbcrFail) t += '\nكائنات الحديد (Autodesk Structural Detailing) لم تُرسم: ' + nt.rbcrFail + '. وهي غير محذوفة من ملفك الأصلي.';
         const sk = Object.keys(rep.skipped);
