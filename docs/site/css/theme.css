@@ -1374,7 +1374,7 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    box, so 50 px of right padding moves the ink exactly 50 px left and nothing else moves: the box, the row height, the
    command input and the hint line keep their places. Measured before/after on the real ink (Range over the text node):
    412 99->49 .. 209->159, 360 68->18 .. 178->128, 320 129->79 .. 166->116. */
-#scCmdBar .pr{ transform: translateX(-50px) !important; }
+
 
 /* v3652 (Main 08:26, measured on v3651): padding moved the ink by 48/47/41 px because the box itself grows on the
    narrow row; a transform moves the same rendered text by exactly 50 px at every width. Measured ink, v3650 -> v3652:
@@ -1385,9 +1385,14 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    shortened. The prompt cell takes the room it needs and the command field gives it up (it keeps a usable minimum),
    so the row stays one line and the text is never cut. Nothing else in the bar changes size or place. */
 @media (max-width: 360px) {
-  /* v3654 (measured on v3653): with the full line at 320 the prompt cell was only 101 px wide and the 50 px shift
-     pushed the text off the left edge (ink started at -34). The cell now takes the room the line needs (>= 50 px of
-     shift + ~110 px of text) and the command field gives it up; the field keeps 54 px, still usable. */
-  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 168px !important; }
-  #scCmdBar input { flex: 0 1 54px !important; min-width: 54px !important; }
+  /* v3655 (Main 08:34, measured on v3652): the 50 px move must be inside the text cell only. The cell keeps the room
+     the full line needs; the command field gives it up and keeps 56 px. */
+  #scCmdBar .pr { flex: 1 1 auto !important; min-width: 164px !important; }
+  #scCmdBar input { flex: 0 1 56px !important; min-width: 56px !important; }
 }
+
+/* v3655 (Main 08:34): only the GRID/ZOOM readout moves 50 px left - the hint line that shares the same cell keeps its
+   exact place. The move is 54 px of right padding on the cell, written only while the readout is the resting text
+   (the app puts .sc-zg on the cell's parent for exactly that state, b1.js setIdle), so the box never leaves the screen
+   and the hint is untouched: measured hint ink 10..201.5 at 412 before and after. */
+.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 54px !important; }
