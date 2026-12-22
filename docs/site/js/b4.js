@@ -49,6 +49,14 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     PR.unshift(["^NOTHING DELETED: selection is on hidden layers$", "لم يُحذف شيء: التحديد على طبقات مخفية"]);
     PR.unshift(["^DELETED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم حذف ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
     PR.unshift(["^MOVED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم نقل ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
+    /* v3718 (Main 22:00): the selection / grip / mirror prompts were English in Arabic mode. */
+    PR.unshift(["^WINDOW SELECT: (\\d+) item\\(s\\)$", (m, n) => "\u062a\u062d\u062f\u064a\u062f \u0628\u0646\u0627\u0641\u0630\u0629: " + ARN(n, "\u0639\u0646\u0635\u0631", "\u0639\u0646\u0635\u0631\u0627\u0646", "\u0639\u0646\u0627\u0635\u0631")]);
+    PR.unshift(["^CROSSING SELECT: (\\d+) item\\(s\\)$", (m, n) => "\u062a\u062d\u062f\u064a\u062f \u0628\u0639\u0628\u0648\u0631: " + ARN(n, "\u0639\u0646\u0635\u0631", "\u0639\u0646\u0635\u0631\u0627\u0646", "\u0639\u0646\u0627\u0635\u0631")]);
+    PR.unshift(["^MIRROR \\[1/2\\]: tap 1ST mirror-line point$", "\u0627\u0646\u0639\u0643\u0627\u0633 [\u0661/\u0662]: \u062d\u062f\u0651\u062f \u0623\u0648\u0644 \u0646\u0642\u0637\u0629 \u0644\u0645\u062d\u0648\u0631 \u0627\u0644\u0627\u0646\u0639\u0643\u0627\u0633"]);
+    PR.unshift(["^MIRROR \\[2/2\\]: tap 2ND mirror-line point$", "\u0627\u0646\u0639\u0643\u0627\u0633 [\u0662/\u0662]: \u062d\u062f\u0651\u062f \u062a\u0627\u0646\u064a \u0646\u0642\u0637\u0629 \u0644\u0645\u062d\u0648\u0631 \u0627\u0644\u0627\u0646\u0639\u0643\u0627\u0633"]);
+    PR.unshift(["^HOT GRIP: drag it, or tap the new position$", "\u0645\u0642\u0628\u0636: \u0627\u0633\u062d\u0628\u0647 \u0623\u0648 \u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0627\u0644\u0645\u0643\u0627\u0646 \u0627\u0644\u062c\u062f\u064a\u062f"]);
+    PR.unshift(["^GRIP EDIT DONE: (.*?)\\s*\\(Undo restores\\)$", (m, v) => "\u062a\u0645 \u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0645\u0642\u0628\u0636: " + v + " (\u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u064a\u0633\u062a\u0639\u064a\u062f)"]);
+    PR.unshift(["^GRIP MOVED \\(Undo restores\\)$", "\u062a\u0645 \u062a\u062d\u0631\u064a\u0643 \u0627\u0644\u0645\u0642\u0628\u0636 (\u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u064a\u0633\u062a\u0639\u064a\u062f)"]);
     PR.unshift(["^ROTATED (\\d+) ITEM\\(S\\) by (\\S+)°(?: \\((\\d+) hidden kept\\))?$", (m, n, d, h) => 'تم تدوير ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' بزاوية ' + d + '°' + kept(h)]);
     PR.unshift(["^MIRRORED (\\d+) ITEM\\(S\\) \\(originals kept\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم قلب ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (الأصول محفوظة' + (h ? '، ظل ' + h + ' مخفيًا' : '') + ')']);
     PR.unshift(["^SCALED (\\d+) ITEM\\(S\\) x(\\S+)(?: \\((\\d+) hidden kept\\))?$", (m, n, f, h) => 'تم تحجيم ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' ×' + f + kept(h)]);

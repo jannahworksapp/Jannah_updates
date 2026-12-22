@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3717';
+window.SC_VERSION = 'v3718';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5406,7 +5406,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            6 labels (150x line-height=1.35 ping-ponging with 150x line-height=0px) and the picture moved under the
            finger. The dock fitter already stamps data-fit-n='1' to claim a label (same flag this pass checks at the
            top-level skip); honour it here too, so exactly one writer owns each label. */
-        if (c.dataset && c.dataset.fitN === '1') return;
+        /* v3718: the dock fitter (put/apply) owns line-height on a label it stamped data-fit-n on; this pass writing a
+           different line-height was the ping-pong (measured 150x line-height=1.35 against 150x line-height=0px in 10 s). */
+        var _lbOwned = !!(c.dataset && c.dataset.fitN === '1');
         /* v3645: the GPS fab label is pinned to one line by its own writer below (the fab's Arabic branch). Letting this
            fitting pass size it too made the label flip between a one-line and a two-line layout (measured 33x9, 36x26,
            36x18 across 12 samples, the word broken as "GPS:" / "إيقاف"). */
@@ -5453,10 +5455,10 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           sv(c, 'transform', 'none', 'important');
           if (_mm.lines === 1) {
             sv(c, 'white-space', 'nowrap', 'important'); sv(c, 'word-break', 'normal', 'important');
-            sv(c, 'overflow-wrap', 'normal', 'important'); sv(c, 'line-height', __lbLh(t), 'important');
+            sv(c, 'overflow-wrap', 'normal', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t), 'important');
           } else {
             sv(c, 'white-space', 'normal', 'important'); sv(c, 'word-break', 'break-word', 'important');
-            sv(c, 'overflow-wrap', 'anywhere', 'important'); sv(c, 'line-height', __lbLh(t), 'important');
+            sv(c, 'overflow-wrap', 'anywhere', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t), 'important');
           }
           sv(c, 'font-size', _mm.fs, 'important');
           /* v3576 (Main 13:18): a size whose line box is one pixel taller than the label's own box reads as clipped on the
@@ -6543,6 +6545,9 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     } catch (e) { return ''; }
   }
   function run(force) {
+    /* v3718: never re-measure label widths while a finger is on the board - the pass writes max-width/transform on every
+       label to measure, which showed up as 26 attribute writes inside one drag. It is deferred, not skipped. */
+    if (window.__scDrag || window.__scTouchDown) { later(400); return; }
     var k = key();
     if (!force && k === lastKey) return;
     lastKey = k;
