@@ -86,6 +86,7 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     PR.unshift(["^IMPORTED (\\d+) POINTS? \\[([^\\]]+)\\]( \\| .+)?$", (m, n, tag, t) => 'تم استيراد ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' [' + tag + ']' + (t ? ' | ' + arTail(String(t).replace(/^ \| /, '')) : '')]);
     // v274 (Main 16:38): the duplicate-ID refusal tail and the Check Duplicates ID count, Arabic only like the rest of the bar
     PR.unshift([" \\| REFUSED (\\d+) ROW\\(S\\): DUPLICATE ID (.+)$", (m, x, ids) => ' | مرفوض ' + ARN(x, 'صف', 'صفان', 'صفوف') + ': رقم نقطة مكرر ' + ids]);
+    PR.unshift(["^CHECK DUPLICATES: (\\d+) found", "\u0641\u062d\u0635 \u0627\u0644\u062a\u0643\u0631\u0627\u0631: \u0648\u064f\u062c\u062f $1"]);
     PR.unshift([" \\| DUPLICATE IDS: (\\d+) \\((.+)\\)$", (m, x, ids) => ' | أرقام مكررة: ' + x + ' (' + ids.replace(/ x(\d+)/g, ' ×$1') + ')']);
     PR.unshift(["^IMPORTED (\\d+) ITEMS \\(([^)]+)\\)", (m, n, tag) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (' + tag + ')']);
     PR.unshift(["^IMPORTED (\\d+) POINT\\(S\\) \\[([^\\]]+)\\]", (m, n, tag) => 'تم استيراد ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' [' + tag + ']']);
@@ -1859,7 +1860,10 @@ window.SC_acadText = function (t) {
         S.lastErr = { code, name: NAMES[code] || 'UNKNOWN', msg, ts: Date.now(), ctx };
         note('ERR ' + code + ' ' + (NAMES[code] || '') + ' [' + ctx + '] ' + msg);
         const ps = await permState();
-        const tail = ' [code ' + code + ' | ' + browser() + ']';
+        /* v3742: the browser name inside the GPS error tail was English in Arabic mode. */
+        const _bnAr = { 'In-app WebView / custom browser': '\u0645\u062a\u0635\u0641\u062d \u062f\u0627\u062e\u0644 \u062a\u0637\u0628\u064a\u0642 / \u0645\u062a\u0635\u0641\u062d \u0645\u062e\u0635\u0635', 'Chrome-engine browser (Chrome, Via, Brave or similar)': '\u0645\u062a\u0635\u0641\u062d \u0628\u0646\u0648\u0627\u0629 Chrome', 'Unknown': '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641' };
+        const _isArGps = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (function(){ try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
+        const tail = ' [code ' + code + ' | ' + ((_isArGps && _bnAr[browser()]) || browser()) + ']';
         if (code === 1) say('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail);
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
