@@ -3392,9 +3392,17 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dragRect = null;
         clearTimeout(lpTimer);
         { // v128: holding a finger ~3 s on an element selects it (any type); holding on empty space still opens the context menu after 0.6 s
-            let hitIdx = -1; try { hitIdx = findEntityAt(screenToWorld(x, y)); } catch (_) { }
-            if (hitIdx !== -1) lpTimer = setTimeout(() => { if (downClient && !dragRect) { window.SC_skipTap = true; lpFired = true; selectedIndices.add(hitIdx); const en = entities[hitIdx]; cmdPrompt.innerText = 'SELECTED (hold): ' + ((en && (en.text || en.id)) || (en && en.type.toUpperCase())) + ' (' + selectedIndices.size + ' selected)'; showQuickMenu(downClient.x, downClient.y); render(); } }, 3000);
-            else lpTimer = setTimeout(() => { if (downClient && !dragRect) { window.SC_skipTap = true; lpFired = true; showCtxMenu(downClient.x, downClient.y); } }, 600);
+          /* v3643 (speed only, no behaviour change): the pick ran on pointer-down and walked all 51,807 items of a heavy
+             board (~100 ms, the whole first-frame cost) before the finger had moved, and a tap threw the answer away -
+             the tap path picks again itself (b3.js:3515). The pick now runs when the 0.6 s timer fires and decides only
+             what that timer already decided on: nothing under the finger -> the context menu exactly as before; an
+             entity -> the same 3 s hold select, 2,400 ms from here. Nothing visible changes. */
+            lpTimer = setTimeout(() => {
+                if (!downClient || dragRect) return;
+                let hitIdx = -1; try { hitIdx = findEntityAt(screenToWorld(downClient.x, downClient.y)); } catch (_) { }
+                if (hitIdx === -1) { window.SC_skipTap = true; lpFired = true; showCtxMenu(downClient.x, downClient.y); return; }
+                lpTimer = setTimeout(() => { if (downClient && !dragRect) { window.SC_skipTap = true; lpFired = true; selectedIndices.add(hitIdx); const en = entities[hitIdx]; cmdPrompt.innerText = 'SELECTED (hold): ' + ((en && (en.text || en.id)) || (en && en.type.toUpperCase())) + ' (' + selectedIndices.size + ' selected)'; showQuickMenu(downClient.x, downClient.y); render(); } }, 2400);
+            }, 600);
         }
     }
     function onMove(x, y) {
