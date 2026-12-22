@@ -1426,3 +1426,9 @@ body.sc-home-on #scDock { z-index: 90001 !important; }
    two-line readout, 28.6 px) can no longer exist. Measured identical to v3694 in every reachable state:
    25/25 at 412 / 360 / 320 / 270, both languages, five zoom values. */
 #scCmdBar .pr { white-space: nowrap !important; height: 25px !important; max-height: 25px !important; line-height: 25px !important; }
+
+/* v3701 (Main 23:33, measured overlap): the save toast [y 746.6, 379x82.4] sat on the command row's readout (.pr [y 739.5, 209x25])
+   for ~2 s - 17.9 of its 25 px tall and 196 of its 209 px wide were covered. The toast is lifted so its bottom edge sits 4 px
+   above the readout's top edge, which is innerHeight - 176 px in this layout (the command row's bottom is 151 px and the row is
+   25 px tall). The toast keeps its size, shape, colour and text; the readout keeps its place and its size. */
+body.sc-dock #scToastHost { top: auto !important; bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important; }
