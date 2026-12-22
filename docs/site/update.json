@@ -1,5 +1,5 @@
 {
-  "version": "v3723",
+  "version": "v3724",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3723: تعريب النص المرسوم على الكانفس والرسومات التوضيحية — «موقعك ±N م» بدل «YOU ±Nm» على موقع GPS، وكلمات الرسومات: ملف · مكرر · علامة الالتقاط · GPS ±١ إلى ٥ م. نفس الحجم ونفس المكان — الكلمات بس."
+  "releaseNotes": "v3724: تعريب رسايل الاختيار في شريط الأوامر عند بناء الرسالة — «تم إلغاء الاختيار: L3 (1 عنصر)» و«تم الاختيار: … (N عنصر)» و«تم اختيار N عنصر» بدل DESELECTED/SELECTED الإنجليزية."
 }

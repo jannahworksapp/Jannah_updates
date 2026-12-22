@@ -593,7 +593,7 @@ toolHandlers.set('selectObj', pt => {
     if (idx === -1) { cmdPrompt.innerText = 'SELECT: Tap closer to an item'; return; }
     if (selectedIndices.has(idx)) selectedIndices.delete(idx);
     else selectedIndices.add(idx);
-    cmdPrompt.innerText = `SELECTED: ${selectedIndices.size} ${selectedIndices.size === 1 ? "item" : "items"}`;
+    cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 ' + selectedIndices.size + ' \u0639\u0646\u0635\u0631') : `SELECTED: ${selectedIndices.size} ${selectedIndices.size === 1 ? "item" : "items"}`;
 });
 
 function selectSimilarItems() {
