@@ -5695,6 +5695,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
           for (i = 0; i < list.length; i++) {
             var e = list[i], f = e.__scFit || mem[key(e)];
             if (!f) continue;
+            /* v3699 (Main 23:30, the 301 style writes at rest): v3666 set ONE size for every icon - 9 px, the owner's order -
+               and marks each label it owns with data-fitN. This pass kept restoring the older fitted size (11.5 / 11 / 9.5)
+               on top of it, and the v3666 observer put 9 px back: font-size alternated every 200 ms, 300 writes in 3 s, and
+               the screen showed 9 px all along. A label v3666 owns is left to v3666 - the rendered size does not change. */
+            if (e.dataset && e.dataset.fitN === '1') continue;
             if (e.style.getPropertyValue('font-size') !== f.fs) sv(e, 'font-size', f.fs, 'important');
             /* v3577 (Main 14:10): a stored fit from an older pass carried line-height 1, and re-applying it put an Arabic
                label back on a 9 px box at 412 (measured: تحريك font 9 px, box 9.0 px while 320 gave 12.15 px). The line
