@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3708';
+window.SC_VERSION = 'v3709';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6849,25 +6849,36 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     ["PICK POINT: tap on screen / اختر نقطة من الشاشة", "اختر نقطة: اضغط على الشاشة"],
     ["SAVE FAILED: the saved data of this drawing was not found on this device", "فشل الحفظ: بيانات هذا الرسم المحفوظة غير موجودة على هذا الجهاز"],
     ["SAVED COPY: Download > ", "نسخة محفوظة: تنزيل >"],
-    ["SHARE FAILED: the saved data of this drawing was not found on this device", "فشل المشاركة: بيانات هذا الرسم المحفوظة غير موجودة على هذا الجهاز"]
+    ["SHARE FAILED: the saved data of this drawing was not found on this device", "فشل المشاركة: بيانات هذا الرسم المحفوظة غير موجودة على هذا الجهاز"],
+    ["SELECTED: ", "\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: "],
+    ["IMPORT: ", "\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: "],
+    ["IMPORTED ", "\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f "],
+    ["NOT IMPORTED: ", "\u0644\u0645 \u064a\u064f\u0633\u062a\u0648\u0631\u062f: "]
   ];
   function isAr() {
     try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (e) { return false; }
   }
+  var RXMAP = [
+    [/^IMPORT: (\d+) duplicate line\(s\) skipped$/, '\u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f: \u062a\u0645 \u062a\u062e\u0637\u064a $1 \u062e\u0637 \u0645\u0643\u0631\u0631'],
+    [/^SELECTED: (\S+) \((\d+) selected\)$/, '\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: $1 ($2 \u0639\u0646\u0635\u0631)'],
+    [/^SELECTED: (\d+) items?$/, '\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: $1 \u0639\u0646\u0635\u0631'],
+    [/^GPS: accuracy \u00b1 ?(.+)$/, 'GPS: \u0627\u0644\u062f\u0642\u0629 \u00b1 $1'],
+    [/^IMPORTED (\d+) POINTS?$/, '\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f $1 \u0646\u0642\u0637\u0629'],
+    [/^IMPORT: 0 points read\. Row 1 has (\d+) columns?$/, '\u0627\u0633\u062a\u064a\u0631\u0627\u062f: \u0642\u064f\u0631\u0626\u062a \u0660 \u0646\u0642\u0637\u0629. \u0627\u0644\u0635\u0641 \u0661 \u0628\u0647 $1 \u0639\u0645\u0648\u062f']
+  ];
   function tr(t) {
-    var i, k, v;
-    if (t.indexOf('COMMAND: ') === 0) { var _r = t.slice(9); var _m = /^(.*?)\.\s*Tap on the drawing \(Cancel to exit\)$/.exec(_r); if (_m) return '\u0623\u0645\u0631: ' + _m[1] + '. \u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 (\u0625\u0644\u063A\u0627\u0621 \u0644\u0644\u062E\u0631\u0648\u062C)'; return '\u0623\u0645\u0631: ' + _r; }
+    var i, k, v, best = -1, bv = null, m, o, q;
+    if (t.indexOf('COMMAND: ') === 0) { var _r = t.slice(9); var _m = /^(.*?)\.\s*Tap on the drawing( \(Cancel to exit\))?$/.exec(_r); if (_m) return '\u0623\u0645\u0631: ' + _m[1] + '. \u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0631\u0633\u0645 (\u0625\u0644\u063A\u0627\u0621 \u0644\u0644\u062E\u0631\u0648\u062C)'; return '\u0623\u0645\u0631: ' + _r; }
     if (t.indexOf('Command failed: ') === 0) return '\u0641\u0634\u0644 \u0627\u0644\u0623\u0645\u0631: ' + t.slice(16);
+    for (i = 0; i < RXMAP.length; i++) { m = RXMAP[i][0].exec(t); if (m) { o = RXMAP[i][1]; for (q = 1; q < m.length; q++) o = o.split('$' + q).join(m[q]); return o; } }
     for (i = 0; i < MAP.length; i++) { if (t === MAP[i][0]) return MAP[i][1]; }
     for (i = 0; i < MAP.length; i++) {
-      k = MAP[i][0]; v = MAP[i][1];
-      if ((k.charAt(k.length - 1) === ':' || k.length > 24) && t.indexOf(k) === 0) {
-        var tail = t.slice(k.length).replace(/^\s+/, '');
-        var num = /^(\d+)/.exec(tail);
-        return v + (num ? ' ' + num[1] : '');
-      }
+      k = MAP[i][0];
+      if ((k.charAt(k.length - 1) === ':' || k.charAt(k.length - 1) === ' ' || k.length > 24) && t.indexOf(k) === 0 && k.length > best) { best = k.length; bv = MAP[i][1]; }
     }
-    return null;
+    if (best < 0) return null;
+    var tail = t.slice(best).replace(/^\s+/, '');
+    return bv + (tail ? ' ' + tail : '');
   }
   var busy = false;
   function run() {
@@ -7104,4 +7115,29 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     setTimeout(place, 1500); setTimeout(place, 4000);
   }
   watch();
+})();
+
+/* v3709: the options-bar Finish/Cancel caption is written by more than one path, so it is
+   normalised here as well: in Arabic mode any "Finish"/"Cancel" left in .sc-opt-name <u>
+   becomes the Arabic pair. English mode is untouched. */
+(function () {
+  function _arNow() {
+    try {
+      if ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (document.documentElement.lang === 'ar') || (window.SC_lang && window.SC_lang() === 'ar')) return true;
+      var s = document.querySelector('.sc-ar-only');
+      if (s) { var cs = getComputedStyle(s); if (cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity !== 0) return true; }
+      return localStorage.getItem('sc_lang') === 'ar';
+    } catch (e) { return false; }
+  }
+  function fixFin() {
+    try {
+      if (!_arNow()) return;
+      var u = document.querySelectorAll('.sc-opt-name u');
+      for (var i = 0; i < u.length; i++) {
+        var t = u[i].textContent || '';
+        if (t.indexOf('Finish') >= 0 || t.indexOf('Cancel') >= 0) u[i].textContent = '\u2714 \u0625\u0646\u0647\u0627\u0621 \u00B7 \u2715 \u0625\u0644\u063A\u0627\u0621';
+      }
+    } catch (e) { }
+  }
+  setInterval(fixFin, 500);
 })();
