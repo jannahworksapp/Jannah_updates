@@ -79,7 +79,7 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
     const realSet = window.setInterval.bind(window);
     const realClear = window.clearInterval.bind(window);
     const reg = new Map(); let seq = 1;
-    const arm = e => { e.native = realSet(() => { if (!document.hidden) { try { e.fn(); } catch (_) { } } }, e.ms); };
+    const arm = e => { e.native = realSet(() => { if (!document.hidden) { try { e.fn(); } catch (err) { try { console.error('[sc interval] ' + ((err && err.message) || err) + ' @ ' + String((err && err.stack) || '').split('\n')[1].trim()); } catch (_) { } } } }, e.ms); };
     window.setInterval = function (fn, ms) {
         if (typeof fn !== 'function') return realSet(fn, ms);
         const e = { fn, ms: ms || 0, native: null }; const id = seq++;
