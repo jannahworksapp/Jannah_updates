@@ -2743,7 +2743,7 @@ window.SC_acadText = function (t) {
             let _firstPaint = false;
             window.SC_dwgChunk = async (done, tot) => {
                 if (window.SC_guardNudge) { try { SC_guardNudge(); } catch (_) { } } /* v3502: run the guard's pass now instead of waiting up to 400 ms for its timer */
-                try { cmdPrompt.innerText = 'LOADING: ' + entities.length + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { }
+                try { cmdPrompt.innerText = 'LOADING: ' + Math.min(done, tot) + ' of ' + tot + ' / \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644'; } catch (_) { } /* v3691: the count was entities.length (the whole board, including what was already on it) against the file's total, so it read 25445 of 19952. It is this import's own progress now and can never pass the total. */
                 /* v3503: paint the first chunk at once, then at most every 120 ms. Each paint is a full redraw of everything
                    built so far, so painting every 4000-item chunk on a fast phone spent more time drawing than building;
                    the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
@@ -2792,6 +2792,7 @@ window.SC_acadText = function (t) {
                 ui.stage('Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
+                try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3691: the loading line leaves the screen the moment the import ends, whether or not the final message is written */
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
                 const _dwgVer = _dwgVer0;
                 const _noObjs = !((db && db.entities) || []).length;

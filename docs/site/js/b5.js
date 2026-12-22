@@ -1866,7 +1866,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3690';
+window.SC_VERSION = 'v3691';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6738,6 +6738,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     clearTimeout(timer); timer = setTimeout(function () { try { s.style.display = 'none'; s.textContent = ''; } catch (e) { } }, 3000);
   }
   window.SC_msgStrip = show;
+  /* v3691 (owner's report on board-1, 412): the strip kept "LOADING: 25445 of 19952" over the drawing after the import
+     had finished. The strip now has an explicit hide, and the import calls it when it ends or fails. */
+  window.SC_msgStripHide = function () {
+    try { clearTimeout(timer); var s2 = el(); s2.style.display = 'none'; s2.textContent = ''; } catch (e) { }
+  };
   function watch() {
     var pr = document.querySelector('#scCmdBar .pr');
     if (!pr) { setTimeout(watch, 400); return; }
