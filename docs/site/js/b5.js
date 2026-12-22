@@ -6771,6 +6771,30 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     } catch (e) { }
     return busy;
   };
+  /* v3699 (Main 22/12): every long path keeps the strip, not just the DWG import. One wrapper here marks the operation busy
+     for its whole run - sync or promise - and drops the mark on finish or on failure. The functions themselves are untouched. */
+  (function () {
+    function wrap(n) {
+      var f = window[n]; if (typeof f !== 'function' || f.__busy) return;
+      var w = function () {
+        try { window.SC_msgStripBusy(true); } catch (e) { }
+        var r;
+        try { r = f.apply(this, arguments); }
+        catch (e) { try { window.SC_msgStripBusy(false); } catch (_) { } throw e; }
+        if (r && typeof r.then === 'function') {
+          return r.then(function (v) { try { window.SC_msgStripBusy(false); } catch (e) { } return v; },
+                        function (e) { try { window.SC_msgStripBusy(false); } catch (_) { } throw e; });
+        }
+        try { window.SC_msgStripBusy(false); } catch (e) { }
+        return r;
+      };
+      w.__busy = 1; window[n] = w;
+    }
+    var NAMES = ['exportDXF', 'saveProjectAsFile', 'handleFileImport', 'SC_routeFile', 'exportPDF', 'SC_exportPDF'];
+    NAMES.forEach(wrap);
+    setTimeout(function () { NAMES.forEach(wrap); }, 2500);
+    setTimeout(function () { NAMES.forEach(wrap); }, 6000);
+  })();
   window.SC_msgStrip = show;
   /* v3691 (owner's report on board-1, 412): the strip kept "LOADING: 25445 of 19952" over the drawing after the import
      had finished. The strip now has an explicit hide, and the import calls it when it ends or fails. */

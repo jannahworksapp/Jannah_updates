@@ -965,7 +965,12 @@ html[data-sc-lang="ar"] #scCmdBar{ min-height:66px !important; }
 html[data-sc-lang="ar"] #scDwgTabs .t .n{ direction:rtl; }
 /* v295 (Main 06:37): the close mark of a drawing tab was 11x20 px. Its touch area is widened with a transparent layer (nothing moves: the mark and the name keep their place); the layer stops at the bar edge on the left and under the name on the right (the name is painted above it). Height is the bar's 30 px. */
 #scDwgTabs .t .x{ position:relative !important; box-sizing:border-box !important; width:34px !important; height:34px !important; margin:-7px !important; padding:0 !important; line-height:32px !important; overflow:hidden !important; display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 34px !important; } /* v297: the 32x32 touch box is the mark's own box (negative margin keeps the layout of the old 20x20); no overflowing ::before, so scrollWidth = clientWidth */
-#scDwgTabs{ height:35px !important; } /* v296: 33 px strip (1 px border + 32 px inside), fully above the command bar, so the close mark has a 32x32 touch area */
+#scDwgTabs{ height:35px !important; }
+/* v3699 (Main 22/12): the drawing-tab chip was 24 px tall inside a 20 px row (b5.js:6022 pins the row to 20 px), so the row's
+   overflow-y:hidden cut the bottom 4 px off every tab name - "Untitled" showed sliced letters. The row keeps its 20 px height
+   and its place; only the chip is brought down to the row it lives in, so the name is no longer cut. Text stays 12 px. */
+#scDwgTabs .t{ height:20px !important; padding-top:0 !important; padding-bottom:0 !important; }
+#scDwgTabs .p{ height:20px !important; min-height:20px !important; line-height:18px !important; } /* v296: 33 px strip (1 px border + 32 px inside), fully above the command bar, so the close mark has a 32x32 touch area */
 
 /* v266 (Main 08:21): the Arabic File menu was taller than its box (670 in 590 at 320) and the Close button fell
    below the box. The box is now a flex column: the list is the only part that can scroll, Close is always inside. */
