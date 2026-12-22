@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3662';
+window.SC_VERSION = 'v3663';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3956,6 +3956,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         if (innerWidth > MAXW) {
             /* v3422: the size of this label has one owner, prFit (fittext.js). Removing the property here every 2 s
                was what reopened the 8.25 / 11 px fight: the removal painted 11 px until prFit shrank it again. */
+            if (el.dataset.full && full !== el.dataset.full) { busy = true; el.textContent = el.dataset.full; busy = false; }
+            return;
+        }
+        /* v3663 (Main 09:02, owner's rule: no shortened text at any width): while the GRID/ZOOM readout is the resting text
+           this pass must not shorten it and must not force 11 px - it keeps the full line and only picks a size that fits
+           the row (9 px at 300 and narrower). The hint line keeps the old behaviour. */
+        if (el.parentElement && el.parentElement.classList.contains('sc-zg')) {
+            el.style.setProperty('font-size', innerWidth <= 300 ? '9px' : '11px', 'important');
             if (el.dataset.full && full !== el.dataset.full) { busy = true; el.textContent = el.dataset.full; busy = false; }
             return;
         }
