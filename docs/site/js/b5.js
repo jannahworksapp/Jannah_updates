@@ -1861,7 +1861,7 @@
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3634';
+window.SC_VERSION = 'v3635';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5012,11 +5012,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             var h = reserve();
             var cb = document.getElementById('scCmdBar'); if (cb) cb.style.setProperty('bottom', (h + 1) + 'px', 'important');
             var tw = document.getElementById('scDwgTabs');
+            /* v3635 (Main 22/12 02:13): 27 px was the tabs row's stand for a 25 px command row. When the row grows to hold a
+               wrapped move hint the tabs row rises by the same amount, so the two never overlap. In the fitting state the
+               value is 27 exactly as before. */
+            var _twH2 = function () { try { var c2 = document.getElementById('scCmdBar'); if (!c2) return 25; var p2 = c2.querySelector('.pr'); if (p2 && p2.style.getPropertyValue('height') === 'auto') return Math.max(25, c2.offsetHeight); } catch (_e) { } return 25; };
             if (tw) {
-                tw.style.setProperty('bottom', (h + 27) + 'px', 'important');
+                tw.style.setProperty('bottom', (h + 2 + _twH2()) + 'px', 'important');
                 if (!tw.__adWatch) {
                     tw.__adWatch = new MutationObserver(function () {
-                        var want = (reserve() + 27) + 'px';
+                        var want = (reserve() + 2 + _twH2()) + 'px';
                         if (tw.style.getPropertyValue('bottom') !== want) tw.style.setProperty('bottom', want, 'important');
                     });
                     tw.__adWatch.observe(tw, { attributes: true, attributeFilter: ['style'] });
@@ -5951,7 +5955,11 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       set(adS, { height: ADH + 'px', 'min-height': ADH + 'px', 'max-height': ADH + 'px', top: adTop + 'px', bottom: 'auto', position: 'fixed' });
       /* the command row 1 px above the ad, the drawing-tabs row 1 px above that */
       if (cb2) set(cb2, { bottom: (ADH + 1) + 'px' });
-      if (tw) set(tw, { bottom: (ADH + 1 + 25 + 1) + 'px' });
+      /* v3635 (Main 22/12 02:13): when the command row grows to hold a wrapped move hint, the tabs row must rise with it -
+         no overlap in any state. The height is read from the same wrap test the row itself uses. */
+      var _twH = 25;
+      try { var _p0 = cb2 && cb2.querySelector('.pr'); if (_p0 && _p0.style.getPropertyValue('height') === 'auto') _twH = Math.max(25, _p0.offsetHeight); } catch (_e0) { }
+      if (tw) set(tw, { bottom: (ADH + 1 + _twH + 1) + 'px' });
     }
     /* the command suggestions must never sit over the Enter button: the list ends above the command bar */
     var sgs = id('scCmdSug');
@@ -5960,7 +5968,45 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       set(sgs, { bottom: Math.round(innerHeight - bq2.top + 6) + 'px' });
     }
     if (cb2) {
-      set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
+      /* v3635 (Main 22/12 02:01): the move hint in #scCmdBar .pr wraps to 3 lines (3 x 14.3 = 42.9 px) at 411 and its last
+         line was cut at the bar's 25 px edge (rect 755..793 inside a bar ending at 786). The bar now takes the height its own
+         label needs and grows upward: its bottom edge, its width, the label's font, its colour and its horizontal place never
+         move. When the label already fits one 25 px line - every state measured on 320/360/411/480/600 - the value written is
+         25 and nothing moves. The tabs row stands on the bar, so it takes the same height into account (v296). */
+      var _prL = cb2.querySelector('.pr');
+      var _wrap = !!(_prL && _prL.style.getPropertyValue('height') === 'auto');
+      var _cbH = _wrap ? Math.max(25, Math.ceil(_prL.scrollHeight)) : 25;
+      if (_wrap) {
+        /* the label's own fitter (prFit, v3623) owns the height in wrap mode: the row follows it instead of clamping it back
+           to 25 px. Height is the only value this changes; min 25 px keeps every fitting state exactly as it was. */
+        if (cb2.style.getPropertyValue('height') !== 'auto') cb2.style.setProperty('height', 'auto', 'important');
+        if (cb2.style.getPropertyValue('min-height') !== '25px') cb2.style.setProperty('min-height', '25px', 'important');
+        if (cb2.style.getPropertyValue('max-height') !== 'none') cb2.style.setProperty('max-height', 'none', 'important');
+      } else {
+        set(cb2, { height: '25px', 'min-height': '25px', 'max-height': '25px' });
+      }
+      if (tw && adS) set(tw, { bottom: (ADH + 1 + _cbH + 1) + 'px' });
+      /* v3635: the label's own fitter (prFit, v3623) can put the move hint in wrap mode after this pass has run, and the
+         row stayed at 25 px - the hint's last line was cut at the row's edge. This keeps the row's height equal to what the
+         label needs, and writes nothing at all while the two already agree (every fitting state stays byte-identical). */
+      var _syncBar = function () {
+        try {
+          var pr3 = cb2.querySelector('.pr'); if (!pr3) return;
+          var wrap = pr3.style.getPropertyValue('height') === 'auto';
+          var wantH = wrap ? 'auto' : '25px', wantMH = wrap ? 'none' : '25px';
+          if (cb2.style.getPropertyValue('height') !== wantH || cb2.style.getPropertyValue('max-height') !== wantMH) {
+            cb2.style.setProperty('height', wantH, 'important');
+            cb2.style.setProperty('min-height', '25px', 'important');
+            cb2.style.setProperty('max-height', wantMH, 'important');
+          }
+          var tw3 = document.getElementById('scDwgTabs'), ad3 = document.getElementById('scAdSlot');
+          if (tw3 && ad3) {
+            var hh = wrap ? Math.max(25, pr3.offsetHeight) : 25, want2 = (150 + 1 + hh + 1) + 'px';
+            if (tw3.style.getPropertyValue('bottom') !== want2) tw3.style.setProperty('bottom', want2, 'important');
+          }
+        } catch (_e) { }
+      };
+      _syncBar(); setInterval(_syncBar, 120);
       /* v3576 (Main 12:39/12:50): a 21 px box left the Enter button's own word 2 px taller than the box (scrollHeight 21,
          clientHeight 19), so it read as clipped at every width. The button takes 24 px inside the 25 px bar - its height,
          the bar and every other control stay exactly where they were. This is the only place that writes these heights. */

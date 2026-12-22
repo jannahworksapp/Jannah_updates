@@ -141,10 +141,10 @@ setTimeout(chk,12000)})();</script>
 <div id="scSplRel"><div style="font-family:'SC Ruqaa','SC Naskh','Noto Naskh Arabic',serif;font-size:31px;line-height:1.8;white-space:nowrap;color:#e6c36a;direction:rtl;">بسم الله الرحمن الرحيم</div>
 <div style="margin-top:4px;font:italic 600 17px Georgia,'Times New Roman','Noto Serif',serif;color:#bfe3dc;letter-spacing:.4px;">In The Name of Allah</div></div></div>
 <div id="scSplBlurb" style="display:none;padding:0 22px;max-width:100%;box-sizing:border-box;text-align:center"><div style="font:bold 28px system-ui,sans-serif;color:#e6c36a;letter-spacing:.3px;">JannahCAD</div>
-<div style="margin-top:4px;font:bold 15px system-ui,sans-serif;color:#f3f6f9;">Survey, CAD &amp; Engineering Tools</div>
-<div style="margin-top:2px;font:16px/1.6 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#f3f6f9;direction:rtl;">أدوات المساحة والرسم الهندسي CAD</div>
-<div style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, COGO, stakeout, GPS, areas and volumes, import and export.</div>
-<div style="margin-top:4px;font:14px/1.7 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#bfe3dc;direction:rtl;">رسم وقياس وحسابات COGO وتوقيع وGPS ومساحات وأحجام واستيراد وتصدير الملفات.</div></div>
+<div style="margin-top:4px;font:bold 15px system-ui,sans-serif;color:#f3f6f9;">Precision tools for the field</div>
+<div style="margin-top:2px;font:16px/1.6 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#f3f6f9;direction:rtl;">أدوات دقيقة للميدان</div>
+<div style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, compute and export - accurate work, offline.</div>
+<div style="margin-top:4px;font:14px/1.7 'SC Naskh','Noto Naskh Arabic','Amiri',serif;color:#bfe3dc;direction:rtl;">ارسم، قِس، احسب، وصدّر - عمل دقيق بلا إنترنت.</div></div>
 <script>(function(){var r=window.SC_FLAGS&&window.SC_FLAGS.religiousText;document.getElementById('scSplRel').parentNode.style.display=r?'':'none';document.getElementById('scSplBlurb').style.display=r?'none':'block'})();</script>
 <div id="scSplMid">
 <img id="scSplLogo" src="icons/logo.svg" alt="JannahCAD" width="216" height="216" style="width:min(216px,27vh);height:min(216px,27vh)">
@@ -152,7 +152,10 @@ setTimeout(chk,12000)})();</script>
 <div id="scSplTag">Everything You Need</div>
 <div id="scSplDev">Eng. Mohamed Saeed Hammad</div>
 </div>
-<div id="scSplHint" style="margin-top:auto;margin-bottom:16px;font:12px system-ui,sans-serif;color:#6e7681;">اضغط للمتابعة / tap to continue</div></div>
+<div id="scSplHint" style="margin-top:auto;margin-bottom:16px;font:12px system-ui,sans-serif;color:#6e7681;">اضغط للمتابعة</div>
+<script>(function(){/* v3635 (Main 01:51): the hint was written as "Arabic / English" and showed both halves at once. One language now, the same way the rest of the app picks its half; nothing about its size, place or colour changes. */
+var h=document.getElementById('scSplHint');if(!h)return;var l='ar';try{l=localStorage.getItem('sc_lang')||document.documentElement.getAttribute('data-sc-lang')||'ar';}catch(e){}
+h.textContent=/^(ar|fa)/i.test(String(l))?'اضغط للمتابعة':'tap to continue';})();</script></div>
 <script>(function(){/* the developer name is DRAWN with the bundled public-domain Hershey stroke font (no font file, works offline); the DOM text is the fallback until it is drawn */
 var t=function(){if(!window.SC_HER)return setTimeout(t,150);var txt='Eng. Mohamed Saeed Hammad';if(!SC_HER.ok(txt))return;
 var ls=window.innerHeight<520;
