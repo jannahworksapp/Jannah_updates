@@ -1397,4 +1397,4 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    (the app puts .sc-zg on the cell's parent for exactly that state, b1.js setIdle), so the box never leaves the screen
    and the hint is untouched: measured hint ink 10..201.5 at 412 before and after. */
 .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; }
-@media (max-width: 360px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 42px !important; } }
+@media (max-width: 340px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 42px !important; } }
