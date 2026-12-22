@@ -2122,7 +2122,7 @@ window.SC_acadText = function (t) {
         if (pts.length) { for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p.e < _e0) _e0 = p.e; if (p.e > _e1) _e1 = p.e; if (p.n < _n0) _n0 = p.n; if (p.n > _n1) _n1 = p.n; } _out = outliers(pts); }
         const parts = Object.keys(c).map(k => c[k] + ' ' + k).join(', ');
         /* v3716: the Arabic line names the types in Arabic and keeps pline as it is (the owner's rule: command and type names stay Latin) */
-        const TAR = { line: 'خط', circle: 'دائرة', text: 'نص', arc: 'قوس', point: 'نقطة', solid: 'مصمت', hatch: 'تهشير' };
+        const TAR = { line: 'خط', circle: 'دائرة', text: 'نص', arc: 'قوس', point: 'نقطة', solid: 'مصمت', hatch: 'تهشير', pline: 'خط متعدد', lwpolyline: 'خط متعدد', polyline: 'خط متعدد', rect: 'مستطيل', mtext: 'نص متعدد', dimension: 'بُعد', spline: 'سبلاين', ellipse: 'قطع ناقص', insert: 'بلوك', block: 'بلوك', leader: 'سهم توضيح' };
         const partsAr = Object.keys(c).map(k => c[k] + ' ' + (TAR[k] || k)).join(', ');
         let L = (window.SC_isAr && window.SC_isAr())
             ? ('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + nameUsed + ' \u2014 ' + added.length + ' \u0639\u0646\u0635\u0631 (' + (partsAr || '\u0644\u0627 \u0634\u064a\u0621') + ') \u0645\u0646 ' + file.name)

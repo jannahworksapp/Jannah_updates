@@ -587,7 +587,10 @@ function undo() {
 }
 
 function redo() {
-    if (redoStack.length === 0) return;
+    if (redoStack.length === 0) { /* v3745: nothing to redo must say so in Arabic, never the English command name */
+        try { if (typeof cmdPrompt !== 'undefined' && cmdPrompt) cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0637\u0648\u0629 \u0644\u0644\u0625\u0639\u0627\u062f\u0629' : 'Nothing to redo'; } catch (e) { }
+        return;
+    }
     undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
     render();
