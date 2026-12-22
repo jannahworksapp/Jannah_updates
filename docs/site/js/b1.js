@@ -4619,6 +4619,10 @@ initMeasureAndCogoMenus();
     function setIdle() {
         var t = zg(); if (!t || !pr) return; lastIdle = t;
         if (pr.textContent !== t) pr.textContent = t;
+        /* v3662 (Main 09:02): at 270 the full line does not fit at 11 px and was clipped. The row's own size is set here
+           (the app writes font-size inline with !important, so a stylesheet rule cannot win): 11 px normally, 9 px at
+           300 px and narrower, so the same words fit instead of being cut. */
+        try { var _fs = innerWidth <= 300 ? '9px' : '11px'; if (pr.style.getPropertyValue('font-size') !== _fs || pr.style.getPropertyPriority('font-size') !== 'important') pr.style.setProperty('font-size', _fs, 'important'); } catch (e) {}
         try { pr.setAttribute('dir', 'rtl'); } catch (e) { }   /* v3574 (item 14): the Arabic GRID/ZOOM line lives in an RTL box */
         try { if (pr.parentElement) pr.parentElement.classList.add('sc-zg'); } catch (e) { }
         /* the row's own fit pass may shorten the text with an ellipsis on a narrow screen: whatever it settles on is the

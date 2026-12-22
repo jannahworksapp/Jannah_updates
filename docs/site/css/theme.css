@@ -1404,5 +1404,5 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    words are unchanged. */
 @media (max-width: 300px) {
   #scCmdBar .pr { text-overflow: clip !important; font-size: 9px !important; }
-  .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 34px !important; }
+  .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 30px !important; }
 }
