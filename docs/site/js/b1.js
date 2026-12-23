@@ -2019,8 +2019,15 @@ function zoomExtents() {
        drawing's centre at (172.3, 493.2) on a 412-wide canvas whose centre is (206.0, 412.5) - 33.7 px left and 80.7 px
        down. It is centred on the CANVAS centre now, with the same scale and the same fit box, so the drawing sits in the
        middle of the screen. Nothing about the scale, the margins or the content changed. */
+    /* v3759 (Main 23 Dec 04:09, measured by the tester with SC_idMarkArr bounds - no ink threshold): the drawing was
+       centred on the CANVAS element (0..915), whose centre is 457.5, while the area the user can see runs from the bottom
+       of the top ribbon to the top of the drawing-tabs row - centre 411.5. On the owner's file the bounds centre sat at
+       456.2, i.e. 44.7 px below the visible centre. Both edges are now MEASURED from the live elements (the same rule
+       _ribBand() uses), never a fixed number. The scale, the fit box and the margins are untouched. */
+    const _visTop = (function () { try { const r = document.querySelector('.top-ribbon'); if (r) { const b = r.getBoundingClientRect(); if (b.bottom > 40 && b.bottom < height) return Math.round(b.bottom); } } catch (_) {} return T; })();
+    const _visBot = (function () { try { const tb = document.getElementById('scDwgTabs'); if (tb) { const r = tb.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } const ad = document.getElementById('scAdSlot'); if (ad) { const r = ad.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } } catch (_) {} return B; })();
     offsetX = width / 2 - ((minE + maxE) / 2) * scale;
-    offsetY = height / 2 + ((minN + maxN) / 2) * scale;
+    offsetY = (_visTop + _visBot) / 2 + ((minN + maxN) / 2) * scale;
     render();
 }
 
