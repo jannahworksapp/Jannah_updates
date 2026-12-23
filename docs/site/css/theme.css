@@ -1452,3 +1452,8 @@ html[data-sc-lang="ar"] table th, html[data-sc-lang="ar"] .data-tbl th { text-al
    while its neighbours stayed on one, so the header row grew. No text change, no column width rule: the header is kept on one line. */
 /* v3773 (Main 23 Dec 05:48): nowrap caused horizontal clipping (scrollWidth 367 vs clientWidth 341) and cut «الكود».
    Reverted to normal wrapping: a two-line header is accepted, clipped text is not. */
+
+/* v3774 (Main 23 Dec 05:53): modal cards rtl/right in Arabic mode (re-applied after the v3771 rollback). Direction only:
+   no size, position, row, colour or text change. Code blocks stay LTR. */
+html[data-sc-lang="ar"] .modal { direction: rtl; text-align: right; }
+html[data-sc-lang="ar"] .modal pre, html[data-sc-lang="ar"] .modal code, html[data-sc-lang="ar"] .modal .mono { direction: ltr; text-align: left; }
