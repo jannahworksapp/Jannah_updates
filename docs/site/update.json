@@ -1,5 +1,5 @@
 {
-  "version": "v3759",
+  "version": "v3760",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3759: الرسمة بتتوسّط على المنطقة المرئية (من قاع الشريط لأول التابات) بالقياس — نفس التكبير ونفس العدّ."
+  "releaseNotes": "v3760: مقاس رمز الأزرار موحّد ١٤px على كل أزرار الشريط (كان زر التحديد ١٢٫٥px) — الكلمة ٩px والمسافة ما اتغيّرتش."
 }
