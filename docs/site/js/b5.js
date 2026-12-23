@@ -314,10 +314,23 @@
             pts.forEach((p, i) => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n30\n' + S(p.z || 0) + '\n'; if (bul && bul[i]) s += '42\n' + S(bul[i]) + '\n'; });
             add(s);
         };
-        const eHatch = (pts, lay, col) => {
+        const eHatch = (pts, lay, col, pat) => {
             if (!pts || pts.length < 3) return;
             let s = '0\nHATCH\n' + hd(lay) + col;
+            const _patOk = !!(pat && (pat.l && pat.l.length || pat.n));
+            if (_patOk) s += '2\n' + String(pat.n || 'USER').replace(/[\r\n]+/g, ' ') + '\n70\n' + (pat.solid ? 1 : 0) + '\n71\n0\n91\n1\n92\n1\n72\n0\n73\n1\n93\n' + pts.length + '\n';
             pts.forEach(p => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n'; });
+            /* v3756 (Main 23 Dec 03:08): the pattern was thrown away here - only the boundary points were written back, so a
+               patterned HATCH reached the reader with no pattern at all and could only ever be drawn as an outline. The
+               name and every pattern definition line now travel with the boundary. Drawing them is NOT enabled: the reader
+               keeps them on the shape (hatch.p) and the renderer ignores them until the owner decides. */
+            if (_patOk) {
+                if (pat.l && pat.l.length) {
+                    s += '75\n0\n76\n1\n52\n0.0\n41\n0.0\n77\n0\n78\n' + pat.l.length + '\n';
+                    pat.l.forEach(r => { s += '53\n' + S(r.a) + '\n43\n' + S(r.bx) + '\n44\n' + S(r.by) + '\n45\n' + S(r.ox) + '\n46\n' + S(r.oy) + '\n79\n' + (r.d ? r.d.length : 0) + '\n'; (r.d || []).forEach(v => { s += '49\n' + S(v) + '\n'; }); });
+                }
+                s += '97\n0\n';
+            }
             add(s);
         };
         function emitPoly(vs, closed, M, lay, col) {
@@ -418,6 +431,10 @@
                 }
                 case 'HATCH': {
                     const z = gn(r, 30, 0), q = r.p; let i = 0, nl = 0, refused = 0;
+                    /* v3756 (Main 23 Dec 03:08): read the pattern definition before the boundary paths (2 = pattern name,
+                       70 = solid flag, 53/43/44/45/46/79/49 = one line of the pattern) so it can travel with the shape
+                       instead of being dropped. Nothing is drawn from it yet. */
+                    const _pat = (() => { let k = 0; while (k < q.length && q[k][0] !== 91) k++; const p = { n: '', solid: false, l: [] }; for (let j = 0; j < k; j++) { const c = q[j][0], v = q[j][1]; if (c === '2') p.n = String(v || '').trim(); else if (c === '70') p.solid = parseInt(v, 10) === 1; } let cur = null; for (let j = 0; j < k; j++) { const c = q[j][0], v = q[j][1]; if (c === '53') { cur = { a: fl(v), bx: 0, by: 0, ox: 0, oy: 0, d: [] }; p.l.push(cur); } else if (cur) { if (c === '43') cur.bx = fl(v); else if (c === '44') cur.by = fl(v); else if (c === '45') cur.ox = fl(v); else if (c === '46') cur.oy = fl(v); else if (c === '49') cur.d.push(fl(v)); } } return p; })();
                     while (i < q.length && q[i][0] !== 91) i++;
                     const nPaths = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                     for (let pI = 0; pI < nPaths && i < q.length; pI++) {
@@ -430,7 +447,7 @@
                             while (i < q.length && q[i][0] !== 93) { if (q[i][0] === 72) hb = parseInt(q[i][1], 10); if (q[i][0] === 73) closed = parseInt(q[i][1], 10) !== 0; i++; }
                             const nv = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < nv && i < q.length; k++) { const v = { x: 0, y: 0, z, b: 0 }; if (q[i][0] === 10) { v.x = fx * fl(q[i][1]); i++; } if (i < q.length && q[i][0] === 20) { v.y = fl(q[i][1]); i++; } if (hb && i < q.length && q[i][0] === 42) { v.b = fx * fl(q[i][1]); i++; } vs.push(v); }
-                            if (vs.length >= 3) { eHatch(vs.map(v => ap(M, v)), lay, col); nl++; } else if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
+                            if (vs.length >= 3) { eHatch(vs.map(v => ap(M, v)), lay, col, _pat); nl++; } else if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
                         } else {
                             while (i < q.length && q[i][0] !== 93) i++; const ne = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < ne && i < q.length; k++) {
@@ -453,7 +470,7 @@
                                 }
                             }
                             while (pts.length > 2 && SC_tol.below(Math.abs(pts[0].x - pts[pts.length - 1].x), SC_tol.M.POINT) && SC_tol.below(Math.abs(pts[0].y - pts[pts.length - 1].y), SC_tol.M.POINT)) pts.pop(); // v263c: no duplicate closing vertex
-                            if (pts.length >= 3) { eHatch(pts.map(p => ap(M, p)), lay, col); nl++; } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
+                            if (pts.length >= 3) { eHatch(pts.map(p => ap(M, p)), lay, col, _pat); nl++; } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
                         }
                     }
                     if (nl) cnt(notes.conv, 'HATCH (filled)'); else if (!refused) cnt(notes.unsup, 'HATCH (no boundary)');
@@ -529,6 +546,10 @@
 // v274 (Main 15:02): ONE rule - everything inside the app is metres. A DXF that declares $INSUNITS is converted to metres on import
 // (same idea as LandXML Imperial): inch, foot, mile, mm, cm, m, km, yard, dm, US survey foot. Unknown or absent unit: unchanged.
 (function () {
+    /* v3756 (Main 23 Dec 03:18): the conversion toast read "... converted to metres (every number multiplied by 0.001)" with the
+       English unit name inside the Arabic sentence ("millimetres"). The unit name is now Arabic in the Arabic interface; the
+       English interface keeps the English name. Wording and numbers are unchanged. */
+    window.SC_unitAr = window.SC_unitAr || function (n) { return ({ inches: 'بوصة', feet: 'قدم', miles: 'ميل', millimetres: 'ملليمتر', millimeters: 'ملليمتر', centimetres: 'سنتيمتر', centimeters: 'سنتيمتر', metres: 'متر', meters: 'متر', kilometres: 'كيلومتر', kilometers: 'كيلومتر', yards: 'يارد', decimetres: 'دسيمتر', decimeters: 'دسيمتر', 'US survey feet': 'قدم مساحي أمريكي' })[String(n || '').toLowerCase()] || n; };
     const UF = { 1: [0.0254, 'inches'], 2: [0.3048, 'feet'], 3: [1609.344, 'miles'], 4: [0.001, 'millimetres'], 5: [0.01, 'centimetres'], 6: [1, 'metres'], 7: [1000, 'kilometres'], 10: [0.9144, 'yards'], 14: [0.1, 'decimetres'], 21: [1200 / 3937, 'US survey feet'] };
     window.SC_unitFactors = UF;
     const KEYS = { e: 1, n: 1, z: 1, radius: 1, h: 1 };
@@ -547,7 +568,7 @@
                     window.SC_scaleEntitiesToMetres(entities.slice(before), f);
                     const fs = String(+f.toPrecision(10));
                     try { if (typeof cmdPrompt !== 'undefined') cmdPrompt.innerText += ' | UNITS: ' + u[1] + ' converted to metres (x' + fs + ')'; } catch (_) { }
-                    setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: u[1], f: fs }), 9000); } catch (_) { } }, 1500);
+                    setTimeout(function () { try { const _isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar'; if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _isAr && window.SC_unitAr ? window.SC_unitAr(u[1]) : u[1], f: fs }), 9000); } catch (_) { } }, 1500);
                     try { if (typeof render === 'function') { zoomExtents(); render(); } } catch (_) { }
                 }
             }
@@ -1885,7 +1906,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3755';
+window.SC_VERSION = 'v3756';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

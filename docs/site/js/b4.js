@@ -2144,9 +2144,12 @@ window.SC_acadText = function (t) {
             const h = bi0.hdr ? bi0.head : ''; if (h) L += '\nHeader (not imported): ' + h; if (badN) L += '\nNot readable (line: text): ' + bi0.names;
         }
         try {
-            const TY = { point: 'نقطة', line: 'خط', polyline: 'خط متعدد', circle: 'دايرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', leader: 'سهم توضيح' };
+            const TY = { point: 'نقطة', line: 'خط', polyline: 'خط متعدد', circle: 'دايرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', rect: 'مستطيل', leader: 'سهم توضيح' }; /* v3756 (Main 23 Dec 03:18): 'rect' had no Arabic name, so the report printed "38 rect" inside an Arabic line */
             const par = Object.keys(c).map(k => c[k] + ' ' + (TY[k] || k)).join('، ');
             let A = 'تم الفتح: ' + nameUsed + '\n' + added.length + ' عنصر (' + (par || 'لا شيء') + ') من ' + file.name;
+            /* v3756 (Main 23 Dec 03:08): a hatch whose boundary the file already draws is merged into that outline, so the
+               board holds one item fewer than the file's entity count. That was silent; it is now stated with its number. */
+            { const _hm = window.SC_dxfHatchMerged || 0; if (_hm) { A += '\n' + arN(_hm, 'تعبئة HATCH اندمجت مع حدودها المرسومة', 'تعبئتا HATCH اندمجتا مع حدودها المرسومة', 'تعبئات HATCH اندمجت مع حدودها المرسومة'); window.SC_dxfHatchMerged = 0; } }
             if (pts.length) {
                 const f2 = v => v.toFixed(3);
                 A += '\nE ' + f2(_e0) + ' .. ' + f2(_e1) + '\nN ' + f2(_n0) + ' .. ' + f2(_n1);
@@ -2615,7 +2618,7 @@ window.SC_acadText = function (t) {
           if (_hook && _tot % CH) { try { await _hook(_tot, _tot); } catch (_) { } }
         }
         try {
-            if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); if (!convForce) { const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); } }
+            if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); if (!convForce) { const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { const _isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar'; if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _isAr && window.SC_unitAr ? window.SC_unitAr(_conv[1]) : _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); } }
             else if (_rawUnk) setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file declares the unit {unit}, which JannahCAD cannot convert. The numbers were used exactly as stored (nothing was scaled).', { unit: _rawUnk }), 9000); } catch (_) { } }, 1500);
         } catch (_) { }
         window.SC_dwgPre = 1; // v3500: the conversion is done, the guard compares the drawing as it now stands

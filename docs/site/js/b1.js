@@ -1933,6 +1933,52 @@ function zoomExtents() {
         else if (ent.type === 'circle' || ent.type === 'arc') { expand(ent.center.e - ent.radius, ent.center.n - ent.radius); expand(ent.center.e + ent.radius, ent.center.n + ent.radius); }
     });
     if (typeof idTags !== 'undefined') idTags.forEach(t => expand(t.e, t.n));
+    /* v3756 (Main 23 Dec 03:15, owner's file JannahCAD_Project.dxf): a fit that resists outliers. 38 SOLID hatches in that
+       file carry extents up to 480000 x 267000 units around a drawing about 1000 units across, so fitting them all opened
+       the file at x0.0007 with a 100 km grid and nothing visible. Each entity's own extent is measured and an entity whose
+       extent is more than 50x the MEDIAN is left out of the FIT only: it stays on the board, is still drawn, still
+       selectable, still counted. The outlier bounds are used only when they are what shrinks the view (the full span is
+       more than 20x the robust span), so a drawing whose big shape really is the drawing is fitted exactly as before. */
+    try {
+        const _boxOf = ent => {
+            let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity, ok = false;
+            const ex = (e, n) => { if (!isFinite(e) || !isFinite(n)) return; ok = true; if (e < e0) e0 = e; if (e > e1) e1 = e; if (n < n0) n0 = n; if (n > n1) n1 = n; };
+            if (ent.type === 'point' || ent.type === 'text') ex(ent.e, ent.n);
+            else if (ent.type === 'line' || ent.type === 'leader') { if (ent.p1) ex(ent.p1.e, ent.p1.n); if (ent.p2) ex(ent.p2.e, ent.p2.n); }
+            else if (ent.type === 'pline' || ent.type === 'rect') { if (ent.pts) ent.pts.forEach(p => ex(p.e, p.n)); }
+            else if (ent.type === 'circle' || ent.type === 'arc') { if (ent.center && isFinite(ent.radius)) { ex(ent.center.e - ent.radius, ent.center.n - ent.radius); ex(ent.center.e + ent.radius, ent.center.n + ent.radius); } }
+            return ok ? { e0: e0, e1: e1, n0: n0, n1: n1, s: Math.max(e1 - e0, n1 - n0) } : null;
+        };
+        const _bxs = [];
+        entities.forEach(ent => { const b = _boxOf(ent); if (b) _bxs.push(b); });
+        if (_bxs.length >= 5) {
+            const _sz = _bxs.map(b => b.s).filter(v => v > 0).sort((x, y) => x - y);
+            if (_sz.length >= 5) {
+                const _med = _sz[Math.floor(_sz.length / 2)];
+                /* v3756b (Main 23 Dec 03:22, measured on qa-fit-real.dxf): the median alone is dragged down by the tiny
+                   slivers a hatch boundary produces (median 0.41 units there), which pushed the 50x threshold below two
+                   REAL drawing items (21.5 and 23.7 units) and shrank the fit for no reason. The threshold is the larger
+                   of 50x the median and 5x the 90th percentile, so ordinary items of a drawing that carries many tiny
+                   shapes are never treated as outliers. */
+                /* v3756b (Main 23 Dec 03:22, measured on qa-fit-real.dxf): the fit uses the items that make up the
+                   drawing, not the ones that merely reach far. An entity whose own extent is more than 50x the median
+                   (or 5x the 90th percentile, so a drawing full of tiny shapes never loses its ordinary items) is left
+                   out of the FIT only - it stays on the board, is drawn, selectable and counted. The robust bounds are
+                   used only when the full span is more than 20x them, so an ordinary drawing is fitted exactly as before.
+                   A distance-based rule was measured too and rejected: it over-zoomed qa-hatch-200 from x1.4 to x18. */
+                const _medOf = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+                const _szMed = _medOf(_bxs.map(b => b.s).filter(v => v > 0));
+                const _p90 = _medOf(_bxs.map(b => b.s).filter(v => v > 0).sort((x, y) => x - y).slice(Math.floor(_bxs.length * 0.9)) ) || _szMed;
+                const _szLim = Math.max(_szMed * 50, _p90 * 5);
+                const _keep = _szLim > 0 ? _bxs.filter(b => b.s <= _szLim) : _bxs;
+                if (_keep.length >= 1 && _keep.length < _bxs.length) {
+                    let rE0 = Infinity, rE1 = -Infinity, rN0 = Infinity, rN1 = -Infinity;
+                    _keep.forEach(b => { if (b.e0 < rE0) rE0 = b.e0; if (b.e1 > rE1) rE1 = b.e1; if (b.n0 < rN0) rN0 = b.n0; if (b.n1 > rN1) rN1 = b.n1; });
+                    const _rSpan = Math.max(rE1 - rE0, rN1 - rN0), _fSpan = Math.max(maxE - minE, maxN - minN);
+                    if (isFinite(_rSpan) && _rSpan > 0 && _fSpan > _rSpan * 20) { minE = rE0; maxE = rE1; minN = rN0; maxN = rN1; }
+                }            }
+        }
+    } catch (_) {}
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
     try { const z = window.SC_zoomClip; if (z && Date.now() < z.until) { minE = z.minE; maxE = z.maxE; minN = z.minN; maxN = z.maxN; hasData = true; } } catch (e) {}
     // free area of the board (px)

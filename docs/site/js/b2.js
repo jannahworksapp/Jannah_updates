@@ -1228,10 +1228,12 @@ function parseDXF(raw) {
             added++;
             const _h = scDxfPline(verts, true, layer);
             _h.hatch = { s: 1 };
+            if (_hpat && (_hpat.l.length || _hpat.n)) { _h.hatch.p = { n: _hpat.n, solid: !!_hpat.solid, l: _hpat.l.map(r => ({ a: r.a, bx: r.bx, by: r.by, ox: r.ox, oy: r.oy, d: r.d.slice() })) }; }
             _h._hatchPend = true;
             entities.push(_h);
         }
     };
+    let _hpat = null, _h91 = false, _hAny91 = false;
     for (const pr of pairs) {
         if (!inEntities) {
             if (pr.code === 2 && pr.value === 'ENTITIES') inEntities = true;
@@ -1252,7 +1254,7 @@ function parseDXF(raw) {
             } else {
                 flush();
             }
-            kind = tag; cur = {}; verts = null; layer = 'LINES'; closed = false; lwElev = null;
+            kind = tag; cur = {}; verts = null; layer = 'LINES'; closed = false; lwElev = null; _hpat = (tag === 'HATCH') ? { n: '', solid: false, l: [], cur: null } : null; _h91 = false; _hAny91 = false;
             if (tag === 'ENDSEC' || tag === 'EOF') { kind = null; inEntities = false; }
             continue;
         }
@@ -1264,9 +1266,23 @@ function parseDXF(raw) {
         if (pr.code === 8) { layer = pr.value.toUpperCase(); continue; }
         if (pr.code === 70 && (kind === 'LWPOLYLINE' || kind === 'POLYLINE')) { closed = (parseInt(pr.value, 10) & 1) === 1; continue; }
         if (kind === 'HATCH') {
-            if (pr.code === 10) { if (!verts) verts = new Array(); verts.push({ e: num(pr.value), n: 0, z: 0 }); continue; }
-            if (pr.code === 20 && verts && verts.length > 0) { verts[verts.length - 1].n = num(pr.value); continue; }
-            if (pr.code === 30 && verts && verts.length > 0) { verts[verts.length - 1].z = num(pr.value); continue; }
+            /* v3756 (Main 23 Dec 03:08): the pattern the expander now carries is kept on the shape (hatch.p) so no data is
+               lost on the way in. It is NOT drawn: the renderer only ever looks at hatch.s / hatch.l, so a pattern here
+               changes nothing on screen until the owner decides it should. */
+            if (pr.code === 2 && _hpat) { _hpat.n = String(pr.value || '').trim(); continue; }
+            if (pr.code === 70 && _hpat) { _hpat.solid = parseInt(pr.value, 10) === 1; continue; }
+            if (pr.code === 53 && _hpat) { _hpat.cur = { a: num(pr.value), bx: 0, by: 0, ox: 0, oy: 0, d: [] }; _hpat.l.push(_hpat.cur); continue; }
+            if (_hpat && _hpat.cur && (pr.code === 43 || pr.code === 44 || pr.code === 45 || pr.code === 46)) { _hpat.cur[{ 43: 'bx', 44: 'by', 45: 'ox', 46: 'oy' }[pr.code]] = num(pr.value); continue; }
+            if (_hpat && _hpat.cur && pr.code === 49) { _hpat.cur.d.push(num(pr.value)); continue; }
+            /* v3756 (Main 23 Dec 03:18): the 10/20/30 that a HATCH record carries BEFORE its path header (91/92) is the
+               ELEVATION of the hatch plane, not a vertex. It was being pushed as the first vertex, so every hatch in a
+               drawing that sits far from the origin (UTM: E 247233 / N 106925) got a boundary running back to (0,0) - a
+               247000 x 106000 unit fill that covered the whole drawing and shrank the fit to x0.0007. Vertices are the
+               10/20 pairs after 91; a record with no 91 at all keeps the old behaviour. */
+            if (pr.code === 91) { _h91 = true; continue; }
+            if (pr.code === 10) { if (!verts) verts = new Array(); if (_h91 || !_hAny91) verts.push({ e: num(pr.value), n: 0, z: 0 }); continue; }
+            if (pr.code === 20 && verts && verts.length > 0) { if (_h91 || !_hAny91) verts[verts.length - 1].n = num(pr.value); continue; }
+            if (pr.code === 30 && verts && verts.length > 0) { if (_h91 || !_hAny91) verts[verts.length - 1].z = num(pr.value); continue; }
         }
         if (kind === 'LWPOLYLINE') {
             if (pr.code === 38) { lwElev = num(pr.value); continue; } // v311 (Main 14:05): LWPOLYLINE elevation, used by vertices that carry no 30
@@ -1286,15 +1302,20 @@ function parseDXF(raw) {
     /* v3432: a hatch whose boundary the file also draws as a polyline is the SAME item, not a second one: the existing
        closed polyline takes the fill and the parked hatch goes away. A hatch with no matching outline stays as its own
        closed filled polyline, so nothing is ever lost. */
+    let _mrg = 0;
     try {
         const _sig = pts => { const a = []; for (let i = 0; i < pts.length; i++) a.push(Math.round(pts[i].e * 1000) / 1000 + ',' + Math.round(pts[i].n * 1000) / 1000); a.sort(); return a.join(';'); };
         const _pend = [], _have = {};
         entities.forEach(e => { if (e._hatchPend) _pend.push(e); else if ((e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length >= 3 && !e.hatch) { const k = _sig(e.pts); (_have[k] = _have[k] || []).push(e); } });
+        _mrg = 0;
         _pend.forEach(h => {
             const k = _sig(h.pts), hit = _have[k] && _have[k].length ? _have[k].shift() : null;
-            if (hit) { hit.hatch = h.hatch; h._drop = true; }
+            if (hit) { hit.hatch = h.hatch; h._drop = true; _mrg++; }
             delete h._hatchPend;
         });
+        /* v3756 (Main 23 Dec 03:08): a merge is never silent. The count is kept for the import report and stated in the DXF
+           import line, so "one item fewer than the file holds" always comes with the reason. */
+        try { window.SC_dxfHatchMerged = _mrg; } catch (_) {}
         for (let i = entities.length - 1; i >= 0; i--) if (entities[i]._drop) entities.splice(i, 1);
     } catch (_) {}
     closeModal();
@@ -1305,8 +1326,8 @@ function parseDXF(raw) {
            the file also draws is merged into that boundary above (the parked hatch is dropped), so counting the pushes
            said one more than the drawing held (measured: "DXF IMPORTED: 7 ENTITIES" over 6 items). */
         const _landed = Math.max(0, entities.length - _e0);
-        { const _unAr = ({ metres: 'متر', meters: 'متر', millimetres: 'مليمتر', millimeters: 'مليمتر', centimetres: 'سنتيمتر', centimeters: 'سنتيمتر', feet: 'قدم', inches: 'بوصة' }[String(_un).toLowerCase()] || _un);
-          cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('تم استيراد DXF: ' + _landed + ' عنصر (الوحدة: ' + _unAr + ')' + (_zwOut ? ' | ' + _zwOut : '')) : (`DXF IMPORTED: ${_landed} ${_landed === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '')); } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
+        { const _unAr = ({ metres: 'متر', meters: 'متر', millimetres: 'مليمتر', millimeters: 'مليمتر', centimetres: 'سنتيمتر', centimeters: 'سنتيمتر', feet: 'قدم', inches: 'بوصة', 'not declared': 'غير معلنة' }[String(_un).toLowerCase()] || _un); /* v3756: an undeclared unit read "not declared" inside an Arabic line */
+          cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('تم استيراد DXF: ' + _landed + ' عنصر (الوحدة: ' + _unAr + ')' + (_zwOut ? ' | ' + _zwOut : '') + (_mrg ? ' | ' + _mrg + ' تعبئة HATCH اندمجت مع حدودها المرسومة' : '')) : (`DXF IMPORTED: ${_landed} ${_landed === 1 ? 'ENTITY' : 'ENTITIES'} (units: ${_un})` + (_zwOut ? ' | ' + _zwOut : '') + (_mrg ? ` | ${_mrg} HATCH fill(s) merged into the outline the file already draws` : '')); } } // v274 (Main 12:55): the declared $INSUNITS is stated. v274 (Main 17:23): coordinates ARE scaled here - the dxfexpand.js wrapper multiplies by SC_unitFactors before this reader runs (measured: 10 ft -> 3.048 m); the old comment 'never scaled' was wrong and is corrected.
 }
 
 async function newProject() {
