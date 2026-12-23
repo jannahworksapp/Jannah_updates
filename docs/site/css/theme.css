@@ -1,3 +1,10 @@
+/* v3789 (Main 23 Dec 17:00): a monospace font has Arabic glyphs but no shaping, so an Arabic header in a table came out as
+   separate letters ("الإحدا ثي الشرقي"). These two families split the job BY CHARACTER: the mono family covers only digits and
+   Latin (so a number column stays aligned), the Arabic family covers only Arabic (so the word is shaped and joined). No text
+   and no size changes. */
+@font-face { font-family: 'SC MonoNum'; src: local('DejaVu Sans Mono'), local('Liberation Mono'), local('Menlo'), local('Consolas'), local('Courier New'); unicode-range: U+0000-024F, U+2000-206F, U+20A0-20CF, U+2100-214F; }
+@font-face { font-family: 'SC ArabicShaped'; src: local('Noto Naskh Arabic'), local('Droid Arabic Naskh'), local('Geeza Pro'), local('Tahoma'), local('DejaVu Sans'), local('Arial'); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+.data-tbl, .res-box, #universalModal .data-tbl, #universalModal .res-box { font-family: 'SC MonoNum', 'SC ArabicShaped', monospace, sans-serif; }
 /* ============================================================
    SurveyCAD Pro - THEME FILE (css/theme.css)
    Change the colors below to restyle the whole app.
@@ -1152,6 +1159,19 @@ html:root body #tbSelect#tbSelect, html:root body #tbPan#tbPan { padding-top: 1p
 /* v274: the ? help button stays in the corner (the generic modal-button rule had made it position:relative, so it fell out of the corner); the title leaves room for it */
 /* v3788 (Main 23 Dec 16:33, measured defect): the help button sat at right:8 - the SAME corner as #scModalX (right:8, 48 wide) - so the two overlapped by 900 px2 and the middle of the X hit the help button (elementFromPoint returned scHelpBtn), i.e. the X could not be pressed. The button keeps its 44x44 size and moves left of the X, where the JS rule always placed it (right:62, 6 px clear); the title clears both (8+48 and 62+44 -> 112). Nothing else changes. */
 #universalModal #scHelpBtn { position: absolute !important; top: 6px; right: 72px; width: 44px; height: 44px; }
+/* v3789 (Main 23 Dec 16:54): at 270 the points table split Arabic words in half ("الإحدا / ثي / الشما / لي") and the parenthetical
+   of a button went to a line of its own. A table cell never breaks a word now: it keeps its natural width and the container that
+   already scrolls (.tw, overflow:auto) does the scrolling. No font size changes; nothing outside a modal table or button is touched. */
+/* the rule is scoped to the narrow widths where the words actually break: at 412 and 360 every header fits, and the
+   table keeps exactly the width it has today (measured 341 / 294 before and after). */
+@media (max-width: 320px) {
+  #universalModal table th, #universalModal table td { white-space: nowrap !important; word-break: keep-all !important; overflow-wrap: normal !important; hyphens: none !important; }
+  #universalModal .m-btn, #universalModal button { word-break: keep-all !important; overflow-wrap: normal !important; hyphens: none !important; }
+  /* v3789 (Main 23 Dec 16:59, choice (a)): on a narrow modal a button takes its natural width and the row wraps, instead of
+     squeezing a label into 48 px and breaking it into five lines. Only the modal button row at <=320 is touched. */
+  #universalModal .m-row { flex-wrap: wrap !important; }
+  #universalModal .m-row .m-btn { flex: 0 1 auto !important; white-space: nowrap !important; min-width: 44px !important; }
+}
 #universalModal.sc-hasHelp #modalTitle { padding-right: 112px !important; min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
 /* v274: dock tabs and the top tool row keep 44 wide; when the screen is narrower than their sum the row scrolls sideways instead of squeezing them */
 #scDock .sc-dk { min-width: 44px !important; flex: 0 0 auto !important; }

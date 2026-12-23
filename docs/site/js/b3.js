@@ -14,7 +14,7 @@
             '.cv2-top{display:flex;gap:6px;align-items:center;font-size:12px;color:#8b949e}.cv2-top select{flex:1;min-width:0;min-height:34px;font-size:12px;padding:2px 4px}' +
             '.cv2-top label{display:flex;align-items:center;gap:4px;white-space:nowrap}.cv2-top input{width:auto;min-height:0}' +
             '.cv2 textarea{width:100%;box-sizing:border-box;font-size:12px;font-family:monospace;min-height:48px;direction:ltr}' +
-            '.cv2-tbl{width:100%;border-collapse:collapse;font-size:11px;font-family:monospace;direction:ltr;margin-top:4px}' +
+            '.cv2-tbl{width:100%;border-collapse:collapse;font-size:11px;font-family:monospace,"SC Naskh",Arial,sans-serif;direction:ltr;margin-top:4px}' +
             '.cv2-tbl th{color:#58a6ff;text-align:left;font-weight:bold;padding:1px 4px}.cv2-tbl td{padding:1px 4px;color:#e6edf3;white-space:nowrap}' +
             '.cv2-tbl td.ch{color:#f0b429;font-weight:bold}.cv2-note{font-size:11px;color:#8b949e;margin-top:3px;word-break:break-word}' +
             '.cv2-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.cv2-bar .m-btn{flex:1 1 40%;min-height:40px}' +
@@ -159,7 +159,7 @@
         s.textContent = 'html:not([data-sc-lang=ar]) .cv-ar{display:none}.cv-ar{color:#8b949e;font-weight:normal;direction:rtl;unicode-bidi:isolate}' +
             '#universalModal.cv2 .c2-step{font-size:11px;color:#58a6ff;margin:0 0 6px}.c2 label{display:block;font-size:12px;margin:6px 0 2px;color:#c9d1d9}.c2 input,.c2 select,.c2 textarea{width:100%;box-sizing:border-box;font-size:13px;min-height:36px}' +
             '.c2 textarea{font-family:monospace;min-height:84px;direction:ltr}.c2 .row2{display:flex;gap:6px}.c2 .row2>*{flex:1;min-width:0}.c2 .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.c2 .bar .m-btn{flex:1 1 40%;min-height:40px}' +
-            '.c2 table{width:100%;border-collapse:collapse;font-size:11px;font-family:monospace;direction:ltr}.c2 th{color:#58a6ff;text-align:left;padding:1px 3px}.c2 td{padding:1px 3px;white-space:nowrap}.c2 .tw{max-height:150px;overflow:auto;border:1px solid #30363d;border-radius:6px}' +
+            '.c2 table{width:100%;border-collapse:collapse;font-size:11px;font-family:\'SC MonoNum\',\'SC ArabicShaped\',monospace,sans-serif;direction:ltr}.c2 th{color:#58a6ff;text-align:left;padding:1px 3px}.c2 td{padding:1px 3px;white-space:nowrap}.c2 .tw{max-height:150px;overflow:auto;border:1px solid #30363d;border-radius:6px}' +
             '.c2 .kv{font-size:12px;line-height:1.7}.c2 .bad{color:#f85149}.c2 .good{color:#3fb950}.c2 .warn{color:#f0b429}' +
             '#universalModal.sc-hasHelp #modalTitle{padding-right:112px;box-sizing:border-box}' +
             '#scHelpBtn{position:absolute;top:6px;right:62px;width:44px;height:44px;border-radius:22px;border:1px solid #58a6ff;background:#161b22;color:#58a6ff;font-size:20px;font-weight:bold;z-index:5}' +
