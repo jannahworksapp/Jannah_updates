@@ -389,7 +389,7 @@
         const p = document.createElement('div'); p.id = 'scHelp2'; p.setAttribute('data-no-i18n', '1');
         p.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:100060;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center';
         p.innerHTML = '<div class="h2box" style="width:min(92vw,400px);max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch;background:#161b22;border:1px solid #58a6ff;border-radius:14px;padding:12px;color:#e6edf3;font-size:12px;line-height:1.55">' +
-            '<button type="button" id="scHelp2X" class="m-btn blue" style="width:100%;min-height:44px">Close<span class="sc-ar-only"> / إغلاق</span></button>' +
+            '<button type="button" id="scHelp2X" class="m-btn blue" style="width:100%;min-height:44px">' + (document.documentElement.getAttribute('data-sc-lang') === 'ar' ? 'إغلاق' : 'Close') + '</button>' +
             bilingual(en, ar) + '</div>';
         p.querySelectorAll('h4').forEach(h => { h.style.cssText = 'color:#58a6ff;margin:10px 0 3px;font-size:13px'; });
         p.querySelectorAll('p,li').forEach(h => { h.style.cssText = 'margin:2px 0;font-size:12px'; });
