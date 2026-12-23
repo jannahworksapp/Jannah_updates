@@ -1457,3 +1457,7 @@ html[data-sc-lang="ar"] table th, html[data-sc-lang="ar"] .data-tbl th { text-al
    no size, position, row, colour or text change. Code blocks stay LTR. */
 html[data-sc-lang="ar"] .modal { direction: rtl; text-align: right; }
 html[data-sc-lang="ar"] .modal pre, html[data-sc-lang="ar"] .modal code, html[data-sc-lang="ar"] .modal .mono { direction: ltr; text-align: left; }
+
+/* v3775 (Main 23 Dec 05:53): the file menu and the layers menu open ltr/start in Arabic mode while their items read Arabic first.
+   Direction only; width (400) and items untouched. */
+html[data-sc-lang="ar"] #scFileMenu, html[data-sc-lang="ar"] #scLayMenu { direction: rtl; text-align: right; }

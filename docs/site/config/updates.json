@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3774",
-  "releaseNotes": "v3774: بطاقات الحوارات (.modal) بقت rtl/right في الوضع العربي — اتجاه فقط، المقاسات ما اتغيّرتش (371×781 · 371×899).",
+  "latestVersion": "v3775",
+  "releaseNotes": "v3775: قائمة الملف وقائمة الطبقات بقت rtl/right في الوضع العربي — اتجاه فقط، العرض 400 زي ما هو.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
