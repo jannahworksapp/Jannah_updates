@@ -1254,7 +1254,9 @@ function parseDXF(raw) {
                it is never counted twice. */
             added++;
             const _h = scDxfPline(verts, true, layer);
-            _h.hatch = { s: 1 };
+            /* v3785: the pattern is kept (hatch.p below) and the fill stays SOLID while window.SC_HATCH_DRAW_PATTERN_TEMP is
+               false - the same pixels as before this fix. The switch lives in b5.js (TEMP SWITCH, Main 23 Dec 13:50). */
+            _h.hatch = { s: (window.SC_HATCH_DRAW_PATTERN_TEMP ? 0 : 1) };
             if (_hpat && (_hpat.l.length || _hpat.n)) { _h.hatch.p = { n: _hpat.n, solid: !!_hpat.solid, l: _hpat.l.map(r => ({ a: r.a, bx: r.bx, by: r.by, ox: r.ox, oy: r.oy, d: r.d.slice() })) }; }
             _h._hatchPend = true;
             entities.push(_h);
