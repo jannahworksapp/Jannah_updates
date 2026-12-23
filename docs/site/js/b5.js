@@ -1907,7 +1907,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3781';
+window.SC_VERSION = 'v3782';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5382,6 +5382,61 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     } catch (err) {}
   }
   try { setInterval(fitIconDown, 400); } catch (e) {}
+  /* v3782 (owner 08:53, Main 09:05): ONE icon-to-word gap of 2 px on the second ribbon row. Measured on v3781 at 412 the row
+     carried three different values: the six ribbon buttons overlapped their word by 4 px (the icon's translateY(4px) sat on
+     a word whose line box was 0), and the GPS word sat 3 px inside its icon (`.lb` carried position:relative; top:-5px).
+     Here the six get: no downward shift, a real line box, gap 0 and a 2 px margin above the word - so the measured distance
+     from the icon's bottom edge to the word's first line is exactly 2 px. The GPS button is the same, with its -5 px lift
+     removed and its icon box shortened only as far as the free space requires, so the two-line word never leaves the button.
+     At 270 the GPS button is left exactly as v3781 has it (owner's decision: its content does not fit a 2 px gap there).
+     No button's size, place, order, colour or 9 px word is touched. */
+  var _r2sig = '';
+  function row2Format(force) {
+    try {
+      var narrow = window.innerWidth <= 300;
+      /* the row's own geometry as a signature: when nothing about it changed there is nothing to write, so the page is not
+         re-laid-out on a timer. A width change, a font load or a rotation changes it and the pass runs again. */
+      var _sig = window.innerWidth + '|';
+      for (var q = 0; q < 7; q++) { var _b = document.getElementById(['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'][q]); if (_b) { var _r = _b.getBoundingClientRect(); _sig += Math.round(_r.width) + 'x' + Math.round(_r.height) + ';'; } }
+      var _skipSix = (!force && _sig === _r2sig);
+      _r2sig = _sig;
+      var six = ['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan'];
+      for (var i = 0; !_skipSix && i < six.length; i++) {
+        var bt = document.getElementById(six[i]); if (!bt) continue;
+        var ic = bt.querySelector('.sc-tb-ic'), lb = bt.querySelector('.sc-tb-lb');
+        if (!ic || !lb) continue;
+        var h = bt.getBoundingClientRect().height;
+        var lh = h >= 34 ? 11 : 9, ih = h >= 30 ? 17 : 13;
+        ic.style.setProperty('transform', 'none', 'important');
+        ic.style.setProperty('height', ih + 'px', 'important'); ic.style.setProperty('width', '17px', 'important');
+        lb.style.setProperty('line-height', lh + 'px', 'important');
+        lb.style.setProperty('margin-top', '2px', 'important');
+        bt.style.setProperty('justify-content', 'flex-start', 'important');
+        bt.style.setProperty('gap', '0px', 'important');
+        var csb = getComputedStyle(bt);
+        var inner = bt.clientHeight - (parseFloat(csb.paddingTop) || 0) - (parseFloat(csb.paddingBottom) || 0);
+        var free = inner - (ic.getBoundingClientRect().height + 2 + lb.getBoundingClientRect().height);
+        ic.style.setProperty('margin-top', (free > 0.5 ? free / 2 : 0).toFixed(2) + 'px', 'important');
+      }
+      var g = document.getElementById('scFabGps');
+      if (g && !narrow) {
+        var gic = g.querySelector('.ic'), glb = g.querySelector('.lb');
+        if (gic && glb) {
+          var gcs = getComputedStyle(g);
+          var gInner = g.clientHeight - (parseFloat(gcs.paddingTop) || 0) - (parseFloat(gcs.paddingBottom) || 0);
+          glb.style.setProperty('top', '0px', 'important');
+          glb.style.setProperty('margin-top', '0px', 'important');
+          gic.style.setProperty('margin-bottom', '2px', 'important');
+          var wH = glb.getBoundingClientRect().height;
+          var room = gInner - 2 - wH;
+          if (room > 4 && room < 17) gic.style.setProperty('height', Math.floor(room) + 'px', 'important');
+        }
+      }
+    } catch (e) {}
+  }
+  window.SC_row2Format = row2Format;
+  try { setInterval(function () { row2Format(false); }, 600); row2Format(true); } catch (e) {}
+  try { window.addEventListener('resize', function () { row2Format(true); }); } catch (e) {}
   /* v3577 (owner 21 Dec, order 9; Main 14:06): an Arabic label's line box must hold its own ink. With line-height 1 the box
      is exactly the font size, so the tail of ي / ر / ج painted below the box and read as cut (measured 320: font 9 px, box
      8.5 px on تحديد and تحريك). Arabic gets 1.35, Latin keeps 1 - no size, order or wording changes. */
