@@ -1116,7 +1116,7 @@ function scDxfBulge(verts, closed) {
 // flattened dxfv still equals pts and falls back to plain chords instead of writing geometry the screen does not show.
 function scDxfPline(verts, closed, layer) {
     const e = { type: 'pline', pts: scDxfBulge(verts, closed), closed: closed, layer: layer };
-    /* v3686 (owner: "تصدير rect ثم إعادة استيراده بيرجّع النوع pline بدل rect - الرسمة لازم ترجع بنفس النوع"): DXF has no
+    /* v3686 (owner: "تصدير rect ثم إعادة استيراده يُرجع النوع pline بدل rect - الرسمة لازم ترجع بنفس النوع"): DXF has no
        RECTANGLE entity, so a rectangle leaves the app as a closed 4-vertex LWPOLYLINE (see SC_buildDXF) and used to come
        back as a polyline. A closed 4-vertex ring with no bulge whose four corners are the corners of its own bounding box
        (checked by comparing the polygon's area with the box area, so a skewed or self-crossing ring cannot pass) is the

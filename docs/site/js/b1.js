@@ -1060,7 +1060,7 @@ function drawGrid() {
            message row in place of the "Last Project Restored" text (module at the end of this file). Nothing else moves. */
         y0 = _noteY;
         /* v3572: nothing is painted on the board for GRID/ZOOM in either language - the command row owns it. */
-        /* v3692 (owner 22/12 08:09: "أرقام شبكيه وزوم مش شغاله"): the numbers were published to window.__nd only inside the
+        /* v3692 (owner 22/12 08:09: "أرقام الشبكية والزوم لا تعمل"): the numbers were published to window.__nd only inside the
            Arabic-font branch, so in the English interface __nd stayed null, the row's idle text could not be built, and the
            command row kept the PAN hint instead of the GRID/ZOOM numbers for ever (measured: __nd null, row = "PAN: drag to
            move the view..."). The numbers are published in both languages now; nothing else about the drawing changes. */
