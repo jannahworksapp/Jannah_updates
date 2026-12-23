@@ -185,10 +185,10 @@
             { const cu = new Set(); // CODES labels (written by export at +0.5h, -1.2h of the point, height 0.7h) give the point its code back
                 for (let i = before; i < entities.length; i++) { const t = entities[i]; if (!(t.type === 'text' && String(t.layer).toUpperCase() === 'CODES') || drop.has(i)) continue; const h = (t.h || 1) / 0.7; let best = null, bd = 1e18; pts.forEach(p => { if (cu.has(p) || (p.code != null && String(p.code) !== '')) return; const d = Math.hypot(t.e - 0.5 * h - p.e, t.n + 1.2 * h - p.n); if (d < bd) { bd = d; best = p; } }); if (best && bd < Math.max(0.01, 0.1 * h)) { best.code = t.text; cu.add(best); drop.add(i); } } }
             if (drop.size) { const keep = entities.slice(before).filter((e, k) => !drop.has(before + k)); entities.length = before; keep.forEach(e => entities.push(e)); }
-            const L = String(raw).split(/\r?\n/); let inEnt = false, bulge = 0, ck = ''; const skip = {};
-            for (let i = 0; i + 1 < L.length; i += 2) {
-                const c = parseInt(L[i].trim(), 10), v = (L[i + 1] || '').trim();
-                if (isNaN(c)) continue;
+            /* v3780: reads the shared pair scan (already trimmed the same way) instead of splitting the file a third time. */
+            const _sc2 = window.SC_dxfScan(String(raw)); let inEnt = false, bulge = 0, ck = ''; const skip = {};
+            for (let i = 0; i < _sc2.n; i++) {
+                const c = _sc2.codes[i], v = _sc2.vals[i].trim();
                 if (!inEnt) { if (c === 2 && v === 'ENTITIES') inEnt = true; continue; }
                 if (c === 0) { ck = v; if (v === 'ENDSEC') { inEnt = false; continue; } if (!SUP[v]) skip[v] = (skip[v] || 0) + 1; }
                 else if (c === 42 && (ck === 'LWPOLYLINE' || ck === 'VERTEX') && Math.abs(parseFloat(v)) > 1e-9) bulge++;
@@ -219,9 +219,10 @@
     const S = v => { v = Number(v); if (!isFinite(v)) v = 0; const t = String(v); return /e/i.test(t) ? v.toFixed(15).replace(/0+$/, '').replace(/\.$/, '') : t; };
 
     function readPairs(raw) {
-        const L = raw.split(/\r?\n/), P = [];
-        /* v3486: codes 1 and 3 carry the text itself, so they keep their spaces; everything else is trimmed as before. */
-        for (let i = 0; i + 1 < L.length; i += 2) { const c = parseInt(L[i].trim(), 10); if (!isNaN(c)) { const rv = (L[i + 1] || ''); P.push([c, (c === 1 || c === 3) ? rv : rv.trim()]); } }
+        /* v3780: the fourth split of the same file is gone - the shared scan supplies the pairs. Codes 1 and 3 keep their
+           spaces exactly as before; every other value is trimmed exactly as before. */
+        const _sc = window.SC_dxfScan(raw), P = [];
+        for (let i = 0; i < _sc.n; i++) { const c = _sc.codes[i], rv = _sc.vals[i]; P.push([c, (c === 1 || c === 3) ? rv : rv.trim()]); }
         return P;
     }
     function records(P, a, b) {
@@ -1906,7 +1907,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3779';
+window.SC_VERSION = 'v3780';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

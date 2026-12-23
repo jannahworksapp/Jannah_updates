@@ -1139,16 +1139,38 @@ function scDxfPline(verts, closed, layer) {
     return e;
 }
 window.SC_dxfFlatten = scDxfBulge;
+/* v3780 (Main 08:04): ONE pair scan per file. A 50,430-item DXF was being split into lines four times (this reader, the
+   text pass, the DXFs wrapper and the block/spline expander) and the pair list was built twice, which cost 283 ms of
+   garbage collection on its own. This scanner walks the text once and is cached by the exact string it read, so every
+   later reader of the same file reuses it. Values are kept UNTRIMMED (each caller trims exactly as it did before) and a
+   trailing \r is removed, which is what split(/\r?\n/) already did - the pair list is byte-for-byte the old one. */
+window.SC_dxfScan = function (raw) {
+    var c = window.__scDxfScanCache;
+    if (c && c.raw === raw) return c;
+    var n = raw.length, codes = [], vals = [], pos = 0;
+    while (pos < n) {
+        var e = raw.indexOf('\n', pos); if (e < 0) e = n;
+        var cs = raw.slice(pos, e);
+        if (cs.charCodeAt(cs.length - 1) === 13) cs = cs.slice(0, -1);
+        var p2 = e + 1; if (p2 > n) break;
+        var e2 = raw.indexOf('\n', p2); if (e2 < 0) e2 = n;
+        var v = raw.slice(p2, e2);
+        if (v.charCodeAt(v.length - 1) === 13) v = v.slice(0, -1);
+        var code = parseInt(cs, 10);
+        if (!isNaN(code)) { codes.push(code); vals.push(v); }
+        pos = e2 + 1;
+    }
+    c = { raw: raw, codes: codes, vals: vals, n: codes.length };
+    window.__scDxfScanCache = c;
+    return c;
+};
 function parseDXF(raw) {
     if (!raw || !raw.trim()) return;
     saveHistory();
     const _e0 = entities.length; // v300: the zone warning looks only at what THIS file added
-    const lines = raw.split(/\r?\n/);
-    const pairs = new Array();
-    for (let i = 0; i + 1 < lines.length; i += 2) {
-        const code = parseInt(lines[i].trim(), 10);
-        if (!isNaN(code)) pairs.push({ code: code, value: (lines[i + 1] || '').trim() });
-    }
+    const _scan = window.SC_dxfScan(raw);
+    const pairs = new Array(_scan.n);
+    for (let i = 0; i < _scan.n; i++) pairs[i] = { code: _scan.codes[i], value: _scan.vals[i].trim() };
     { // header $INSUNITS sets the drawing unit when the board is empty (4 mm, 5 cm, 1 in, 2 ft, 6 m); absent = old behaviour
         const hi = pairs.findIndex(q => q.code === 9 && q.value === '$INSUNITS');
         if (hi >= 0 && pairs[hi + 1] && pairs[hi + 1].code === 70 && !entities.length) {

@@ -1177,7 +1177,9 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
         const before = entities.length;
         origDXF.apply(this, arguments);
         try {
-            const L = raw.split(/\r?\n/); let inEnt = false, cur = null, nT = 0, nA = 0;
+            /* v3780: this pass used to split the whole file again; it reads the shared pair scan instead (values untrimmed,
+               exactly what the split gave it, \r already removed). Same pairs, same order, same result. */
+            const _sc = window.SC_dxfScan(raw), L = null; let inEnt = false, cur = null, nT = 0, nA = 0;
             const num = v => { if (v === undefined || v === '') return 0; const x = parseFloat(v); return isNaN(x) ? NaN : x; };
             const clean = t => t.replace(/%%%/g, '\u0001').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '').replace(/%%[uUoO]/g, '').replace(/%%[dD]/g, '\u00B0').replace(/%%[pP]/g, '\u00B1').replace(/%%[cC]/g, '\u00D8').replace(/\u0001/g, '%'); /* v3486: no trim - a DXF text keeps its leading and trailing spaces */
             const flush = () => {
@@ -1201,9 +1203,9 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
                 }
                 cur = null;
             };
-            for (let i = 0; i + 1 < L.length; i += 2) {
-                const c = parseInt(L[i].trim(), 10); if (isNaN(c)) continue;
-                const rawV = (L[i + 1] || ''); const v = rawV.trim();
+            for (let i = 0; i < _sc.n; i++) {
+                const c = _sc.codes[i];
+                const rawV = _sc.vals[i]; const v = rawV.trim();
                 /* v3486: codes 1 and 3 are the text itself - they are stored exactly as the file holds them, spaces included.
                    Every other code is a number, a name or a flag, where the trim is harmless and the old behaviour stays. */
                 if (!inEnt) { if (c === 2 && v === 'ENTITIES') inEnt = true; continue; }
