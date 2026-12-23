@@ -1907,7 +1907,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3783';
+window.SC_VERSION = 'v3784';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5403,7 +5403,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
       /* the row's own geometry as a signature: when nothing about it changed there is nothing to write, so the page is not
          re-laid-out on a timer. A width change, a font load or a rotation changes it and the pass runs again. */
       var _sig = window.innerWidth + '|';
-      for (var q = 0; q < 7; q++) { var _b = document.getElementById(['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'][q]); if (_b) { var _r = _b.getBoundingClientRect(); _sig += Math.round(_r.width) + 'x' + Math.round(_r.height) + ';'; } }
+      for (var q = 0; q < 7; q++) { var _b = document.getElementById(['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'][q]); if (_b) { var _r = _b.getBoundingClientRect(); var _bi = _b.querySelector('.sc-tb-ic') || _b.querySelector('.ic'); var _bl = _b.querySelector('.sc-tb-lb') || _b.querySelector('.lb'); var _g2 = (_bi && _bl) ? Math.round((_bl.getBoundingClientRect().top - _bi.getBoundingClientRect().bottom) * 10) / 10 : 'x'; _sig += Math.round(_r.width) + 'x' + Math.round(_r.height) + '@' + _g2 + ';'; } }
       var _skipSix = (!force && _sig === _r2sig);
       _r2sig = _sig;
       var six = ['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan'];
@@ -5412,17 +5412,28 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
         var ic = bt.querySelector('.sc-tb-ic'), lb = bt.querySelector('.sc-tb-lb');
         if (!ic || !lb) continue;
         var h = bt.getBoundingClientRect().height;
-        var lh = h >= 34 ? 11 : 9, ih = h >= 30 ? 17 : 13;
-        ic.style.setProperty('transform', 'none', 'important');
-        ic.style.setProperty('height', ih + 'px', 'important'); ic.style.setProperty('width', '17px', 'important');
-        lb.style.setProperty('line-height', lh + 'px', 'important');
-        lb.style.setProperty('margin-top', '2px', 'important');
-        bt.style.setProperty('justify-content', 'flex-start', 'important');
+        /* v3784 (Main 09:22, item 2): every icon box in this row is the same size at the same width. Measured on v3783 at
+           360: #tbSelect's box was 17x17 while its six neighbours were 14.8x14.8, and at 270 it was 17x13 against 11.1x11.1 -
+           one button out of step with the rest of its own row. The size now follows the row's own height, the same value the
+           neighbours already had, so nothing grows or shrinks except that one box. */
+        var lh = h >= 34 ? 11 : 9;
+        /* v3784 (Main 09:22, item 2): the icon box of every button in this row is the same size as its neighbours'. Measured
+           on v3783 at 360: #tbSelect's box was 17x17 while the other five were 14.8x14.8, and at 270 it was 17x13 against
+           11.1x11.1 - one box out of step with its own row. Only a box that differs is written. */
+        var _sizes = {}, _best = 0, _bestN = 0;
+        for (var j = 0; j < six.length; j++) { var _o = document.getElementById(six[j]); if (!_o) continue; var _oi = _o.querySelector('.sc-tb-ic'); if (!_oi) continue; var _k = Math.round(_oi.getBoundingClientRect().width * 10) / 10; _sizes[_k] = (_sizes[_k] || 0) + 1; if (_sizes[_k] > _bestN) { _bestN = _sizes[_k]; _best = _k; } }
+        var ih = _best || 17;
+        if (Math.abs(Math.round(ic.getBoundingClientRect().width * 10) / 10 - ih) > 0.15) { ic.style.setProperty('width', ih + 'px', 'important'); ic.style.setProperty('height', ih + 'px', 'important'); }
+        /* the row's own writers (fitIconDown, the dock fitter) also touch these boxes on their own timers, so the 2 px is not
+           assumed - it is measured after every write and corrected by exactly the distance that is still missing. */
+        lb.style.setProperty('margin-bottom', '0px', 'important');
         bt.style.setProperty('gap', '0px', 'important');
-        var csb = getComputedStyle(bt);
-        var inner = bt.clientHeight - (parseFloat(csb.paddingTop) || 0) - (parseFloat(csb.paddingBottom) || 0);
-        var free = inner - (ic.getBoundingClientRect().height + 2 + lb.getBoundingClientRect().height);
-        ic.style.setProperty('margin-top', (free > 0.5 ? free / 2 : 0).toFixed(2) + 'px', 'important');
+        bt.style.setProperty('justify-content', 'flex-start', 'important');
+        var _gap0 = lb.getBoundingClientRect().top - ic.getBoundingClientRect().bottom;
+        if (Math.abs(_gap0 - 2) > 0.05) {
+          var _mt = (parseFloat(getComputedStyle(lb).marginTop) || 0) + (2 - _gap0);
+          lb.style.setProperty('margin-top', _mt.toFixed(2) + 'px', 'important');
+        }
       }
       var g = document.getElementById('scFabGps');
       if (g && !narrow) {
