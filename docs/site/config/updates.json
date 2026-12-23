@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3770",
-  "releaseNotes": "v3770: قائمة الملف وقائمة الطبقات بقت يمين/فوق في الوضع العربي (كانت ltr). العرض ما اتغيّرش (400).",
+  "latestVersion": "v3771",
+  "releaseNotes": "v3771: رجوع لمحتوى v3768 — البناءان v3769 وv3770 كسرا فتح قائمة «رسم» وترجمتها. اللي في v3768: تعريب أسماء الأزرار في نافذة الدليل، أوتوكاد، رؤوس الجداول يمين.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
