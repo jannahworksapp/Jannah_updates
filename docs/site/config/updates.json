@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3768",
-  "releaseNotes": "v3768: توحيد «أوتوكاد» في كل النصوص (كانت AutoCAD في نافذة المساعدة)، ورؤوس جداول البيانات بقت يمين في الوضع العربي. المقاسات ما اتغيّرتش.",
+  "latestVersion": "v3769",
+  "releaseNotes": "v3769: بطاقات الحوارات (.modal) بقت يمين/فوق في الوضع العربي (كانت ltr/start)، مع إبقاء كتل الكود LTR. المقاسات ما اتغيّرتش (371×781 و371×899).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

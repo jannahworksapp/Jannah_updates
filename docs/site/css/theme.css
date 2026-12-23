@@ -1447,3 +1447,8 @@ html[data-sc-lang="ar"] .h2box .h2en { direction: ltr; text-align: left; }
 /* v3768 (Main 23 Dec 05:24, item 14-2): table headers. In Arabic mode the points table header read left while its cells read right.
    Arabic mode only; the numbers in the cells keep their own direction. */
 html[data-sc-lang="ar"] table th, html[data-sc-lang="ar"] .data-tbl th { text-align: right !important; }
+
+/* v3769 (Main 23 Dec 05:30, item 14-3): modal cards. #universalModal.modal stayed ltr/start in Arabic mode while its blocks
+   were rtl, so the card frame and any plain Arabic line read from the wrong side. Arabic mode only; code blocks stay LTR. */
+html[data-sc-lang="ar"] .modal { direction: rtl; text-align: right; }
+html[data-sc-lang="ar"] .modal pre, html[data-sc-lang="ar"] .modal code, html[data-sc-lang="ar"] .modal .mono { direction: ltr; text-align: left; }
