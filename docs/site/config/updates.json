@@ -1,6 +1,6 @@
 {
   "latestVersion": "v3755",
-  "releaseNotes": "v3757: التكبير بعد الفتح بيرجع للسرعة (٣–٤ مللي بدل ١٢٧) · الرسمة في نص الشاشة · سطر الشبكية صيغة واحدة على كل المقاسات.",
+  "releaseNotes": "v3758: رجوع صياغة سطر الشبكية زي v3756 (تغيير الصياغة مش منشور) · باقي v3757 زي ما هو (سرعة التكبير والتوسيط).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 23159282,
-  "version": "v3757"
+  "version": "v3758"
 }

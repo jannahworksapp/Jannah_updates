@@ -4221,13 +4221,15 @@ initMeasureAndCogoMenus();
                The short "5m x10" form and the .0 compaction are gone: 320 shows the full Arabic line exactly like 412.
                The room comes from the row's distribution, never from shortening the text. */
 
-            /* v3757 (Main 23 Dec 03:44, item 7): ONE format at every width. Four width bands had grown four different
-               lines ("\u0634\u0628\u0643\u064a\u0629 100\u0645 \u00b7 \u00d70.78", "\u0634\u0628\u0643\u064a\u0629 50\u0645 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.92", "\u0634\u0628\u0643\u064a\u0629 50\u0645 \u00b7 \u00d71.0",
-               "\u0634\u0628\u0643\u064a\u0629: 50\u0645 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u00d71.2"), so the same row said different words at different widths and the
-               320 band kept a word the 360 band dropped. The one line below is the shortest of them, so it fits the cell at
-               270, 320, 360 and 412 at the size each width already uses - no word is cut and nothing is added: the two
-               numbers and the two words that were always there, the definite article and the colon are gone at every width. */
-            return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            if (innerWidth <= 300) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3702 (Main 23:45, measured on 320: scrollWidth 162 against a 154 px cell, the last 8 px of the zoom number cut):
+               the full line does not fit at 320 either. Per the owner's rule the WORDS are shortened, never the size - the
+               definite article and the colon go, the word for zoom stays, and both numbers are untouched:
+               "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" measures 154 = the cell exactly. 360 and 412 keep the full line as before. */
+            if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3712: at 360 the line with the word for zoom still overflows the cell by up to 12 px (measured: "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" = 138 against 126 usable), so 360 shows the two numbers with the grid word only, exactly as 320 does without the zoom word. */
+            if (innerWidth <= 360) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }
     function norm(v) { return String(v == null ? '' : v).replace(/[\u2026\s]+$/g, ''); }
