@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3753",
-  "releaseNotes": "v3753: اسم أمر «إظهار/إخفاء التسميات» ثابت في كل تحميل (قاموس i18n كان بيقول «الكتابة»).",
+  "latestVersion": "v3754",
+  "releaseNotes": "v3754: قائمة اقتراحات الأوامر — العربي فوق ويمين والإنجليزي تحته وشمال، بنفس مقاس الصف.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
