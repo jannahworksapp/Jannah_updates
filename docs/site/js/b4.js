@@ -421,6 +421,10 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
                 if (tn.length > 1 && tn[0].nodeValue.trim() === tn[tn.length - 1].nodeValue.trim()) tn[tn.length - 1].nodeValue = '';
             });
             document.querySelectorAll('.sc-ar-only').forEach(function (ch) {
+                /* v3763 (Main 23 Dec 04:49, independent defect): the Arabic half of a bilingual() block carries .sc-ar-only and its
+                   parent (.h2box) always has other text (the Close button), so this pass hid it and every help dialog showed
+                   English only in Arabic mode. The bilingual halves are excluded here; nothing else about the pass changes. */
+                if (ch.classList && (ch.classList.contains('h2ar') || ch.classList.contains('h2en-pair'))) return;
                 var par = ch.parentElement; if (!par) return;
                 var own = (par.textContent || '').replace(ch.textContent || '', '').trim();
                 var want = own ? 'none' : '';
