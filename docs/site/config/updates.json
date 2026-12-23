@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3769",
-  "releaseNotes": "v3769: بطاقات الحوارات (.modal) بقت يمين/فوق في الوضع العربي (كانت ltr/start)، مع إبقاء كتل الكود LTR. المقاسات ما اتغيّرتش (371×781 و371×899).",
+  "latestVersion": "v3770",
+  "releaseNotes": "v3770: قائمة الملف وقائمة الطبقات بقت يمين/فوق في الوضع العربي (كانت ltr). العرض ما اتغيّرش (400).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

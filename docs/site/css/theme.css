@@ -1452,3 +1452,7 @@ html[data-sc-lang="ar"] table th, html[data-sc-lang="ar"] .data-tbl th { text-al
    were rtl, so the card frame and any plain Arabic line read from the wrong side. Arabic mode only; code blocks stay LTR. */
 html[data-sc-lang="ar"] .modal { direction: rtl; text-align: right; }
 html[data-sc-lang="ar"] .modal pre, html[data-sc-lang="ar"] .modal code, html[data-sc-lang="ar"] .modal .mono { direction: ltr; text-align: left; }
+
+/* v3770 (Main 23 Dec 05:34, item 14-4): the file menu opened ltr/start in Arabic mode while its items are Arabic first.
+   Arabic mode only; sizes and items untouched. */
+html[data-sc-lang="ar"] #scFileMenu, html[data-sc-lang="ar"] #scLayMenu { direction: rtl; text-align: right; }
