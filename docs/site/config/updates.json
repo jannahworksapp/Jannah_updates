@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3772",
-  "releaseNotes": "v3772: رؤوس جدول النقاط في سطر واحد (كان «الإحداثي الشمالي (N)» بينزل سطرين). عرض الأعمدة ما اتغيّرش (31·106·140·18·45) والارتفاع 24.",
+  "latestVersion": "v3773",
+  "releaseNotes": "v3773: رجوع رؤوس جدول النقاط للالتفاف الطبيعي — nowrap كان بيعمل قص أفقي (367 مقابل 341) ويقص «الكود». سطرين مقبول، قص ممنوع.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
