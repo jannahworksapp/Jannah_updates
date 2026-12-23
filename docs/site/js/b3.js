@@ -374,10 +374,10 @@
     function bilingual(en, ar) {
         const A = document.createElement('div'), B = document.createElement('div'); A.innerHTML = en; B.innerHTML = ar;
         const ha = A.querySelectorAll('h4'), hb = B.querySelectorAll('h4');
-        if (!ha.length || ha.length !== hb.length) return '<div class="h2en" style="direction:ltr;text-align:left">' + en + '</div><hr style="border-color:#30363d"><div class="h2ar sc-ar-only" lang="ar" style="direction:rtl;text-align:right">' + ar + '</div>';
+        if (!ha.length || ha.length !== hb.length) return '<div class="h2en' + (String(ar).trim() ? ' h2en-pair' : '') + '" style="direction:ltr;text-align:left">' + en + '</div><hr style="border-color:#30363d"><div class="h2ar sc-ar-only" lang="ar" style="direction:rtl;text-align:right">' + ar + '</div>';
         let out = '';
         for (let i = 0; i < ha.length; i++) {
-            out += '<div class="h2en" style="direction:ltr;text-align:left">' + ha[i].outerHTML + ha[i].nextElementSibling.outerHTML + '</div>' +
+            out += '<div class="h2en' + (String(ar).trim() ? ' h2en-pair' : '') + '" style="direction:ltr;text-align:left">' + ha[i].outerHTML + ha[i].nextElementSibling.outerHTML + '</div>' +
                 '<div class="h2ar sc-ar-only" lang="ar" style="direction:rtl;text-align:right">' + hb[i].outerHTML + hb[i].nextElementSibling.outerHTML + '</div><hr style="border-color:#30363d">';
         }
         return out;

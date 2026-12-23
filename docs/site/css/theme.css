@@ -1434,3 +1434,7 @@ body.sc-home-on #scDock { z-index: 90001 !important; }
 /* the id is repeated so this wins over the !important block b5.js appends to <head> later (#scToastHost{bottom:70px!important}):
    equal specificity, later sheet wins, and that sheet is appended after theme.css. Same property, same intent. */
 body.sc-dock #scToastHost#scToastHost { top: auto !important; bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* v3763 (Main 23 Dec 04:43, item 14a): in Arabic mode a bilingual() block shows the Arabic half only; the English half is hidden ONLY when an Arabic half exists, so an English-only dialog is never left empty. */
+html[data-sc-lang="ar"] .h2en-pair { display: none !important; }
+html[data-sc-lang="ar"] .h2en-pair + hr { display: none !important; }
