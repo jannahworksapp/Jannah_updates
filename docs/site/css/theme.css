@@ -1150,8 +1150,9 @@ html:root body #tbSelect#tbSelect, html:root body #tbPan#tbPan { padding-top: 1p
 #universalModal label:has(> input[type=checkbox]), .sc-hm-dlg label:has(> input[type=checkbox]), #scLblDlg label:has(> input[type=checkbox]) { min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .sc-chip { display: inline-flex; align-items: center; justify-content: center; }
 /* v274: the ? help button stays in the corner (the generic modal-button rule had made it position:relative, so it fell out of the corner); the title leaves room for it */
-#universalModal #scHelpBtn { position: absolute !important; top: 6px; right: 8px; width: 44px; height: 44px; }
-#universalModal.sc-hasHelp #modalTitle { padding-right: 56px !important; min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
+/* v3788 (Main 23 Dec 16:33, measured defect): the help button sat at right:8 - the SAME corner as #scModalX (right:8, 48 wide) - so the two overlapped by 900 px2 and the middle of the X hit the help button (elementFromPoint returned scHelpBtn), i.e. the X could not be pressed. The button keeps its 44x44 size and moves left of the X, where the JS rule always placed it (right:62, 6 px clear); the title clears both (8+48 and 62+44 -> 112). Nothing else changes. */
+#universalModal #scHelpBtn { position: absolute !important; top: 6px; right: 72px; width: 44px; height: 44px; }
+#universalModal.sc-hasHelp #modalTitle { padding-right: 112px !important; min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
 /* v274: dock tabs and the top tool row keep 44 wide; when the screen is narrower than their sum the row scrolls sideways instead of squeezing them */
 #scDock .sc-dk { min-width: 44px !important; flex: 0 0 auto !important; }
 #scDock { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

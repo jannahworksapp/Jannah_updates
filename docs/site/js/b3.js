@@ -200,7 +200,11 @@
         const m = $('universalModal'); if (!m) return; const old = $('scHelpBtn'); if (old) old.remove(); m.classList.remove('sc-hasHelp'); const op = $('scHelpPane'); if (op) op.remove();
         const h = helpFor(String(title)); if (!h) return;
         const b = document.createElement('button'); b.id = 'scHelpBtn'; b.type = 'button'; b.textContent = '?'; b.title = 'Help / مساعدة'; b.setAttribute('aria-label', 'Help');
-        b.onclick = () => { const p = document.createElement('div'); p.id = 'scHelpPane'; p.setAttribute('data-no-i18n', '1'); p.innerHTML = '<button type="button" class="m-btn blue" id="scHelpClose" style="width:100%;min-height:40px;">Close / إغلاق</button><div class="en">' + (h.en == null ? '' : h.en) + '</div><hr><div class="ar" lang="ar">' + (h.ar == null ? '' : h.ar) + '</div>'; m.appendChild(p); try { window.SC_wrapLTR(p.querySelector('.ar')); } catch (_) {} $('scHelpClose').onclick = () => p.remove(); p.scrollTop = 0; };
+        b.onclick = () => { const p = document.createElement('div'); p.id = 'scHelpPane'; p.setAttribute('data-no-i18n', '1'); /* v3788 (Main 23 Dec 16:40): in the Arabic interface the Arabic block comes FIRST and the English follows it. Only the order
+   changes - the same two blocks, the same text, the same <hr> between them. */
+        const _enB = '<div class="en">' + (h.en == null ? '' : h.en) + '</div>', _arB = '<div class="ar" lang="ar">' + (h.ar == null ? '' : h.ar) + '</div>';
+        const _isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar';
+        p.innerHTML = '<button type="button" class="m-btn blue" id="scHelpClose" style="width:100%;min-height:40px;">Close / إغلاق</button>' + (_isAr ? (_arB + '<hr>' + _enB) : (_enB + '<hr>' + _arB)); m.appendChild(p); try { window.SC_wrapLTR(p.querySelector('.ar')); } catch (_) {} $('scHelpClose').onclick = () => p.remove(); p.scrollTop = 0; };
         m.appendChild(b); m.classList.add('sc-hasHelp'); // v273: the title leaves room for the ? button (it used to sit on top of the last words at 240)
     }
     const sm = window.showModal;
