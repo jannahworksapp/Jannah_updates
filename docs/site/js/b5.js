@@ -447,6 +447,7 @@
                     const nPaths = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                     for (let pI = 0; pI < nPaths && i < q.length; pI++) {
                         while (i < q.length && q[i][0] !== 92) i++; if (i >= q.length) break;
+                        const _pStart = i + 1;
                         const typ = parseInt(q[i][1], 10); i++; const pts = []; let closed = true;
                         const _polyData = i < q.length && (q[i][0] === 72 || q[i][0] === 73);
                         if ((typ & 2) && !_polyData) { refused++; cnt(notes.unsup, 'HATCH (polyline flag but edge data)'); continue; } // v263c: a file that contradicts itself is refused, never drawn as a 0,0 boundary
@@ -478,6 +479,24 @@
                                 }
                             }
                             while (pts.length > 2 && SC_tol.below(Math.abs(pts[0].x - pts[pts.length - 1].x), SC_tol.M.POINT) && SC_tol.below(Math.abs(pts[0].y - pts[pts.length - 1].y), SC_tol.M.POINT)) pts.pop(); // v263c: no duplicate closing vertex
+                            /* v3786: a HATCH path that carries an EDGE count and then a VERTEX LIST (93 <n> + n x 10/20),
+                               which the edge reader turns into two points, left the fill as a bare 2-point polyline. Only when
+                               the normal parse gives fewer than 3 points: read the last 93 <n> list in this path as the boundary. */
+                            if (pts.length < 3) {
+                                let _fb = null;
+                                for (let j = _pStart; j < q.length && q[j][0] !== 92; j++) {
+                                    if (q[j][0] !== 93) continue;
+                                    const nv2 = parseInt(q[j][1], 10), vs2 = []; let k2 = j + 1;
+                                    for (let t = 0; t < nv2 && k2 < q.length; t++) {
+                                        if (q[k2][0] !== 10) break;
+                                        const v2 = { x: fx * fl(q[k2][1]), y: 0, z }; k2++;
+                                        if (k2 < q.length && q[k2][0] === 20) { v2.y = fl(q[k2][1]); k2++; }
+                                        vs2.push(v2);
+                                    }
+                                    if (vs2.length >= 3) _fb = vs2;
+                                }
+                                if (_fb) { pts.length = 0; _fb.forEach(v => pts.push(v)); }
+                            }
                             if (pts.length >= 3) { eHatch(pts.map(p => ap(M, p)), lay, col, _pat); nl++; } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
                         }
                     }
@@ -1914,7 +1933,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3785';
+window.SC_VERSION = 'v3786';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
