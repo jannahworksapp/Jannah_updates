@@ -1775,14 +1775,15 @@ window.SC_acadText = function (t) {
             try { layers.clear(); s.l.forEach(kv => layers.set(kv[0], kv[1])); } catch (_) { }
             try { selectedIndices.clear(); } catch (_) { }
             window.__scPreImport = null;
+            window.__scImportRestored = true;
             try { saveHistory(); } catch (_) { }
             try { zoomExtents(); } catch (_) { }
             try { render(); } catch (_) { }
             return true;
         } catch (_) { return false; }
     };
-    window.SC_failedImport = function (fileName) {
-        const back = window.SC_restorePreImport();
+    window.SC_failedImport = function (fileName, alreadyKept) {
+        const back = window.SC_restorePreImport() || !!alreadyKept;
         const m = SC_isAr()
             ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر.' + (back ? ' تم الاحتفاظ برسمتك السابقة.' : '')
             : 'The file could not be imported: no items were read.' + (back ? ' Your previous drawing was kept.' : '');
@@ -2077,6 +2078,16 @@ window.SC_acadText = function (t) {
                     window.SC_sessionFiles.push(rec);
                     setTimeout(() => { try { rec.pts = (typeof entities !== 'undefined' && entities.filter(x => x.type === 'point').length) || 0; } catch (_) {} }, 2500);
                 } catch (_) {}
+                try { window.__scImportRestored = false; window.__scImportStarted = false; window.__scPickedAt = Date.now(); } catch (_) {}
+                /* v3778 (Main 23 Dec 06:57): picking a file is not opening it. If nothing starts five seconds later, say so once. */
+                try { setTimeout(function () {
+                    try {
+                        if (!window.__scPickedAt || window.__scImportStarted) return;
+                        if (document.getElementById('scImpOpts')) return;
+                        var m = SC_isAr() ? 'لم يبدأ الاستيراد — اضغط «مشروع جديد» لإتمام الفتح.' : 'The import did not start - press "New project" to finish opening the file.';
+                        say(m); if (window.SC_toast) SC_toast(m, 6000);
+                    } catch (_) { }
+                }, 5000); } catch (_) {}
                 try { cmdPrompt.innerText = 'FILE PICKED: ' + f.name; } catch (_) {} // v3498: proves the picker's change handler ran, whatever the file is
                 window.SC_openExternal(f); try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
             }
@@ -2432,6 +2443,7 @@ window.SC_acadText = function (t) {
         const u0 = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
         const d0 = !!window.SC_dirty;
         const rollbackHist = () => { try { while (typeof undoStack !== 'undefined' && undoStack && undoStack.length > u0) undoStack.pop(); window.SC_dirty = d0; } catch (_) {} };
+        try { window.__scImportStarted = true; window.__scPickedAt = 0; } catch (_) { }
         say('OPENING: ' + file.name);
         const opT0 = Date.now(), opIv = setInterval(() => { try { const s = Math.floor((Date.now() - opT0) / 1000); if (s >= 2 && /^(OPENING:|جارٍ الفتح:)/.test(cmdPrompt.innerText)) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'جارٍ الفتح: ' : 'OPENING: ') + file.name + ' (' + s + 's)'; } catch (_) {} }, 1000);
         let how = 'handleFileImport';
@@ -2496,6 +2508,9 @@ window.SC_acadText = function (t) {
                 if (window.SC_toast) SC_toast(window.SC_tv('OPENED {name}: duplicate check still running, count not final ({n} so far)', { name: nm, n: entities.length - before }), 9000);
                 return;
             }
+            /* v3778 (Main 23 Dec 06:57): if a failed read already put the previous drawing back, the items counted here
+               are the restored ones, not imported ones - say the failure instead of "opened: N items". */
+            if (window.__scImportRestored) { window.__scImportRestored = false; try { window.SC_failedImport(file.name, true); } catch (_) { } return; }
             const dups = window.SC_lastImportSkipped || 0, bi1 = badInfo(txt), badLines = bi1.real.length;
             const dxfSk = (window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? window.SC_lastDxfSkipped.join(', ') : '';
             let L = report(file, before, nm + (o.mode === 'add' ? (SC_isAr() ? '  (أُضيف إلى المشروع الحالي)' : '  (added to current project)') : '') + (o.mode === 'new' && nm !== nm0 ? ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '  (\u0627\u0644\u0627\u0633\u0645 \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0644\u0641\u0639\u0644\u060c \u0623\u0636\u064a\u0641 \u0631\u0642\u0645)' : '  (name existed, added a number)') : ''), txt);
