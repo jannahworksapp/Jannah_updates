@@ -1948,7 +1948,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3793';
+window.SC_VERSION = 'v3794';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5999,7 +5999,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
       sv(g, 'max-width', iw + 'px', 'important'); sv(g, 'max-height', iw + 'px', 'important');
       sv(g, 'display', 'block', 'important'); sv(g, 'flex', '0 0 auto', 'important');
       sv(g, 'overflow', 'hidden', 'important');
-      if (g.parentElement) { sv(g.parentElement, 'width', iw + 'px', 'important'); sv(g.parentElement, 'height', iw + 'px', 'important');
+      if (g.parentElement) { sv(g.parentElement, 'width', iw + 'px', 'important'); if (!(el.id === 'scFabGps')) sv(g.parentElement, 'height', iw + 'px', 'important'); /* v3794 (measured 23 Dec 19:59, Arabic): the GPS tile's icon height is row2Format's (js/b5.js:5519) - it shrinks the icon so the two-line word fits inside the tile. This pass wrote the full square size over it every 600 ms and the word jumped 7.84 px (360) / 9 px (412). Height only; width, max-*, display, flex and overflow are untouched. */
         /* v3423: an icon box owns its own line-height ('1', below). Writing '0' here too made the two branches fight on the
            same element twice per pass - a style mutation each time, and the format pass never settled. */
         var _pTx = (g.parentElement.textContent || '').trim();
