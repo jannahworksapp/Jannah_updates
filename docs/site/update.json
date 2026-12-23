@@ -1,5 +1,5 @@
 {
-  "version": "v3756",
+  "version": "v3757",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3756: فتح ملفات DXF الضخمة بيرجع للرسمة (استثناء العناصر الشاذة من حساب التكبير فقط) · تعبئة HATCH بتتنقل للنمط · تقرير الاستيراد بيقول عدد التعبئات المدموجة · كلمات إنجليزية اتشالت من الرسائل العربية."
+  "releaseNotes": "v3757: التكبير بعد الفتح بيرجع للسرعة (٣–٤ مللي بدل ١٢٧) · الرسمة في نص الشاشة · سطر الشبكية صيغة واحدة على كل المقاسات."
 }

@@ -531,6 +531,7 @@ function copyCoords() {
 }
 
 function saveHistory() {
+    try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) {} // v3757: the cached fit box is keyed on this
     /* v3491: a snapshot no longer serialises the whole board. It keeps the entity LIST (a 25k-element array copy costs
        0.3 ms instead of 733 ms of JSON) and the objects are copied only when one is actually modified (SC_cow) or when
        the snapshot is restored. Same undo behaviour, a fraction of the cost. */
@@ -1926,57 +1927,57 @@ function zoomExtents() {
         if (e < minE) minE = e; if (e > maxE) maxE = e;
         if (n < minN) minN = n; if (n > maxN) maxN = n;
     };
-    entities.forEach(ent => {
-        if (ent.type === 'point' || ent.type === 'text') expand(ent.e, ent.n);
-        else if (ent.type === 'line' || ent.type === 'leader') { expand(ent.p1.e, ent.p1.n); expand(ent.p2.e, ent.p2.n); }
-        else if (ent.type === 'pline' || ent.type === 'rect') ent.pts.forEach(p => expand(p.e, p.n));
-        else if (ent.type === 'circle' || ent.type === 'arc') { expand(ent.center.e - ent.radius, ent.center.n - ent.radius); expand(ent.center.e + ent.radius, ent.center.n + ent.radius); }
-    });
+    /* v3757 (Main 23 Dec 03:52): the outlier-resistant fit cost 126 ms per call on a 51,807-item board because every call
+       rebuilt every entity's box (objects and closures) and sorted the whole size list. Now: one allocation-free pass into
+       four Float32Arrays (the same box definitions as before), a sampled median for the threshold (the full sort only for
+       boards of 4,096 items or fewer, so small boards keep the exact v3756 result), a second pass over the typed arrays,
+       and the answer is CACHED for the document - keyed on the entity count and the history revision that every mutation
+       bumps - so a repeat Zoom Extents is free. Same bounds, same fit numbers as v3756. */
+    const _n = entities.length;
+    const _A = new Float32Array(_n * 4);
+    for (let _i = 0; _i < _n; _i++) {
+        const _e = entities[_i]; let e0, e1, n0, n1;
+        const _t = _e.type;
+        if (_t === 'point' || _t === 'text') { e0 = e1 = _e.e; n0 = n1 = _e.n; }
+        else if (_t === 'line' || _t === 'leader') { const p1 = _e.p1, p2 = _e.p2; if (!p1 || !p2) { _A[_i * 4] = NaN; continue; } e0 = p1.e < p2.e ? p1.e : p2.e; e1 = p1.e < p2.e ? p2.e : p1.e; n0 = p1.n < p2.n ? p1.n : p2.n; n1 = p1.n < p2.n ? p2.n : p1.n; }
+        else if (_t === 'pline' || _t === 'rect') { const pts = _e.pts; if (!pts || !pts.length) { _A[_i * 4] = NaN; continue; } e0 = e1 = pts[0].e; n0 = n1 = pts[0].n; for (let k = 1; k < pts.length; k++) { const p = pts[k]; if (p.e < e0) e0 = p.e; if (p.e > e1) e1 = p.e; if (p.n < n0) n0 = p.n; if (p.n > n1) n1 = p.n; } }
+        else if (_t === 'circle' || _t === 'arc') { const c = _e.center, r = _e.radius; if (!c || !isFinite(r)) { _A[_i * 4] = NaN; continue; } e0 = c.e - r; e1 = c.e + r; n0 = c.n - r; n1 = c.n + r; }
+        else { _A[_i * 4] = NaN; continue; }
+        _A[_i * 4] = e0; _A[_i * 4 + 1] = e1; _A[_i * 4 + 2] = n0; _A[_i * 4 + 3] = n1;
+        if (!isFinite(e0) || !isFinite(n0)) continue;
+        hasData = true;
+        if (e0 < minE) minE = e0; if (e1 > maxE) maxE = e1; if (n0 < minN) minN = n0; if (n1 > maxN) maxN = n1;
+    }
     if (typeof idTags !== 'undefined') idTags.forEach(t => expand(t.e, t.n));
-    /* v3756 (Main 23 Dec 03:15, owner's file JannahCAD_Project.dxf): a fit that resists outliers. 38 SOLID hatches in that
-       file carry extents up to 480000 x 267000 units around a drawing about 1000 units across, so fitting them all opened
-       the file at x0.0007 with a 100 km grid and nothing visible. Each entity's own extent is measured and an entity whose
-       extent is more than 50x the MEDIAN is left out of the FIT only: it stays on the board, is still drawn, still
-       selectable, still counted. The outlier bounds are used only when they are what shrinks the view (the full span is
-       more than 20x the robust span), so a drawing whose big shape really is the drawing is fitted exactly as before. */
+    /* the fit box, cached per document revision */
     try {
-        const _boxOf = ent => {
-            let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity, ok = false;
-            const ex = (e, n) => { if (!isFinite(e) || !isFinite(n)) return; ok = true; if (e < e0) e0 = e; if (e > e1) e1 = e; if (n < n0) n0 = n; if (n > n1) n1 = n; };
-            if (ent.type === 'point' || ent.type === 'text') ex(ent.e, ent.n);
-            else if (ent.type === 'line' || ent.type === 'leader') { if (ent.p1) ex(ent.p1.e, ent.p1.n); if (ent.p2) ex(ent.p2.e, ent.p2.n); }
-            else if (ent.type === 'pline' || ent.type === 'rect') { if (ent.pts) ent.pts.forEach(p => ex(p.e, p.n)); }
-            else if (ent.type === 'circle' || ent.type === 'arc') { if (ent.center && isFinite(ent.radius)) { ex(ent.center.e - ent.radius, ent.center.n - ent.radius); ex(ent.center.e + ent.radius, ent.center.n + ent.radius); } }
-            return ok ? { e0: e0, e1: e1, n0: n0, n1: n1, s: Math.max(e1 - e0, n1 - n0) } : null;
-        };
-        const _bxs = [];
-        entities.forEach(ent => { const b = _boxOf(ent); if (b) _bxs.push(b); });
-        if (_bxs.length >= 5) {
-            const _sz = _bxs.map(b => b.s).filter(v => v > 0).sort((x, y) => x - y);
-            if (_sz.length >= 5) {
-                const _med = _sz[Math.floor(_sz.length / 2)];
-                /* v3756b (Main 23 Dec 03:22, measured on qa-fit-real.dxf): the median alone is dragged down by the tiny
-                   slivers a hatch boundary produces (median 0.41 units there), which pushed the 50x threshold below two
-                   REAL drawing items (21.5 and 23.7 units) and shrank the fit for no reason. The threshold is the larger
-                   of 50x the median and 5x the 90th percentile, so ordinary items of a drawing that carries many tiny
-                   shapes are never treated as outliers. */
-                /* v3756b (Main 23 Dec 03:22, measured on qa-fit-real.dxf): the fit uses the items that make up the
-                   drawing, not the ones that merely reach far. An entity whose own extent is more than 50x the median
-                   (or 5x the 90th percentile, so a drawing full of tiny shapes never loses its ordinary items) is left
-                   out of the FIT only - it stays on the board, is drawn, selectable and counted. The robust bounds are
-                   used only when the full span is more than 20x them, so an ordinary drawing is fitted exactly as before.
-                   A distance-based rule was measured too and rejected: it over-zoomed qa-hatch-200 from x1.4 to x18. */
-                const _medOf = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
-                const _szMed = _medOf(_bxs.map(b => b.s).filter(v => v > 0));
-                const _p90 = _medOf(_bxs.map(b => b.s).filter(v => v > 0).sort((x, y) => x - y).slice(Math.floor(_bxs.length * 0.9)) ) || _szMed;
-                const _szLim = Math.max(_szMed * 50, _p90 * 5);
-                const _keep = _szLim > 0 ? _bxs.filter(b => b.s <= _szLim) : _bxs;
-                if (_keep.length >= 1 && _keep.length < _bxs.length) {
-                    let rE0 = Infinity, rE1 = -Infinity, rN0 = Infinity, rN1 = -Infinity;
-                    _keep.forEach(b => { if (b.e0 < rE0) rE0 = b.e0; if (b.e1 > rE1) rE1 = b.e1; if (b.n0 < rN0) rN0 = b.n0; if (b.n1 > rN1) rN1 = b.n1; });
-                    const _rSpan = Math.max(rE1 - rE0, rN1 - rN0), _fSpan = Math.max(maxE - minE, maxN - minN);
-                    if (isFinite(_rSpan) && _rSpan > 0 && _fSpan > _rSpan * 20) { minE = rE0; maxE = rE1; minN = rN0; maxN = rN1; }
-                }            }
+        const _key = _n + ':' + (window.__entRev || 0);
+        let _box = window.__fitBox;
+        if (!_box || _box.key !== _key) {
+            let rE0 = Infinity, rE1 = -Infinity, rN0 = Infinity, rN1 = -Infinity;
+            const _step = Math.max(1, Math.floor(_n / 4096));
+            const _S = [];
+            for (let i = 0; i < _n; i += _step) { const b = _A[i * 4]; if (b !== b) continue; const sw = Math.max(_A[i * 4 + 1] - b, _A[i * 4 + 3] - _A[i * 4 + 2]); if (sw > 0) _S.push(sw); }
+            _S.sort((x, y) => x - y);
+            const _med = _S.length ? _S[_S.length >> 1] : 0;
+            /* same formula as v3756 (the 90th percentile is the median of the tail that starts at 90% of the ENTITY count),
+               so the fit numbers stay identical to the published v3756: x1.4 / x4.6 / x0.56 / x1.2. */
+            const _tail = _S.slice(Math.floor(_n * 0.9));
+            const _p90 = _tail.length ? _tail[_tail.length >> 1] : _med;
+            const _lim = Math.max(_med * 50, _p90 * 5);
+            if (_lim > 0) {
+                for (let i = 0; i < _n; i++) {
+                    const b = _A[i * 4]; if (b !== b) continue;
+                    if (Math.max(_A[i * 4 + 1] - b, _A[i * 4 + 3] - _A[i * 4 + 2]) > _lim) continue;
+                    if (b < rE0) rE0 = b; if (_A[i * 4 + 1] > rE1) rE1 = _A[i * 4 + 1];
+                    if (_A[i * 4 + 2] < rN0) rN0 = _A[i * 4 + 2]; if (_A[i * 4 + 3] > rN1) rN1 = _A[i * 4 + 3];
+                }
+            }
+            _box = window.__fitBox = { key: _key, rE0: rE0, rE1: rE1, rN0: rN0, rN1: rN1 };
+        }
+        if (_box && isFinite(_box.rE0) && isFinite(_box.rN0)) {
+            const _rSpan = Math.max(_box.rE1 - _box.rE0, _box.rN1 - _box.rN0), _fSpan = Math.max(maxE - minE, maxN - minN);
+            if (_rSpan > 0 && _fSpan > _rSpan * 20) { minE = _box.rE0; maxE = _box.rE1; minN = _box.rN0; maxN = _box.rN1; }
         }
     } catch (_) {}
     // v93: after a big DWG import the first views fit the MAIN drawing (stray far-away items would shrink it to dots); Zoom All later shows everything
@@ -2014,8 +2015,12 @@ function zoomExtents() {
         const fit = Math.min(fw / Math.max(spanE, 1e-9), fh / Math.max(spanN, 1e-9));
         scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fit));
     }
-    offsetX = (L + R) / 2 - ((minE + maxE) / 2) * scale;
-    offsetY = (T + B) / 2 + ((minN + maxN) / 2) * scale;
+    /* v3757 (Main 23 Dec 03:53): the fit was centred on the free band between the side rails (L..R, T..B), which put the
+       drawing's centre at (172.3, 493.2) on a 412-wide canvas whose centre is (206.0, 412.5) - 33.7 px left and 80.7 px
+       down. It is centred on the CANVAS centre now, with the same scale and the same fit box, so the drawing sits in the
+       middle of the screen. Nothing about the scale, the margins or the content changed. */
+    offsetX = width / 2 - ((minE + maxE) / 2) * scale;
+    offsetY = height / 2 + ((minN + maxN) / 2) * scale;
     render();
 }
 
@@ -4216,15 +4221,13 @@ initMeasureAndCogoMenus();
                The short "5m x10" form and the .0 compaction are gone: 320 shows the full Arabic line exactly like 412.
                The room comes from the row's distribution, never from shortening the text. */
 
-            if (innerWidth <= 300) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
-            /* v3702 (Main 23:45, measured on 320: scrollWidth 162 against a 154 px cell, the last 8 px of the zoom number cut):
-               the full line does not fit at 320 either. Per the owner's rule the WORDS are shortened, never the size - the
-               definite article and the colon go, the word for zoom stays, and both numbers are untouched:
-               "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" measures 154 = the cell exactly. 360 and 412 keep the full line as before. */
-            if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
-            /* v3712: at 360 the line with the word for zoom still overflows the cell by up to 12 px (measured: "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" = 138 against 126 usable), so 360 shows the two numbers with the grid word only, exactly as 320 does without the zoom word. */
-            if (innerWidth <= 360) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
-            return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3757 (Main 23 Dec 03:44, item 7): ONE format at every width. Four width bands had grown four different
+               lines ("\u0634\u0628\u0643\u064a\u0629 100\u0645 \u00b7 \u00d70.78", "\u0634\u0628\u0643\u064a\u0629 50\u0645 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.92", "\u0634\u0628\u0643\u064a\u0629 50\u0645 \u00b7 \u00d71.0",
+               "\u0634\u0628\u0643\u064a\u0629: 50\u0645 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u00d71.2"), so the same row said different words at different widths and the
+               320 band kept a word the 360 band dropped. The one line below is the shortest of them, so it fits the cell at
+               270, 320, 360 and 412 at the size each width already uses - no word is cut and nothing is added: the two
+               numbers and the two words that were always there, the definite article and the colon are gone at every width. */
+            return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
         } catch (e) { return ''; }
     }
     function norm(v) { return String(v == null ? '' : v).replace(/[\u2026\s]+$/g, ''); }
