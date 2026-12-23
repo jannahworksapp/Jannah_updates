@@ -2723,8 +2723,13 @@ window.SC_acadText = function (t) {
             // from 92% to 80% and the text from Step 5/5 to Step 4/5. An older key is now ignored: one advancing stage only.
             stage(msg, key) { const K = ['stage', 'load', 'parse', 'convert', 'import'], ix = K.indexOf(key); if (ix >= 0) { if (ix < maxIx) return; maxIx = ix; } const a = document.getElementById('scDwgSt'), b = document.getElementById('scDwgBar'); if (a) a.innerText = (ix >= 0 ? (SC_isAr() ? 'خطوة ' : 'Step ') + (ix + 1) + '/5: ' : '') + msg; if (b) b.style.width = (W[key] || 10) + '%'; },
             done(kind, text, arText) { clearInterval(tick); clearInterval(dkT); { const q = document.getElementById('scDwgDk'); if (q) q.style.display = 'none'; } const a = document.getElementById('scDwgSt'), b = document.getElementById('scDwgBar'), r = document.getElementById('scDwgRep'), n = document.getElementById('scDwgBtn'), q = document.getElementById('scDwgEl');
-                if (!a) return; if (q) q.innerText = Math.round((Date.now() - t0) / 1000) + (SC_isAr() ? ' ث إجمالًا' : ' s total'); a.innerText = kind === 'OK' ? (SC_isAr() ? 'تم' : 'Done') : kind === 'CANCEL' ? (SC_isAr() ? 'تم الإلغاء' : 'Cancelled') : kind === 'ZERO' ? (SC_isAr() ? 'لم تُقرأ عناصر' : '0 items read') : (SC_isAr() ? 'فشل' : 'FAILED');
-                if (b) { b.style.width = '100%'; b.style.background = kind === 'OK' ? '#2ea043' : '#b62324'; } if (r) { r.style.display = 'block'; r.innerText = text; }
+                if (!a) return; if (q) q.innerText = SC_isAr() ? '' : (Math.round((Date.now() - t0) / 1000) + ' s total'); a.innerText = kind === 'OK' ? (SC_isAr() ? 'تم' : 'Done') : kind === 'CANCEL' ? (SC_isAr() ? 'تم الإلغاء' : 'Cancelled') : kind === 'ZERO' ? (SC_isAr() ? 'لم تُقرأ عناصر' : '0 items read') : (SC_isAr() ? 'فشل' : 'FAILED');
+                if (b) { b.style.width = '100%'; b.style.background = kind === 'OK' ? '#2ea043' : '#b62324'; } /* v3764 (Main 23 Dec 04:56, defect 1): in Arabic mode the card carries the Arabic report only.
+                   The English block used to stay on screen above it, so every failed import showed the message twice,
+                   the first copy mixed English/Arabic. The Arabic card is inserted after #scDwgRep, so hiding that box
+                   leaves the Arabic text in place. */
+                const _arOnly = !!(arText && SC_isAr());
+                if (r) { r.style.display = _arOnly ? 'none' : 'block'; r.innerText = _arOnly ? '' : text; }
                 // v263+1 (Main 05:05): in the Arabic interface the card carries the Arabic report under the English one
                 if (r && arText && SC_isAr()) { let ad = document.getElementById('scDwgRepAr'); if (ad) ad.remove(); ad = document.createElement('div'); ad.id = 'scDwgRepAr'; ad.setAttribute('dir', 'rtl'); ad.setAttribute('data-no-i18n', '1'); ad.style.cssText = 'white-space:pre-wrap;font:12px/1.65 "SC Naskh","Noto Naskh Arabic",Amiri,serif;text-align:right;margin-top:10px;padding-top:8px;border-top:1px solid #30363d;max-height:38vh;overflow-y:auto;overflow-wrap:anywhere;'; ad.textContent = arText; r.insertAdjacentElement('afterend', ad); }
                 if (n) { n.innerText = 'OK'; n.style.background = '#7ee787'; n.style.color = '#0b2a12'; n.onclick = () => el.remove(); } } };
@@ -2953,7 +2958,7 @@ window.SC_acadText = function (t) {
                 try { window.SC_importDoneSync = true; } catch (_) { }
                 window.SC_dwgReport = fmtReport(rep, nm) + note;
                 const TRD = { INSERT: '\u0625\u062f\u0631\u0627\u062c', LINE: '\u062e\u0637', CIRCLE: '\u062f\u0627\u0626\u0631\u0629', ARC: '\u0642\u0648\u0633', TEXT: '\u0646\u0635', MTEXT: '\u0646\u0635 \u0645\u062a\u0639\u062f\u062f', POLYLINE: '\u062e\u0637 \u0645\u062a\u0639\u062f\u062f', LWPOLYLINE: '\u062e\u0637 \u0645\u062a\u0639\u062f\u062f', HATCHOUT: '\u062a\u0639\u0628\u0626\u0629', POINT: '\u0646\u0642\u0637\u0629', DIMENSION: '\u0628\u064f\u0639\u062f', SPLINE: '\u0633\u0628\u0644\u0627\u064a\u0646', ELLIPSE: '\u0642\u0637\u0639 \u0646\u0627\u0642\u0635', SOLID: '\u0645\u0635\u0645\u062a' };
-                const seen = Object.keys(rep.read).map(k => rep.read[k] + ' ' + ((SC_isAr() && TRD[k]) ? TRD[k] + ' (' + k + ')' : k)).join(SC_isAr() ? ' \u00b7 ' : ', ') || 'none';
+                const seen = Object.keys(rep.read).map(k => rep.read[k] + ' ' + ((SC_isAr() && TRD[k]) ? TRD[k] + ' (' + k + ')' : k)).join(SC_isAr() ? ' \u00b7 ' : ', ') || (SC_isAr() ? 'لا شيء' : 'none');
                 // a DWG read has no comment lines and drops no text lines; objects it cannot draw are listed under the skipped line above,
                 // so these two counts are 0 here and are never taken from a previous text import
                 const cmtN = 0, incN = 0;
