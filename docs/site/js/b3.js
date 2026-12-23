@@ -485,7 +485,7 @@
         sec('Area', 'Choose a method. Height / Depth (m) is optional: when it is above 0, results also show Volume = Area x Height.') +
         sec('Pick Points', 'Tap the corners, then FINISH.') + sec('Boundary', 'Tap a closed polygon, rectangle or circle.') + sec('Multiple Parcels', 'Tap each closed shape, then FINISH. Shows each parcel and the total.'),
         sec('المساحة', 'اختر طريقة. الارتفاع أو العمق (م) اختياري: إذا زاد عن 0 تعرض النتائج أيضًا الحجم = المساحة × الارتفاع.') +
-        sec('Pick Points', 'اضغط الأركان ثم FINISH.') + sec('Boundary', 'اضغط على مضلع أو مستطيل أو دائرة مغلقة.') + sec('Multiple Parcels', 'اضغط كل شكل مغلق ثم FINISH. يعرض كل قطعة والإجمالي.')];
+        sec('Pick Points', 'اضغط الأركان ثم إنهاء.') + sec('Boundary', 'اضغط على مضلع أو مستطيل أو دائرة مغلقة.') + sec('Multiple Parcels', 'اضغط كل شكل مغلق ثم إنهاء. يعرض كل قطعة والإجمالي.')];
     D.parcel = [
         sec('Parcel Table', 'Lists every closed shape on the drawing (polyline, rectangle, circle): type, layer, area and perimeter, then the total. With Height / Depth set it adds a Volume column. Save CSV writes the table to a file you choose.'),
         sec('جدول القطع', 'يسرد كل شكل مغلق في الرسم (خط متعدد ومستطيل ودائرة): النوع والطبقة والمساحة والمحيط ثم الإجمالي. مع تحديد الارتفاع أو العمق يضيف عمود الحجم. Save CSV يكتب الجدول في ملف تختاره.')];
@@ -520,11 +520,11 @@
     function list(title, titleAr, items) { return [sec(title, 'Tap the command, then follow the prompt line. Esc cancels.') + '<ul>' + items.map(i => i[0][0]).join('') + '</ul>', sec(titleAr, 'اضغط الأمر ثم اتبع سطر التعليمات. Esc يلغي.') + '<ul>' + items.map(i => i[1][0]).join('') + '</ul>']; }
     const it = (en, ar) => { const x = I(en, ar); return [[x[0]], [x[1]]]; };
     D.fArea = list('Area & Volume: every command', 'المساحة والكميات: كل الأوامر', [
-        it(['Pick Points', 'tap the corners, then FINISH. Shows area, perimeter and Egyptian units.'], ['Pick Points', 'اضغط الأركان ثم FINISH. يعرض المساحة والمحيط والوحدات المصرية.']),
+        it(['Pick Points', 'tap the corners, then FINISH. Shows area, perimeter and Egyptian units.'], ['Pick Points', 'اضغط الأركان ثم إنهاء. يعرض المساحة والمحيط والوحدات المصرية.']),
         it(['Boundary', 'tap a closed polygon, rectangle or circle. Shows its area and perimeter.'], ['Boundary', 'اضغط مضلعًا أو مستطيلًا أو دائرة مغلقة. يعرض مساحته ومحيطه.']),
-        it(['Multiple Parcels', 'tap each closed shape, then FINISH. Shows every parcel and the total, and writes P1, P2... labels on layer AREA.'], ['Multiple Parcels', 'اضغط كل شكل مغلق ثم FINISH. يعرض كل قطعة والإجمالي ويكتب P1 وP2... في طبقة AREA.']),
+        it(['Multiple Parcels', 'tap each closed shape, then FINISH. Shows every parcel and the total, and writes P1, P2... labels on layer AREA.'], ['Multiple Parcels', 'اضغط كل شكل مغلق ثم إنهاء. يعرض كل قطعة والإجمالي ويكتب P1 وP2... في طبقة AREA.']),
         it(['Area of Selected', 'first select closed shapes, then run it. Gives the total of the selected ones.'], ['Area of Selected', 'حدّد أشكالًا مغلقة أولًا ثم شغّله. يعطي إجمالي المحدد.']),
-        it(['Subtract Areas', 'tap the outer parcel, then each hole, then FINISH. Shows the net area (outer minus holes).'], ['Subtract Areas', 'اضغط القطعة الخارجية ثم كل فتحة ثم FINISH. يعرض الصافي (الخارجية ناقص الفتحات).']),
+        it(['Subtract Areas', 'tap the outer parcel, then each hole, then FINISH. Shows the net area (outer minus holes).'], ['Subtract Areas', 'اضغط القطعة الخارجية ثم كل فتحة ثم إنهاء. يعرض الصافي (الخارجية ناقص الفتحات).']),
         it(['Area by Coordinates', 'type or paste E N corners. Its own ? explains it.'], ['Area by Coordinates', 'اكتب أو الصق أركان E N. زر ? الخاص به يشرحه.']),
         it(['Parcel Table', 'all closed shapes with areas, Save CSV.'], ['Parcel Table', 'كل الأشكال المغلقة مع المساحات وSave CSV.']),
         it(['Height / Depth', 'a number in meters (0 = off). When above 0 every area result also shows Volume = Area x Height.'], ['Height / Depth', 'رقم بالمتر (0 = إيقاف). إذا زاد عن 0 تعرض كل نتائج المساحة أيضًا الحجم = المساحة × الارتفاع.']),
