@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3766",
-  "releaseNotes": "v3766: «محور الطريق» بدل Road centerline، و«يُرجع» بدل صيغة مصرية، و«أرقام الشبكية والزوم لا تعمل». صفر تغيير في المقاسات.",
+  "latestVersion": "v3767",
+  "releaseNotes": "v3767: نافذة الدليل الكبيرة (#universalModal) بقت بأسماء الأزرار العربية (استيراد · تصدير · الطبقات · الكل · رسم · الالتقاط · قياس · إحداثيات · تعديل · الموقع · الإعدادات · حفظ)، وتصحيح KMLPS، وبطاقة الحوارات بقت RTL. المقاس ما اتغيّرش (371×781).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

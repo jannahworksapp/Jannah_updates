@@ -1438,3 +1438,8 @@ body.sc-dock #scToastHost#scToastHost { top: auto !important; bottom: calc(180px
 /* v3763 (Main 23 Dec 04:43, item 14a): in Arabic mode a bilingual() block shows the Arabic half only; the English half is hidden ONLY when an Arabic half exists, so an English-only dialog is never left empty. */
 html[data-sc-lang="ar"] .h2en-pair { display: none !important; }
 html[data-sc-lang="ar"] .h2en-pair + hr { display: none !important; }
+
+/* v3767 (Main 23 Dec 05:08, item 14-1): dialogs. The help card (.h2box) was ltr/start in Arabic mode while its Arabic half
+   was rtl, so a plain Arabic paragraph sat on the wrong side. Arabic mode only; numbers keep their own direction. */
+html[data-sc-lang="ar"] .h2box { direction: rtl; text-align: right; }
+html[data-sc-lang="ar"] .h2box .h2en { direction: ltr; text-align: left; }
