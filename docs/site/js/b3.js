@@ -357,7 +357,7 @@
     window.SC_registerHelp(/Coordinate Converter/, '<h4>Coordinate Converter: what it does</h4><p>Converts points between Lat/Lon (WGS84) and UTM (E, N). It reads one point or a whole file.</p><h4>Zone + AUTO</h4><p>The zone is used for UTM to Lat/Lon. With AUTO ticked, Lat/Lon to UTM picks the zone from each longitude (zone = INT((lon+180)/6)+1).</p><h4>DATA</h4><p>Type or paste points, one per line: ID, Easting, Northing or ID, Lat, Lon. Or Choose file (CSV, TXT, KML, GPX, GeoJSON, DXF, SCAD). The count and the first 3 rows are shown. Template saves an example CSV.</p><h4>FORMAT</h4><p>The direction is detected from the numbers; tap the other chip to change it. Swap the two columns exchanges the first and second value. If the file does not say which column is latitude, you choose Lat, Lon or Lon, Lat. When swap is on, a Before/After table shows what changed.</p><h4>CONVERT</h4><p>Shows how many points were converted and how the columns were read. Plot on drawing puts the points in the drawing zone (other zones are reprojected). Save CSV, KML or GeoJSON writes the result.</p><h4>Example</h4><p>740610.163, 3346154.344 in UTM 35N gives 30.2231357, 29.4999404.</p>',
         '<h4>محوّل الإحداثيات: ماذا يفعل</h4><p>يحوّل النقاط بين خط العرض/الطول (WGS84) وUTM (E وN). يقرأ نقطة واحدة أو ملفًا كاملًا.</p><h4>النطاق + AUTO</h4><p>النطاق يُستخدم في التحويل من UTM إلى خط العرض/الطول. مع AUTO يختار التحويل من خط العرض/الطول إلى UTM النطاق من كل خط طول (النطاق = INT((lon+180)/6)+1).</p><h4>البيانات</h4><p>اكتب أو الصق النقاط، نقطة في كل سطر: الرقم، شرقي، شمالي أو الرقم، عرض، طول. أو اختر ملفًا (CSV, TXT, KML, GPX, GeoJSON, DXF, SCAD). يظهر العدد وأول 3 صفوف. النموذج يحفظ ملف CSV مثالًا.</p><h4>الصيغة</h4><p>يُكتشف الاتجاه من الأرقام؛ اضغط الخيار الآخر لتغييره. بدّل العمودين يبدّل القيمة الأولى والثانية. إذا لم يحدد الملف أي عمود هو خط العرض تختار أنت عرض، طول أو طول، عرض. عند التبديل يعرض جدول قبل/بعد ما تغيّر.</p><h4>تحويل</h4><p>يعرض عدد النقاط المحوّلة وكيف قُرئت الأعمدة. ارسم على اللوحة يضع النقاط في نطاق الرسم (النطاقات الأخرى تُعاد إسقاطها). حفظ CSV أو KML أو GeoJSON يكتب النتيجة.</p><h4>مثال</h4><p>740610.163, 3346154.344 في UTM 35N تعطي 30.2231357, 29.4999404.</p>');
     window.SC_registerHelp(/Import/, '<h4>Import: what it does</h4><p>Reads points or a drawing into the app.</p><h4>DATA</h4><ul><li><b>Paste box</b>: paste points, one per line: ID, E, N, Z, Code.</li><li><b>Choose a file</b>: CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, ZIP or SCAD. After you pick it, a second window shows the first rows, the column order, delimiter and units, and asks New project or Add to current.</li></ul><h4>Buttons</h4><ul><li><b>Import Text</b>: imports what is in the paste box.</li><li><b>Text Options...</b>: opens the column order, delimiter and units options for the pasted text.</li><li><b>Cancel</b>: closes without importing.</li></ul>',
-        '<h4>الاستيراد: ماذا يفعل</h4><p>يقرأ نقاطًا أو رسمًا إلى التطبيق.</p><h4>البيانات</h4><ul><li><b>مربع اللصق</b>: الصق النقاط، نقطة في كل سطر: الرقم، E، N، Z، الكود.</li><li><b>اختر ملفًا</b>: CSV أو TXT أو DXF أو KML أو GeoJSON أو GPX أو SDR أو GSI أو ZIP أو SCAD. بعد اختياره تظهر نافذة ثانية بأول الصفوف وترتيب الأعمدة والفاصل والوحدات، وتسأل مشروع جديد أو إضافة للحالي.</li></ul><h4>الأزرار</h4><ul><li><b>Import Text</b>: يستورد ما في مربع اللصق.</li><li><b>Text Options...</b>: يفتح خيارات ترتيب الأعمدة والفاصل والوحدات للنص الملصوق.</li><li><b>Cancel</b>: يغلق بدون استيراد.</li></ul>');
+        '<h4>الاستيراد: ماذا يفعل</h4><p>يقرأ نقاطًا أو رسمًا إلى التطبيق.</p><h4>البيانات</h4><ul><li><b>مربع اللصق</b>: الصق النقاط، نقطة في كل سطر: الرقم، E، N، Z، الكود.</li><li><b>اختر ملفًا</b>: CSV أو TXT أو DXF أو KML أو GeoJSON أو GPX أو SDR أو GSI أو ZIP أو SCAD. بعد اختياره تظهر نافذة ثانية بأول الصفوف وترتيب الأعمدة والفاصل والوحدات، وتسأل مشروع جديد أو إضافة للحالي.</li></ul><h4>الأزرار</h4><ul><li><b>استيراد Text</b>: يستورد ما في مربع اللصق.</li><li><b>Text Options...</b>: يفتح خيارات ترتيب الأعمدة والفاصل والوحدات للنص الملصوق.</li><li><b>Cancel</b>: يغلق بدون استيراد.</li></ul>');
     window.SC_registerHelp(/^Grid Volumes/, '<h4>Grid Volumes: what it does</h4><p>Cut and fill volumes between existing ground levels on a grid and one fixed formation level.</p><h4>Fields</h4><ul><li><b>Cell dX / dY</b>: width and length of one grid cell in meters.</li><li><b>Existing levels</b>: one grid row per line, values separated by space or comma. Rows+1 by columns+1 corner points.</li><li><b>Formation level</b>: the finished level in meters.</li><li><b>Shrink % (fill)</b> and <b>Swell % (cut)</b>: adjust the fill and cut volumes.</li><li><b>Plot origin</b>: optional E and N, used to plot the grid lines on layer GRIDVOL.</li></ul><h4>Result</h4><p>Cells, area, cut, fill, net volume, and the volumes with shrink and swell. You can save the result as CSV or plot the grid.</p><p>Method: each cell is split into 4 triangles around the average of its 4 corner levels. A saddle cell therefore reads 66.67 / 66.67 where the two-triangle method reads 50 / 50. The net volume is the same.</p>',
         '<h4>كميات الشبكة: ماذا تفعل</h4><p>تحسب الحفر والردم بين مناسيب الأرض الحالية على شبكة ومنسوب تشطيب ثابت.</p><h4>الحقول</h4><ul><li><b>Cell dX / dY</b>: عرض وطول المربع الواحد بالمتر.</li><li><b>المناسيب الحالية</b>: صف واحد من الشبكة في كل سطر، القيم مفصولة بمسافة أو فاصلة. عدد الصفوف+1 × عدد الأعمدة+1 نقطة ركن.</li><li><b>منسوب التشطيب</b>: المنسوب النهائي بالمتر.</li><li><b>انكماش % (fill)</b> و<b>انتفاخ % (cut)</b>: تعدّل كميات الردم والحفر.</li><li><b>أصل الرسم</b>: E وN اختياريان لرسم خطوط الشبكة في طبقة GRIDVOL.</li></ul><h4>النتيجة</h4><p>عدد الخلايا والمساحة والحفر والردم والصافي والكميات مع الانكماش والانتفاخ. يمكنك حفظ النتيجة CSV أو رسم الشبكة.</p><p>الطريقة: تُقسَّم كل خلية إلى 4 مثلثات حول متوسط مناسيب أركانها الأربعة. لذلك تظهر خلية السرج 66.67 / 66.67 بينما طريقة المثلثين تعطي 50 / 50. صافي الحجم واحد.</p>');
     window.SC_openTraverse = openTraverse; window.SC_openLeveling = openLeveling;
@@ -438,7 +438,7 @@
         sec('العناصر المحددة', 'يعرض عدد العناصر المحددة. Select on Screen تتيح لك الضغط على العناصر في الرسم. Select Similar تضيف كل عنصر له نفس النوع والطبقة واللون (النص: نفس الارتفاع) مثل المحدد.') +
         sec('Assign Layer', 'تنقل كل العناصر المحددة إلى الطبقة المختارة في القائمة. التراجع متاح.') +
         sec('Clear Sel / Close', 'Clear Sel تفرّغ التحديد. Close تغلق النافذة.') +
-        sec('الملف', 'Export CSV يحفظ قائمة الطبقات (الاسم واللون والظهور وعدد العناصر). Import CSV يضيف أو يحدّث الطبقات من ملف كهذا (الاسم، اللون، الظهور).') +
+        sec('الملف', 'Export CSV يحفظ قائمة الطبقات (الاسم واللون والظهور وعدد العناصر). استيراد CSV يضيف أو يحدّث الطبقات من ملف كهذا (الاسم، اللون، الظهور).') +
         sec('مثال', 'حدّد 5 نقاط على الشاشة، اختر الطبقة STAKE، اضغط Assign Layer.')];
     D.points = [
         sec('Points (Project Data): what it does', 'The table of all points in the project, with the project save buttons.') +
@@ -456,7 +456,7 @@
         sec('New', 'يمسح كل شيء ويبدأ مشروعًا فارغًا. استخدم Save As أولًا إن احتجت القديم.') +
         sec('Check Dup', 'يجد النقاط المكررة (في نفس المكان).') +
         sec('الجدول', 'الرقم وE وN وZ والكود لكل نقطة.') +
-        sec('الملف', 'Import file يفتح نافذة الاستيراد (CSV وTXT وDXF وKML وغيرها). Export CSV يحفظ هذا الجدول بصيغة ID,E,N,Z,Code.')];
+        sec('الملف', 'استيراد file يفتح نافذة الاستيراد (CSV وTXT وDXF وKML وغيرها). Export CSV يحفظ هذا الجدول بصيغة ID,E,N,Z,Code.')];
     D.areaCoords = [
         sec('Area by Coordinates', 'Type or paste the corners of a parcel and get area and perimeter.') +
         sec('Input', 'One corner per line: E N. A name before them is allowed (ID E N). A third number (Z) is ignored. Order the corners around the parcel. At least 3 corners.') +
@@ -468,7 +468,7 @@
         sec('الإدخال', 'ركن في كل سطر: E N. يجوز اسم قبلهما (الرقم E N). الرقم الثالث (Z) يُهمل. رتّب الأركان حول القطعة. 3 أركان على الأقل.') +
         sec('Calculate', 'يعرض المساحة (م²) والمحيط (م) والوحدات المصرية (فدان، قيراط، سهم؛ الفدان = 4200.833 م²). مع تحديد الارتفاع أو العمق يعرض أيضًا الحجم = المساحة × الارتفاع.') +
         sec('Calculate and draw on board', 'نفس الشيء ويرسم القطعة كخط متعدد مغلق في طبقة AREA.') +
-        sec('الملف', 'Paste يقرأ الحافظة. Import file يقرأ ملف CSV أو TXT. Save CSV يكتب الأركان بصيغة ID,E,N.') +
+        sec('الملف', 'Paste يقرأ الحافظة. استيراد file يقرأ ملف CSV أو TXT. Save CSV يكتب الأركان بصيغة ID,E,N.') +
         sec('مثال', '0 0 و50 0 و50 30 و0 30 تعطي 1500 م² ومحيط 160 م.')];
     D.endArea = [
         sec('End Area Volumes', 'Volume of earthworks between cross-sections along a road or channel.') +
@@ -479,7 +479,7 @@
         sec('كميات المساحات الطرفية', 'حجم أعمال الحفر بين القطاعات العرضية على طريق أو قناة.') +
         sec('الإدخال', 'قطاع في كل سطر: المحطة والمساحة (م²). تُرتّب القطاعات حسب المحطة.') +
         sec('القاعدة', 'الحجم بين قطاعين = (A1 + A2) / 2 × المسافة بين المحطتين. الإجمالي هو المجموع.') +
-        sec('الملف', 'Paste وImport file وSave CSV (القطاعات مع حجم كل فترة).') +
+        sec('الملف', 'Paste واستيراد file وSave CSV (القطاعات مع حجم كل فترة).') +
         sec('مثال', '0 12.5 و20 15.0 تعطي (12.5 + 15) / 2 × 20 = 275 م³.')];
     D.areaMenu = [
         sec('Area', 'Choose a method. Height / Depth (m) is optional: when it is above 0, results also show Volume = Area x Height.') +
@@ -530,7 +530,7 @@
         it(['Height / Depth', 'a number in meters (0 = off). When above 0 every area result also shows Volume = Area x Height.'], ['Height / Depth', 'رقم بالمتر (0 = إيقاف). إذا زاد عن 0 تعرض كل نتائج المساحة أيضًا الحجم = المساحة × الارتفاع.']),
         it(['Grid Volumes', 'cut and fill on a grid against a formation level. Its own ? explains it.'], ['Grid Volumes', 'حفر وردم على شبكة مقابل منسوب تشطيب. زر ? الخاص به يشرحه.']),
         it(['End Area Volumes', 'volume between cross-sections. Its own ? explains it.'], ['End Area Volumes', 'الحجم بين القطاعات. زر ? الخاص به يشرحه.'])]);
-    D.fCogo = list('COGO: every command', 'COGO: كل الأوامر', [
+    D.fCogo = list('COGO: every command', 'إحداثيات: كل الأوامر', [
         it(['Stakeout (Az & Dist)', 'dialog: base point, azimuth (decimal degrees from North), distance. Plots the point (SO_AZ).'], ['Stakeout (Az & Dist)', 'نافذة: نقطة الأساس وزاوية الاتجاه (درجات عشرية من الشمال) والمسافة. تنزّل النقطة (SO_AZ).']),
         it(['Stakeout (Angle & Dist)', 'pick the station, pick the backsight, then type the turn angle to the right from the backsight (decimal degrees) and the horizontal distance. Plots SO_ANG.'], ['Stakeout (Angle & Dist)', 'اختر المحطة ثم النقطة الخلفية، ثم اكتب زاوية الدوران لليمين من الخلفية (درجات عشرية) والمسافة الأفقية. تنزّل SO_ANG.']),
         it(['Stakeout (Delta dE,dN)', 'dialog: base point and east / north shifts. Plots SO_DL.'], ['Stakeout (Delta dE,dN)', 'نافذة: نقطة الأساس وفروق الشرق والشمال. تنزّل SO_DL.']),
@@ -2173,7 +2173,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                     say('GPS: reading ' + got.length + ' / ' + N + (p ? ' (±' + p.acc.toFixed(1) + 'm)' : ''));
                     if (got.length >= N || Date.now() - t0 > 20000 + N * 3000) {
                         clearInterval(tm); window.SC_gpsAvgBusy = false;
-                        if (!got.length) { say('GPS: لا توجد قراءات صالحة'); return; }
+                        if (!got.length) { say('الموقع: لا توجد قراءات صالحة'); return; }
                         const m = k => got.reduce((a, g) => a + g[k], 0) / got.length;
                         saveHistory();
                         const id = 'GPS' + (entities.filter(x => x.type === 'point').length + 1);
@@ -2299,7 +2299,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
             nt.style.cssText = 'flex:none;font:10px system-ui,sans-serif;color:#8b949e;text-align:center;padding:2px 6px 4px;line-height:1.35;white-space:normal';
-            nt.textContent = arLang ? 'نوصي بغلق GPS في حالة عدم الاستخدام وذلك لعدم الضغط على طاقة الجهاز وبطء العمل' : 'We recommend turning GPS off when not in use, to save battery and avoid slowing the app.';
+            nt.textContent = arLang ? 'نوصي بغلق الموقع في حالة عدم الاستخدام وذلك لعدم الضغط على طاقة الجهاز وبطء العمل' : 'We recommend turning GPS off when not in use, to save battery and avoid slowing the app.';
             strip.insertBefore(nt, strip.firstChild);
         }
         strip.classList.toggle('sc-st-tall', !!strip.querySelector('.sc-st-host'));
