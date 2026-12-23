@@ -2144,7 +2144,7 @@ window.SC_acadText = function (t) {
             const h = bi0.hdr ? bi0.head : ''; if (h) L += '\nHeader (not imported): ' + h; if (badN) L += '\nNot readable (line: text): ' + bi0.names;
         }
         try {
-            const TY = { point: 'نقطة', line: 'خط', polyline: 'خط متعدد', circle: 'دايرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', rect: 'مستطيل', leader: 'سهم توضيح' }; /* v3756 (Main 23 Dec 03:18): 'rect' had no Arabic name, so the report printed "38 rect" inside an Arabic line */
+            const TY = { point: 'نقطة', line: 'خط', pline: 'خط متعدد', polyline: 'خط متعدد', circle: 'دايرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', rect: 'مستطيل', leader: 'سهم توضيح' }; /* v3756 (Main 23 Dec 03:18): 'rect' had no Arabic name, so the report printed "38 rect" inside an Arabic line */
             const par = Object.keys(c).map(k => c[k] + ' ' + (TY[k] || k)).join('، ');
             let A = 'تم الفتح: ' + nameUsed + '\n' + added.length + ' عنصر (' + (par || 'لا شيء') + ') من ' + file.name;
             /* v3756 (Main 23 Dec 03:08): a hatch whose boundary the file already draws is merged into that outline, so the
