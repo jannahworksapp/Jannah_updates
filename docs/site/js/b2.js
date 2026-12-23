@@ -1160,7 +1160,7 @@ window.SC_dxfScan = function (raw) {
         if (!isNaN(code)) { codes.push(code); vals.push(v); }
         pos = e2 + 1;
     }
-    c = { raw: raw, codes: codes, vals: vals, n: codes.length };
+    c = { raw: raw, codes: codes, vals: vals, n: codes.length, tvals: null };
     window.__scDxfScanCache = c;
     return c;
 };
@@ -1169,12 +1169,17 @@ function parseDXF(raw) {
     saveHistory();
     const _e0 = entities.length; // v300: the zone warning looks only at what THIS file added
     const _scan = window.SC_dxfScan(raw);
-    const pairs = new Array(_scan.n);
-    for (let i = 0; i < _scan.n; i++) pairs[i] = { code: _scan.codes[i], value: _scan.vals[i].trim() };
+    /* v3781 (Main 08:19): the pair list was 403,513 freshly allocated {code, value} objects on the 50,430-item file.
+       The scan already holds both columns, so the reader walks them by index and hands its loop ONE reused object - the
+       values, their order and every branch that reads them are exactly the old ones (proved by the entity hash). */
+    const _n = _scan.n, _codes = _scan.codes;
+    const _tv = _scan.tvals || (_scan.tvals = _scan.vals.map(v => v.trim()));
+    const _one = { code: 0, value: '' };
+    const _pr = i => { _one.code = _codes[i]; _one.value = _tv[i]; return _one; };
     { // header $INSUNITS sets the drawing unit when the board is empty (4 mm, 5 cm, 1 in, 2 ft, 6 m); absent = old behaviour
-        const hi = pairs.findIndex(q => q.code === 9 && q.value === '$INSUNITS');
-        if (hi >= 0 && pairs[hi + 1] && pairs[hi + 1].code === 70 && !entities.length) {
-            const u = ({ 1: 'meter', 2: 'meter', 3: 'meter', 4: 'meter', 5: 'meter', 6: 'meter', 7: 'meter', 10: 'meter', 14: 'meter', 21: 'meter' })[parseInt(pairs[hi + 1].value, 10)]; // v274 (Main 15:02): every recognised unit is CONVERTED to metres on import (dxfexpand.js wrapper), so the drawing is in metres, declared 'meter'; an unrecognised unit stays '' as before // v274 (Main 12:59): 6 = metres is a DECLARED unit too (the PDF footer said 'UNITS NOT DECLARED' on a metre file)
+        let hi = -1; for (let i = 0; i < _n; i++) if (_codes[i] === 9 && _tv[i] === '$INSUNITS') { hi = i; break; }
+        if (hi >= 0 && hi + 1 < _n && _codes[hi + 1] === 70 && !entities.length) {
+            const u = ({ 1: 'meter', 2: 'meter', 3: 'meter', 4: 'meter', 5: 'meter', 6: 'meter', 7: 'meter', 10: 'meter', 14: 'meter', 21: 'meter' })[parseInt(_tv[hi + 1], 10)]; // v274 (Main 15:02): every recognised unit is CONVERTED to metres on import (dxfexpand.js wrapper), so the drawing is in metres, declared 'meter'; an unrecognised unit stays '' as before // v274 (Main 12:59): 6 = metres is a DECLARED unit too (the PDF footer said 'UNITS NOT DECLARED' on a metre file)
             window.SC_dwgUnit = u || '';
         }
     }
@@ -1210,9 +1215,9 @@ function parseDXF(raw) {
     try { // v274: LAYER table (62 ACI, 420 true colour, 6 linetype, 370 lineweight) and LTYPE table (name, description, dash pattern)
         let tbl = '', rec = null, kind = ''; const lts = {}; const tblNames = [];
         const done = () => { if (!rec) return; if (kind === 'LAYER' && rec.name) { tblNames.push(rec.name); const col = colOf(rec.c); if (col) layerTbl[rec.name] = col; if (rec.lt) layerLt[rec.name] = rec.lt; if (rec.lw !== undefined) layerLw[rec.name] = rec.lw; } else if (kind === 'LTYPE' && rec.name) lts[rec.name] = { desc: rec.desc || '', items: rec.items }; rec = null; };
-        for (let i = 0; i < pairs.length; i++) { const q = pairs[i];
+        for (let i = 0; i < _n; i++) { const q = _pr(i);
             if (q.code === 0) { done(); if (q.value === 'ENDSEC' || q.value === 'ENDTAB') tbl = ''; if ((q.value === 'LAYER' || q.value === 'LTYPE') && tbl === q.value) { rec = { name: '', c: {}, items: [] }; kind = q.value; } continue; }
-            if (q.code === 2 && pairs[i - 1] && pairs[i - 1].code === 0 && pairs[i - 1].value === 'TABLE') { tbl = q.value; continue; }
+            if (q.code === 2 && i > 0 && _codes[i - 1] === 0 && _tv[i - 1] === 'TABLE') { tbl = q.value; continue; }
             if (!rec) continue;
             if (q.code === 2 && !rec.name) rec.name = q.value;
             else if (kind === 'LAYER') { if (q.code === 62) rec.c['62'] = String(Math.abs(parseInt(q.value, 10))); else if (q.code === 420) rec.c['420'] = q.value; else if (q.code === 6) rec.lt = q.value; else if (q.code === 370) { const w = parseInt(q.value, 10); if (isFinite(w) && w >= 0) rec.lw = w; } }
@@ -1256,7 +1261,7 @@ function parseDXF(raw) {
         }
     };
     let _hpat = null, _h91 = false, _hAny91 = false;
-    for (const pr of pairs) {
+    for (let _i = 0; _i < _n; _i++) { const pr = _pr(_i);
         if (!inEntities) {
             if (pr.code === 2 && pr.value === 'ENTITIES') inEntities = true;
             continue;
