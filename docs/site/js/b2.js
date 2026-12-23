@@ -4528,7 +4528,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
     function openGridVol() {
         closeDropdowns();
         const html =
-            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع Shrink لتقليل الردم و Swell لانتفاخ الحفر.</div>' +
+            '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع انكماش لتقليل الردم و انتفاخ لانتفاخ الحفر.</div>' +
             '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="Cell dX (m)" value="10">' + '</div>' +
             '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="Cell dY (m)" value="10">' + '</div></div>' +
             '<label class="sc-fm-lbl" for="fmGvGrid">Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)</label>' +
@@ -4560,8 +4560,8 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             let err = '';
             if (!Number.isFinite(dX) || dX <= 0) err = 'Cell dX must be a number greater than 0.';
             else if (!Number.isFinite(dY) || dY <= 0) err = 'Cell dY must be a number greater than 0.';
-            else if (!Number.isFinite(form)) err = 'Formation level must be finite. / أدخل منسوب تصميم صالحاً.';
-            else if (!Number.isFinite(sh) || sh < 0 || !Number.isFinite(sw) || sw < 0) err = 'Shrink and swell must be finite percentages of 0 or more. / نسب الانكماش والانتفاخ أرقام صالحة لا تقل عن 0.';
+            else if (!Number.isFinite(form)) err = 'منسوب التأسيس must be finite. / أدخل منسوب تصميم صالحاً.';
+            else if (!Number.isFinite(sh) || sh < 0 || !Number.isFinite(sw) || sw < 0) err = 'انكماش and swell must be finite percentages of 0 or more. / نسب الانكماش والانتفاخ أرقام صالحة لا تقل عن 0.';
             else if (grid.length < 2) err = 'Levels: need at least 2 rows (one per line). Found ' + grid.length + '.';
             else {
                 const w = grid[0].length;
@@ -4572,7 +4572,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 if (!err && w < 2) err = 'Levels: need at least 2 values per row. Found ' + w + '.';
             }
             if (err) { alert(err); return; }
-            if ((sh>100||sw>100) && !(await SC_confirm('Shrink or swell exceeds 100%. Check the percentages. Continue? / نسبة الانكماش أو الانتفاخ تتجاوز 100%. راجع النسب. متابعة؟'))) return;
+            if ((sh>100||sw>100) && !(await SC_confirm('انكماش or swell exceeds 100%. Check the percentages. Continue? / نسبة الانكماش أو الانتفاخ تتجاوز 100%. راجع النسب. متابعة؟'))) return;
             { // refuse absurd input or results instead of printing them
                 let mx = Math.abs(form); grid.forEach(r => r.forEach(v => { if (Math.abs(v) > mx) mx = Math.abs(v); }));
                 let bad = '';
