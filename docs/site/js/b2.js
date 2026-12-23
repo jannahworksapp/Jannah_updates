@@ -4104,7 +4104,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             window.SC_exportScope = getScoped();
             let out = null;
             try { out = f.gen(); } finally { window.SC_exportScope = null; }
-            if (!out || out.length === 0) { cmdPrompt.innerText = 'Nothing to export (this scope/format)'; try { if (window.SC_toast) SC_toast(window.SC_t('Nothing to export in this scope/format'), 5000); } catch (_) { } return; }
+            if (!out || out.length === 0) { if (window.SC_importBusy && window.__scLoadTxt) { cmdPrompt.innerText = window.__scLoadTxt; return; } cmdPrompt.innerText = 'Nothing to export (this scope/format)'; try { if (window.SC_toast) SC_toast(window.SC_t('Nothing to export in this scope/format'), 5000); } catch (_) { } return; }
             showPreview(out, name + '.' + (f.ext || fmt), f.mime);
             // v3498 (reviewer, v3497): pressing SAVE opens the review step and the SAVE button becomes CONFIRM SAVE. That read
             // as "the button did nothing": no file, no message. The command line and a short toast now say what it waits for.

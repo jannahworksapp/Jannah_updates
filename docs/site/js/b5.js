@@ -664,14 +664,22 @@
     const b=document.createElement('button');b.className='fab-btn';b.id='scFabGps';b.innerHTML='<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g stroke="#3fb950"><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g><circle cx="12" cy="12" r="1.6" fill="#3fb950" stroke="none"/></svg></span><span class="lb">GPS POINT</span>';
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
-    const upd=()=>{const on=isOn(),fix=hasFix();const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+    const upd=()=>{const on=isOn(),fix=hasFix();
+      /* v3755 (owner order 14 Dec, 'stop every icon from shaking'; measured 23 Dec 02:21): this timer ran the whole DOM
+         writer every 500 ms even when nothing had changed - it removed data-ar-shown (the flag that keeps the ::after
+         Arabic line off) and re-wrote the label, so the tile blinked once every two ticks: two shots 250 ms apart differed
+         by 2,156 px inside x 257-278 / y 63-83, the label box, with no touch and no toggle. The state is now the guard:
+         nothing is written while on/fix/language are the same, so the label is still and still shows the real state.
+         Same text, same colours, same size, same place. */
+      const _st=on+'|'+fix+'|'+(document.documentElement.getAttribute('data-sc-lang')||'');if(upd.__st===_st)return;upd.__st=_st;
+      const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
       /* v3623 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
          second-language line on a 28 px label. The wording is unchanged. */
       if(_arUIx){const _se=lb.querySelector('.sc-en');if(_se)_se.remove();
         if(lb.hasAttribute('data-sc-ar-only'))lb.removeAttribute('data-sc-ar-only');
-        if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt)lb.setAttribute('data-ar',_arTxt);
+        if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt&&!_arUIx)lb.setAttribute('data-ar',_arTxt); /* v3755: in Arabic the pass owns data-ar (it strips it); writing it here made the tile blink */
         if(lb.hasAttribute('data-ar-shown'))lb.removeAttribute('data-ar-shown');
         if(_arTxt&&lb.textContent!==_arTxt){lb.textContent=_arTxt;
         /* v3623: the Arabic label painted outside the 42 px tile and crossed into the status row. It now wraps on two tight
@@ -680,7 +688,7 @@
           if(lb.style.getPropertyValue('line-height')!=='1')lb.style.setProperty('line-height','1','important');
           if(parseFloat(getComputedStyle(lb).fontSize)>9)lb.style.setProperty('font-size','9px','important');
         }}
-      else{const _en=lb.querySelector('.sc-en');if(_en){if(_en.textContent!==_enTxt)_en.textContent=_enTxt;}else if(lb.textContent!==_enTxt){lb.textContent=_enTxt;}}if(_arTxt&&lb.getAttribute('data-ar')!==_arTxt){lb.setAttribute('data-ar',_arTxt);lb.dataset.ar0=_arTxt;}}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
+      else{const _en=lb.querySelector('.sc-en');if(_en){if(_en.textContent!==_enTxt)_en.textContent=_enTxt;}else if(lb.textContent!==_enTxt){lb.textContent=_enTxt;}}if(!_arUIx&&_arTxt&&lb.getAttribute('data-ar')!==_arTxt){lb.setAttribute('data-ar',_arTxt);lb.dataset.ar0=_arTxt;}}const col=!on?'#6e7681':(fix?'#3fb950':'#d29922');const st=!on?'off':(fix?'on':'wait');if(b.dataset.gs!==st){b.dataset.gs=st;const P=(k,v)=>b.style.setProperty(k,v,'important');const C={off:['#080b10','#30363d','#6e7681','#ff8a8a'],on:['#1f7a3a','#3fb950','#ffffff','#ffffff'],wait:['#7a5a10','#d29922','#ffffff','#ffe9a8']}[st];P('background',C[0]);P('border-color',C[1]);P('color',C[2]);b.style.boxShadow=st==='on'?'0 0 10px rgba(63,185,80,.55)':'none';const g=b.querySelector('svg g');if(g)g.setAttribute('stroke',C[3]);const dot=b.querySelector('svg circle[fill]');if(dot)dot.setAttribute('fill',C[3]);}
     const ic=b.querySelector('.ic');if(ic&&ic.dataset.t!=='1'){ic.dataset.t='1';ic.style.setProperty('line-height','0','important');ic.style.setProperty('margin-bottom','2px','important');const sv=ic.querySelector('svg');if(sv){sv.setAttribute('width','18');sv.setAttribute('height','18');}}
     if(lb&&lb.dataset.t!=='1'){lb.dataset.t='1';lb.style.setProperty('font-size','9.5px','important');lb.style.setProperty('letter-spacing','-0.2px','important');lb.style.setProperty('white-space','nowrap','important');lb.style.setProperty('line-height','1.1','important');lb.style.setProperty('font-weight','700','important');lb.style.setProperty('letter-spacing','0','important');}};
     setInterval(upd,500);
@@ -1877,7 +1885,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3754';
+window.SC_VERSION = 'v3755';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6218,6 +6226,12 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
   armLoop();
   try {
     var mo = new MutationObserver(function (recs) { if (window.__scBusy) return; for (var i = 0; i < recs.length; i++) { var t = recs[i].target; if (t && t.closest && (t.closest('#scDwgProg') || t.closest('#scTwProbe'))) continue;
+      /* v3755 (owner order 14 Dec, 'stop every icon from shaking'; traced 23 Dec 02:27): the coordinate readout is inside
+         .top-ribbon, so every time its text changed this observer set __dirty and the whole format pass ran - measured
+         __scFmtN climbing 3 times a second on a board at rest, and each pass rewrote the GPS tile's label style with a
+         six-character difference (inline style 462 <-> 456 chars), which is the flicker the owner saw. The pass already
+         skips #coordDisplay's own sizing (v274), so a readout write can never make the layout stale. */
+      { const _tel = (t && t.nodeType === 3) ? t.parentElement : t; if (_tel && _tel.closest && _tel.closest('#coordDisplay')) continue; } /* v3755: a text node has no closest(), so the readout's own text writes slipped past the check above */
       /* v3453 (owner 16 Dec): a label's text is written by the text pass, not by the layout. Swapping that text node re-armed
          the whole format pass ~6 times a second for ever (the pass rewrote it, the observer saw it, the pass ran again). The
          label's own size is measured in the same pass that writes the text, so nothing goes stale by ignoring it here. */

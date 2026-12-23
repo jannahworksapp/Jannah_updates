@@ -2801,7 +2801,7 @@ window.SC_acadText = function (t) {
             let _firstPaint = false;
             window.SC_dwgChunk = async (done, tot) => {
                 if (window.SC_guardNudge) { try { SC_guardNudge(); } catch (_) { } } /* v3502: run the guard's pass now instead of waiting up to 400 ms for its timer */
-                try { cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ('جارٍ التحميل: ' + Math.min(done, tot) + ' من ' + tot) : ('LOADING: ' + Math.min(done, tot) + ' of ' + tot); } catch (_) { } /* v3691: the count was entities.length (the whole board, including what was already on it) against the file's total, so it read 25445 of 19952. It is this import's own progress now and can never pass the total. */
+                try { cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? ('جارٍ التحميل: ' + Math.min(done, tot) + ' من ' + tot) : ('LOADING: ' + Math.min(done, tot) + ' of ' + tot); } catch (_) { } try { window.__scLoadTxt = cmdPrompt.innerText; } catch (_) { } /* v3691: the count was entities.length (the whole board, including what was already on it) against the file's total, so it read 25445 of 19952. It is this import's own progress now and can never pass the total. */
                 /* v3503: paint the first chunk at once, then at most every 120 ms. Each paint is a full redraw of everything
                    built so far, so painting every 4000-item chunk on a fast phone spent more time drawing than building;
                    the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
