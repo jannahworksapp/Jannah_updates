@@ -1906,7 +1906,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3778';
+window.SC_VERSION = 'v3779';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5362,8 +5362,14 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
            other 20 buttons computed 14 px - the value is written here on every pass, so no other writer can put a smaller
            one back. The word stays 9 px and the icon-word gap is untouched (that one waits for the owner). */
         if (e.style.getPropertyValue('font-size') !== '14px') e.style.setProperty('font-size', '14px', 'important');
+        /* v3779 (Main 23 Dec 07:20): at 270 the ribbon button is 26x26 and the 4 px downward shift pushed the word past
+           its box (#tbSelect scrollHeight 27 > clientHeight 24, «تحديد» clipped by overflow:hidden). The 4 px shift is
+           kept everywhere it already was; it is dropped only on the 26 px buttons (viewport 270). 320 (30 px), 360 (34 px)
+           and 412 (39 px) keep the exact 4 px they had - the owner's decision on 320 is still open. */
+        var _hb = e.parentNode ? e.parentNode.getBoundingClientRect().height : 0;
+        var _dy = (_hb > 0 && _hb < 28) ? 0 : 4;
+        if (e.dataset.scIcDy !== String(_dy)) { e.style.setProperty('transform', 'translateY(' + _dy + 'px)', 'important'); e.dataset.scIcDy = String(_dy); }
         if (e.dataset.scIcDown) continue; e.dataset.scIcDown = '1';
-        e.style.setProperty('transform', 'translateY(4px)', 'important');
         /* v3729: one icon box in the ribbon had no size of its own and measured 13x14 while the rest measured 17x17.
            The box is now the same 17x17 on every ribbon button, so the glyph and the word line up the same way. */
         e.style.setProperty('width', '17px', 'important'); e.style.setProperty('height', '17px', 'important'); e.style.setProperty('line-height', '0', 'important');
