@@ -1752,7 +1752,46 @@ window.SC_acadText = function (t) {
     function saveAs(name) {
         const s = st(); s.list[name] = { entities: entities, idTags: idTags, sys: activeCoordSys, layers: Array.from(layers), updatedAt: Date.now() }; s.current = name; return put(s);
     }
+    /* v3777 (Main 23 Dec 06:50, data loss): opening a file used to clear the board BEFORE the file was read, so a file
+       that reads nothing (empty/corrupt) left the user with an empty board, a one-line note and no way back - undo did
+       not restore it either. The board (items, their ids, the layers and the current layer) is now photographed before
+       the clear and put back, untouched, when an import brings in nothing. Nothing about the drawing itself changes. */
+    function _snapBoard() {
+        try {
+            window.__scPreImport = {
+                e: entities.slice(),
+                t: (typeof idTags !== 'undefined' && idTags) ? idTags.slice() : null,
+                l: Array.from(layers),
+                cur: (typeof window.SC_curLayerName === 'string') ? window.SC_curLayerName : null
+            };
+        } catch (_) { window.__scPreImport = null; }
+    }
+    window.SC_snapBoard = _snapBoard;
+    window.SC_restorePreImport = function () {
+        const s = window.__scPreImport; if (!s) return false;
+        try {
+            entities = s.e;
+            if (s.t && typeof idTags !== 'undefined') idTags = s.t;
+            try { layers.clear(); s.l.forEach(kv => layers.set(kv[0], kv[1])); } catch (_) { }
+            try { selectedIndices.clear(); } catch (_) { }
+            window.__scPreImport = null;
+            try { saveHistory(); } catch (_) { }
+            try { zoomExtents(); } catch (_) { }
+            try { render(); } catch (_) { }
+            return true;
+        } catch (_) { return false; }
+    };
+    window.SC_failedImport = function (fileName) {
+        const back = window.SC_restorePreImport();
+        const m = SC_isAr()
+            ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر.' + (back ? ' تم الاحتفاظ برسمتك السابقة.' : '')
+            : 'The file could not be imported: no items were read.' + (back ? ' Your previous drawing was kept.' : '');
+        try { say(m); } catch (_) { try { cmdPrompt.innerText = m; } catch (_) { } }
+        try { if (window.SC_toast) SC_toast(m, 4000); } catch (_) { }
+        return back;
+    };
     function doNew() {
+        _snapBoard();
         const s = st(); s.current = null; put(s);          // so pagehide cannot overwrite the saved drawing with the empty one
         saveHistory(); entities = []; idTags = []; selectedIndices.clear(); try { SC_resetLayers(); } catch (_) {}
         try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {} try { localStorage.removeItem('SC_DraftV1'); } catch (_) {}
@@ -2020,6 +2059,9 @@ window.SC_acadText = function (t) {
 
     // explicit picker (phone file picker, any file type)
     window.SC_openFile = function (input) {
+        /* v3777 (Main 23 Dec 06:50): photograph the board at the moment a file is picked, before any dialog can clear it,
+           so a file that reads nothing can put the drawing back. */
+        try { if (window.SC_snapBoard) window.SC_snapBoard(); } catch (_) { }
         // v3498 (reviewer, v3497): a caller or a wrapper that forwards arguments may hand the input in. Use it, never ignore it.
         let inp = (input && input.tagName === 'INPUT') ? input : document.getElementById('scOpenInput');
         if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'scOpenInput'; inp.style.display = 'none'; document.body.appendChild(inp); }
@@ -2470,13 +2512,20 @@ window.SC_acadText = function (t) {
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + (window.SC_isAr && window.SC_isAr() ? String(_zwO).replace(/WARNING: coordinates look like UTM (\d+[NS](?:\/\d+[NS])?), drawing is UTM (\S+) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }) : _zwO); }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
+            window.__scPreImport = null;
             say(window.SC_isAr() ? ((String(L).split('\n').filter(function (x) { return /^\u062a\u0645 \u0627\u0644\u0641\u062a\u062d:/.test(x); })[0] || String(L).split('\n')[0]) + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
         } else {
-            rollbackHist();
+            /* v3777 (Main 23 Dec 06:50): nothing was read - put the board back exactly as it was before the file was
+               opened, instead of leaving the user with an empty drawing. rollbackHist() alone did not restore it. */
+            const _kept = window.SC_failedImport(file.name);
+            if (!_kept) { try { rollbackHist(); } catch (_) { } }
             window.SC_dwg.saveCurrent(nm);
-            say('NOTHING IMPORTED from ' + file.name + (r === 'refused' ? ' (refused)' : '') + ((window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? ' | NOT IMPORTED: ' + window.SC_lastDxfSkipped.join(', ') : ''));
+            /* v3777: when the previous drawing was put back, that is the message - the reader's one-liner would hide it. */
+            if (!_kept) say('NOTHING IMPORTED from ' + file.name + (r === 'refused' ? ' (refused)' : '') + ((window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? ' | NOT IMPORTED: ' + window.SC_lastDxfSkipped.join(', ') : ''));
+            else { const _m2 = SC_isAr() ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر. تم الاحتفاظ برسمتك السابقة.' : 'The file could not be imported: no items were read. Your previous drawing was kept.';
+                   try { say(_m2); } catch (_) { } try { if (window.SC_toast) SC_toast(_m2, 6000); } catch (_) { } }
             const skL = (window.SC_lastDxfSkipped && window.SC_lastDxfSkipped.length) ? window.SC_lastDxfSkipped.join(', ') : '';
             const skAr = skL ? (window.SC_arParts ? window.SC_arParts(skL) : skL) : '';
             if (r !== 'refused') window.SC_toast('Nothing could be imported from ' + file.name + '.' + (skL ? ' NOT IMPORTED: ' + skL + '.' : '') + '\nCheck the format.', 12000,
@@ -2965,6 +3014,10 @@ window.SC_acadText = function (t) {
                 const arNote = note ? '\n' + String(note).split('\n').filter(Boolean).map(x => /^All layers were OFF/.test(x) ? 'كل الطبقات كانت مغلقة أو مجمدة في الملف؛ تم فتحها حتى ترى الرسم.' : /^Some items lie far/.test(x) ? 'بعض العناصر بعيدة عن الرسم الأساسي، لذلك يعرض العرض الأول الجزء الأساسي. اضغط Zoom All لرؤية كل شيء.' : x).join('\n') : '';
                 const arCard = fmtReportAr(rep, nm) + arNote + '\nالعناصر المقروءة من الملف: ' + seen + '\nالعناصر المضافة إلى اللوحة: ' + NAR(added) + (_dups ? ' (تم تخطي ' + NAR(_dups) + ' عنصراً مكرراً في الملف: نفس الهندسة على نفس الطبقة)' : '') + '\nأسطر التعليق المتخطاة: ' + NAR(cmtN) + '\nالأسطر الناقصة التي لم تُستورد: ' + NAR(incN) + (added ? '' : (_noObjs ? '\n0 عناصر: القارئ لم يُرجع أي كائن من هذا الملف' + (_dwgVer ? ' (إصدار ' + _dwgVer + ')' : '') + '. لم يُرسم شيء وملفك لم يتغيّر. إن كان الملف يفتح في أوتوكاد فاحفظه DXF وافتح ذلك الملف هنا؛ وإن لم يفتح هناك أيضاً فالملف تالف.' : '\n0 عناصر: لا شيء قابل للرسم في المساحة النموذجية (ورق فقط، أو كائنات غير مدعومة). البديل: أوتوكاد SAVEAS DXF.'));
                 window.SC_dwgReportAr = arCard;
+                /* v3777 (Main 23 Dec 06:50): a DWG that reads nothing keeps the previous drawing; the board was cleared
+                   when the file was opened, so it is put back here and the report says so. */
+                if (added === 0) { try { window.SC_restorePreImport(); } catch (_) { } }
+                else { try { window.__scPreImport = null; } catch (_) { } }
                 ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + (SC_isAr() ? '\nعناصر مقروءة من الملف: ' : '\nEntities read from file: ') + seen + (SC_isAr() ? '\nعناصر أُضيفت إلى اللوحة: ' : '\nItems added to the board: ') + added + (_dups ? (SC_isAr() ? ' (' + _dups + ' عنصر مكرر في الملف تم تخطيه: نفس الهندسة على نفس الطبقة)' : ' (' + _dups + ' repeated item(s) in the file were skipped: same geometry on the same layer)') : '') + (added ? '' : (_noObjs ? '\n0 ITEMS: the reader returned no objects at all for this file' + (_dwgVer ? ' (DWG version ' + _dwgVer + ')' : '') + '. Nothing was drawn and your file was not changed. If the file opens in AutoCAD, SAVEAS DXF and open that file here; if it does not open there either, the file is damaged.' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.')), arCard);
             } catch (e) { try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { } try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من أوتوكاد ثم افتحه هنا.'); }
             return true;
