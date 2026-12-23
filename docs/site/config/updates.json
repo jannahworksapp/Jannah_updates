@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3775",
-  "releaseNotes": "v3775: قائمة الملف وقائمة الطبقات بقت rtl/right في الوضع العربي — اتجاه فقط، العرض 400 زي ما هو.",
+  "latestVersion": "v3776",
+  "releaseNotes": "v3776: سرعة الاستيراد — فحص تكرار الـID بقة بمفتاح رقمي بدل نص لكل عنصر (GC نزل من ~880–1034 لـ636 مللي). نفس الـIDs بالحرف، صفر تغيير في الشكل أو النص.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

@@ -4285,6 +4285,19 @@ window.SC_acadText = function (t) {
        151 ms on the 12.7 MB board, 51,846 entities. An append is an append at any size, so the limit is gone. The ids
        are identical: the whole board's id/type/layer signature is unchanged before and after. */
     const _inc = { arr: null, len: -1, used: null, seen: null, mx: null };
+    /* v3776 (Main 23 Dec 06:41, speed): SC_ensureIds used to build one "type|id" string per entity plus one regex match
+       array per entity, which showed up as 880-1034 ms of garbage collection on a 51,807-item board. The same test is now
+       done on a packed number (entity-type code * 2^20 + the id's own number) with no allocation. Ids that are not
+       <letters><digits> keep the old string test, so nothing that used to be caught is missed. The ids themselves are
+       not touched. */
+    const _tcd = Object.create(null); let _tcn = 0;
+    function _tcode(t) { const k = String(t || ''); const v = _tcd[k]; if (v !== undefined) return v; _tcn++; _tcd[k] = _tcn; return _tcn; }
+    function _enum(s) { const n = s.length; if (!n) return -1; let c = s.charCodeAt(0); if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122))) return -1; let i = 0; while (i < n) { c = s.charCodeAt(i); if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) i++; else break; } if (i >= n) return -1; let v = 0; for (let j = i; j < n; j++) { const d = s.charCodeAt(j); if (d < 48 || d > 57) return -1; v = v * 10 + (d - 48); if (v > 1048575) return -1; } return v; }
+    function _ekey(t, id) { const v = _enum(String(id)); return v < 0 ? null : (_tcode(t) * 1048576 + v); }
+    function _sHas(S, t, id) { const k = _ekey(t, id); return k === null ? S.s.has(String(t) + '|' + String(id)) : S.n.has(k); }
+    function _sAdd(S, t, id) { const k = _ekey(t, id); if (k === null) S.s.add(String(t) + '|' + String(id)); else S.n.add(k); }
+    function _pfxDigits(s, want) { const n = s.length, w = want.length; if (n <= w) return false; for (let i = 0; i < w; i++) if (s.charCodeAt(i) !== want.charCodeAt(i)) return false; for (let i = w; i < n; i++) { const d = s.charCodeAt(i); if (d < 48 || d > 57) return false; } return true; }
+    function _pfxOther(s, own) { for (const t in PFX) { const v = PFX[t]; if (v && v !== own && _pfxDigits(s, v)) return true; } return false; }
     window.SC_ensureIds = function () {
         try {
             if (typeof entities === 'undefined' || !entities) return 0;
@@ -4296,38 +4309,37 @@ window.SC_acadText = function (t) {
                     if (e.id == null || e.id === '') {
                         const p = PFX[e.type] || String(e.type || 'E').toUpperCase().slice(0, 3);
                         let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
-                        mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
+                        mx[p] = k; e.id = p + k; used.add(e.id); _sAdd(seen, e.type, e.id); added++;
                     } else if (e.type !== 'point') {
-                        const _m = /^([A-Za-z]+)\d+$/.exec(String(e.id));
-                        if (_m && PFX[e.type] && _m[1] !== PFX[e.type] && Object.keys(PFX).some(t => PFX[t] === _m[1])) {
+                        const _sid = String(e.id);
+                        if (PFX[e.type] && _pfxOther(_sid, PFX[e.type])) {
                             const p = PFX[e.type]; let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
-                            mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
+                            mx[p] = k; e.id = p + k; used.add(e.id); _sAdd(seen, e.type, e.id); added++;
                         } else {
-                            const kk = e.type + '|' + e.id;
-                            if (seen.has(kk)) {
+                            if (_sHas(seen, e.type, e.id)) {
                                 const p = PFX[e.type] || String(e.type || 'E').toUpperCase().slice(0, 3);
                                 let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
-                                mx[p] = k; e.id = p + k; used.add(e.id); seen.add(e.type + '|' + e.id); added++;
-                            } else { seen.add(kk); used.add(String(e.id)); const m2 = /^([A-Za-z]+)(\d+)$/.exec(String(e.id)); if (m2) mx[m2[1]] = Math.max(mx[m2[1]] || 0, +m2[2]); }
+                                mx[p] = k; e.id = p + k; used.add(e.id); _sAdd(seen, e.type, e.id); added++;
+                            } else { _sAdd(seen, e.type, e.id); used.add(String(e.id)); const _u = _enum(String(e.id)); if (_u >= 0) { let _pl = 0; const _s2 = String(e.id); while (_pl < _s2.length && !(_s2.charCodeAt(_pl) >= 48 && _s2.charCodeAt(_pl) <= 57)) _pl++; const _pf = _s2.slice(0, _pl); mx[_pf] = Math.max(mx[_pf] || 0, _u); } }
                         }
                     }
                 }
                 _inc.len = entities.length;
                 return added;
             }
-            let miss = null; const seen = new Set();
+            let miss = null; const seen = { n: new Set(), s: new Set() };
             // a COPY / MIRROR / TRIM piece is a clone of its source and carries the same id: for non-point entities the later one gets a new id.
             // Points keep their ids verbatim (duplicate point numbers in survey files are the user's data and are reported elsewhere).
-            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (!e) continue; if (e.id == null || e.id === '') { (miss || (miss = [])).push(e); } else if (e.type !== 'point') { const _m = /^([A-Za-z]+)\d+$/.exec(String(e.id)); if (_m && PFX[e.type] && _m[1] !== PFX[e.type] && Object.keys(PFX).some(t => PFX[t] === _m[1])) { e.id = ''; (miss || (miss = [])).push(e); continue; } const k = e.type + '|' + e.id; if (seen.has(k)) { e.id = ''; (miss || (miss = [])).push(e); } else seen.add(k); } }
+            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (!e) continue; if (e.id == null || e.id === '') { (miss || (miss = [])).push(e); } else if (e.type !== 'point') { const _sid = String(e.id); if (PFX[e.type] && _pfxOther(_sid, PFX[e.type])) { e.id = ''; (miss || (miss = [])).push(e); continue; } if (_sHas(seen, e.type, e.id)) { e.id = ''; (miss || (miss = [])).push(e); } else _sAdd(seen, e.type, e.id); } }
             if (!miss) return 0;
             const used = new Set(); const mx = {};
-            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '') { used.add(String(e.id)); const m = /^([A-Za-z]+)(\d+)$/.exec(String(e.id)); if (m) mx[m[1]] = Math.max(mx[m[1]] || 0, +m[2]); } }
+            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '') { const _s = String(e.id); used.add(_s); const _u = _enum(_s); if (_u >= 0) { let _pl = 0; while (_pl < _s.length && !(_s.charCodeAt(_pl) >= 48 && _s.charCodeAt(_pl) <= 57)) _pl++; const _pf = _s.slice(0, _pl); mx[_pf] = Math.max(mx[_pf] || 0, _u); } } }
             miss.forEach(e => {
                 const p = PFX[e.type] || String(e.type || 'E').toUpperCase().slice(0, 3);
                 let k = (mx[p] || 0) + 1; while (used.has(p + k)) k++;
                 mx[p] = k; e.id = p + k; used.add(e.id);
             });
-            try { _inc.arr = entities; _inc.len = entities.length; _inc.used = used; _inc.mx = mx; const sn = new Set(); for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '' && e.type !== 'point') sn.add(e.type + '|' + e.id); } _inc.seen = sn; } catch (_) { _inc.used = null; }
+            try { _inc.arr = entities; _inc.len = entities.length; _inc.used = used; _inc.mx = mx; const sn = { n: new Set(), s: new Set() }; for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '' && e.type !== 'point') _sAdd(sn, e.type, e.id); } _inc.seen = sn; } catch (_) { _inc.used = null; }
             return miss.length;
         } catch (_) { return 0; }
     };
