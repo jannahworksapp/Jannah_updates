@@ -442,7 +442,22 @@
                     /* v3785 (Main 23 Dec 13:50, data loss): the pattern was never read because every code here was compared to a
                        STRING while the pair list holds NUMBERS (b5.js:224 P.push([c, ...]), c = _sc.codes[i]). p.n stayed ''
                        and p.l stayed empty, so eHatch wrote the boundary back with no pattern at all. Codes are numbers now. */
-                    const _pat = (() => { let k = 0; while (k < q.length && q[k][0] !== 91) k++; const p = { n: '', solid: false, l: [] }; for (let j = 0; j < k; j++) { const c = q[j][0], v = q[j][1]; if (c === 2) p.n = String(v || '').trim(); else if (c === 70) p.solid = parseInt(v, 10) === 1; } let cur = null; for (let j = 0; j < k; j++) { const c = q[j][0], v = q[j][1]; if (c === 53) { cur = { a: fl(v), bx: 0, by: 0, ox: 0, oy: 0, d: [] }; p.l.push(cur); } else if (cur) { if (c === 43) cur.bx = fl(v); else if (c === 44) cur.by = fl(v); else if (c === 45) cur.ox = fl(v); else if (c === 46) cur.oy = fl(v); else if (c === 49) cur.d.push(fl(v)); } } return p; })();
+                    const _pat = (() => {
+                        /* v3791 (measured 23 Dec 17:31 on the live board): a real AutoCAD HATCH writes its pattern definition
+                           AFTER the boundary paths (75/76/52/41/77, then 78 = line count, then 53/43/44/45/46/79/49, then 98),
+                           not before 91 as v3756 assumed. The old scan stopped at the first 91, so p.l stayed empty on every
+                           patterned hatch and the pattern was lost again. The whole record is scanned now; collection starts
+                           at 78 and stops at 98, so a boundary's own 43/44/45/46 is never mistaken for a pattern line. */
+                        const p = { n: '', solid: false, l: [] }; let cur = null, inPat = false, saw78 = false;
+                        for (let j = 0; j < q.length; j++) { const c = q[j][0], v = q[j][1];
+                            if (c === 2 && !p.n) { p.n = String(v || '').trim(); continue; }
+                            if (c === 70 && !saw78) { p.solid = parseInt(v, 10) === 1; continue; }
+                            if (c === 78) { saw78 = true; inPat = true; continue; }
+                            if (c === 98) { inPat = false; cur = null; continue; }
+                            if (!inPat) continue;
+                            if (c === 53) { cur = { a: fl(v), bx: 0, by: 0, ox: 0, oy: 0, d: [] }; p.l.push(cur); }
+                            else if (cur) { if (c === 43) cur.bx = fl(v); else if (c === 44) cur.by = fl(v); else if (c === 45) cur.ox = fl(v); else if (c === 46) cur.oy = fl(v); else if (c === 49) cur.d.push(fl(v)); }
+                        } return p; })();
                     while (i < q.length && q[i][0] !== 91) i++;
                     const nPaths = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                     for (let pI = 0; pI < nPaths && i < q.length; pI++) {
@@ -1933,7 +1948,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3790';
+window.SC_VERSION = 'v3791';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
