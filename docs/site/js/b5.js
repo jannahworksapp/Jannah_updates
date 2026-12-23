@@ -1948,7 +1948,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3791';
+window.SC_VERSION = 'v3792';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4596,14 +4596,19 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
            label of every pass. The page watches <body> for added/removed nodes and re-ran the whole format pass for each
            one - so the board re-laid itself out for ever with nothing moving on screen. One hidden probe is now created
            once and reused; the numbers it returns are the same, and nothing is added to or removed from the page. */
-        var __twPr = null;
+        /* v3792: the probe cache was a variable inside this function, so it was reset on every pass and the hidden span was
+           re-created (and re-styled) several times a second for ever. It lives on window now, so it is built once. */
+        if (!('__scTwPr' in window)) window.__scTwPr = null;
         var tw = function (txt, ref, arabic) {
             var cs = getComputedStyle(ref), af = arabic ? getComputedStyle(ref, '::after') : null;
-            var pr = __twPr;
-            if (!pr || !pr.isConnected) { pr = document.createElement('span'); pr.id = 'scTwProbe'; pr.setAttribute('aria-hidden', 'true'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;pointer-events:none'; (document.documentElement || document.body).appendChild(pr); __twPr = pr; }
-            pr.style.fontWeight = (af ? af.fontWeight : cs.fontWeight);
-            pr.style.fontFamily = (af ? af.fontFamily : cs.fontFamily);
-            pr.style.fontSize = '10px';
+            var pr = window.__scTwPr;
+            if (!pr) { pr = document.createElement('span'); pr.id = 'scTwProbe'; pr.setAttribute('aria-hidden', 'true'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;pointer-events:none'; (document.documentElement || document.body).appendChild(pr); window.__scTwPr = pr; }
+            /* v3792: these three writes ran on every label of every pass and re-styled the probe even when nothing had
+               changed. They are compared first now; the numbers the probe returns are identical. */
+            var _fw = (af ? af.fontWeight : cs.fontWeight), _ff = (af ? af.fontFamily : cs.fontFamily);
+            if (pr.style.fontWeight !== _fw) pr.style.fontWeight = _fw;
+            if (pr.style.fontFamily !== _ff) pr.style.fontFamily = _ff;
+            if (pr.style.fontSize !== '10px') pr.style.fontSize = '10px';
             if (pr.textContent !== txt) pr.textContent = txt;
             return pr.getBoundingClientRect().width;
         };
@@ -5454,10 +5459,17 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
   function row2Format(force) {
     try {
       var narrow = window.innerWidth <= 300;
+      /* v3792: one writer, and it writes only when the element does not already carry the value. A style write that does
+         not change anything still costs a style invalidation, and on a 600 ms timer that is the shake the owner sees. */
+      var _setIf = function (el, prop, val, prio) { try { if (el && el.style.getPropertyValue(prop) !== val) el.style.setProperty(prop, val, prio); } catch (e) { } };
       /* the row's own geometry as a signature: when nothing about it changed there is nothing to write, so the page is not
          re-laid-out on a timer. A width change, a font load or a rotation changes it and the pass runs again. */
-      var _sig = window.innerWidth + '|';
-      for (var q = 0; q < 7; q++) { var _b = document.getElementById(['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan', 'scFabGps'][q]); if (_b) { var _r = _b.getBoundingClientRect(); var _bi = _b.querySelector('.sc-tb-ic') || _b.querySelector('.ic'); var _bl = _b.querySelector('.sc-tb-lb') || _b.querySelector('.lb'); var _g2 = (_bi && _bl) ? Math.round((_bl.getBoundingClientRect().top - _bi.getBoundingClientRect().bottom) * 10) / 10 : 'x'; _sig += Math.round(_r.width) + 'x' + Math.round(_r.height) + '@' + _g2 + ';'; } }
+      /* v3792 (owner 6:11, 'why do the icons still shake'): the old signature was built from MEASURED geometry
+         (each button's width/height and the icon-to-word gap). The writes this pass makes change exactly those numbers, so
+         the next 600 ms tick saw a different signature and wrote again - a measure -> write -> measure loop that never
+         settled, and the word moved 1-2 px for ever. The signature is now only what a real layout change changes: the
+         viewport, the language, the number of fab buttons and the font state. Nothing measured is in it. */
+      var _sig = window.innerWidth + 'x' + window.innerHeight + '|' + (document.documentElement.getAttribute('data-sc-lang') || '') + '|' + document.querySelectorAll('.fab-container .fab-btn').length + '|' + (function () { try { return (document.fonts && document.fonts.status) || '?'; } catch (e) { return '?'; } })();
       var _skipSix = (!force && _sig === _r2sig);
       _r2sig = _sig;
       var six = ['tbSelect', 'tbFit', 'tbUndo', 'tbRedo', 'tbRedraw', 'tbPan'];
@@ -5480,13 +5492,17 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         if (Math.abs(Math.round(ic.getBoundingClientRect().width * 10) / 10 - ih) > 0.15) { ic.style.setProperty('width', ih + 'px', 'important'); ic.style.setProperty('height', ih + 'px', 'important'); }
         /* the row's own writers (fitIconDown, the dock fitter) also touch these boxes on their own timers, so the 2 px is not
            assumed - it is measured after every write and corrected by exactly the distance that is still missing. */
-        lb.style.setProperty('margin-bottom', '0px', 'important');
-        bt.style.setProperty('gap', '0px', 'important');
-        bt.style.setProperty('justify-content', 'flex-start', 'important');
-        var _gap0 = lb.getBoundingClientRect().top - ic.getBoundingClientRect().bottom;
-        if (Math.abs(_gap0 - 2) > 0.05) {
+        _setIf(lb, 'margin-bottom', '0px', 'important');
+        _setIf(bt, 'gap', '0px', 'important');
+        _setIf(bt, 'justify-content', 'flex-start', 'important');
+        /* v3792: the 2 px gap is still measured and corrected, but only inside this pass - and this pass now runs only when
+           the signature above changed (a real width / language / font change), so the correction settles and stays. It used
+           to re-run on every 600 ms tick and each write changed the next measurement, which is the movement. */
+        for (var _ci = 0; _ci < 3; _ci++) {
+          var _gap0 = lb.getBoundingClientRect().top - ic.getBoundingClientRect().bottom;
+          if (Math.abs(_gap0 - 2) <= 0.05) break;
           var _mt = (parseFloat(getComputedStyle(lb).marginTop) || 0) + (2 - _gap0);
-          lb.style.setProperty('margin-top', _mt.toFixed(2) + 'px', 'important');
+          _setIf(lb, 'margin-top', _mt.toFixed(2) + 'px', 'important');
         }
       }
       var g = document.getElementById('scFabGps');
@@ -5495,12 +5511,12 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         if (gic && glb) {
           var gcs = getComputedStyle(g);
           var gInner = g.clientHeight - (parseFloat(gcs.paddingTop) || 0) - (parseFloat(gcs.paddingBottom) || 0);
-          glb.style.setProperty('top', '0px', 'important');
-          glb.style.setProperty('margin-top', '0px', 'important');
-          gic.style.setProperty('margin-bottom', '2px', 'important');
+          _setIf(glb, 'top', '0px', 'important');
+          _setIf(glb, 'margin-top', '0px', 'important');
+          _setIf(gic, 'margin-bottom', '2px', 'important');
           var wH = glb.getBoundingClientRect().height;
           var room = gInner - 2 - wH;
-          if (room > 4 && room < 17) gic.style.setProperty('height', Math.floor(room) + 'px', 'important');
+          if (room > 4 && room < 17) _setIf(gic, 'height', Math.floor(room) + 'px', 'important');
         }
       }
     } catch (e) {}
