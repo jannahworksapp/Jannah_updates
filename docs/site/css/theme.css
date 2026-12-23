@@ -1169,8 +1169,17 @@ html:root body #tbSelect#tbSelect, html:root body #tbPan#tbPan { padding-top: 1p
   #universalModal .m-btn, #universalModal button { word-break: keep-all !important; overflow-wrap: normal !important; hyphens: none !important; }
   /* v3789 (Main 23 Dec 16:59, choice (a)): on a narrow modal a button takes its natural width and the row wraps, instead of
      squeezing a label into 48 px and breaking it into five lines. Only the modal button row at <=320 is touched. */
-  #universalModal .m-row { flex-wrap: wrap !important; }
-  #universalModal .m-row .m-btn { flex: 0 1 auto !important; white-space: nowrap !important; min-width: 44px !important; }
+  /* v3790 (Main 23 Dec 17:06): the button row at <=320 is a 2 x 2 grid with equal widths, and a row that holds a single
+     button keeps it full width (the Close button had shrunk to the right). Nothing above 320 is touched. */
+  #universalModal .m-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
+  #universalModal .m-row .m-btn { width: 100% !important; white-space: nowrap !important; min-width: 44px !important; }
+  #universalModal .m-row .m-btn:only-child { grid-column: 1 / -1 !important; }
+  /* v3790 (Main 23 Dec 17:06): at 270 the table scrolled and a number showed without its first digits ("9500.000"). It now FITS:
+     9.5 px text and 2 px padding (still above the 9 px floor), the header words wrap between words and every number cell stays on
+     one line, so the table is exactly as wide as its box (measured 213 = 213) and nothing is cut or scrolled. */
+  #universalModal table.data-tbl { font-size: 9.5px !important; }
+  #universalModal table.data-tbl th { white-space: normal !important; padding: 2px !important; }
+  #universalModal table.data-tbl td { white-space: nowrap !important; padding: 2px !important; }
 }
 #universalModal.sc-hasHelp #modalTitle { padding-right: 112px !important; min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
 /* v274: dock tabs and the top tool row keep 44 wide; when the screen is narrower than their sum the row scrolls sideways instead of squeezing them */
