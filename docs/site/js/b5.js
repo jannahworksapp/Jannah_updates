@@ -1933,7 +1933,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3786';
+window.SC_VERSION = 'v3787';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2078,10 +2078,23 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
 // Active only when config license.mode === 'server'. In static mode: no-op,
 // UI stays hidden, nothing phones home. Polls the license server for
 // announcements / admin replies / version control, shows them via SC_notify.
+/* v3787 (Main 23 Dec 16:14): ONE request for config/settings.json per page load. Two modules asked for it - the license
+   block below with the normal cache and the license gate with cache:'no-store' - so every start paid two round trips
+   (measured on the live site: the second request started ~110 ms after the first and finished inside the boot window).
+   The single request keeps cache:'no-store', which is the freshness the license path relies on, and every caller reads
+   the same parsed object. Nothing else changes: same URL, same fields, same failure handling (null). */
+window.SC_cfgJson = window.SC_cfgJson || (function () {
+    let _p = null;
+    return function () {
+        if (!_p) _p = fetch('config/settings.json', { cache: 'no-store' }).then(r => (r && r.ok) ? r.json() : null).catch(() => null);
+        return _p;
+    };
+})();
 (function () {
     let base = null, appVersion = '';
     try {
-        fetch('config/settings.json').then(r => r.json()).then(cfg => {
+        window.SC_cfgJson().then(cfg => {
+            if (!cfg) return;
             appVersion = cfg.version || '';
             if (cfg.license && cfg.license.mode === 'server' && cfg.license.apiBase) {
                 base = cfg.license.apiBase;
@@ -3764,7 +3777,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     window.addEventListener('load', async () => {
         let settings = null;
         try {
-            settings = window.SC_cfgJson ? await window.SC_cfgJson() : await (await fetch('config/settings.json', { cache: 'no-store' })).json();
+            settings = window.SC_cfgJson ? await window.SC_cfgJson() : await (await fetch('config/settings.json', { cache: 'no-store' })).json(); /* v3787: the shared loader is now always defined above, so this is one request */
         } catch (e) { return; }
         const lc = settings && settings.license;
         if (!lc || lc.mode !== 'server' || !lc.apiBase) return;   // static mode: do nothing
