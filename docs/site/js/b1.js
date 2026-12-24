@@ -4242,12 +4242,15 @@ initMeasureAndCogoMenus();
                The short "5m x10" form and the .0 compaction are gone: 320 shows the full Arabic line exactly like 412.
                The room comes from the row's distribution, never from shortening the text. */
 
-            if (innerWidth <= 300) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3803 (Main 06:08, owner's clipping item): the short form that was already used below 300 is the one used up to 320
+               too - the longer "\u062a\u0643\u0628\u064a\u0631" form does not fit the cell at 301-320 with the longest values (measured 116.1 px
+               against 112.4 available). Same words the app already shows, no new term, no padding or place change. */
+            if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
             /* v3702 (Main 23:45, measured on 320: scrollWidth 162 against a 154 px cell, the last 8 px of the zoom number cut):
                the full line does not fit at 320 either. Per the owner's rule the WORDS are shortened, never the size - the
                definite article and the colon go, the word for zoom stays, and both numbers are untouched:
                "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" measures 154 = the cell exactly. 360 and 412 keep the full line as before. */
-            if (innerWidth <= 320) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
+            /* v3803: the 301-320 branch that carried "\u062a\u0643\u0628\u064a\u0631" is gone - that width range now takes the short form above. */
             /* v3712: at 360 the line with the word for zoom still overflows the cell by up to 12 px (measured: "\u0634\u0628\u0643\u064a\u0629 100m \u00b7 \u062a\u0643\u0628\u064a\u0631 \u00d70.58" = 138 against 126 usable), so 360 shows the two numbers with the grid word only, exactly as 320 does without the zoom word. */
             if (innerWidth <= 360) return '\u202B' + '\u0634\u0628\u0643\u064a\u0629 ' + '\u2066' + g + '\u2069 \u00b7 \u2066\u00d7' + z + '\u2069' + '\u202C';
             return '\u202B' + '\u0634\u0628\u0643\u064a\u0629: \u2066' + g + '\u2069 \u00b7 \u0627\u0644\u062a\u0643\u0628\u064a\u0631 \u2066\u00d7' + z + '\u2069' + '\u202C';
