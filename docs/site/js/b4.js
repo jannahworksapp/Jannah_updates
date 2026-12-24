@@ -859,7 +859,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             '<div class="sc-pg-row"><div class="sc-pg-ic">' + icon + '</div><div><b>' + title + '</b><p>' + desc + '</p></div></div>';
         ov.innerHTML =
             '<div class="sc-pg-card">' +
-            '<h2>JannahCAD</h2>' +
+            '<h2>JanH CAD &amp; GPS</h2>' +
             '<p class="sc-pg-sub">'+bi('Before you start, the app asks for these permissions. It works without them, but these features need them:','قبل البدء يطلب التطبيق هذه الأذونات. يعمل بدونها لكن هذه الميزات تحتاجها:')+'</p>' +
             row((window.SC_ico||(()=>''))('pin'), bi('Location (GPS)','الموقع (الموقع)'), bi('Shows your position on the drawing, stakeout guidance, and GPS point capture. Your position never leaves this device.','يعرض موقعك على الرسم وإرشاد التوقيع والتقاط نقاط الموقع. موقعك لا يغادر هذا الجهاز.')) +
             row((window.SC_ico||(()=>''))('bell'), bi('Notifications','الإشعارات'), bi('Alerts: app update ready, export finished, GPS signal found or lost. On iPhone this works only if you add the app to your Home Screen.','تنبيهات: التحديث جاهز، اكتمل التصدير، ظهور أو فقدان إشارة الموقع.')) +

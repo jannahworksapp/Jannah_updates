@@ -1,6 +1,6 @@
 {
-  "name": "JanH CAD GPS | Survey, CAD & Engineering Tools",
-  "short_name": "JanH CAD GPS",
+  "name": "JanH CAD & GPS | Survey, CAD & Engineering Tools",
+  "short_name": "JanH CAD & GPS",
   "description": "Survey, CAD and engineering tools on your phone: draw, measure, COGO, stakeout, GPS, areas and volumes, import and export. Works offline.",
   "start_url": "./index.html",
   "scope": "./",

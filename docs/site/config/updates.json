@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3822",
-  "releaseNotes": "v3822: السحب والزوم بقوا بلاطة من الفريم الجاهز بدل إعادة رسم 51,807 عنصر لكل حركة إصبع — نفس الصورة بالحرف بعد رفع الإصبع.",
+  "latestVersion": "v3823",
+  "releaseNotes": "v3823: اسم التطبيق في الهيدر بقى JanH CAD & GPS بالإنجليزي — كلمة الموقع العربي اتشالت من الاسم. مفيش أي تغيير تاني.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

@@ -17,15 +17,15 @@ setTimeout(function(){try{localStorage.setItem('sc_boot','0')}catch(e){}},7000);
 window.SC_verText=function(){var n=Date.now();if(window.__scVerP&&n-(window.__scVerT||0)<2000)return window.__scVerP;window.__scVerT=n;window.__scVerP=fetch('js/version.js?_='+n,{cache:'no-store'}).then(function(r){return r.text();}).catch(function(){return '';});return window.__scVerP;};
 window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__scCfgP=fetch('config/settings.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return window.__scCfgP;};
 </script>
-<script src="js/b1.js?v=v3822" defer></script>
+<script src="js/b1.js?v=v3823" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>JanH CAD GPS | Survey</title>
+    <title>JanH CAD &amp; GPS | Survey</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0c1f2b">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="JanH CAD GPS">
+    <meta name="apple-mobile-web-app-title" content="JanH CAD &amp; GPS">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <style>
@@ -95,7 +95,7 @@ window.addEventListener('unhandledrejection',function(e){try{errs.push('PROMISE 
 function ok(){return !!document.getElementById('cadCanvas')&&typeof entities!=='undefined'&&window.__sc_started!==false}
 function show(){if(document.getElementById('scRecov'))return;var d=document.createElement('div');d.id='scRecov';d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#0a0e14;color:#f3f6f9;font:15px/1.5 system-ui,sans-serif;padding:22px;overflow:auto;box-sizing:border-box';
 var m=(errs.slice(0,6).join('\n')||'no error captured (slow or blocked network?)').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-d.innerHTML='<div style="font-weight:700;font-size:20px;color:#e6c36a">JanH CAD GPS</div><div style="margin:10px 0">The app did not start. Your saved drawings are safe.<br><span dir="rtl">التطبيق لم يبدأ. رسوماتك المحفوظة آمنة.</span></div><div style="font-size:12px;color:#8b949e;white-space:pre-wrap;word-break:break-all;margin-bottom:14px">'+(window.SC_VERSION||'no version')+' | '+Math.round((Date.now()-t0)/1000)+'s\n'+m+'</div><button id="scRcA" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#238636;color:#fff">Try again / إعادة المحاولة</button><button id="scRcB" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#1f6feb;color:#fff">Reload fresh app files (keeps drawings) / تحديث ملفات التطبيق</button>';
+d.innerHTML='<div style="font-weight:700;font-size:20px;color:#e6c36a">JanH CAD &amp; GPS</div><div style="margin:10px 0">The app did not start. Your saved drawings are safe.<br><span dir="rtl">التطبيق لم يبدأ. رسوماتك المحفوظة آمنة.</span></div><div style="font-size:12px;color:#8b949e;white-space:pre-wrap;word-break:break-all;margin-bottom:14px">'+(window.SC_VERSION||'no version')+' | '+Math.round((Date.now()-t0)/1000)+'s\n'+m+'</div><button id="scRcA" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#238636;color:#fff">Try again / إعادة المحاولة</button><button id="scRcB" style="display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:0;border-radius:10px;background:#1f6feb;color:#fff">Reload fresh app files (keeps drawings) / تحديث ملفات التطبيق</button>';
 document.body.appendChild(d);
 document.getElementById('scRcA').onclick=function(){location.reload()};
 document.getElementById('scRcB').onclick=function(){this.textContent='...';var f=function(){location.replace(location.pathname+'?fresh='+Date.now())};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf('sc-v')===0}).map(function(x){return caches.delete(x)}))}):0]).then(f,f)}catch(e){f()}setTimeout(f,3000)}}
@@ -140,7 +140,7 @@ setTimeout(chk,12000)})();</script>
 <div id="scSplTop" style="padding:0 20px;margin:16px 0 0;text-align:center;max-width:90%;">
 <div id="scSplRel"><div style="font-family:'SC Ruqaa','SC Naskh','Noto Naskh Arabic',serif;font-size:31px;line-height:1.8;white-space:nowrap;color:#e6c36a;direction:rtl;">بسم الله الرحمن الرحيم</div>
 <div style="margin-top:4px;font:italic 600 17px Georgia,'Times New Roman','Noto Serif',serif;color:#bfe3dc;letter-spacing:.4px;">In The Name of Allah</div></div></div>
-<div id="scSplBlurb" style="display:none;padding:0 22px;max-width:100%;box-sizing:border-box;text-align:center"><div style="font:bold 28px system-ui,sans-serif;color:#e6c36a;letter-spacing:.3px;">JanH CAD GPS</div>
+<div id="scSplBlurb" style="display:none;padding:0 22px;max-width:100%;box-sizing:border-box;text-align:center"><div style="font:bold 28px system-ui,sans-serif;color:#e6c36a;letter-spacing:.3px;">JanH CAD &amp; GPS</div>
 <div style="margin-top:4px;font:bold 15px system-ui,sans-serif;color:#f3f6f9;">Precision tools for the field</div>
 <div id="scSplDesc" data-no-i18n="1" style="margin-top:8px;font:13px/1.5 system-ui,sans-serif;color:#bfe3dc;">Draw, measure, compute, export - precision in your pocket.</div><script>/* v3693 (owner 22/12): the line above the icon says the same thing in the interface's own language, at the same size and place. Text only. */(function(){var d=document.getElementById("scSplDesc");if(!d)return;var ar=function(){try{return (localStorage.getItem("sc_lang")||"en")==="ar";}catch(e){return false;}};var set=function(){var t=ar()?"Draw, measure, compute, export - precision in your pocket.":"Draw, measure, compute, export - precision in your pocket.";if(d.textContent!==t)d.textContent=t;};set();setTimeout(set,1200);setTimeout(set,3000);})();</script>
 </div>
@@ -154,8 +154,8 @@ var r=!!(window.SC_FLAGS&&window.SC_FLAGS.religiousText);
 rel.parentNode.style.display='none';bl.style.display='block';return r;}
 if(!scSplashCopy()){var _n=0,_iv=setInterval(function(){if(window.SC_FLAGS||++_n>60){clearInterval(_iv);scSplashCopy();}},50);}})();</script>
 <div id="scSplMid">
-<img id="scSplLogo" src="icons/logo.svg" alt="JanH CAD GPS" width="216" height="216" style="width:min(216px,27vh);height:min(216px,27vh)">
-<div id="scSplApp" data-no-i18n="1">JanH CAD GPS</div>
+<img id="scSplLogo" src="icons/logo.svg" alt="JanH CAD &amp; GPS" width="216" height="216" style="width:min(216px,27vh);height:min(216px,27vh)">
+<div id="scSplApp" data-no-i18n="1">JanH CAD &amp; GPS</div>
 <div id="scSplTag" data-no-i18n="1">Everything You Need</div>
 <div id="scSplDev">Eng. Mohamed Saeed Hammad</div>
 </div>
@@ -191,7 +191,7 @@ Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().
      ========================================== -->
 <div class="top-ribbon">
     <div class="ribbon-row1">
-        <div class="app-title" data-no-i18n="1">JanH CAD GPS</div>
+        <div class="app-title" data-no-i18n="1">JanH CAD &amp; GPS</div>
         <div class="sys-group">
             <button class="sys-btn green" onclick="SC_openFile()">OPEN</button>
             <button class="sys-btn green" onclick="openDynamicModal('import')">IMPORT</button>
@@ -344,7 +344,7 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b2.js?v=v3822" defer></script>
+<script src="js/b2.js?v=v3823" defer></script>
 
 
 
@@ -355,25 +355,7 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b3.js?v=v3822" defer></script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<script src="js/b4.js?v=v3822" defer></script>
+<script src="js/b3.js?v=v3823" defer></script>
 
 
 
@@ -391,6 +373,7 @@ if ('serviceWorker' in navigator) {
 
 
 
+<script src="js/b4.js?v=v3823" defer></script>
 
 
 
@@ -399,7 +382,24 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b5.js?v=v3822" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="js/b5.js?v=v3823" defer></script>
 
 
 
