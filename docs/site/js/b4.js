@@ -2152,6 +2152,10 @@ window.SC_acadText = function (t) {
     /* v3701 (Main 23:36, measured): the toast was created at bottom:86px and covered the command row's readout (.pr,
        [3,739.5,209x25]) by 17.9 of its 25 px and 195.5 of its 209 px for ~2 s. Its bottom edge now sits 4 px above the
        readout's top edge (915-180 = 735 < 739.5). Size, shape, colour, text and timing are unchanged. */
+    /* v3814 (Main 24 Dec 13:16, measured): every toast added its own touchstart listener to #cadCanvas and never removed
+       it when the toast timed out by itself, so three opens left nine listeners on the same canvas and the old toast
+       elements stayed reachable. One listener for the whole session now, and it dismisses whichever toast is up. */
+    let _toastEl = null, _toastCv = null;
     window.SC_toast = function (msg, ms, ar) {
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
@@ -2162,8 +2166,13 @@ window.SC_acadText = function (t) {
         try { _tAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (document.documentElement.lang === 'ar'); } catch (e) { }
         t.textContent = _tAr && ar ? ar : (window.SC_bi ? window.SC_bi(msg) : msg);
         if (ar && !_tAr) { const ad = document.createElement('div'); ad.setAttribute('dir', 'rtl'); ad.style.cssText = 'text-align:right;color:#7ee787;border-top:1px solid #30363d;margin-top:6px;padding-top:6px;'; ad.textContent = ar; t.appendChild(ad); } t.onclick = () => t.remove(); document.body.appendChild(t);
-        setTimeout(() => { if (t.parentNode) t.remove(); }, ms || 9000);
-        const cv = document.getElementById('cadCanvas'); if (cv) cv.addEventListener('touchstart', () => { if (t.parentNode) t.remove(); }, { once: true, passive: true });
+        _toastEl = t;
+        setTimeout(() => { if (t.parentNode) t.remove(); if (_toastEl === t) _toastEl = null; }, ms || 9000);
+        const cv = document.getElementById('cadCanvas');
+        if (cv && _toastCv !== cv) {
+            _toastCv = cv;
+            cv.addEventListener('touchstart', () => { const el = _toastEl; if (el && el.parentNode) { el.remove(); _toastEl = null; } }, { passive: true });
+        }
     };
     const baseName = n => String(n || 'Project').replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '') || 'Project';
     const uniq = (nm, s) => { let n = nm, i = 2; while (s.list[n]) n = nm + ' ' + (i++); return n; };
