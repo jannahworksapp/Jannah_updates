@@ -724,7 +724,7 @@
   ].join('');
   document.head.appendChild(s);
   function add(){const c=document.querySelector('.fab-container');if(!c||document.getElementById('scFabGps'))return;
-    const b=document.createElement('button');b.className='fab-btn';b.id='scFabGps';b.innerHTML='<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g stroke="#3fb950"><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g><circle cx="12" cy="12" r="1.6" fill="#3fb950" stroke="none"/></svg></span><span class="lb">GPS POINT</span>';
+    const b=document.createElement('button');b.className='fab-btn';b.id='scFabGps';b.innerHTML='<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><g stroke="#3fb950"><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g><circle cx="12" cy="12" r="1.6" fill="#3fb950" stroke="none"/></svg></span><span class="lb" data-no-i18n="1">GPS</span>';
     const isOn=()=>typeof gpsWatchId!=='undefined'&&gpsWatchId!==null;
     const hasFix=()=>isOn()&&typeof liveGpsPos!=='undefined'&&!!liveGpsPos;
     const upd=()=>{const on=isOn(),fix=hasFix();
@@ -734,8 +734,21 @@
          by 2,156 px inside x 257-278 / y 63-83, the label box, with no touch and no toggle. The state is now the guard:
          nothing is written while on/fix/language are the same, so the label is still and still shows the real state.
          Same text, same colours, same size, same place. */
+      /* v3796: the icon's colour is re-asserted on every tick (it writes only when the value differs) because another pass
+         repaints this icon with the lit colour, which would otherwise undo the dim state the moment the state guard closes. */
+      const _icEl=b.querySelector('.ic');const _sv=_icEl&&_icEl.querySelector('svg');
+      if(_sv){const _col=on?'#ff8a8a':'#6e7681'; /* lit = the colour the icon already carries, dim = the app's muted grey */const _g=_sv.querySelector('g');if(_g&&_g.getAttribute('stroke')!==_col)_g.setAttribute('stroke',_col);
+        const _dot=_sv.querySelector('circle[fill]');if(_dot&&_dot.getAttribute('fill')!==_col)_dot.setAttribute('fill',_col);}if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+      /* v3796: the word is re-asserted every tick too (a write only when it differs): the i18n pass translates the tile's
+         initial text after the first tick and the state guard would otherwise leave that translation on the tile. */
+      try{const _lb0=b.querySelector('.lb');if(_lb0){const _arNow=(document.documentElement.getAttribute('data-sc-lang')==='ar')||(function(){try{return localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+        const _t0=_arNow?'\u0627\u0644\u0645\u0648\u0642\u0639':'GPS';if((_lb0.textContent||'').trim()!==_t0)_lb0.textContent=_t0;}}catch(e){}
       const _st=on+'|'+fix+'|'+(document.documentElement.getAttribute('data-sc-lang')||'');if(upd.__st===_st)return;upd.__st=_st;
-      const lb=b.querySelector('.lb');const _enTxt=!on?'GPS: OFF':(fix?'GPS: ON':'GPS: WAIT');const _arTxt=!on?'GPS: \u0625\u064a\u0642\u0627\u0641':(fix?'GPS: \u062a\u0634\u063a\u064a\u0644':null);if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+      /* v3796 (owner 24 Dec 05:29: 'delete the word OFF completely and let the icon be a lit colour and a dim colour'): the tile
+         no longer carries a state word in either language - it reads GPS / \u0627\u0644\u0645\u0648\u0642\u0639 in every state - and the state shows on
+         the icon: the lit colour while GPS is running, the muted colour while it is off. Tile size, place and the label size are
+         untouched. */
+      const lb=b.querySelector('.lb');const _enTxt='GPS';const _arTxt='\u0627\u0644\u0645\u0648\u0642\u0639';
       /* v3623 (Main 20:06): this timer used to write the English back into the label every 500 ms. In Arabic the label is
          marked data-ar-shown (which switches its ::after off) while the English child is hidden by [data-sc-ar-only] .sc-en,
          so the tile showed no text at all. In Arabic the timer now writes the Arabic into the label itself and leaves no
@@ -1948,7 +1961,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3795';
+window.SC_VERSION = 'v3796';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
