@@ -1968,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3838';
+window.SC_VERSION = 'v3839';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2404,8 +2404,8 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     function resetLayers() { try { if (window.SC_tempMarks) window.SC_tempMarks.length = 0; } catch (_) {} try { layers.clear(); layers.set('0', { color: '#8b949e', visible: true, locked: false }); layers.set('POINTS', { color: '#ffd54f', visible: true, locked: false }); layers.set('LINES', { color: '#58a6ff', visible: true, locked: false }); layers.set('DESIGN', { color: '#3fb950', visible: true, locked: false }); } catch (_) {} }
     window.SC_resetLayers = resetLayers;
     function snapshot() {
-        if (entities.length > BIG_N) return { entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
-        return { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
+        if (entities.length > BIG_N) return { view: (function () { try { return { s: scale, x: offsetX, y: offsetY }; } catch (e) { return null; } })(), entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
+        return { view: (function () { try { return { s: scale, x: offsetX, y: offsetY }; } catch (e) { return null; } })(), entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
     }
     function drawingInfo(d) {
         const n = d.big ? d.items : (d.entities || []).length;
@@ -2439,7 +2439,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         window.SC_saveOK = okStore; window.SC_saveBig = !!s.list[nm].big; window.SC_saveBigOnly = !okStore && !!s.list[nm].big;
         if (okStore) { window.SC_dirty = false; try { bigDel('__recovery'); } catch (_) {} }
         if (s.list[nm].big) {
-            bigSchedule(nm, { entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} }, !!window.SC_bigNow);
+            bigSchedule(nm, { view: (function () { try { return { s: scale, x: offsetX, y: offsetY }; } catch (e) { return null; } })(), entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {} }, !!window.SC_bigNow);
             try { localStorage.removeItem('SurveyCAD_Backup'); } catch (_) {}
         /* v3567 (Main 06:39): the home tile shows the real count after a save. A tile is built from the store when the
            home screen is drawn; a save that lands while the home screen is already up left the old numbers on it
@@ -2495,9 +2495,16 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys;
             resetLayers(); RL(dd.layers); RLT(dd.ltypes); window.SC_clayerRestore(dd);
             const s2 = store(); s2.current = name; saveStore(s2);
-            zoomExtents();
-            render();
-            cmdPrompt.innerText = 'OPENED: ' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
+            /* v3839 (owner item 6, Main 00:35): opening a saved drawing (and the restart after an update) put the board back
+               at the whole-drawing fit, so the owner lost the zoom and place he was working at. The view he left is saved
+               with the drawing (snapshot / bigSchedule) and restored here; a drawing saved without a view still falls back
+               to the fit, so nothing changes for old files. */
+            try {
+                if (dd.view && isFinite(dd.view.s) && dd.view.s > 0 && isFinite(dd.view.x) && isFinite(dd.view.y)) {
+                    scale = dd.view.s; offsetX = dd.view.x; offsetY = dd.view.y; render();
+                } else { zoomExtents(); render(); }
+            } catch (e) { zoomExtents(); render(); }
+            cmdPrompt.innerText = 'OPENED:' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
         };
         const chk = dd => warnCount(name, d.items, dd);
         if (d.big) {
@@ -2720,7 +2727,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             const st = store(), cd = st.current && st.list[st.current];
             if (cd && cd.big && !entities.length) {
                 const nm = st.current;
-                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = (dd && dd.unitSet) ? (dd.unit || '') : unitFor(dd, cd); entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); window.SC_clayerRestore(dd); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { zoomExtents(); render(); } catch (_) {} cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
+                bigGet(nm).then(dd => { if (dd && dd.entities && !entities.length) { try { if ((cd.impV || 0) < (window.SC_IMPV || 0) && dd.entities.length > 3000 && !localStorage['sc_impn_' + nm]) { localStorage['sc_impn_' + nm] = '1'; setTimeout(() => { if (window.SC_toast) SC_toast(window.SC_tv('⚠ "{name}" was saved by an older version of the app. If it came from a DWG file, open that DWG file again once: the new version reads more of it (dimensions, hatch fills, colors, attribute text). Your saved copy is not changed until you save.', { name: nm }), 14000); }, 3000); } } catch (_) {} window.SC_dwgUnit = (dd && dd.unitSet) ? (dd.unit || '') : unitFor(dd, cd); entities = dd.entities; idTags = dd.idTags || new Array(); BigMem[nm] = dd; warnCount(nm, cd.items, dd); RL(dd.layers); window.SC_clayerRestore(dd); if (dd.sys && COORD_SYSTEMS.has(dd.sys)) activeCoordSys = dd.sys; if (window.SC_resetHistory) SC_resetHistory(); try { /* v3839 (owner item 6): after an update or a reload the board came back zoomed to the whole drawing - the view the owner left is restored instead, and only a project saved without a view falls back to the fit. */ if (dd.view && isFinite(dd.view.s) && dd.view.s > 0 && isFinite(dd.view.x) && isFinite(dd.view.y)) { scale = dd.view.s; offsetX = dd.view.x; offsetY = dd.view.y; render(); } else { zoomExtents(); render(); } } catch (_) {} cmdPrompt.innerText = 'LAST PROJECT RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'; } else if (!entities.length) { try { const __f = () => { if (!entities.length && window.SC_toast) window.SC_toast(window.SC_tv('\u2716 The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); }; __f(); setTimeout(__f, 12000); setTimeout(__f, 30000); cmdPrompt.innerText = '\u2716 Saved data of ' + nm + ' not found'; } catch (_) {} } }).catch(e => { try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ Could not read the saved data of "{name}": {err}', { name: nm, err: (e && e.message || e) }), 14000); } catch (_) {} });
             }
         } catch (_) {} };
         recoverOrphans().then(restoreCur, restoreCur);
