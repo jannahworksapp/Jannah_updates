@@ -3401,6 +3401,14 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const m = document.getElementById('universalModal');
         if (m && m.style.display === 'block') return;
         if (document.body.classList.contains('sc-home-on')) return;
+        /* v3829 (Main 24 Dec, the one gap the measured select cycle left: Ctrl+A did nothing). A keyboard shortcut only -
+           no button, no strip, no pixel: it does exactly what the quick menu's Select All chip does. */
+        if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'a' || ev.key === 'A')) {
+            ev.preventDefault();
+            entities.forEach((e, i) => { if (window.SC_entVisible(e)) selectedIndices.add(i); });
+            refreshCount(); cmdPrompt.innerText = selectedIndices.size + ' selected'; render();
+            return;
+        }
         if (ev.key === 'Escape') { selectedIndices.clear(); hideQuickMenu(); if (ctx2) ctx2.style.display = 'none'; if (typeof setPanMode === 'function') setPanMode(); render(); }
         else if (ev.key === 'Enter' || ev.key === ' ') { if (ev.__scE) return; if (activeTool === 'select' || activeTool === 'pan') { ev.preventDefault(); repeatLast(); } }
     });

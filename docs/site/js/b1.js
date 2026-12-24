@@ -2068,7 +2068,23 @@ const _scHatchRaw = function (ent, F) {
         return { circles: circles, tris: tris, alpha: 1, lw: 1.5 / scale };
     }
     let dense = false;
-    (h.l || []).forEach(L => {
+    /* v3829 (Main 24 Dec, the DXF hatch/pattern item): some imported hatches carry their pattern only in the DXF pattern
+       object h.p ({n, solid, l:[{a in DEGREES, bx, by, ox, oy, d}]}) and have no h.l at all. The plan then had no geometry,
+       and the frame painted the area SOLID - measured on JannahCAD_Project.dxf: at fit zoom 21 hatches drawn, 6 patterned
+       and 15 solid. The families are derived here from h.p the same way the importer derives h.l (angle in radians, spacing
+       = the length of the offset vector, origin = the pattern base point), so a hatch that already has h.l is untouched. */
+    let _hl = h.l;
+    if ((!_hl || !_hl.length) && h.p && h.p.l && h.p.l.length) {
+        _hl = [];
+        for (let i = 0; i < h.p.l.length; i++) {
+            const Q = h.p.l[i]; if (!Q) continue;
+            const ox = +Q.ox || 0, oy = +Q.oy || 0;
+            const sp = Math.hypot(ox, oy);
+            if (!(sp > 0)) continue;
+            _hl.push({ a: (+Q.a || 0) * Math.PI / 180, ox: (+Q.bx || 0), oy: (+Q.by || 0), sp: sp });
+        }
+    }
+    (_hl || []).forEach(L => {
         const spx = L.sp * scale; const ux = Math.cos(L.a), uy = -Math.sin(L.a), nx = -uy, ny = ux; // screen dir and normal
         if (spx < 2.5) { dense = true; return; }
         const o = { x: offsetX + L.ox * scale, y: offsetY - L.oy * scale }; const ob = o.x * nx + o.y * ny;
