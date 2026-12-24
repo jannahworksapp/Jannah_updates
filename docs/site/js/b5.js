@@ -1968,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3817';
+window.SC_VERSION = 'v3818';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2333,9 +2333,39 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     };
     (function () { try { const r0 = window.render; if (typeof r0 === 'function' && !r0.__j) { const w = function () { try { window.SC_journalSync(); } catch (_) { } return r0.apply(this, arguments); }; w.__j = 1; window.render = w; } } catch (_) { } })();
     const bigPend = {};
+    /* v3818 (Main 24 Dec 14:02, measured): BigMem is the in-memory copy of every big drawing saved in this session, and
+       nothing removed an entry when another board became current. Measured after two opens: bigStore.mem held
+       {b3: 51807, "b3 2": 51807} and the JS heap went 53 -> 116 MB, +50 MB per open. A board that is not current and
+       whose write to device storage has COMPLETED needs nothing in memory - bigGet(name) reads it back unchanged.
+       bigWritten is set only after a put resolved, so an entry is never dropped while its data exists only in memory.
+       The current board is never touched, and a pending write is never dropped. */
+    const bigWritten = {};
+    /* v3818 (Main 24 Dec 14:18): keep at most two boards in memory - the one on screen and the one before it - so the
+       ordinary back-and-forth never has to read from device storage. Two earlier variants were rejected by the switch
+       test: dropping the previous board broke switching back, and forcing a write at switch time tripped the app's own
+       SC_bigSaving guard so the switch did not happen at all. This one never writes and never touches the switch path:
+       a timer drops an entry only after its own save has ALREADY completed (bigWritten) and it is not one of the two
+       most recent. Nothing is ever dropped while its data is only in memory. */
+    const bigOrder = [];
+    function bigTrim(cur) {
+        try {
+            const names = Object.keys(BigMem);
+            if (names.length <= 2) return;
+            const keep = {};
+            if (cur) keep[cur] = 1;
+            for (let i = bigOrder.length - 1; i >= 0 && Object.keys(keep).length < 2; i--) { const k = bigOrder[i]; if (BigMem[k]) keep[k] = 1; }
+            names.forEach(k => {
+                if (keep[k]) return;
+                if (!bigWritten[k] || bigPend[k]) return;   // bigWritten is set only after the put resolved, so a fired timer is not 'pending'
+                delete BigMem[k];
+                const i2 = bigOrder.indexOf(k); if (i2 >= 0) bigOrder.splice(i2, 1);
+            });
+        } catch (_) { }
+    }
+    try { setInterval(function () { try { bigTrim(null); } catch (_) { } }, 5000); } catch (_) { }
     function bigSchedule(name, data, now) {
-        BigMem[name] = data; clearTimeout(bigTimers[name]); delete bigPend[name];
-        const go = () => { delete bigPend[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
+        BigMem[name] = data; if (bigOrder.indexOf(name) < 0) bigOrder.push(name); clearTimeout(bigTimers[name]); delete bigPend[name];
+        const go = () => { delete bigPend[name]; delete bigTimers[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { bigWritten[name] = 1; window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
     function thumbSample(ents) { const k = Math.max(1, Math.floor(ents.length / 150)), out = []; for (let i = 0; i < ents.length && out.length < 150; i += k) { const e = ents[i]; if (e.type === 'point' || e.type === 'line' || e.type === 'pline') out.push(e); } return out; }
@@ -2471,9 +2501,9 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         };
         const chk = dd => warnCount(name, d.items, dd);
         if (d.big) {
-            if (BigMem[name]) { apply(BigMem[name]); chk(BigMem[name]); return true; }
+            if (BigMem[name]) { apply(BigMem[name]); chk(BigMem[name]); bigTrim(name); return true; }
             if (window.SC_toast) window.SC_toast('Loading large drawing ' + name + ' (' + d.items + (d.items === 1 ? ' item' : ' items') + ') ...', 8000);
-            Promise.race([bigGet(name).then(dd => (dd && dd.entities) ? dd : recoverOrphans().then(() => bigGet(name))), new Promise((_, rj) => setTimeout(() => rj(new Error('device storage did not answer in 30 s')), 30000))]).then(dd => { if (!dd || !dd.entities) { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); return; } BigMem[name] = dd; apply(dd); chk(dd); }).catch(e => { if (window.SC_toast) window.SC_toast('\u2716 Could not load ' + name + ': ' + (e && e.message || e), 9000); });
+            Promise.race([bigGet(name).then(dd => (dd && dd.entities) ? dd : recoverOrphans().then(() => bigGet(name))), new Promise((_, rj) => setTimeout(() => rj(new Error('device storage did not answer in 30 s')), 30000))]).then(dd => { if (!dd || !dd.entities) { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ The saved data of "{name}" ({items} items) was not found on this device. The board is empty because of that, not because it was cleared.', { name: nm, items: (cd.items || '?') }), 14000); return; } BigMem[name] = dd; apply(dd); chk(dd); bigTrim(name); }).catch(e => { if (window.SC_toast) window.SC_toast('\u2716 Could not load ' + name + ': ' + (e && e.message || e), 9000); });
             return true;
         }
         apply(d);
@@ -2512,7 +2542,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             const nm = await SC_ask('New drawing name:', 'Site ' + new Date().toISOString().slice(0, 10));
             if (!nm) return;
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
-            const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
+            const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2); bigTrim(nm);
             zoomExtents(); render();
             cmdPrompt.innerText = 'NEW DRAWING: ' + nm;
             closeModal(); openManager();
@@ -2540,7 +2570,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
                     if (obj.sys && COORD_SYSTEMS.has(obj.sys)) activeCoordSys = obj.sys;
                     window.SC_dwgUnit = (typeof obj.unit === 'string') ? obj.unit : '';
                     RL(obj.layers); RLT(obj.ltypes); window.SC_clayerRestore(obj);
-                    const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
+                    const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2); bigTrim(nm);
                     zoomExtents(); render();
                     cmdPrompt.innerText = 'OPENED FILE: ' + nm;
                     closeModal(); openManager();
@@ -2678,7 +2708,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
                 if (ex && Array.isArray(ex.entities) && ex.entities.length) { openDrawing(nm); return; }
             } catch (_) {}
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
-            const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2);
+            const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2); bigTrim(nm);
             zoomExtents(); render();
             cmdPrompt.innerText = 'NEW DRAWING: ' + nm;
         }
