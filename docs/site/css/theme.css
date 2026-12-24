@@ -1442,7 +1442,7 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    20.9 at 412 and 25.7 at 360, but only 13.8 at 341 and -0.8 at 320 (the longest line already reaches the bar edge there in
    v3797). So the shift is 16 px at 412 and above, 9 px from 341 to 360, and none anywhere else - those widths keep the exact
    v3797 place rather than clip a character. The cell, the command field and the button keep their boxes. */
-.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: none; }
+.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; transform: none; }
 @media (min-width: 341px) and (max-width: 360px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: translateX(-9px); } }
 @media (min-width: 412px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: translateX(-16px); } }
 

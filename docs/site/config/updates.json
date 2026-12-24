@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3801",
-  "releaseNotes": "v3801: إصلاح قص قراءة الشبكية/الزوم — الحركة بقت ١٦ بكسل عند ٤١٢ و٩ من ٣٤١ لـ٣٦٠، وباقي المقاسات رجعت لمكان v3797 بدل ما تقصّ حرف.",
+  "latestVersion": "v3802",
+  "releaseNotes": "v3802: إرجاع مسافة القراءة الأصلية (53px) اللي اتشالت بالغلط في v3801، مع الحركة الآمنة ١٦ بكسل عند ٤١٢ و٩ من ٣٤١ لـ٣٦٠.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
