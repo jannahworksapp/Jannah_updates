@@ -2041,6 +2041,87 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const r = window.SC_ic0(icon, title);
         return (typeof r === 'string' && r.indexOf('<svg') === 0) ? own(r, String(title || '')) : r;
     };
+    /* v3841 (owner: the icon slot showed an empty box on Android without an emoji font): every emoji that a command
+       row can carry now has an internal SVG of the same 24-unit stroke style, so no row ever falls back to a pictograph.
+       The words and the order of every row are untouched - only the glyph in the icon slot changes. */
+    const EMO = {
+        '📋': 'doc', '📄': 'doc', '📃': 'doc', '📝': 'pencil', '🧾': 'doc', '📊': 'chart', '📈': 'chart',
+        '📂': 'folder', '📁': 'folder', '🗂️': 'folder', '🗂': 'folder', '🗺️': 'map', '🗺': 'map',
+        '💾': 'save', '📥': 'down', '📤': 'up', '🔍': 'search', '🔎': 'search',
+        '📍': 'pin', '🎯': 'target', '⚙️': 'gear', '⚙': 'gear', '🛠️': 'gear',
+        '✏️': 'pencil', '✎': 'pencil', '🗑️': 'trash', '🗑': 'trash', '🧹': 'broom',
+        '❓': 'help', '❔': 'help', 'ℹ️': 'info', '🌐': 'globe', '🌍': 'globe', '🌎': 'globe',
+        '🧮': 'calc', '➗': 'calc', '✖️': 'close', '📱': 'phone', '📟': 'device', '🖨️': 'printer',
+        '🖼': 'image', '🖼️': 'image', '📏': 'ruler', '📐': 'ruler', '🔢': 'list', '🏷️': 'tag',
+        '🆕': 'plus', '➕': 'plus', '🧲': 'magnet', '🧭': 'compass', '⛓️': 'link', '⛓': 'link',
+        '✂️': 'scissors', '✂': 'scissors', '🔀': 'swap', '↔️': 'swap', '↔': 'swap', '↗️': 'arrowNE',
+        '↩️': 'undo', '↪️': 'redo', '〰️': 'wave', '⛰️': 'mountain', '🏔️': 'mountain',
+        '🎚️': 'slider', '⏱️': 'clock', '🩺': 'health', '🔤': 'text', '🅣': 'text', '🛰️': 'satellite',
+        '🖐️': 'hand', '⭐': 'star', '▦': 'grid',
+        '⬚': 'rect', '⬠': 'poly', '◯': 'circle', '⊥': 'perp', '▭': 'rect', '◱': 'rect', '◠': 'arc',
+        '∠': 'angle', '●': 'dot', '⧉': 'copy', '↻': 'rotate', '⇆': 'swap', '⤡': 'scale', '⤢': 'scale',
+        '✕': 'close', '✖': 'close', '✓': 'check'
+    };
+    const EMO_SVG = {
+        doc: D('<path d="M6 3h8l4 4v14H6z"/>') + Y('<path d="M14 3v4h4M9 12h6M9 16h6"/>'),
+        chart: D('<path d="M4 20V4M4 20h16"/>') + Y('<path d="M8 16v-5M12 16V8M16 16v-8"/>'),
+        folder: D('<path d="M3 6h7l2 2h9v11H3z"/>'),
+        map: D('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/>') + Y('<path d="M9 4v14M15 6v14"/>'),
+        save: D('<path d="M4 4h13l3 3v13H4z"/>') + Y('<path d="M8 4v6h8V4M8 20v-6h8v6"/>'),
+        down: D('<path d="M12 3v12"/>') + Y('<path d="M7 10l5 5 5-5M4 20h16"/>'),
+        up: D('<path d="M12 21V9"/>') + Y('<path d="M7 14l5-5 5 5M4 4h16"/>'),
+        search: D('<circle cx="10.5" cy="10.5" r="6"/>') + Y('<path d="M15 15l6 6"/>'),
+        pin: D('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/>') + Y('<circle cx="12" cy="10" r="2"/>'),
+        target: D('<circle cx="12" cy="12" r="8"/>') + Y('<circle cx="12" cy="12" r="3"/>'),
+        gear: D('<circle cx="12" cy="12" r="3"/>') + Y('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'),
+        pencil: D('<path d="M3 21l4-1 12-12-3-3L4 17z"/>') + Y('<path d="M14 6l3 3"/>'),
+        trash: D('<path d="M4 7h16M9 7V4h6v3"/>') + Y('<path d="M6 7l1 14h10l1-14"/>'),
+        broom: D('<path d="M14 3l7 7"/>') + Y('<path d="M3 21l6-6 3 3-6 6z"/>'),
+        help: D('<circle cx="12" cy="12" r="9"/>') + Y('<path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17v.5"/>'),
+        info: D('<circle cx="12" cy="12" r="9"/>') + Y('<path d="M12 11v6M12 7.5v.5"/>'),
+        globe: D('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>') + Y('<path d="M12 3c-4 4-4 14 0 18"/>'),
+        calc: D('<rect x="4" y="3" width="16" height="18" rx="2"/>') + Y('<path d="M8 8h8M8 12h2M12 12h2M16 12h.5M8 16h2M12 16h2M16 16h.5"/>'),
+        close: D('<path d="M6 6l12 12M18 6L6 18"/>'),
+        phone: D('<rect x="7" y="2" width="10" height="20" rx="2"/>') + Y('<path d="M10 18h4"/>'),
+        device: D('<rect x="3" y="6" width="18" height="12" rx="2"/>') + Y('<path d="M7 10h6M7 14h4"/>'),
+        printer: D('<path d="M6 8V3h12v5"/>') + Y('<rect x="3" y="8" width="18" height="8"/><path d="M7 16h10v5H7z"/>'),
+        image: D('<rect x="3" y="4" width="18" height="16" rx="2"/>') + Y('<circle cx="9" cy="10" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'),
+        ruler: D('<path d="M3 17L17 3l4 4L7 21z"/>') + Y('<path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
+        list: D('<path d="M4 6h16M4 12h16M4 18h16"/>') + Y('<path d="M7 6v.5M7 12v.5M7 18v.5"/>'),
+        tag: D('<path d="M3 12V4h8l10 10-8 8z"/>') + Y('<circle cx="7.5" cy="7.5" r="1.5"/>'),
+        plus: D('<path d="M12 5v14M5 12h14"/>'),
+        magnet: D('<path d="M6 8v4a6 6 0 0 0 12 0V8"/>') + Y('<path d="M6 3h4v5H6zM14 3h4v5h-4z"/>'),
+        compass: D('<circle cx="12" cy="12" r="9"/>') + Y('<path d="M15 9l-2 6-4 0 2-6z"/>'),
+        link: D('<path d="M9 15l6-6"/>') + Y('<path d="M7 12l-2 2a3 3 0 0 0 4 4l2-2M17 12l2-2a3 3 0 0 0-4-4l-2 2"/>'),
+        scissors: D('<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>') + Y('<path d="M8 16L19 4M16 16L5 4"/>'),
+        swap: D('<path d="M4 8h14M14 4l4 4-4 4"/>') + Y('<path d="M20 16H6M10 12l-4 4 4 4"/>'),
+        arrowNE: D('<path d="M6 18L18 6"/>') + Y('<path d="M12 6h6v6"/>'),
+        undo: D('<path d="M9 7L4 12l5 5"/>') + Y('<path d="M4 12h9a6 6 0 0 1 0 12"/>'),
+        redo: D('<path d="M15 7l5 5-5 5"/>') + Y('<path d="M20 12h-9a6 6 0 0 0 0 12"/>'),
+        wave: D('<path d="M3 12c3-6 6 6 9 0s6-6 9 0"/>'),
+        mountain: D('<path d="M3 19l6-10 4 6 3-4 5 8z"/>') + Y('<path d="M9 9l2 3"/>'),
+        slider: D('<path d="M4 7h16M4 17h16"/>') + Y('<circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'),
+        clock: D('<circle cx="12" cy="12" r="9"/>') + Y('<path d="M12 7v5l4 2"/>'),
+        health: D('<path d="M4 12h4l2-4 3 8 2-4h5"/>'),
+        text: D('<path d="M5 6h14M12 6v13"/>') + Y('<path d="M9 19h6"/>'),
+        satellite: D('<path d="M4 14a10 10 0 0 0 6 6M4 8a16 16 0 0 0 12 12"/>') + Y('<circle cx="17" cy="7" r="3"/>'),
+        hand: D('<path d="M8 12V6a2 2 0 0 1 4 0v5"/>') + Y('<path d="M12 11V5a2 2 0 0 1 4 0v6M16 12v-2a2 2 0 0 1 4 0v6a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-3"/>'),
+        star: D('<path d="M12 3l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z"/>'),
+        grid: D('<rect x="3" y="3" width="18" height="18"/>') + Y('<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'),
+        rect: D('<rect x="4" y="6" width="16" height="12"/>'),
+        poly: D('<path d="M12 3l8 6-3 10H7L4 9z"/>') + Y('<circle cx="12" cy="3" r="1.4"/>'),
+        circle: D('<circle cx="12" cy="12" r="8"/>'),
+        perp: D('<path d="M4 20h16M12 20V6"/>') + Y('<path d="M9 9h6"/>'),
+        arc: D('<path d="M3 19a9 9 0 0 1 18 0"/>') + Y('<circle cx="3" cy="19" r="1.4"/><circle cx="21" cy="19" r="1.4"/>'),
+        angle: D('<path d="M4 20h16M4 20L16 6"/>') + Y('<path d="M9 20a6 6 0 0 0-1-3"/>'),
+        dot: D('<circle cx="12" cy="12" r="4"/>'),
+        copy: D('<rect x="8" y="8" width="12" height="12"/>') + Y('<path d="M16 8V4H4v12h4"/>'),
+        rotate: D('<path d="M20 12a8 8 0 1 1-3-6.2"/>') + Y('<path d="M20 3v5h-5"/>'),
+        scale: D('<rect x="4" y="4" width="16" height="16"/>') + Y('<path d="M4 4l16 16M20 4L4 20"/>'),
+        check: D('<path d="M4 13l5 5L20 6"/>')
+    };
+    window.SC_EMO = EMO;
+    window.SC_emoSvg = function (icon) { var k = EMO[icon]; return k ? (EMO_SVG[k] || '') : ''; };
     window.SC_ic0 = function (icon, title) {
         try {
             const t = String(title || '');
@@ -2049,6 +2130,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             if (FLD[icon]) return sv(FLD[icon]);
             if (icon === '📐' && /^Measure/.test(t)) return sv(D('<path d="M3 17L17 3l4 4L7 21z"/>') + Y('<path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'));
         } catch (e) {}
+        try { var _e = window.SC_emoSvg && window.SC_emoSvg(icon); if (_e) return sv(_e); } catch (e) { }
         return icon;
     };
 })();
@@ -2305,7 +2387,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         var _arNow = false; try { _arNow = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
         h += '<button class="sc-st sc-st-vw"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('zoom', 18) : '') + '</span><span class="sc-st-lb" data-ar="عرض الكل" data-no-i18n="1">' + (_arNow ? 'عرض الكل' : 'View all') + '</span></button>';
         h += '<button class="sc-st sc-st-nt"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('book', 18) : '') + '</span><span class="sc-st-lb" data-ar="ملاحظات" data-no-i18n="1">' + (_arNow ? 'ملاحظات' : 'Notes') + '</span></button>';
-        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
+        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb">Close / إغلاق</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
