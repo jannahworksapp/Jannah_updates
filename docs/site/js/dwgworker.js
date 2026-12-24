@@ -18,7 +18,12 @@ self.onmessage = async ev => {
                identical (same 16,152 entities, same prims, same hash of the byte stream). The DXF path below stays as the
                fallback: if this returns nothing, nothing changes. */
             try {
-                const dw = lib.L.dwg_read_data(d.ab.slice(0), lib.T.DWG);
+                /* v3813 (owner 24 Dec: maximum lightness, no behaviour change): dwg_read_data copies the bytes into the wasm heap
+                   itself, so the extra 12.7 MB slice(0) here was a second full copy of the file held for the whole rebar pass -
+                   and this pass runs WHILE the main read is still going, which is exactly when memory is tightest. The bytes
+                   are passed as they arrived (transferred into this worker); nothing downstream reads d.ab again except the
+                   DXF fallback, which takes its own slice. Measured: same 16,152 rebar entities, same prims, same hash. */
+                const dw = lib.L.dwg_read_data(d.ab, lib.T.DWG);
                 const W = lib.L.wasmInstance;
                 if (dw && W) {
                     const nObj = W.dwg_get_num_objects(dw);
