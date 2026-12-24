@@ -1278,7 +1278,22 @@ function parseDXF(raw) {
                 };
                 if (!_drawnSig) { _drawnSig = {}; for (let i = 0; i < entities.length; i++) { const e2 = entities[i]; if ((e2.type === 'pline' || e2.type === 'rect') && e2.closed && e2.pts && e2.pts.length >= 3 && !e2.hatch) _drawnSig[_sigB(e2.pts)] = 1; } }
                 let _bi = -1;
-                for (let k = 0; k < _hloops.length; k++) { if (_drawnSig[_sigB(_hloops[k])]) { _bi = k; break; } }
+                /* v3807 (Main 24 Dec 08:01): the boundary is the path that CONTAINS every other path - never the smallest
+                   area, because in a 3-path hatch (boundary + 2 islands) the smallest path is an island. Measured on the
+                   lab controls: qa-ctl-2islands / qa-ctl-2islands-b came out 4 items with the islands filled. */
+                {
+                    const _bb = _hloops.map(lp => { let a0 = 1e18, a1 = -1e18, b0 = 1e18, b1 = -1e18; for (let i = 0; i < lp.length; i++) { const p2 = lp[i]; if (p2.e < a0) a0 = p2.e; if (p2.e > a1) a1 = p2.e; if (p2.n < b0) b0 = p2.n; if (p2.n > b1) b1 = p2.n; } return [a0, b0, a1, b1]; });
+                    for (let k = 0; k < _hloops.length && _bi < 0; k++) {
+                        let all = true;
+                        for (let j2 = 0; j2 < _hloops.length; j2++) {
+                            if (j2 === k) continue;
+                            const A = _bb[k], B = _bb[j2];
+                            if (B[0] < A[0] - 1e-9 || B[1] < A[1] - 1e-9 || B[2] > A[2] + 1e-9 || B[3] > A[3] + 1e-9) { all = false; break; }
+                        }
+                        if (all) _bi = k;
+                    }
+                }
+                if (_bi < 0) for (let k = 0; k < _hloops.length; k++) { if (_drawnSig[_sigB(_hloops[k])]) { _bi = k; break; } }
                 if (_bi < 0) { let _min = Infinity; for (let k = 0; k < _hloops.length; k++) { const a2 = _areaOf(_hloops[k]); if (a2 < _min) { _min = a2; _bi = k; } } }
                 const _bound = _hloops[_bi];
                 for (let k = 0; k < _hloops.length; k++) { if (k === _bi) continue; if (_inPoly(_hloops[k], _bound)) _hIsl.push(_hloops[k]); else _hOut.push(_hloops[k]); }
@@ -1388,7 +1403,9 @@ function parseDXF(raw) {
        closed filled polyline, so nothing is ever lost. */
     let _mrg = 0;
     try {
-        const _sig = pts => { const a = []; for (let i = 0; i < pts.length; i++) a.push(Math.round(pts[i].e * 1000) / 1000 + ',' + Math.round(pts[i].n * 1000) / 1000); a.sort(); return a.join(';'); };
+        /* v3807 (Main 24 Dec 08:01): the signature ignores a repeated closing point, so a hatch loop that ends where it
+           started still matches the outline the file draws (qa-ctl-2islands-b came out 2 items instead of 1). */
+        const _sig = pts0 => { let pts = pts0; if (pts.length > 1) { const f = pts[0], l = pts[pts.length - 1]; if (Math.abs(f.e - l.e) < 1e-9 && Math.abs(f.n - l.n) < 1e-9) pts = pts.slice(0, pts.length - 1); } const a = []; for (let i = 0; i < pts.length; i++) a.push(Math.round(pts[i].e * 1000) / 1000 + ',' + Math.round(pts[i].n * 1000) / 1000); a.sort(); return a.join(';'); };
         const _pend = [], _have = {};
         entities.forEach(e => { if (e._hatchPend) _pend.push(e); else if ((e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length >= 3 && !e.hatch) { const k = _sig(e.pts); (_have[k] = _have[k] || []).push(e); } });
         _mrg = 0;

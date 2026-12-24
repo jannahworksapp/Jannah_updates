@@ -1968,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3806';
+window.SC_VERSION = 'v3807';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5536,7 +5536,12 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
           _setIf(gic, 'margin-bottom', '2px', 'important');
           var wH = glb.getBoundingClientRect().height;
           var room = gInner - 2 - wH;
-          if (room > 4 && room < 17) _setIf(gic, 'height', Math.floor(room) + 'px', 'important');
+          /* v3807 (Main 24 Dec 08:05): the tile icon is 17 px in EVERY session. The old rule only wrote a height when
+             room < 17 and never reset it, so one early pass - taken while the label was still tall - pinned the span at
+             11 px for the whole session while the 17 px SVG stayed, and overflow:hidden clipped 3 px top and bottom
+             (measured by the lab: 11,17,11,17,17,11 across six sessions). The floor is 17 now, so the span can never be
+             shorter than its own glyph. The button's size and place are untouched. */
+          _setIf(gic, 'height', '17px', 'important'); /* v3807: always 17, never a shrunk value */
         }
       }
     } catch (e) {}
