@@ -2502,6 +2502,40 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 });
             }
         }
+        /* v3836 (owner item 4, Main 00:15): at 270 px a dock word is wider than the tile that holds it - «حساب» 26.9 px and
+           «مساحة» 27.9 px inside a 27 px tile - and the ladder above cannot go under 9 px, so the tile's own overflow cut the
+           first and last letter of the word. The WORD alone is now squeezed horizontally by exactly the ratio it overflows
+           (transform:scaleX, origin centre) on the dock and the quick row at 280 px and below; the tile, its border and size, the icon and the
+           9 px font are untouched, and above 280 px the transform is cleared so nothing changes there. The ink is measured by
+           a probe span in the label's own computed font, outside the tile, because a Range inside an overflow:hidden tile
+           reports the box and never the ink. 2 px of headroom is kept so a later font-size step cannot undo the fit. */
+        try {
+            if ((varName === '--sc-fit-dock' || varName === '--sc-fit-quick') && window.innerWidth <= 280) {
+                items.forEach(function (it) {
+                    var lb = it.lb, btn = it.btn;
+                    if (!lb || !btn) return;
+                    var cw = btn.clientWidth; if (!cw) return;
+                    if (lb.style.getPropertyValue('white-space') !== 'nowrap') lb.style.setProperty('white-space', 'nowrap', 'important');
+                    var cs2 = getComputedStyle(lb);
+                    var pr = document.createElement('span');
+                    pr.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;' +
+                        'font-family:' + cs2.fontFamily + ';font-weight:' + cs2.fontWeight + ';font-style:' + cs2.fontStyle +
+                        ';letter-spacing:' + (cs2.letterSpacing || 'normal') + ';font-size:' + cs2.fontSize;
+                    pr.textContent = (lb.textContent || '').trim();
+                    document.body.appendChild(pr);
+                    var w = pr.getBoundingClientRect().width; pr.remove();
+                    var lim = cw - 2;
+                    if (w > lim + 0.4) {
+                        var k = Math.max(0.6, lim / w);
+                        var v = 'scaleX(' + (Math.round(k * 1000) / 1000) + ')';
+                        if (lb.style.getPropertyValue('transform') !== v) lb.style.setProperty('transform', v, 'important');
+                        if (lb.style.getPropertyValue('transform-origin') !== 'center center') lb.style.setProperty('transform-origin', 'center center', 'important');
+                    } else if (lb.style.getPropertyValue('transform')) {
+                        lb.style.setProperty('transform', 'none', 'important');
+                    }
+                });
+            }
+        } catch (e) { }
         return fs;
     }
     /* v3528 (owner 20 Dec: 'every touch shakes the whole board'): this pass and the label pass in b5 both size the same
