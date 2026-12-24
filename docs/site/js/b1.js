@@ -2608,8 +2608,8 @@ toolHandlers.set('delete', pt => {
     if (idx !== -1) {
         saveHistory();
         const g = entities[idx].grp;
-        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); selectedIndices.clear(); cmdPrompt.innerText = 'DELETED the whole block / dimension (' + (n0 - entities.length) + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : ''); }
-        else { entities.splice(idx, 1); selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; }
+        if (g) { const n0 = entities.length; let hid = 0; entities = entities.filter(x => { if (x.grp !== g) return true; if (!window.SC_entVisible(x)) { hid++; return true; } return false; }); (typeof selectedIndices !== 'undefined') && selectedIndices.clear(); cmdPrompt.innerText = 'DELETED the whole block / dimension (' + (n0 - entities.length) + ' parts)' + (hid ? ' (' + hid + ' hidden part(s) kept)' : ''); }
+        else { entities.splice(idx, 1); (typeof selectedIndices !== 'undefined') && selectedIndices.clear(); cmdPrompt.innerText = 'ITEM DELETED'; }
     } else {
         cmdPrompt.innerText = 'No item found at tap';
     }
@@ -2786,7 +2786,7 @@ toolHandlers.set('trimLine', pt => {
     if (SC_tol.above(tLow, SC_tol.M.PARAM)) rem.push(mk({ e: target.p1.e, n: target.p1.n, z: target.p1.z || 0 }, ptAt(tLow)));
     if (SC_tol.below(tHigh, 1 - SC_tol.M.PARAM)) rem.push(mk(ptAt(tHigh), { e: target.p2.e, n: target.p2.n, z: target.p2.z || 0 }));
     entities.splice(idx, 1, ...rem);
-    selectedIndices.clear();
+    (typeof selectedIndices !== 'undefined') && selectedIndices.clear();
     cmdPrompt.innerText = 'LINE TRIMMED';
 });
 
