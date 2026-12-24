@@ -3221,6 +3221,13 @@ window.addEventListener('load', () => {
     }
 
     async function checkUpdates(currentVersion) {
+        /* v3817 (Mando 24 Dec 14:05, via Main: "no update notice; the update lives in its icon only, and no automatic
+           update by my order"): this check put a bar on the screen by itself as soon as a newer version was published.
+           No bar, no badge, no counter now. The update is offered in ONE place only - the update icon, which opens the
+           version dialog and runs SC_updateNow when the owner taps it. Nothing is downloaded or applied on its own and
+           nothing new is drawn anywhere. The function stays so its callers do not change. */
+        return;
+        /* eslint-disable no-unreachable */
         try {
             const u = await fetchConfig('updates.json');
             if (u && u.latestVersion && cmpVersions(u.latestVersion, currentVersion) > 0) {
