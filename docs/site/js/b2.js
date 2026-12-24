@@ -1254,10 +1254,40 @@ function parseDXF(raw) {
                it is never counted twice. */
             added++;
             if (_hloops.length && verts && verts.length >= 3) { _hloops.push(verts); verts = _hloops[0]; }
+            /* v3806 (Main 24 Dec 07:40): the first boundary path is not always the boundary - that was the v3805 lesson.
+               boundary = the path the file also draws as a closed outline; when none matches, the smallest-area path.
+               A path that is NOT inside the boundary is not a hole: v3804 drew it as its own item, and that is restored
+               exactly. Measured on JannahCAD_Project.dxf: 20 hatches carry a second path at ~x1000 scale far outside the
+               boundary; treating those as holes erased 14 solid fills and changed 6 patterns (34k px per case). */
+            let _hOut = [], _hIsl = [];
+            if (_hloops.length > 1) {
+                const _sigB = pts => { const a2 = []; for (let i = 0; i < pts.length; i++) a2.push(Math.round(pts[i].e * 1000) / 1000 + ',' + Math.round(pts[i].n * 1000) / 1000); a2.sort(); return a2.join(';'); };
+                const _areaOf = lp => { let s2 = 0; for (let i = 0, j2 = lp.length - 1; i < lp.length; j2 = i++) s2 += lp[j2].e * lp[i].n - lp[i].e * lp[j2].n; return Math.abs(s2) / 2; };
+                const _inPoly = (loop, outer) => {
+                    let a0 = 1e18, a1 = -1e18, b0 = 1e18, b1 = -1e18, c0 = 1e18, c1 = -1e18, d0 = 1e18, d1 = -1e18;
+                    for (let i = 0; i < outer.length; i++) { const p2 = outer[i]; if (p2.e < a0) a0 = p2.e; if (p2.e > a1) a1 = p2.e; if (p2.n < b0) b0 = p2.n; if (p2.n > b1) b1 = p2.n; }
+                    for (let i = 0; i < loop.length; i++) { const p2 = loop[i]; if (p2.e < c0) c0 = p2.e; if (p2.e > c1) c1 = p2.e; if (p2.n < d0) d0 = p2.n; if (p2.n > d1) d1 = p2.n; }
+                    if (c0 < a0 - 1e-9 || d0 < b0 - 1e-9 || c1 > a1 + 1e-9 || d1 > b1 + 1e-9) return false;
+                    const cx = (c0 + c1) / 2, cy = (d0 + d1) / 2;
+                    let ins = false;
+                    for (let i = 0, j2 = outer.length - 1; i < outer.length; j2 = i++) {
+                        const xi = outer[i].e, yi = outer[i].n, xj = outer[j2].e, yj = outer[j2].n;
+                        if (((yi > cy) !== (yj > cy)) && (cx < (xj - xi) * (cy - yi) / ((yj - yi) || 1e-18) + xi)) ins = !ins;
+                    }
+                    return ins;
+                };
+                if (!_drawnSig) { _drawnSig = {}; for (let i = 0; i < entities.length; i++) { const e2 = entities[i]; if ((e2.type === 'pline' || e2.type === 'rect') && e2.closed && e2.pts && e2.pts.length >= 3 && !e2.hatch) _drawnSig[_sigB(e2.pts)] = 1; } }
+                let _bi = -1;
+                for (let k = 0; k < _hloops.length; k++) { if (_drawnSig[_sigB(_hloops[k])]) { _bi = k; break; } }
+                if (_bi < 0) { let _min = Infinity; for (let k = 0; k < _hloops.length; k++) { const a2 = _areaOf(_hloops[k]); if (a2 < _min) { _min = a2; _bi = k; } } }
+                const _bound = _hloops[_bi];
+                for (let k = 0; k < _hloops.length; k++) { if (k === _bi) continue; if (_inPoly(_hloops[k], _bound)) _hIsl.push(_hloops[k]); else _hOut.push(_hloops[k]); }
+                verts = _bound;
+            }
             /* v3806: the closing repeat is KEPT - removing it changed the merge signature and 2740 hatches stopped
                matching the outline the file draws (measured on JannahCAD_Project.dxf: 54567 against 51827). */
             const _h = scDxfPline(verts, true, layer);
-            if (_hloops.length > 1) _h.hl = _hloops.slice(1); /* the islands; the fill uses evenodd so they are cut out */
+            if (_hIsl.length) _h.hl = _hIsl; /* the islands; the fill uses evenodd so they are cut out */
             /* v3785: the pattern is kept (hatch.p below) and the fill stays SOLID while window.SC_HATCH_DRAW_PATTERN_TEMP is
                false - the same pixels as before this fix. The switch lives in b5.js (TEMP SWITCH, Main 23 Dec 13:50). */
             _h.hatch = { s: 1 }; /* v3804: decided below, once the pattern is in scope (it is declared further down this function) */
@@ -1273,9 +1303,17 @@ function parseDXF(raw) {
             _h.hatch.s = (!window.SC_HATCH_DRAW_PATTERN_TEMP || _hpat.solid || !_hpat.l || !_hpat.l.length) ? 1 : 0;
             _h._hatchPend = true;
             entities.push(_h);
+            /* v3806: every boundary path that is NOT inside the boundary goes back to being its own item, exactly as
+               v3804 drew it (nothing is dropped, the item count is unchanged). */
+            for (let k = 0; k < _hOut.length; k++) {
+                const _o = scDxfPline(_hOut[k], true, layer);
+                _o.hatch = { s: _h.hatch.s };
+                if (_h.hatch.p) _o.hatch.p = _h.hatch.p;
+                entities.push(_o); added++;
+            }
         }
     };
-    let _hpat = null, _h91 = false, _hAny91 = false, _hloops = []; /* v3805: a HATCH may carry several boundary paths (islands) */
+    let _hpat = null, _h91 = false, _hAny91 = false, _hloops = [], _drawnSig = null; /* v3805: a HATCH may carry several boundary paths (islands) */
     for (let _i = 0; _i < _n; _i++) { const pr = _pr(_i);
         if (!inEntities) {
             if (pr.code === 2 && pr.value === 'ENTITIES') inEntities = true;
@@ -1359,18 +1397,17 @@ function parseDXF(raw) {
                hatch whose outline is not its first path stayed as an extra polyline (+2740 on JannahCAD_Project.dxf). Every
                loop is tried now; the loop that matches becomes the fill's boundary and the rest are kept as islands. */
             const _loops = [h.pts].concat(h.hl || []);
-            let hit = null, used = -1;
+            let hit = null, used = 0;
             /* v3806: a hatch with islands is never merged into a drawn outline. v3804 kept it as its own item (its
                concatenated points never matched), so merging it now would change the item count the tester gates on.
                It keeps its islands on its own entity instead. */
-            for (let li = 0; _loops.length === 1 && li < _loops.length; li++) {
-                const k = _sig(_loops[li]);
-                if (_have[k] && _have[k].length) { hit = _have[k].shift(); used = li; break; }
-            }
+            /* v3806: the merge compares the BOUNDARY path (h.pts) with the outline the file draws - never the islands, and
+               never a path that was rejected as an island. A hatch with islands merges into its drawn outline and keeps the
+               islands on that outline, so ctl-island-first stays ONE item. */
+            { const k = _sig(_loops[0]); if (_have[k] && _have[k].length) hit = _have[k].shift(); }
             if (hit) {
                 hit.hatch = h.hatch;
-                const _rest = _loops.filter((_, li) => li !== used);
-                if (_rest.length) hit.hl = _rest;
+                if (h.hl && h.hl.length) hit.hl = h.hl;
                 h._drop = true; _mrg++;
             }
             delete h._hatchPend;

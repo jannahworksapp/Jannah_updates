@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3805",
-  "releaseNotes": "v3805: الهاتش اللي فيه جزر (أكثر من حدود) بيتفتح عنصر واحد والجزر بتتشال — كانت بتتفتح عناصر منفصلة وبتتعبّى.",
+  "latestVersion": "v3806",
+  "releaseNotes": "v3806: المسار الزيادة في الهاتش بيتحسب جزيرة بس لو جوه الحدود؛ لو برّه بيرجع عنصر مستقل زي v3804 (ملف المستخدم رجع 51827 بالحرف والتعبئة رجعت).",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
