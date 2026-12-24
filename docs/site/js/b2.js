@@ -1256,7 +1256,7 @@ function parseDXF(raw) {
             const _h = scDxfPline(verts, true, layer);
             /* v3785: the pattern is kept (hatch.p below) and the fill stays SOLID while window.SC_HATCH_DRAW_PATTERN_TEMP is
                false - the same pixels as before this fix. The switch lives in b5.js (TEMP SWITCH, Main 23 Dec 13:50). */
-            _h.hatch = { s: (window.SC_HATCH_DRAW_PATTERN_TEMP ? 0 : 1) };
+            _h.hatch = { s: 1 }; /* v3804: decided below, once the pattern is in scope (it is declared further down this function) */
             /* v3791 candidate (behind the TEMP SWITCH): the renderer's simple-pattern path wants {a:radians, ox, oy, sp}
                in world units, while the file carries {a:degrees, bx, by, ox, oy, d}. Bridged here so flipping the switch
                draws a real pattern instead of an empty fill (measured: without this bridge the fill vanishes). */
@@ -1264,6 +1264,9 @@ function parseDXF(raw) {
                 _h.hatch.l = _hpat.l.map(r => ({ a: (r.a || 0) * Math.PI / 180, ox: r.bx || 0, oy: r.by || 0, sp: Math.hypot(r.ox || 0, r.oy || 0) || 1 }));
             }
             if (_hpat && (_hpat.l.length || _hpat.n)) { _h.hatch.p = { n: _hpat.n, solid: !!_hpat.solid, l: _hpat.l.map(r => ({ a: r.a, bx: r.bx, by: r.by, ox: r.ox, oy: r.oy, d: r.d.slice() })) }; }
+            /* v3804 (Main 06:38, owner: the hatch must be drawn as a pattern, not a solid fill): the fill is SOLID only for a
+               genuinely solid pattern or one with no line data we can draw - everything else takes the pattern path. */
+            _h.hatch.s = (!window.SC_HATCH_DRAW_PATTERN_TEMP || _hpat.solid || !_hpat.l || !_hpat.l.length) ? 1 : 0;
             _h._hatchPend = true;
             entities.push(_h);
         }

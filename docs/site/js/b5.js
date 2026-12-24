@@ -318,7 +318,7 @@
         /* TEMP SWITCH (Main 23 Dec 13:50, until Mando decides whether a hatch PATTERN is drawn):
            false = every hatch on the board is a SOLID fill, exactly as before v3785 - the pattern still travels on the
            shape (hatch.p) and is never drawn. Flip it to true to let the renderer draw the pattern; nothing else changes. */
-        window.SC_HATCH_DRAW_PATTERN_TEMP = window.SC_HATCH_DRAW_PATTERN_TEMP || false;
+        window.SC_HATCH_DRAW_PATTERN_TEMP = window.SC_HATCH_DRAW_PATTERN_TEMP || true;
         const eHatch = (pts, lay, col, pat) => {
             if (!pts || pts.length < 3) return;
             let s = '0\nHATCH\n' + hd(lay) + col;

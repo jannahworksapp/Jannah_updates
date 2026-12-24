@@ -1922,7 +1922,9 @@ function SC_drawHatch(ent, col) {
     if (h.s) { ctx.globalAlpha = 0.9; ctx.fill(path, 'evenodd'); ctx.restore(); return; }
     ctx.clip(path, 'evenodd');
     const pl = window.SC_hatchPlan(ent, { px: scale, ox: offsetX, oy: offsetY, x0: x0, y0: y0, x1: x1, y1: y1 });
-    if (!pl || pl.fallback) { ctx.globalAlpha = 0.35; ctx.fill(path, 'evenodd'); ctx.restore(); return; }
+    /* v3804 (Main 06:38, owner: the hatch must be a pattern, not a solid fill): a pattern we cannot compute (SOLID, or a plan
+       with no geometry at all) keeps the solid fill it had before, so nothing can disappear. */
+    if (!pl || pl.fallback || (!(pl.segs && pl.segs.length) && !(pl.dots && pl.dots.length) && !(pl.circles && pl.circles.length))) { ctx.globalAlpha = 0.9; ctx.fill(path, 'evenodd'); ctx.restore(); return; }
     ctx.lineWidth = pl.lw * scale;
     if (pl.dense) { ctx.globalAlpha = 0.35; ctx.fill(path, 'evenodd'); ctx.globalAlpha = 0.85; } else ctx.globalAlpha = pl.alpha;
     if (pl.segs && pl.segs.length) { const p2 = new Path2D(); for (let i = 0; i < pl.segs.length; i += 4) { const a = worldToScreen(pl.segs[i], pl.segs[i + 1]), b = worldToScreen(pl.segs[i + 2], pl.segs[i + 3]); p2.moveTo(a.x, a.y); p2.lineTo(b.x, b.y); } ctx.stroke(p2); }
