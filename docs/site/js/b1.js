@@ -1133,7 +1133,26 @@ function _ribBand() {
     return _ribBot;
 }
 function render() {
-    window.__scGen = (window.__scGen || 0) + 1;   // v255: frame counter, lets per-point helpers cache settings for one frame
+    window.__scGen = (window.__scGen || 0) + 1;
+    /* v3822 (owner 24 Dec, measured on the 12.7 MB board: a finger down cost a full 51,807-item frame per move, and the
+       select tool's two-finger gesture measured 123,000 canvas ops per frame against 1,200 in pan). While a gesture is
+       live nothing on the board can change except the view, so the frame that is already on screen is moved instead of
+       being drawn again: a translate is a blit of the cached frame, a zoom is the compositor transform of that same
+       frame. One full frame is drawn 260 ms after the finger lifts, so the settled picture is exactly a full redraw. */
+    if (window.__scGesture) {
+        const _o = window.__scOffCv;
+        if (_o && _o.width) {
+            if (window.__scOffS === scale) {
+                const _d = window.SC_dpr || 1;
+                const _dx = (offsetX - window.__scOffX) * _d, _dy = (offsetY - window.__scOffY) * _d;
+                if (Math.abs(_dx) < 900 && Math.abs(_dy) < 900) {
+                    try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(_o, _dx, _dy); ctx.restore(); return; } catch (_) { }
+                }
+            }
+            /* a pinch (scale changed) is left exactly as it was before this version: the pinch handler already handed the
+               scale change to the compositor, and the frame that follows is the one the app drew for it. */
+        }
+    }   // v255: frame counter, lets per-point helpers cache settings for one frame
     /* v3441: the transform the frame starts with, read once; the rotated text box composes its rotation onto it instead of
        pushing the whole canvas state for every box */
     const _baseT = (ctx.getTransform ? ctx.getTransform() : null);
@@ -1479,6 +1498,7 @@ function deleteIdTagAt(worldPt) {
 }
 
 canvas.addEventListener('touchstart', e => {
+    window.__scGesture = 1; window.__scGestureMove = 0;
     lastTouchTime = Date.now();
     closeDropdowns();
     if (e.touches.length === 1) {
@@ -1521,14 +1541,19 @@ canvas.addEventListener('touchmove', e => {
             updateLiveCoords(w.e, w.n, w.z);
             panBlit();
         } else if (activeTool !== 'pan' && !window.SC_rectDrag) {
-            /* v3647: a selection-rectangle drag paints its own frame (cached blit + rectangle). Redrawing the whole board
-               here as well made every finger move cost a full 51,807-item frame (~25-30 ms). */
+            window.__scGestureMove = 1;
             showCrosshair = true;
             const targetY = t.clientY - scFingerOff();
-            activeSnap = findAutoSnap(t.clientX, targetY);
-            cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
-            updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-            snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+            /* v3822 (Main 24 Dec, measured: a select drag spent 425 ms in single main-thread tasks while drawing nothing):
+               the auto-snap search walks the whole board, and two DOM writes per finger move forced a layout each time.
+               The search now runs on the tap and on the lift only, and the readout is written at most every 150 ms. */
+            activeSnap = null;
+            cursorWorld = screenToWorld(t.clientX, targetY);
+            if (!window.__scLiveT || performance.now() - window.__scLiveT > 150) {
+                window.__scLiveT = performance.now();
+                updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
+                snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+            }
             render();
         }
     } else if (e.touches.length === 2 && initialPinchDist) {
@@ -1551,6 +1576,19 @@ canvas.addEventListener('touchmove', e => {
     }
 });
 
+/* v3822: the cheap-frame guard above is live only while a finger is down. The flag is dropped 260 ms after the last
+   finger lifts and one full frame is drawn then, so what the user is left looking at is a complete redraw. */
+['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (ev) {
+    addEventListener(ev, function () {
+        if (!window.__scGesture) return;
+        /* a tap (no move) is not a gesture: the guard is dropped at once so a tap paints exactly as it always did */
+        setTimeout(function () { if (window.__scGesture) { window.__scGesture = 0;
+            /* the settle frame must be a FULL redraw: the damage tracker is cleared first so the render cannot take the
+               partial-redraw path and leave the picture different from a plain full frame. */
+            try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
+            try { if (window.SC_renderNow) window.SC_renderNow(); else render(); } catch (_) { } } }, (window.__scGestureMove || (performance.now() - (window.__scZoomAt || 0) < 400)) ? 260 : 0);
+    }, { passive: true, capture: true });
+});
 canvas.addEventListener('touchend', () => {
 /* v3705 (Main 01:18, the owner's answer): a tap that does not complete ID POINT used to say nothing at all - the bar kept
    whatever the previous command had written there. The message is written only when ID POINT is the command running and the

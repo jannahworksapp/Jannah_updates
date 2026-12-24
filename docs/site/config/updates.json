@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3821",
-  "releaseNotes": "v3821: رجوع قراءة الحديد للتوازي مع الفتح (أطول مهمة واحدة أقصر)، وقص العناصر بره الشاشة من ٤٠٠٠ لـ٢٠٠ بكسل.",
+  "latestVersion": "v3822",
+  "releaseNotes": "v3822: السحب والزوم بقوا بلاطة من الفريم الجاهز بدل إعادة رسم 51,807 عنصر لكل حركة إصبع — نفس الصورة بالحرف بعد رفع الإصبع.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
