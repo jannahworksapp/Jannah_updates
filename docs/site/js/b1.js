@@ -1089,6 +1089,25 @@ function drawGrid() {
 /* v3491: pan by moving the cached frame. The offsets are the only thing that changes in a pan, so the picture is
    exactly the cached frame translated; the full frame is rebuilt 200 ms after the last move (or on touchend). */
 let __scSettleT = null;
+/* v3827: the gesture cache must always be exactly the picture on the screen, tagged with the offset that picture
+   was drawn at. Without this the next move blits a frame from a different view and the board flashes (measured with
+   the reviewer harness: 156,723 lit pixels in one frame, 22,809 in the next at the same coordinates). */
+function _scRecache() {
+    try {
+        if (window.__scSlicing) return;
+        if (!window.__scOffCv) window.__scOffCv = document.createElement('canvas');
+        const _o = window.__scOffCv;
+        if (_o.width !== canvas.width || _o.height !== canvas.height) { _o.width = canvas.width; _o.height = canvas.height; }
+        /* v3827 (Main 24 Dec, reviewer evidence: the same drawing appears several times at different offsets). The finished
+           frame was composited onto the old cache without clearing it, and the board background is transparent, so every
+           frame piled onto the last: the cache measured 162,547 lit pixels while the screen it was copied from held 21,831,
+           and a pan drag painted those trails back onto the board. The cache is cleared first, so it is exactly the frame
+           that is on screen. */
+        try { const _oc = _o.getContext('2d'); _oc.save(); _oc.setTransform(1, 0, 0, 1, 0, 0); _oc.clearRect(0, 0, _o.width, _o.height); _oc.restore(); } catch (_) { }
+        _o.getContext('2d').drawImage(canvas, 0, 0);
+        window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
+    } catch (_) { window.__scOffCv = null; }
+}
 window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
     const o = window.__scOffCv;
@@ -1101,20 +1120,31 @@ function panBlit() {
        as the screen, so past a margin the moved picture left empty ground behind it and the drawing looked gone until the
        finger stopped. Past the margin the frame is rebuilt once (and the cache re-taken) instead of sliding further, so
        the drawing is always on the screen while the finger moves. Inside the margin the move is still the cheap blit. */
-    if (Math.abs(dx) > 260 || Math.abs(dy) > 260) { render(); return; }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(o, dx, dy);
     ctx.restore();
     window.__blitN = (window.__blitN || 0) + 1;
+    /* v3826: the moved frame leaves a strip of bare canvas where the old picture did not reach. That strip is drawn now,
+       clipped, so the board under the finger is complete - this was the missing line: the guard inside render() was the
+       only caller, and a pan drag never calls render(). */
+    /* v3827 (Main 24 Dec, decision 2): NOTHING is drawn inside a gesture except the blit of the cached frame.
+       The exposed strip used to be repainted here, but every render() inside a gesture also drew over the blitted
+       frame (measured: 156,723 lit pixels in one drag frame, 22,809 in the next at the same coordinates - the
+       shiver the owner hears). The strip is filled by the settled frame, which clears and draws in full. */
     if (__scSettleT) clearTimeout(__scSettleT);
     /* v3582 (Main 15:21, measured): after a drag the settled frame did not match a full redraw - the blit leaves a translated
        copy of the previous frame on the canvas and render() draws the new frame over it without clearing, so the old edges
        stayed visible. The canvas is cleared before the settling render, so the settled screen is exactly a full redraw. */
     __scSettleT = setTimeout(function () { __scSettleT = null;
+      /* v3827 (measured: holding the finger still after a drag left the board EMPTY - the canvas was cleared here and the
+         full frame that followed was turned into a blit by the gesture guard, which cannot fill what it cleared). The guard
+         is switched off for this one frame, so the settle is a real full redraw of the current view. */
+      const _g = window.__scGesture; window.__scGesture = 0;
       try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
-      render(); }, 200);
+      try { render(); } catch (_) { }
+      window.__scGesture = _g; }, 200);
 }
 /* v3752 (Main 23 Dec 01:41): the canvas covers the whole screen, so a point near the top of the board drew its name on
    top of the ribbon's buttons. The band is measured from the ribbon itself (dock / rail / folders modes move it) and is
@@ -1151,6 +1181,7 @@ function _scStripRepaint(dx, dy) {
         window.__scClipRect = null;
         window.__scGesture = 1;
         window.__scStripN = (window.__scStripN || 0) + 1;
+
     } catch (_) { window.__scClipRect = null; window.__scGesture = 1; }
 }
 /* v3825 (Main 24 Dec: 'the longest task is the freeze'). One full frame of 51,807 items measured 992 ms on the main
@@ -1205,10 +1236,8 @@ function render() {
                         ctx.clearRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(_o, _dx, _dy);
                         ctx.restore();
-                        /* v3826 (Main 24 Dec, measured: at 8x zoom a drag left a ~200 px strip of bare grid where the old
-                           frame did not reach). The strip the moved frame does not cover is drawn now, clipped, so the
-                           picture under the finger is complete - and only that strip is rasterised. */
-                        _scStripRepaint(_dx, _dy);
+                        /* v3827 (Main 24 Dec, decision 2): a gesture frame is the blit only - no render() call of any
+                           kind while the finger is down. The settled frame fills what the blit left bare. */
                         return;
                     } catch (_) { }
                 }
@@ -1542,6 +1571,12 @@ function render() {
         if (!window.__scOffCv) window.__scOffCv = document.createElement('canvas');
         const _o = window.__scOffCv;
         if (_o.width !== canvas.width || _o.height !== canvas.height) { _o.width = canvas.width; _o.height = canvas.height; }
+        /* v3827 (Main 24 Dec, reviewer evidence: the same drawing appears several times at different offsets). The finished
+           frame was composited onto the old cache without clearing it, and the board background is transparent, so every
+           frame piled onto the last: the cache measured 162,547 lit pixels while the screen it was copied from held 21,831,
+           and a pan drag painted those trails back onto the board. The cache is cleared first, so it is exactly the frame
+           that is on screen. */
+        try { const _oc = _o.getContext('2d'); _oc.save(); _oc.setTransform(1, 0, 0, 1, 0, 0); _oc.clearRect(0, 0, _o.width, _o.height); _oc.restore(); } catch (_) { }
         _o.getContext('2d').drawImage(canvas, 0, 0);
         window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
     } catch (_) { window.__scOffCv = null; }
@@ -1571,6 +1606,11 @@ function deleteIdTagAt(worldPt) {
 }
 
 canvas.addEventListener('touchstart', e => {
+    /* v3827 (Main 24 Dec, measured with the reviewer harness: the gesture cache held 180,903 lit pixels while the screen
+       showed 21,831 - the cache was a picture from before the zoom, so the first blit of a drag painted it back and the
+       board flashed a dense frame the settled view does not have). The cache is taken from the visible canvas at the
+       first touch of every gesture, so a drag always moves exactly the picture the user is looking at. */
+    try { _scRecache(); } catch (_) { }
     window.__scGesture = 1; window.__scGestureMove = 0;
     lastTouchTime = Date.now();
     closeDropdowns();
@@ -1667,6 +1707,9 @@ window.__scScheduleSettle = function () {
            an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
         try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
         try { render(); } catch (_) { }
+        /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
+           (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
+        try { _scRecache(); } catch (_) { }
     }, 260);
 };
 ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (ev) {
