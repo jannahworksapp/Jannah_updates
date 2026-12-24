@@ -1150,7 +1150,11 @@ function render() {
         if (txtMode !== 'auto' && entities.length > 3000 && labelRects.length > 350) return; // v95 cap, Fixed-Pixels mode only
         if (txtMode === 'auto') {
             if (px > 3000 || !(px > 0)) return;
-            if (x > width + 4000 || x < -4000 || y < -4000 || y > height + 4000) return;
+            /* v3820 (owner 24 Dec, after 'the board is frozen all the time'): the margin was 4000 px on every side, i.e.
+               5300 drawing units at fit zoom - almost nothing was ever skipped and every frame walked all 51,807 items.
+               200 px keeps a label or a line that starts just off the edge, and skips the rest. The settled picture is
+               identical: an item outside the 200 px band cannot put a pixel on the screen. */
+            if (x > width + 200 || x < -200 || y < -200 || y > height + 200) return;
             if (px < 3) { // too small to read: draw its box like AutoCAD, never hide it
                 const bw = Math.max(1, String(txt).length * px * 0.6), bh = Math.max(1, px);
                 /* v3439: a board zoomed out draws tens of thousands of these boxes per frame, and a full save/restore of the
