@@ -2934,12 +2934,10 @@ window.SC_acadText = function (t) {
                    the await stays exactly where it was, and nothing about WHEN the rebar appears changes.
                    Measured (env A, 3 interleaved pairs): the window after the last chunk 2943 -> 927 ms (-69%), full open
                    5423 -> 5419 ms (-0.1%, one core: the work moved, it did not shrink), file reads 4 -> 3. */
-                if (!(_hit && _hitRbcr && _hitRbcr.length)) {
-                    try { _rbP = readInWorker(ab.slice(0), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
-                }
+                /* v3819 (Main 24 Dec 15:00, measured): the rebar read no longer starts beside the main read. Two wasm conversions alive at once measured +431 MB of process memory on the 12.7 MB board (+162 MB over the serial run) - that peak is what stops the owner's phone. It starts after the main read now: peak +269 MB, full open 4575 -> 3665 ms, only the rebar tail grows (815 -> 1403 ms). Same 16,152 rebar items. */
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
                 else {
-                    db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
+                    db = await readInWorker(ab.slice(0), ui); if (_ck) _dput(_ck, db);
                     /* v3507: the rebar graphics need a SECOND read of the same file. It starts here, in its own worker, while the
                        main thread builds the drawing, so its ~2.7 s on the 12.7 MB board is hidden instead of added. Silent ui:
                        it must never touch the progress card of the main read. */
@@ -2951,6 +2949,9 @@ window.SC_acadText = function (t) {
                     /* v3808: the rebar conversion is already running (started above, on the bytes we already had); _needRb
                        now only decides whether the report waits for it. */
                     if (!_needRb) { _rbP = null; }
+                    else if (!(_hit && _hitRbcr && _hitRbcr.length)) {
+                        try { _rbP = readInWorker(ab, { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
+                    }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');

@@ -1968,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3818';
+window.SC_VERSION = 'v3819';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2333,14 +2333,14 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     };
     (function () { try { const r0 = window.render; if (typeof r0 === 'function' && !r0.__j) { const w = function () { try { window.SC_journalSync(); } catch (_) { } return r0.apply(this, arguments); }; w.__j = 1; window.render = w; } } catch (_) { } })();
     const bigPend = {};
-    /* v3818 (Main 24 Dec 14:02, measured): BigMem is the in-memory copy of every big drawing saved in this session, and
+    /* v3819 (Main 24 Dec 14:02, measured): BigMem is the in-memory copy of every big drawing saved in this session, and
        nothing removed an entry when another board became current. Measured after two opens: bigStore.mem held
        {b3: 51807, "b3 2": 51807} and the JS heap went 53 -> 116 MB, +50 MB per open. A board that is not current and
        whose write to device storage has COMPLETED needs nothing in memory - bigGet(name) reads it back unchanged.
        bigWritten is set only after a put resolved, so an entry is never dropped while its data exists only in memory.
        The current board is never touched, and a pending write is never dropped. */
     const bigWritten = {};
-    /* v3818 (Main 24 Dec 14:18): keep at most two boards in memory - the one on screen and the one before it - so the
+    /* v3819 (Main 24 Dec 14:18): keep at most two boards in memory - the one on screen and the one before it - so the
        ordinary back-and-forth never has to read from device storage. Two earlier variants were rejected by the switch
        test: dropping the previous board broke switching back, and forcing a write at switch time tripped the app's own
        SC_bigSaving guard so the switch did not happen at all. This one never writes and never touches the switch path:

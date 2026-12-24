@@ -6,7 +6,7 @@
 // fetched copy is used offline.
 // Updates: the first install activates at once; later versions wait and the
 // app asks before reloading (see js/control.js UPDATE banner).
-const CACHE_NAME = 'sc-v3818';
+const CACHE_NAME = 'sc-v3819';
 // v257 (item 2): the DWG reader files are NOT precached at install - 12.5 MB would stall the in-app update.
 // They are cached at runtime by the vendor branch on the first successful DWG import, into the persistent
 // 'sc-vendor' cache, so every import after that works offline. flags.json and cadkit_adapt.js (small) stay in APP_FILES.
@@ -162,7 +162,7 @@ self.addEventListener('fetch', e => {
         }
         return resp;
       }).catch(() => {
-        /* v3818 (Mando 24 Dec 14:07, via Main): a failed request for a SCRIPT or a STYLESHEET used to be answered with
+        /* v3819 (Mando 24 Dec 14:07, via Main): a failed request for a SCRIPT or a STYLESHEET used to be answered with
            index.html. The page then ran HTML as JavaScript, died, and the boot guard fell back to the copy bundled in
            the app (v3099 on the owner's phone). A sub-resource now fails as a sub-resource; only a real navigation
            gets index.html. */
