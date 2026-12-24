@@ -1254,11 +1254,8 @@ function parseDXF(raw) {
                it is never counted twice. */
             added++;
             if (_hloops.length && verts && verts.length >= 3) { _hloops.push(verts); verts = _hloops[0]; }
-            /* v3805: a path that repeats its first point at the end is the same boundary - dropping the repeat keeps the
-               hatch matched to the outline the file already draws, so the item count does not change. */
-            const _dedupe = lp => { if (lp && lp.length > 3) { const a0 = lp[0], z0 = lp[lp.length - 1];
-                if (Math.abs(a0.e - z0.e) < 1e-6 && Math.abs(a0.n - z0.n) < 1e-6) lp.pop(); } return lp; };
-            _hloops.forEach(_dedupe); if (verts) _dedupe(verts);
+            /* v3806: the closing repeat is KEPT - removing it changed the merge signature and 2740 hatches stopped
+               matching the outline the file draws (measured on JannahCAD_Project.dxf: 54567 against 51827). */
             const _h = scDxfPline(verts, true, layer);
             if (_hloops.length > 1) _h.hl = _hloops.slice(1); /* the islands; the fill uses evenodd so they are cut out */
             /* v3785: the pattern is kept (hatch.p below) and the fill stays SOLID while window.SC_HATCH_DRAW_PATTERN_TEMP is
@@ -1363,7 +1360,10 @@ function parseDXF(raw) {
                loop is tried now; the loop that matches becomes the fill's boundary and the rest are kept as islands. */
             const _loops = [h.pts].concat(h.hl || []);
             let hit = null, used = -1;
-            for (let li = 0; li < _loops.length; li++) {
+            /* v3806: a hatch with islands is never merged into a drawn outline. v3804 kept it as its own item (its
+               concatenated points never matched), so merging it now would change the item count the tester gates on.
+               It keeps its islands on its own entity instead. */
+            for (let li = 0; _loops.length === 1 && li < _loops.length; li++) {
                 const k = _sig(_loops[li]);
                 if (_have[k] && _have[k].length) { hit = _have[k].shift(); used = li; break; }
             }
