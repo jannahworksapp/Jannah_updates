@@ -41,7 +41,7 @@ export function scanProxyEntities(u, onEnt) {
     return count;
 }
 
-function decodeProxyGraphics(bytes, ent) {
+export function decodeProxyGraphics(bytes, ent) {
     ent = ent || {};
     var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     var out = [];
@@ -153,4 +153,19 @@ export function rbcrFromDxfBytes(u, aciHex) {
     const prims = []; let nEnt = 0;
     nEnt = scanProxyEntities(u, ent => { const ps = decodeProxyGraphics(ent.bytes, ent); for (let j = 0; j < ps.length; j++) prims.push(ps[j]); ent.bytes = null; });
     return { entities: primsToEntities(prims, aciHex), proxyEntities: nEnt, prims: prims.length, stats: ST };
+}
+
+// v3810: the same decode, fed from the proxy graphics read straight out of the DWG (no full DWG->DXF write).
+// records: [{ bytes, layer, aci, handle }] - one per proxy entity, in file order.
+export function rbcrFromRecords(records, aciHex) {
+    ST = { bad: 0, skip: {} };
+    const prims = [];
+    for (let i = 0; i < records.length; i++) {
+        const r = records[i];
+        let ps = [];
+        try { ps = decodeProxyGraphics(r.bytes, { layer: r.layer, aci: r.aci, handle: r.handle, owner: r.owner, classNum: r.classNum }); }
+        catch (err) { ST.bad++; continue; }
+        for (let j = 0; j < ps.length; j++) prims.push(ps[j]);
+    }
+    return { entities: primsToEntities(prims, aciHex), proxyEntities: records.length, prims: prims.length, stats: ST };
 }

@@ -51,7 +51,7 @@ let HIDTAG = {}; let ATTVIS = null;
 export function toDb(j, extra) {
     LTS = +((j.props || {})['dwg.header.LTSCALE']) || 1; LTM = {}; (j.linetypes || []).forEach(t => { if (t.pattern && t.pattern.length > 1) LTM[t.name] = t.pattern; }); LAYLT = {}; LAYLW = {}; (j.layers || []).forEach(l => { LAYLT[l.name] = l.linetype; LAYLW[l.name] = l.lineweight; });
     ATTVIS = (extra && extra.attvis) || null; HIDTAG = {}; (j.blocks || []).forEach(b => (b.entities || []).forEach(e => { if (e.visible === false && e.kind && e.kind.type_name === 'dwg.ATTDEF' && e.props && e.props['dwg.tag']) { (HIDTAG[b.name] = HIDTAG[b.name] || {})[e.props['dwg.tag']] = 1; } }));
-    const layers = (j.layers || []).map(l => ({ name: l.name, color: col(l.color), off: l.visible === false, frozen: !!l.frozen }));
+    const layers = (j.layers || []).map(l => ({ name: l.name, id: l.id, color: col(l.color), off: l.visible === false, frozen: !!l.frozen })); // v3810: id kept (the DWG handle the narrow rebar reader reports) - nothing else reads it
     const m = (j.models || []).find(x => x.kind === 'model') || (j.models || [])[0] || { entities: [] };
     const ents = (m.entities || []).map(conv);
     const byId = {}; (j.blocks || []).forEach(b => { byId[b.id] = b; });

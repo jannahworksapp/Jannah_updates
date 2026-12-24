@@ -2955,6 +2955,15 @@ window.SC_acadText = function (t) {
                            with the read, so opening the same file again does not read it a third time. */
                         const rdb = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : ((_rbP && (await _rbP)) || await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true }));
                         if (!_hitRbcr && rdb && rdb.entities && rdb.entities.length) { _hitRbcr = rdb.entities; if (_ck) _dmark(_ck, _hitRbcr); try { _idbPut(_ck, db, file.size, (db.entities || []).length, _hitRbcr); } catch (_) { } }
+                        /* v3810: the narrow reader hands back the layer HANDLE (the same id cadkit gives every layer), so the
+                           name is resolved here from the layer table the first pass already read. Nothing else changes. */
+                        try {
+                            if (rdb.meta && rdb.meta.rbcr && rdb.meta.rbcr.layerByHandle) {
+                                const lm = new Map();
+                                ((db.tables && db.tables.LAYER && db.tables.LAYER.entries) || []).forEach(function (l) { if (!l) return; const h = (l.id !== undefined ? l.id : l.handle); if (h !== undefined) lm.set(String(h), l.name); });
+                                if (lm.size) rdb.entities.forEach(function (e) { if (e && e.layer !== undefined) { const ln = lm.get(String(e.layer)); if (ln) e.layer = ln; } });
+                            }
+                        } catch (_) { }
                         if (rdb.entities && rdb.entities.length) {
                             const unitKeep = (window.SC_unitOf ? window.SC_unitOf() : window.SC_dwgUnit); // v256: the second stage has no unit of its own; keep the one the first stage read
                             const rep2 = await importDb({ tables: { LAYER: db.tables.LAYER, BLOCK_RECORD: { entries: [] } }, entities: rdb.entities }, nm, rep.conv); // v4142: same unit as the first pass
