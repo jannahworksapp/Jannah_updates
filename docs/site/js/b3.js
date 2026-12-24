@@ -3478,7 +3478,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             offsetY += (mid.y - twoFingerMid.y);
             twoFingerMid = mid;
             followGps = false; // manual pan breaks follow mode
-            render();
+            /* v3823 (Main 24 Dec, measured: select + two fingers drew 23,914 canvas ops per frame against 1,200 in pan):
+               a two-finger gesture never redraws the whole board. A pinch is already on screen through the compositor
+               transform the pinch handler applies, and a two-finger translate is a blit of the cached frame. The full
+               frame follows from the settle scheduler in b1 once the fingers stop. */
+            if (window.SC_panBlit) { try { window.SC_panBlit(); } catch (_) { render(); } }
+            else render();
         } else if (e.touches.length === 1) {
             const t = e.touches.item(0);
             onMove(t.clientX, t.clientY);

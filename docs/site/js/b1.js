@@ -1089,6 +1089,7 @@ function drawGrid() {
 /* v3491: pan by moving the cached frame. The offsets are the only thing that changes in a pan, so the picture is
    exactly the cached frame translated; the full frame is rebuilt 200 ms after the last move (or on touchend). */
 let __scSettleT = null;
+window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
     const o = window.__scOffCv;
     if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
@@ -1149,8 +1150,11 @@ function render() {
                     try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(_o, _dx, _dy); ctx.restore(); return; } catch (_) { }
                 }
             }
-            /* a pinch (scale changed) is left exactly as it was before this version: the pinch handler already handed the
-               scale change to the compositor, and the frame that follows is the one the app drew for it. */
+            else {
+                /* a pinch: the pinch handler above already handed the scale change to the compositor, so nothing is drawn
+                   here at all. The full frame follows when the fingers lift (see the settle hook below). */
+                return;
+            }
         }
     }   // v255: frame counter, lets per-point helpers cache settings for one frame
     /* v3441: the transform the frame starts with, read once; the rotated text box composes its rotation onto it instead of
@@ -1576,18 +1580,28 @@ canvas.addEventListener('touchmove', e => {
     }
 });
 
-/* v3822: the cheap-frame guard above is live only while a finger is down. The flag is dropped 260 ms after the last
-   finger lifts and one full frame is drawn then, so what the user is left looking at is a complete redraw. */
+/* v3822: the cheap-frame guard above is live only while a finger is down. When the fingers lift, one full frame is drawn
+   after the view has stopped changing: the settle is re-armed for as long as scale or offsets keep moving, so the frame
+   the user is left with is always a complete redraw of the final view (measured: without this, a pinch left a frame that
+   was one move out of date). */
+window.__scScheduleSettle = function () {
+    window.__scSettleKeyAt = scale + '|' + offsetX + '|' + offsetY;
+    if (window.__scSettleT) clearTimeout(window.__scSettleT);
+    window.__scSettleT = setTimeout(function () {
+        window.__scSettleT = null;
+        const key = scale + '|' + offsetX + '|' + offsetY;
+        if (key !== window.__scSettleKeyAt) { window.__scScheduleSettle(); return; }
+        window.__scGesture = 0;
+        try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { }
+        try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
+        /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
+           an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
+        try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+        try { render(); } catch (_) { }
+    }, 260);
+};
 ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (ev) {
-    addEventListener(ev, function () {
-        if (!window.__scGesture) return;
-        /* a tap (no move) is not a gesture: the guard is dropped at once so a tap paints exactly as it always did */
-        setTimeout(function () { if (window.__scGesture) { window.__scGesture = 0;
-            /* the settle frame must be a FULL redraw: the damage tracker is cleared first so the render cannot take the
-               partial-redraw path and leave the picture different from a plain full frame. */
-            try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
-            try { if (window.SC_renderNow) window.SC_renderNow(); else render(); } catch (_) { } } }, (window.__scGestureMove || (performance.now() - (window.__scZoomAt || 0) < 400)) ? 260 : 0);
-    }, { passive: true, capture: true });
+    addEventListener(ev, function () { if (window.__scGesture) { try { window.__scScheduleSettle(); } catch (_) { } } }, { passive: true, capture: true });
 });
 canvas.addEventListener('touchend', () => {
 /* v3705 (Main 01:18, the owner's answer): a tap that does not complete ID POINT used to say nothing at all - the bar kept

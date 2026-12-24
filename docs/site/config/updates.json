@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3823",
-  "releaseNotes": "v3823: اسم التطبيق في الهيدر بقى JanH CAD & GPS بالإنجليزي — كلمة الموقع العربي اتشالت من الاسم. مفيش أي تغيير تاني.",
+  "latestVersion": "v3824",
+  "releaseNotes": "v3824: الزوم بالإصبعين بقى بلاطة زي السحب — صفر إعادة رسم أثناء الإيماءة، ورسمة كاملة واحدة بعد ما الإصبع يترفع.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
