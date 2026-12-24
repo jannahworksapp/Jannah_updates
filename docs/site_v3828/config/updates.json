@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3828",
+  "releaseNotes": "v3828: كتابة الكاش على الجهاز اتقسّمت لقطع صغيرة، فالفتح وإعادة فتح نفس الملف أسرع وأطول مهمة على المين ثريد أقصر. مفيش أي تغيير في الرسم أو البكسلات.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282,
+  "version": "v3760"
+}
