@@ -894,7 +894,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
     let el = null, last = '';
     function free(t, l, r, h) { return ![...document.querySelectorAll('button,#scCmdBar,#scPrompt')].some(x => { if (!x.getClientRects().length || el.contains(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !(q.right <= l || q.left >= r || q.bottom <= t || q.top >= t + h); }); }
     function top() { if (innerWidth > innerHeight) { const l = 6, r = innerWidth - (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))), h = el.offsetHeight || 24; for (let t = 2; t < innerHeight - h; t += 3) if (free(t, l, r, h)) return t; return 2; } const zs = [...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^(Zoom All|Undo|Redo|Redraw|Snap|GPS:)/.test((b.innerText || '').trim())); let t0 = zs.length ? Math.round(Math.max.apply(null, zs.map(b => b.getBoundingClientRect().bottom)) + 3) : (document.documentElement.classList.contains('sc-qt-off') ? 84 : 134); /* v3697 (Main): the portrait placement only ever looked at the zoom row. It now walks down until the strip's own rectangle is over no button, no command bar and no prompt - the same test the landscape branch uses - so it can never sit on a control. */ const _l = 6, _r = innerWidth - Math.min(70, Math.round(innerWidth * 0.2)), _h = el.offsetHeight || 24; for (let t = t0; t < innerHeight - _h; t += 3) if (free(t, _l, _r, _h)) return t; return t0; }
-    setInterval(() => {
+    function _selInfoTick() {
         try {
             if (!el) { el = document.createElement('div'); el.id = 'scSelInfo'; el.style.cssText = 'position:fixed;left:6px;z-index:58;display:none;direction:ltr;text-align:left;box-sizing:border-box;padding:3px 7px;background:rgba(22,27,34,.94);border:1px solid #30363d;border-radius:8px;color:#e6edf3;font:11px/1.35 system-ui,sans-serif;pointer-events:none;overflow:visible;max-height:none'  /* v3697 (Main): a strip that clipped its own text at 320 (scrollHeight > 50 px) now takes the height it needs */; document.body.appendChild(el); }
             const home = window.SC_homeVisible && SC_homeVisible(); const a = (!window.SC_SELINFO || home) ? null : info();
@@ -911,7 +911,22 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             if (key === last) return; last = key;
             el.innerHTML = h; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
-    }, 250);
+    }
+    setInterval(_selInfoTick, 250);
+    /* v3844 (Main, measured on v3843): the strip's text came from the 250 ms interval alone, so a selection made by a tap
+       showed its text 187-383 ms after the finger lifted. The same tick now also runs once when the finger lifts - on the
+       window bubble phase, i.e. after the tap has committed its selection - and the interval stays for motion. Nothing
+       about the text, its size, its place or top() changes. */
+    try {
+        ['touchend', 'pointerup', 'mouseup', 'touchcancel', 'pointercancel'].forEach(function (ev) {
+            addEventListener(ev, function () {
+                try { _selInfoTick(); } catch (_) { }
+                /* one more pass on the next frame: a tap that commits its selection a frame later still shows its text
+                   at once instead of waiting for the interval */
+                try { (window.requestAnimationFrame || setTimeout)(function () { try { _selInfoTick(); } catch (_) { } }); } catch (_) { }
+            }, { passive: true });
+        });
+    } catch (_) { }
 })();
 
 // ===== js/i18n.js =====
