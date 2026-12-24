@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3798",
-  "releaseNotes": "v3798: أرقام الشبكية والزوم تتحرك شمال — ٥٠ بكسل عند ٣٦٠ · ٤٥ عند ٤١٢ · ٢١ عند ٣٢٠، من غير أي قص ومن غير ما أي عنصر تاني في الصف يتحرك.",
+  "latestVersion": "v3799",
+  "releaseNotes": "v3799: إصلاح خطأ متكرر في الكونسول («lb is not defined» كل نص ثانية في بلاطة الموقع) — الكود الميت اتشال من غير أي تغيير في الشكل أو المقاس.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
