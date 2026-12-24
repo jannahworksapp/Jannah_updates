@@ -738,10 +738,11 @@
          repaints this icon with the lit colour, which would otherwise undo the dim state the moment the state guard closes. */
       const _icEl=b.querySelector('.ic');const _sv=_icEl&&_icEl.querySelector('svg');
       if(_sv){const _col=on?'#ff8a8a':'#6e7681'; /* lit = the colour the icon already carries, dim = the app's muted grey */const _g=_sv.querySelector('g');if(_g&&_g.getAttribute('stroke')!==_col)_g.setAttribute('stroke',_col);
-        const _dot=_sv.querySelector('circle[fill]');if(_dot&&_dot.getAttribute('fill')!==_col)_dot.setAttribute('fill',_col);}if(lb){const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+        const _dot=_sv.querySelector('circle[fill]');if(_dot&&_dot.getAttribute('fill')!==_col)_dot.setAttribute('fill',_col);}
+      {const _arUIx=(function(){try{return document.documentElement.getAttribute('data-sc-lang')==='ar'||localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
       /* v3796: the word is re-asserted every tick too (a write only when it differs): the i18n pass translates the tile's
          initial text after the first tick and the state guard would otherwise leave that translation on the tile. */
-      try{const _lb0=b.querySelector('.lb');if(_lb0){const _arNow=(document.documentElement.getAttribute('data-sc-lang')==='ar')||(function(){try{return localStorage.getItem('sc_lang')==='ar';}catch(e){return false;}})();
+      try{const _lb0=b.querySelector('.lb');if(_lb0){const _arNow=_arUIx;
         const _t0=_arNow?'\u0627\u0644\u0645\u0648\u0642\u0639':'GPS';if((_lb0.textContent||'').trim()!==_t0)_lb0.textContent=_t0;}}catch(e){}
       const _st=on+'|'+fix+'|'+(document.documentElement.getAttribute('data-sc-lang')||'');if(upd.__st===_st)return;upd.__st=_st;
       /* v3796 (owner 24 Dec 05:29: 'delete the word OFF completely and let the icon be a lit colour and a dim colour'): the tile
@@ -1961,7 +1962,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3796';
+window.SC_VERSION = 'v3797';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
