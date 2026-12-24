@@ -1358,8 +1358,21 @@ function parseDXF(raw) {
         entities.forEach(e => { if (e._hatchPend) _pend.push(e); else if ((e.type === 'pline' || e.type === 'rect') && e.closed && e.pts && e.pts.length >= 3 && !e.hatch) { const k = _sig(e.pts); (_have[k] = _have[k] || []).push(e); } });
         _mrg = 0;
         _pend.forEach(h => {
-            const k = _sig(h.pts), hit = _have[k] && _have[k].length ? _have[k].shift() : null;
-            if (hit) { hit.hatch = h.hatch; if (h.hl && h.hl.length) hit.hl = h.hl; h._drop = true; _mrg++; }
+            /* v3806 (regression on v3805, Main 07:27): only the FIRST loop was matched against the outline the file draws, so a
+               hatch whose outline is not its first path stayed as an extra polyline (+2740 on JannahCAD_Project.dxf). Every
+               loop is tried now; the loop that matches becomes the fill's boundary and the rest are kept as islands. */
+            const _loops = [h.pts].concat(h.hl || []);
+            let hit = null, used = -1;
+            for (let li = 0; li < _loops.length; li++) {
+                const k = _sig(_loops[li]);
+                if (_have[k] && _have[k].length) { hit = _have[k].shift(); used = li; break; }
+            }
+            if (hit) {
+                hit.hatch = h.hatch;
+                const _rest = _loops.filter((_, li) => li !== used);
+                if (_rest.length) hit.hl = _rest;
+                h._drop = true; _mrg++;
+            }
             delete h._hatchPend;
         });
         /* v3756 (Main 23 Dec 03:08): a merge is never silent. The count is kept for the import report and stated in the DXF
