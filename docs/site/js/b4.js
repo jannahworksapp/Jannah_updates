@@ -2448,7 +2448,13 @@ window.SC_acadText = function (t) {
         if (!o) { say('OPEN CANCELLED'); return; }
         try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
         let nm = s.current, nm0 = o.name;
-        if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm); }
+        if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm);
+            /* v3815 (Main 24 Dec 13:23, measured with Runtime.queryObjects): a new board replaces the entity array, but two
+               caches kept the OLD array alive - window.__scSnapEnts (the frame-append fast path, v3491) and
+               window._scSegC.ents (the segment cache). Measured: 2 live 51807-item arrays after one open, 4 after two, and
+               +50 MB of JS heap per open. Both are caches of the CURRENT board only, so they are dropped when the board
+               changes: the worst case is one full frame instead of an append, and nothing reads stale data. */
+            try { window.__scSnapEnts = null; window._scSegC = null; } catch (_) { } }
         try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
         const before = entities.length;
         const u0 = (typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0;
