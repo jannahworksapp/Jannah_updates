@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3800",
-  "releaseNotes": "v3800: تنظيف زوجي ترجمة ميتين في b5.js (مفتاحهم نص escape حرفي ومش بيتطابق مع أي نص) — من غير أي تغيير في كلمة أو أمر أو شكل.",
+  "latestVersion": "v3801",
+  "releaseNotes": "v3801: إصلاح قص قراءة الشبكية/الزوم — الحركة بقت ١٦ بكسل عند ٤١٢ و٩ من ٣٤١ لـ٣٦٠، وباقي المقاسات رجعت لمكان v3797 بدل ما تقصّ حرف.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

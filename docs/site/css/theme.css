@@ -1435,20 +1435,20 @@ html:not([data-sc-lang="ar"]) .sc-ar-only{display:none!important}
    exact place. The move is 54 px of right padding on the cell, written only while the readout is the resting text
    (the app puts .sc-zg on the cell's parent for exactly that state, b1.js setIdle), so the box never leaves the screen
    and the hint is untouched: measured hint ink 10..201.5 at 412 before and after. */
-/* v3798 (owner س٣٨ via Main 05:47): the GRID/ZOOM readout moves further left - 50 px at 360, 45 at 412, 21 at 320.
-   It is moved with a transform on the cell, so the cell's box, the command field and the button keep their exact boxes and
-   the row's distribution does not change by a pixel (the cell carries no background or border, so only the text moves).
-   Each band carries the largest shift that still leaves the whole line on screen, measured on v3797 (ink left edge before
-   the shift): 53.3 at 360, 48.5 at 412, 24.3 at 320, 58.6 at 340, 35.3 at 270. From 361 to 411 the cell is only 179-209 px
-   wide while the full line is 110.6 px, so the shift there is 12 px (ink left 18.7 at 361). */
-.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; transform: translateX(-12px); }
-@media (max-width: 360px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; transform: translateX(-50px); } }
-@media (max-width: 340px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 42px !important; transform: translateX(-21px); } }
-@media (min-width: 412px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 53px !important; transform: translateX(-45px); } }
+/* v3798/v3801 (owner س٣٨ via Main): the GRID/ZOOM readout moves left, but only as far as the LONGEST line the row can
+   ever show still fits inside the bar. The bar clips at its own left edge (#scCmdBar overflow:hidden, x=0), so the limit is the
+   ink, not the cell: v3798 moved the cell to x=-42 at 412 and the reviewer measured the readout cut there. Measured now on the
+   longest real line ("شبكية: 1000 م · التكبير ×0.01" = 138.1 px at 11 px, 116.2 px at 10 px, 84.2 px at 9 px): the ink left edge with no shift is
+   20.9 at 412 and 25.7 at 360, but only 13.8 at 341 and -0.8 at 320 (the longest line already reaches the bar edge there in
+   v3797). So the shift is 16 px at 412 and above, 9 px from 341 to 360, and none anywhere else - those widths keep the exact
+   v3797 place rather than clip a character. The cell, the command field and the button keep their boxes. */
+.sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: none; }
+@media (min-width: 341px) and (max-width: 360px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: translateX(-9px); } }
+@media (min-width: 412px) { .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { transform: translateX(-16px); } }
 
 @media (max-width: 300px) {
   #scCmdBar .pr { text-overflow: ellipsis !important; font-size: 8px !important; }
-  .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 30px !important; transform: translateX(-21px); }
+  .sc-zg > #scCmdBar .pr, #scCmdBar.sc-zg > .pr { padding-right: 30px !important; }
 }
 
 /* v3669 (reviewer, v3666/v3668): while the home screen is open it covered the dock, so the Home tab could not be tapped a
