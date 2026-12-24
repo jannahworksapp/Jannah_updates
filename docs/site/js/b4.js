@@ -2862,12 +2862,52 @@ window.SC_acadText = function (t) {
     function _idbOpen() { return new Promise((res, rej) => { try { const r = indexedDB.open(_idb.name, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore(_idb.store); } catch (_) { } }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('idb')); } catch (e) { rej(e); } }); }
     function _idbTx(mode, fn) { return _idbOpen().then(d => new Promise(res => { try { const t = d.transaction(_idb.store, mode), st = t.objectStore(_idb.store); fn(st, res); t.onerror = () => res(null); } catch (e) { res(null); } })).catch(() => null); }
     function _idbGet(k) { return _idbTx('readonly', (st, res) => { const q = st.get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
-    function _idbPut(k, db, bytes, items, rbcr) {
-        return _idbTx('readwrite', (st, res) => {
-            st.put({ db: db, bytes: bytes, items: items, rbcr: rbcr || null, ts: Date.now(), ver: (window.SC_VERSION || '') }, k);
-            // keep at most two: drop the oldest entries of this store
-            const all = st.getAllKeys(); all.onsuccess = () => { const ks = all.result || []; if (ks.length > 2) ks.slice(0, ks.length - 2).forEach(x => { try { st.delete(x); } catch (_) { } }); res(1); };
-        });
+    /* v3828 (Main 24 Dec, measured with a trace: writing the whole parsed read to IndexedDB as ONE record clones the
+       entire object graph in a single main-thread task - 384/315 ms of TimerFire containing only GC, plus 157 ms of
+       postMessage and a GC burst; removing the write took the longest task on the small board from 475 to 318 ms).
+       The record keeps exactly the same content, but it is stored as a small manifest plus entity chunks, each written
+       in its own transaction with the next one waiting for it - so no single task carries the whole clone, and a read
+       still rebuilds the same db without re-parsing the file. Old single-record entries stay readable. */
+    const _IDB_MANIFEST = 'sc-dwg-manifest';
+    const _IDB_CH = 4000;
+    function _idbPutOne(key, val) { return _idbTx('readwrite', (st, res) => { const q = st.put(val, key); q.onsuccess = () => res(1); q.onerror = () => res(0); }); }
+    function _idbDel(key) { return _idbTx('readwrite', (st, res) => { const q = st.delete(key); q.onsuccess = () => res(1); q.onerror = () => res(0); }); }
+    async function _idbPut(k, db, bytes, items, rbcr) {
+        try {
+            const ents = (db && db.entities) || [];
+            const n = Math.max(1, Math.ceil(ents.length / _IDB_CH));
+            await _idbPutOne(k, { bytes: bytes, items: items, rbcr: rbcr || null, ts: Date.now(), ver: (window.SC_VERSION || ''), chunks: n, tables: (db && db.tables) || null, meta: (db && db.meta) || null });
+            for (let i = 0; i < n; i++) {
+                await _idbPutOne(k + '#' + i, ents.slice(i * _IDB_CH, (i + 1) * _IDB_CH));
+            }
+            /* at most two reads kept: the manifest names them, so an evicted entry takes its chunks with it */
+            const man = (await _idbGet(_IDB_MANIFEST)) || [];
+            const list = (Array.isArray(man) ? man : []).filter(x => x && x.k && x.k !== k);
+            list.push({ k: k, ts: Date.now() });
+            while (list.length > 2) {
+                const old = list.shift();
+                try {
+                    const om = await _idbGet(old.k);
+                    const oc = (om && om.chunks) || 1;
+                    for (let i = 0; i < oc; i++) await _idbDel(old.k + '#' + i);
+                    await _idbDel(old.k);
+                } catch (_) { }
+            }
+            await _idbPutOne(_IDB_MANIFEST, list);
+            return 1;
+        } catch (_) { return null; }
+    }
+    async function _idbGetRead(k) {
+        try {
+            const m = await _idbGet(k);
+            if (!m) return null;
+            if (m.db && (m.db.entities || []).length) return m;           /* an entry written before this change */
+            if (!m.chunks) return null;
+            const parts = [];
+            for (let i = 0; i < m.chunks; i++) { const p = await _idbGet(k + '#' + i); if (!p) return null; if (p.length) parts.push(p); }
+            const db = { entities: [].concat.apply([], parts), tables: m.tables || {}, meta: m.meta || {} };
+            return { db: db, bytes: m.bytes, items: m.items, rbcr: m.rbcr || null, ts: m.ts, ver: m.ver };
+        } catch (_) { return null; }
     }
     window.SC_dwgCacheClear = function () { _dc.m.clear(); try { return _idbTx('readwrite', (st, res) => { const q = st.clear(); q.onsuccess = () => res(1); q.onerror = () => res(0); }); } catch (_) { return null; } };
     window.SC_dwgCacheState = function () { return { files: _dc.m.size, keys: Array.from(_dc.m.keys()) }; };
@@ -2933,7 +2973,7 @@ window.SC_acadText = function (t) {
                 try { if (ab.byteLength <= _dc.maxBytes) { _ck = (window.SC_VERSION || 'v0') + '|' + _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
                 let db, _hitRbcr = null, _rbP = null;
                 if (_hit) _hitRbcr = _hit.rbcr || null;
-                if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
+                if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGetRead(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
                 /* v3808 (Main 24 Dec 08:49, (ج) - approved and published on his authority): the rebar conversion used to
                    start AFTER the main read finished, so its ~3.85 s of libredwg work could only ever run alone. It starts
                    here now - the moment the bytes exist - so on a phone with more than one core it overlaps the main read
