@@ -1699,14 +1699,15 @@ canvas.addEventListener('touchmove', e => {
    after the view has stopped changing: the settle is re-armed for as long as scale or offsets keep moving, so the frame
    the user is left with is always a complete redraw of the final view (measured: without this, a pinch left a frame that
    was one move out of date). */
-window.__scScheduleSettle = function () {
-    window.__scSettleKeyAt = scale + '|' + offsetX + '|' + offsetY;
-    if (window.__scSettleT) clearTimeout(window.__scSettleT);
-    window.__scSettleT = setTimeout(function () {
-        window.__scSettleT = null;
-        const key = scale + '|' + offsetX + '|' + offsetY;
-        if (key !== window.__scSettleKeyAt) { window.__scScheduleSettle(); return; }
-        window.__scGesture = 0;
+/* v3843 (Main): a read-only view of the current view for the reviewer's harness - {scale, offsetX, offsetY} read from the
+   live variables, no copy, no write path, and nothing in the app reads it. */
+try { Object.defineProperty(window, '__scView', { configurable: true, get: function () { return { scale: scale, offsetX: offsetX, offsetY: offsetY }; } }); } catch (_) { }
+window.__scSettleRun = function () {
+    window.__scSettleT = null;
+    const key = scale + '|' + offsetX + '|' + offsetY;
+    if (key !== window.__scSettleKeyAt) { window.__scScheduleSettle(); return; }
+    window.__scSettleDone = key;
+    window.__scGesture = 0;
         try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { }
         try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
         /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
@@ -1716,10 +1717,26 @@ window.__scScheduleSettle = function () {
         /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
            (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
         try { _scRecache(); } catch (_) { }
+};
+window.__scScheduleSettle = function () {
+    window.__scSettleKeyAt = scale + '|' + offsetX + '|' + offsetY;
+    if (window.__scSettleT) clearTimeout(window.__scSettleT);
+    window.__scSettleT = setTimeout(function () {
+        if (window.__scSettleDone === window.__scSettleKeyAt) { window.__scSettleT = null; return; }
+        try { window.__scSettleRun(); } catch (_) { window.__scSettleT = null; }
     }, 260);
 };
 ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (ev) {
-    addEventListener(ev, function () { if (window.__scGesture) { try { window.__scScheduleSettle(); } catch (_) { } } }, { passive: true, capture: true });
+    addEventListener(ev, function () {
+        if (!window.__scGesture) return;
+        try { window.__scScheduleSettle(); } catch (_) { }
+        /* v3843 (Main, item 7): the strip a drag exposed stayed bare until the 260 ms settle timer fired - measured on
+           v3842 at 412: the exposed band held 0 ink pixels at +70 ms after the finger lifted and 12,799 at +600 ms, and
+           the whole canvas gained 16,517 lit pixels in between. The settled frame is drawn on the next frame instead, so
+           the picture is complete the moment the finger lifts; the timer stays as the fallback for a view that is still
+           moving, and __scSettleDone keeps one settled frame per view. No layout, button, size or order changes. */
+        try { (window.requestAnimationFrame || setTimeout)(function () { try { if (window.__scSettleDone !== window.__scSettleKeyAt) window.__scSettleRun(); } catch (_) { } }); } catch (_) { }
+    }, { passive: true, capture: true });
 });
 canvas.addEventListener('touchend', () => {
 /* v3705 (Main 01:18, the owner's answer): a tap that does not complete ID POINT used to say nothing at all - the bar kept
