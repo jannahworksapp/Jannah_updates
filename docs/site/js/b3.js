@@ -2298,6 +2298,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dock.querySelectorAll('.sc-dk').forEach(b => b.classList.toggle('on', +b.dataset.i === cur));
         let h = '';
         levels[0].forEach((n, i) => { h += rowHtml(n, i); });
+        /* v3837 (owner item 5, Main 00:15): in the dock layout the two system buttons the owner asked for inside every
+           command - View all (#scrView) and Notes (#scbHelp) - are hidden by the dock CSS (theme.css:483/486), so from the
+           board there was no way to reach either one. Each command's own list now carries them as its last two rows, in the
+           same row markup, size and order as the rest; the Close row stays last. Nothing else about any command changes. */
+        h += '<button class="sc-st sc-st-vw"><span class="sc-st-ic">🔍</span><span class="sc-st-lb" data-ar="عرض الكل" data-no-i18n="1">View all</span></button>';
+        h += '<button class="sc-st sc-st-nt"><span class="sc-st-ic">📖</span><span class="sc-st-lb" data-ar="ملاحظات" data-no-i18n="1">Notes</span></button>';
         h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
@@ -2309,6 +2315,14 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         strip.classList.toggle('sc-st-tall', !!strip.querySelector('.sc-st-host'));
         strip.classList.toggle('sc-vs', !!TABS[cur] && !strip.querySelector('.sc-st-host')); // every toolbar popup is a vertical list of compact rows
         strip.querySelector('.sc-st-x').onclick = close;
+        /* v3837: the two rows above call the same functions the hidden buttons called - the fit-to-drawing zoom and the
+           notes panel. They close the list first, exactly like a command row does. */
+        try {
+            var _vw = strip.querySelector('.sc-st-vw');
+            if (_vw) _vw.onclick = function () { close(); try { if (window.zoomExtents) zoomExtents(); } catch (e) { } };
+            var _nt2 = strip.querySelector('.sc-st-nt');
+            if (_nt2) _nt2.onclick = function () { close(); try { if (window.SC_openNotes) SC_openNotes(); else openDynamicModal('help'); } catch (e) { } };
+        } catch (e) { }
         wire(strip, levels[0], 0);
         // each menu opens directly under its own top tab (aligned to it); rail tabs open beside their own button
         try {
