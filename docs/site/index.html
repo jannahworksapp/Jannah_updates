@@ -254,13 +254,18 @@ Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        /* v3448 (owner 16 Dec): a new version used to wait for a tap, so a phone could sit on old code for days with a new
-           index.html on top. On open, a waiting worker is now activated at once - and the reload that follows is the same
-           guarded path the update button uses (it saves first and only reloads when no drawing or edit is open; otherwise
-           it shows the banner and tries again next open). */
+        /* v3809 (owner 24 Dec, newest wins - 22 Dec item 9 + 1 Dec "the update inside the app is by his tap only, never
+           automatic" + "never lose data"): the v3448 behaviour below (activate a waiting worker at once on open and
+           reload) is OFF. A waiting worker is activated and the page reloads ONLY after the UPDATE tap (SC_updTap, or
+           sc_upd_want written by the tap path). The new build still downloads and waits; the bar still shows. The
+           __swIdle / SC_hasUnsaved guards are kept exactly as they were, as extra protection on the tap path. */
         (function () {
           var LOG = function (m) { try { console.log('[sc-sw] ' + m); } catch (e) {} };
           var sent = false;
+          /* v3809: the one condition that allows activating a waiting worker or reloading the page - a real tap. */
+          var __tap = function () {
+            try { return !!(window.SC_updTap || sessionStorage.getItem('sc_upd_want')); } catch (e) { return !!window.SC_updTap; }
+          };
           var __swIdle = function () {
             try {
               if (window.activeTool && window.activeTool !== 'select' && window.activeTool !== 'pan') return false;
@@ -274,6 +279,7 @@ if ('serviceWorker' in navigator) {
             try {
               if (!reg || !reg.waiting) return false;
               if (sent) return true;
+              if (!__tap()) { LOG('waiting for the UPDATE tap (' + why + ')'); return false; }
               if (!__swIdle()) { LOG('deferred (' + why + '): a drawing or an edit is open'); return false; }
               sent = true;
               LOG('SKIP_WAITING sent (' + why + ') for ' + (reg.waiting.scriptURL || 'sw.js'));
@@ -311,6 +317,7 @@ if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('controllerchange', function () {
               LOG('controllerchange -> reload path');
               var go = function (why) {
+                if (!__tap()) { LOG('reload skipped (' + why + '): no UPDATE tap'); return; }
                 if (!__swIdle()) { LOG('reload deferred (' + why + '): a drawing or an edit is open'); return; }
                 try { if (typeof window.SC_hasUnsaved === 'function' && window.SC_hasUnsaved()) { LOG('reload deferred (' + why + '): unsaved work'); return; } } catch (e) {}
                 LOG('reloading now (' + why + ')');
