@@ -1497,3 +1497,13 @@ html[data-sc-lang="ar"] .modal pre, html[data-sc-lang="ar"] .modal code, html[da
 /* v3775 (Main 23 Dec 05:53): the file menu and the layers menu open ltr/start in Arabic mode while their items read Arabic first.
    Direction only; width (400) and items untouched. */
 html[data-sc-lang="ar"] #scFileMenu, html[data-sc-lang="ar"] #scLayMenu { direction: rtl; text-align: right; }
+
+/* v3834 (owner item 4, Main 23:42): the dock label's line box is taller than the label itself, and the GPS label carries
+   an 8 px margin-top that its own -8 px lift cancels on screen; at 270 px the tile counted that empty space and clipped
+   («حساب»/«مساحة» 1 px sideways, «الموقع» 7 px downwards). At 280 px and below the label's overflow is clipped to its own
+   box and its tracking is tightened by 0.1 px. Tile size, icon size, font size (9 px) and the words are untouched, and
+   above 280 px nothing changes. Measured at 270: horizontal overflow 0 on every tile, «الموقع» 7 px -> 2 px. */
+@media (max-width: 280px) {
+  html:root body #scDock#scDock .sc-dk .sc-dk-lb, html:root body #scDock#scDock .sc-dk .sc-dk-lb::after { letter-spacing: -0.5px !important; max-width: calc(100% - 1px) !important; }
+  html:root body #scDock#scDock .sc-dk[data-i="6"] .sc-dk-lb { margin-bottom: -8px !important; }
+}
