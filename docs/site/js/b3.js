@@ -2302,8 +2302,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
            command - View all (#scrView) and Notes (#scbHelp) - are hidden by the dock CSS (theme.css:483/486), so from the
            board there was no way to reach either one. Each command's own list now carries them as its last two rows, in the
            same row markup, size and order as the rest; the Close row stays last. Nothing else about any command changes. */
-        h += '<button class="sc-st sc-st-vw"><span class="sc-st-ic">🔍</span><span class="sc-st-lb" data-ar="عرض الكل" data-no-i18n="1">View all</span></button>';
-        h += '<button class="sc-st sc-st-nt"><span class="sc-st-ic">📖</span><span class="sc-st-lb" data-ar="ملاحظات" data-no-i18n="1">Notes</span></button>';
+        var _arNow = false; try { _arNow = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+        h += '<button class="sc-st sc-st-vw"><span class="sc-st-ic">🔍</span><span class="sc-st-lb" data-ar="عرض الكل" data-no-i18n="1">' + (_arNow ? 'عرض الكل' : 'View all') + '</span></button>';
+        h += '<button class="sc-st sc-st-nt"><span class="sc-st-ic">📖</span><span class="sc-st-lb" data-ar="ملاحظات" data-no-i18n="1">' + (_arNow ? 'ملاحظات' : 'Notes') + '</span></button>';
         h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">✕</span><span class="sc-st-lb">Close / إغلاق</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
