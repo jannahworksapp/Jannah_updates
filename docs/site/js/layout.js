@@ -59,14 +59,35 @@
       unpark(el); park(el, v[0] * innerWidth, v[1] * innerHeight, w0, h0, yOnly);
     });
     if (waiting) armRetry(); else if (_watch) { clearInterval(_watch); _watch = null; }
+    return waiting; // v3811: the caller can drive the restore until every saved button is really parked
   }
   function armRetry() {
     if (_watch) return;
     _tries = 0;
-    _watch = setInterval(() => { if (++_tries > 20) { clearInterval(_watch); _watch = null; return; } applyAll(); }, 250);
+    /* v3811 (owner 24 Dec, measured): 20 tries = 5 s was not enough. The drawing toolbars are built after the board opens,
+       so a saved position could still be waiting for its button's size when the loop gave up, and nothing ever applied it
+       again until a resize. The loop now runs longer and is restarted by a kick (below) whenever the bars are rebuilt. */
+    _watch = setInterval(() => { if (++_tries > 120) { clearInterval(_watch); _watch = null; return; } if (!applyAll()) { clearInterval(_watch); _watch = null; } }, 250);
   }
+  // v3811: restart the restore from outside (a rebuilt toolbar, a finished drag, the board opening).
+  function kick() { _tries = 0; if (_watch) applyAll(); else armRetry(); }
+  try { window.SC_layoutKick = kick; } catch (e) {}
   // the board opening is what gives the dock buttons a size: restore 1.5 s later, once the dock row has been laid out
   try { new MutationObserver(() => { if (!document.body.classList.contains('sc-home-on')) setTimeout(() => { applyAll(); normalize(); }, 3000); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+  try {
+    let _mt = null;
+    const rebar = () => { if (_mt) clearTimeout(_mt); _mt = setTimeout(() => { try { applyAll(); kick(); } catch (e) {} }, 150); };
+    ['scTopbar', 'scDock'].forEach(id => { const h = document.getElementById(id); if (h) new MutationObserver(rebar).observe(h, { childList: true, subtree: true }); });
+  } catch (e) {}
+  /* v3811 (owner 24 Dec): the top row and the dock are rebuilt by the app (language switch, board open, home close) and a
+     rebuilt button comes back in its default slot, so a saved position looked like it was never applied. Watch the bars
+     and restore again after every rebuild. Debounced, and it only ever parks buttons that have a saved spot. */
+  try {
+    let _mt = null;
+    const again = () => { clearTimeout(_mt); _mt = setTimeout(() => { repark(); kick(); }, 150); };
+    ['scTopbar', 'scDock'].forEach(id => { const n = document.getElementById(id); if (n) new MutationObserver(again).observe(n, { childList: true, subtree: true }); });
+    new MutationObserver(() => { const t = document.getElementById('scTopbar'); if (t && !t.__scWatched) { t.__scWatched = 1; new MutationObserver(again).observe(t, { childList: true, subtree: true }); } }).observe(document.body, { childList: true });
+  } catch (e) {}
 
   // v79: normalize saved arrangements so nothing overlaps, nothing is clipped, and the bottom dock row has equal comfortable boxes.
   const DOCKI = ['11', '2', '3', '6', '0', '1', '5']; // Area, Measure, Points, GPS, Draw, Edit, COGO
@@ -145,6 +166,7 @@
       all[o] = all[o] || {}; all[o][keyOf(d.el)] = [r.left / innerWidth, r.top / innerHeight]; save(all);
       d.el.style.outline = ''; delete d.el.dataset.scDrag; suppress = Date.now(); supEl = d.el;
       try { cmdPrompt.innerText = 'LAYOUT: moved'; } catch (e) {}
+      try { kick(); } catch (e) {} // v3811: keep the parked spot applied even if the bar is rebuilt now
     }
     d = null;
   }
