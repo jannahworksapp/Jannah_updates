@@ -1378,6 +1378,12 @@ function render() {
     /* v3825 (Main 24 Dec): the draw list is built once and walked with a band filter, so one paint can be split into
        slices that keep the exact order of a single pass - every item is still drawn once, in this order. */
     const _dl = (BIGR ? lodList() : entities);
+    /* v3831 (Main 21:36): a frame drawn inside the 400 ms motion window uses the coarse LOD (1.5 px), which drops items
+       whose box is under that size - measured on JannahCAD_Project.dxf at 52.2042 px/unit: 2,134 bright-green pixels
+       (the 0.012-unit circles) missing in a motion frame and back in a settled one. If nothing draws after the window
+       expires the board stays incomplete until the next gesture, which is what the owner sees as a missing drawing.
+       One settled frame is scheduled for the moment the window ends; the gesture frames themselves are untouched. */
+    try { if (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 && !window.__scSettleTimer) window.__scSettleTimer = setTimeout(function () { window.__scSettleTimer = 0; try { render(); } catch (_) { } }, 430); } catch (_) { }
     const _band = window.__scBand;
     _dl.forEach((ent, _di) => {
         if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;

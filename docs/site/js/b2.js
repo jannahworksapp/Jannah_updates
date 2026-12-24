@@ -750,11 +750,13 @@ function saveProjectLocal() {
         try { _nm = (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || null; } catch (_) { }
         if (!_nm || !window.SC_dwg || typeof window.SC_dwg.saveCurrent !== 'function') {
             cmdPrompt.innerText = 'NOT SAVED: this drawing is too large for the quick slot and has no saved name yet. Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u062D\u062C\u0645\u0647\u0627 \u0643\u0628\u064A\u0631 \u0648\u0644\u064A\u0633 \u0644\u0647\u0627 \u0627\u0633\u0645 \u0645\u062D\u0641\u0648\u0638. \u0627\u0633\u062A\u062E\u062F\u0645 \u00AB\u062D\u0641\u0638 \u0628\u0627\u0633\u0645\u00BB \u0644\u062D\u0641\u0638\u0647\u0627 \u0641\u064A \u0645\u0644\u0641.';
+            window.SC_saveOK = false;
             return;
         }
         window.SC_bigLast = null;
         try { window.SC_dwg.saveCurrent(_nm); } catch (err) {
             cmdPrompt.innerText = 'NOT SAVED: ' + ((err && err.message) || err) + ' / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629.';
+            window.SC_saveOK = false;
             return;
         }
         const _t0 = Date.now();
@@ -764,8 +766,10 @@ function saveProjectLocal() {
             if (_busy || !_last || _last.name !== _nm) {
                 if (Date.now() - _t0 < 120000) { setTimeout(_waitBig, 300); return; }
                 cmdPrompt.innerText = 'NOT SAVED: device storage did not confirm the write in 120 s. Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0644\u0645 \u064A\u0624\u0643\u062F \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u062D\u0641\u0638 \u062E\u0644\u0627\u0644 120 \u062B\u0627\u0646\u064A\u0629.';
+                window.SC_saveOK = false;
                 return;
             }
+            window.SC_saveOK = !!_last.ok;
             if (_last.ok) cmdPrompt.innerText = 'SAVED: device storage confirmed ' + _nm + ' (' + _last.items + ' items). / \u062A\u0645 \u0627\u0644\u062D\u0641\u0638: \u0623\u0643\u062F \u0627\u0644\u062C\u0647\u0627\u0632 \u062d\u0641\u0638 ' + _nm + ' (' + _last.items + ' \u0639\u0646\u0635\u0631).';
             else cmdPrompt.innerText = 'NOT SAVED: device storage refused the write (' + (_last.err || 'unknown error') + '). Use Save As to save it as a file. / \u0644\u0645 \u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0631\u0641\u0636 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0643\u062A\u0627\u0628\u0629.';
         })();
@@ -780,6 +784,7 @@ function saveProjectLocal() {
         let _b = 0, _bid = '';
         entities.forEach(e => { let n = 0; try { n = JSON.stringify(e).length; } catch (_) { } if (n > _b) { _b = n; _bid = e.id || e.type; } });
         cmdPrompt.innerText = 'NOT SAVED: the drawing is ' + _MB.toFixed(1) + ' MB, over the 4 MB device limit. Biggest item: ' + _bid + ' (' + (_b / 1048576).toFixed(1) + ' MB). Use Save As to save it as a file. / \u0644\u0645 \u062a\u064f\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u062d\u062c\u0645\u0647\u0627 ' + _MB.toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a \u0648\u0623\u0643\u0628\u0631 \u0639\u0646\u0635\u0631 ' + _bid + ' \u0628\u062d\u062c\u0645 ' + (_b / 1048576).toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a\u060c \u0648\u0647\u0630\u0627 \u064a\u062a\u062c\u0627\u0648\u0632 \u062d\u062f \u0627\u0644\u062c\u0647\u0627\u0632. \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u062d\u0641\u0638\u0647\u0627 \u0641\u064a \u0645\u0644\u0641.';
+        window.SC_saveOK = false;
         closeModal();
         return;
     }
@@ -787,9 +792,11 @@ function saveProjectLocal() {
         localStorage.setItem('SurveyCAD_Backup', _s);
     } catch (err) {
         cmdPrompt.innerText = 'NOT SAVED: device storage is full (' + _MB.toFixed(1) + ' MB needed). Use Save As to save the drawing as a file. / \u0644\u0645 \u062a\u064f\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629: \u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629 (\u0627\u0644\u0645\u0637\u0644\u0648\u0628 ' + _MB.toFixed(1) + ' \u0645\u064a\u062c\u0627\u0628\u0627\u064a\u062a). \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u062d\u0641\u0638 \u0627\u0644\u0631\u0633\u0645\u0629 \u0641\u064a \u0645\u0644\u0641.';
+        window.SC_saveOK = false;
         closeModal();
         return;
     }
+    window.SC_saveOK = true;
     cmdPrompt.innerText = 'PROJECT SAVED TO DEVICE';
     closeModal();
 }
