@@ -1962,7 +1962,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3799';
+window.SC_VERSION = 'v3800';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7092,8 +7092,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     ["DIST 3D: Z is missing at ", "مسافة 3D: المنسوب Z غير موجود عند"],
     ["DXF: not imported: {list}", "DXF: لم يُستورد: {list}"],
     ["DXF: block/spline/hatch expansion failed, those items were not imported (", "DXF: فشل توسيع block/spline/hatch، ولم تُستورد تلك العناصر ("],
-    ["GPS: \\u0625\\u064a\\u0642\\u0627\\u0641", "الموقع: إيقاف"],
-    ["GPS: \\u062a\\u0634\\u063a\\u064a\\u0644", "الموقع: تشغيل"],
+    /* v3800 (Main 05:59, owner’s rule "احذف كلمة ايقاف خالص"): two dictionary pairs whose key was a literal escape string ("GPS: \\u0625\\u064a...") and never matched any text, so neither could ever be used - measured on 270/360/412 in Arabic: no element prints "إيقاف". Both removed; no wording, command or shape changes. */
     ["GPS ON: waiting for a fix", "الموقع مفعّل: في انتظار إشارة"],
     ["GPS ON: waiting for a fix, nothing to go to yet", "الموقع مفعّل: في انتظار إشارة، لا يوجد ما يُنتقل إليه بعد"],
     ["CSV: column order unconfirmed - row ", "CSV: ترتيب الأعمدة غير مؤكد - الصف"],

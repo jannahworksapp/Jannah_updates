@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3799",
-  "releaseNotes": "v3799: إصلاح خطأ متكرر في الكونسول («lb is not defined» كل نص ثانية في بلاطة الموقع) — الكود الميت اتشال من غير أي تغيير في الشكل أو المقاس.",
+  "latestVersion": "v3800",
+  "releaseNotes": "v3800: تنظيف زوجي ترجمة ميتين في b5.js (مفتاحهم نص escape حرفي ومش بيتطابق مع أي نص) — من غير أي تغيير في كلمة أو أمر أو شكل.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
