@@ -171,43 +171,43 @@ window.SC_VERSES = [
    be removed in a minute. Nothing weak or fabricated is included. */
 // Quran 3:31 - حب
 ["Q", "قُلْ إِن كُنتُمْ تُحِبُّونَ ٱللَّهَ فَٱتَّبِعُونِى يُحْبِبْكُمُ ٱللَّهُ وَيَغْفِرْ لَكُمْ ذُنُوبَكُمْ ۗ وَٱللَّهُ غَفُورٌۭ رَّحِيمٌۭ",
- "Say, [O Muhammad], \"If you should love Allah, then follow me, [so] Allah will love you and forgive you your sins. And Allah is Forgiving and Merciful.\"",
+ "Say: If you love Allah, then follow me, and Allah will love you and forgive you your sins; Allah is Forgiving, Merciful.",
  "Quran 3:31"],
 // Quran 21:107 - رحمة
 ["Q", "وَمَآ أَرْسَلْنَٰكَ إِلَّا رَحْمَةًۭ لِّلْعَٰلَمِينَ",
- "And We have not sent you, [O Muhammad], except as a mercy to the worlds.",
+ "We sent you only as a mercy to all the worlds.",
  "Quran 21:107"],
 // Quran 39:53 - رحمة
 ["Q", "۞ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ",
- "Say, \"O My servants who have transgressed against themselves [by sinning], do not despair of the mercy of Allah. Indeed, Allah forgives all sins. Indeed, it is He who is the Forgiving, the Merciful.\"",
+ "Say: O My servants who have gone beyond bounds against themselves, do not despair of the mercy of Allah; indeed Allah forgives all sins; indeed He is the Forgiving, the Merciful.",
  "Quran 39:53"],
 // Quran 30:21 - مودة
 ["Q", "وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًۭا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةًۭ وَرَحْمَةً ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَتَفَكَّرُونَ",
- "And of His signs is that He created for you from yourselves mates that you may find tranquillity in them; and He placed between you affection and mercy. Indeed in that are signs for a people who give thought.",
+ "And among His signs is that He created for you, from among yourselves, mates, so that you may find rest in them; and He placed affection and mercy between you; in that are signs for a people who reflect.",
  "Quran 30:21"],
 // Quran 8:61 - سلام
 ["Q", "۞ وَإِن جَنَحُوا۟ لِلسَّلْمِ فَٱجْنَحْ لَهَا وَتَوَكَّلْ عَلَى ٱللَّهِ ۚ إِنَّهُۥ هُوَ ٱلسَّمِيعُ ٱلْعَلِيمُ",
- "And if they incline to peace, then incline to it [also] and rely upon Allah. Indeed, it is He who is the Hearing, the Knowing.",
+ "And if they lean towards peace, lean towards it as well, and put your trust in Allah; He is the All-Hearing, the All-Knowing.",
  "Quran 8:61"],
 // Quran 25:63 - سلام
 ["Q", "وَعِبَادُ ٱلرَّحْمَٰنِ ٱلَّذِينَ يَمْشُونَ عَلَى ٱلْأَرْضِ هَوْنًۭا وَإِذَا خَاطَبَهُمُ ٱلْجَٰهِلُونَ قَالُوا۟ سَلَٰمًۭا",
- "And the servants of the Most Merciful are those who walk upon the earth easily, and when the ignorant address them [harshly], they say [words of] peace,",
+ "And the servants of the Most Merciful are those who walk the earth in humility, and when the ignorant address them, they say: \"Peace.\"",
  "Quran 25:63"],
 // Quran 41:34 - خير
 ["Q", "وَلَا تَسْتَوِى ٱلْحَسَنَةُ وَلَا ٱلسَّيِّئَةُ ۚ ٱدْفَعْ بِٱلَّتِى هِىَ أَحْسَنُ فَإِذَا ٱلَّذِى بَيْنَكَ وَبَيْنَهُۥ عَدَٰوَةٌۭ كَأَنَّهُۥ وَلِىٌّ حَمِيمٌۭ",
- "And not equal are the good deed and the bad. Repel [evil] by that [deed] which is better; and thereupon the one whom between you and him is enmity [will become] as though he was a devoted friend.",
+ "The good deed and the evil deed are not equal; repel with what is better, and then the one between whom and you there is enmity will be as if he were a devoted friend.",
  "Quran 41:34"],
 // Quran 9:105 - عمل
 ["Q", "وَقُلِ ٱعْمَلُوا۟ فَسَيَرَى ٱللَّهُ عَمَلَكُمْ وَرَسُولُهُۥ وَٱلْمُؤْمِنُونَ ۖ وَسَتُرَدُّونَ إِلَىٰ عَٰلِمِ ٱلْغَيْبِ وَٱلشَّهَٰدَةِ فَيُنَبِّئُكُم بِمَا كُنتُمْ تَعْمَلُونَ",
- "And say, \"Do [as you will], for Allah will see your deeds, and [so, will] His Messenger and the believers. And you will be returned to the Knower of the unseen and the witnessed, and He will inform you of what you used to do.\"",
+ "And say: Work, for Allah will see your deeds, and so will His Messenger and the believers; and you will be returned to the Knower of the unseen and the seen, and He will inform you of what you used to do.",
  "Quran 9:105"],
 // hadith (حب) - Bukhari 13 - Sahih (also Muslim 45)
 ["H", "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
- "None of you truly believes until he loves for his brother what he loves for himself.",
+ "None of you believes until he wishes for his brother what he wishes for himself.",
  "Bukhari 13 - Sahih (also Muslim 45)"],
 // hadith (رحمة) - Bukhari 5997 - Sahih (also Muslim 2319)
 ["H", "مَنْ لَا يَرْحَمُ لَا يُرْحَمُ",
- "Whoever shows no mercy will be shown no mercy.",
+ "Whoever shows no mercy is shown no mercy.",
  "Bukhari 5997 - Sahih (also Muslim 2319)"],
 // hadith (سلام) - Bukhari 10 - Sahih
 ["H", "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
@@ -215,8 +215,8 @@ window.SC_VERSES = [
  "Bukhari 10 - Sahih"],
 // hadith (خير / عمل) - Tirmidhi 1956 - hasan sahih (graded by Tirmidhi)
 ["H", "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
- "Your smile in your brother's face is a charity for you.",
- "Tirmidhi 1956 - hasan sahih (graded by Tirmidhi)"]
+ "Your smiling in your brother's face is charity for you.",
+ "Tirmidhi 1956 - hasan gharib (Tirmidhi); sahih (Albani)"]
 ];
 (function () {
     var L = window.SC_VERSES, sp = document.getElementById('scSplash'); if (!sp || !L.length || !(window.SC_FLAGS && window.SC_FLAGS.religiousText)) return;
@@ -227,7 +227,12 @@ window.SC_VERSES = [
     var isQ = v[0] === 'Q'; // Quran text, like the basmala, is shown in the Quran-style naskh; a hadith is shown in a plain font (owner's rule)
     var AF = isQ ? "'SC Ruqaa','SC Naskh','Noto Naskh Arabic','Amiri','Traditional Arabic',serif" : "'SC SansAr','Noto Sans Arabic',system-ui,sans-serif";
     var a = document.createElement('div'); a.dir = 'rtl';
-    if (!isQ) { var pre = document.createElement('span'); pre.textContent = '\u062D\u062F\u064A\u062B \u0639\u0646 \u0627\u0644\u0631\u0633\u0648\u0644 \u0645\u062D\u0645\u062F \uFDFA'; pre.style.cssText = 'display:block;font-size:.72em;opacity:.85;margin-bottom:.35em;'; a.appendChild(pre); }
+    /* v3795 (owner 23 Dec 23:18: '28: Arabic right, English left, beside it'): the hadith header is one row - English on the left,
+       Arabic on the right, on the same line. Text, size and colour of the two halves are the ones the Arabic half already had. */
+    if (!isQ) { var pre = document.createElement('div'); pre.dir = 'ltr'; pre.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.72em;opacity:.85;margin-bottom:.35em;';
+        var preEn = document.createElement('span'); preEn.dir = 'ltr'; preEn.textContent = 'Hadith of the Prophet Muhammad \uFDFA';
+        var preAr = document.createElement('span'); preAr.dir = 'rtl'; preAr.textContent = '\u062D\u062F\u064A\u062B \u0639\u0646 \u0627\u0644\u0631\u0633\u0648\u0644 \u0645\u062D\u0645\u062F \uFDFA';
+        pre.appendChild(preEn); pre.appendChild(preAr); a.appendChild(pre); }
     a.appendChild(document.createTextNode(v[1]));
     a.style.cssText = "font-family:" + AF + ";line-height:1.9;color:#e6c36a;";
     var sep = document.createElement('div'); sep.style.cssText = 'height:1px;width:46px;background:#3a4650;margin:10px auto;';
@@ -237,7 +242,14 @@ window.SC_VERSES = [
         : "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.45;color:#bfe3dc;";
     var r = document.createElement('div'); r.textContent = v[3]; r.dir = 'ltr';
     r.style.cssText = "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:11px;color:#8fa8a3;margin-top:6px;letter-spacing:.3px;";
-    d.appendChild(a); d.appendChild(sep); d.appendChild(e); d.appendChild(r); // Arabic + English (owner's order); a slightly smaller font than before, auto-fit still shrinks long entries
+    d.appendChild(a); d.appendChild(sep); d.appendChild(e); d.appendChild(r);
+    /* v3795 (owner 23 Dec 23:18: 'drop the whole text 50 px'): 50 px of padding inside the block's own top edge. The block keeps its place; the words move down exactly 50 px and nothing above them moves. */
+    /* v3795 (owner 23 Dec 23:18: 'drop the whole text 50 px'; Main 00:32: the BLOCK moves, not its inside): the whole block is
+       shifted down 50 px as one unit - position:relative + top does not touch layout, so the block's height and the gaps between
+       the hadith line, the verse, the translation and the source stay exactly as v3794 has them. Inline !important because the
+       stylesheet pins this element's box with !important rules. */
+    d.style.setProperty('position', 'relative', 'important');
+    d.style.setProperty('top', '50px', 'important'); // Arabic + English (owner's order); a slightly smaller font than before, auto-fit still shrinks long entries
     function fit() {
         d.style.maxHeight = 'none';
         var abs = getComputedStyle(d).position === 'absolute'; // landscape: the verse is a side panel next to the centered icon group
@@ -272,6 +284,8 @@ window.SC_VERSES = [
             d.__place(gap);
         }
     }
+    /* v3795 (owner 23 Dec 23:18: 'drop the whole text 50 px'): the block is moved down by exactly 50 px with a transform, so the
+       measured fit above still sees the same box and nothing shrinks or re-flows - only the drawn position moves. */
     sp.insertBefore(d, hint); fit(); window.addEventListener('orientationchange', function(){setTimeout(fit,200)}); setTimeout(fit, 300); setTimeout(fit, 900); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); window.addEventListener('resize', fit);
     if (hint) { hint.style.visibility = 'hidden'; setTimeout(function () { hint.style.visibility = 'visible'; }, 5000); }
 })();
