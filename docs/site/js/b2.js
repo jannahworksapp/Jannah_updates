@@ -1253,7 +1253,14 @@ function parseDXF(raw) {
                matched against the boundary the file already draws (see hatchMatch below): the existing item takes the fill,
                it is never counted twice. */
             added++;
+            if (_hloops.length && verts && verts.length >= 3) { _hloops.push(verts); verts = _hloops[0]; }
+            /* v3805: a path that repeats its first point at the end is the same boundary - dropping the repeat keeps the
+               hatch matched to the outline the file already draws, so the item count does not change. */
+            const _dedupe = lp => { if (lp && lp.length > 3) { const a0 = lp[0], z0 = lp[lp.length - 1];
+                if (Math.abs(a0.e - z0.e) < 1e-6 && Math.abs(a0.n - z0.n) < 1e-6) lp.pop(); } return lp; };
+            _hloops.forEach(_dedupe); if (verts) _dedupe(verts);
             const _h = scDxfPline(verts, true, layer);
+            if (_hloops.length > 1) _h.hl = _hloops.slice(1); /* the islands; the fill uses evenodd so they are cut out */
             /* v3785: the pattern is kept (hatch.p below) and the fill stays SOLID while window.SC_HATCH_DRAW_PATTERN_TEMP is
                false - the same pixels as before this fix. The switch lives in b5.js (TEMP SWITCH, Main 23 Dec 13:50). */
             _h.hatch = { s: 1 }; /* v3804: decided below, once the pattern is in scope (it is declared further down this function) */
@@ -1271,7 +1278,7 @@ function parseDXF(raw) {
             entities.push(_h);
         }
     };
-    let _hpat = null, _h91 = false, _hAny91 = false;
+    let _hpat = null, _h91 = false, _hAny91 = false, _hloops = []; /* v3805: a HATCH may carry several boundary paths (islands) */
     for (let _i = 0; _i < _n; _i++) { const pr = _pr(_i);
         if (!inEntities) {
             if (pr.code === 2 && pr.value === 'ENTITIES') inEntities = true;
@@ -1292,7 +1299,7 @@ function parseDXF(raw) {
             } else {
                 flush();
             }
-            kind = tag; cur = {}; verts = null; layer = 'LINES'; closed = false; lwElev = null; _hpat = (tag === 'HATCH') ? { n: '', solid: false, l: [], cur: null } : null; _h91 = false; _hAny91 = false;
+            kind = tag; cur = {}; verts = null; layer = 'LINES'; closed = false; lwElev = null; _hpat = (tag === 'HATCH') ? { n: '', solid: false, l: [], cur: null } : null; _h91 = false; _hAny91 = false; _hloops = [];
             if (tag === 'ENDSEC' || tag === 'EOF') { kind = null; inEntities = false; }
             continue;
         }
@@ -1317,6 +1324,10 @@ function parseDXF(raw) {
                drawing that sits far from the origin (UTM: E 247233 / N 106925) got a boundary running back to (0,0) - a
                247000 x 106000 unit fill that covered the whole drawing and shrank the fit to x0.0007. Vertices are the
                10/20 pairs after 91; a record with no 91 at all keeps the old behaviour. */
+            /* v3805 (reviewer on v3804, Main 07:12): 91:n means n boundary paths - the first is the boundary, the rest are
+               islands. Every 10/20 used to land in one vertex list, so a hatch with an island filled it in. A new path
+               header (92) now closes the loop before it. */
+            if (pr.code === 92) { if (verts && verts.length >= 3) { _hloops.push(verts); verts = null; } _h91 = true; continue; }
             if (pr.code === 91) { _h91 = true; continue; }
             if (pr.code === 10) { if (!verts) verts = new Array(); if (_h91 || !_hAny91) verts.push({ e: num(pr.value), n: 0, z: 0 }); continue; }
             if (pr.code === 20 && verts && verts.length > 0) { if (_h91 || !_hAny91) verts[verts.length - 1].n = num(pr.value); continue; }
@@ -1348,7 +1359,7 @@ function parseDXF(raw) {
         _mrg = 0;
         _pend.forEach(h => {
             const k = _sig(h.pts), hit = _have[k] && _have[k].length ? _have[k].shift() : null;
-            if (hit) { hit.hatch = h.hatch; h._drop = true; _mrg++; }
+            if (hit) { hit.hatch = h.hatch; if (h.hl && h.hl.length) hit.hl = h.hl; h._drop = true; _mrg++; }
             delete h._hatchPend;
         });
         /* v3756 (Main 23 Dec 03:08): a merge is never silent. The count is kept for the import report and stated in the DXF

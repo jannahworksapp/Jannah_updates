@@ -319,12 +319,16 @@
            false = every hatch on the board is a SOLID fill, exactly as before v3785 - the pattern still travels on the
            shape (hatch.p) and is never drawn. Flip it to true to let the renderer draw the pattern; nothing else changes. */
         window.SC_HATCH_DRAW_PATTERN_TEMP = window.SC_HATCH_DRAW_PATTERN_TEMP || true;
-        const eHatch = (pts, lay, col, pat) => {
+        const eHatch = (pts, lay, col, pat, holes) => {
             if (!pts || pts.length < 3) return;
+            /* v3805 (reviewer on v3804, Main 07:12): one HATCH may carry several boundary paths - the first is the boundary
+               and the rest are islands (holes). They are written back as 91:n with one 92 path each, never as separate
+               hatches, so the reader can keep them together and the renderer's evenodd fill cuts the islands out. */
+            const _loops = [pts].concat((holes || []).filter(h => h && h.length >= 3));
             let s = '0\nHATCH\n' + hd(lay) + col;
             const _patOk = !!(pat && (pat.l && pat.l.length || pat.n));
-            if (_patOk) s += '2\n' + String(pat.n || 'USER').replace(/[\r\n]+/g, ' ') + '\n70\n' + (pat.solid ? 1 : 0) + '\n71\n0\n91\n1\n92\n1\n72\n0\n73\n1\n93\n' + pts.length + '\n';
-            pts.forEach(p => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n'; });
+            if (_patOk) s += '2\n' + String(pat.n || 'USER').replace(/[\r\n]+/g, ' ') + '\n70\n' + (pat.solid ? 1 : 0) + '\n71\n0\n91\n' + _loops.length + '\n';
+            _loops.forEach(lp => { s += '92\n1\n72\n0\n73\n1\n93\n' + lp.length + '\n'; lp.forEach(p => { s += '10\n' + S(p.x) + '\n20\n' + S(p.y) + '\n'; }); s += '97\n0\n'; });
             /* v3756 (Main 23 Dec 03:08): the pattern was thrown away here - only the boundary points were written back, so a
                patterned HATCH reached the reader with no pattern at all and could only ever be drawn as an outline. The
                name and every pattern definition line now travel with the boundary. Drawing them is NOT enabled: the reader
@@ -460,6 +464,7 @@
                         } return p; })();
                     while (i < q.length && q[i][0] !== 91) i++;
                     const nPaths = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
+                    const _paths = []; /* v3805: every boundary path of THIS hatch, kept together */
                     for (let pI = 0; pI < nPaths && i < q.length; pI++) {
                         while (i < q.length && q[i][0] !== 92) i++; if (i >= q.length) break;
                         const _pStart = i + 1;
@@ -471,7 +476,7 @@
                             while (i < q.length && q[i][0] !== 93) { if (q[i][0] === 72) hb = parseInt(q[i][1], 10); if (q[i][0] === 73) closed = parseInt(q[i][1], 10) !== 0; i++; }
                             const nv = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < nv && i < q.length; k++) { const v = { x: 0, y: 0, z, b: 0 }; if (q[i][0] === 10) { v.x = fx * fl(q[i][1]); i++; } if (i < q.length && q[i][0] === 20) { v.y = fl(q[i][1]); i++; } if (hb && i < q.length && q[i][0] === 42) { v.b = fx * fl(q[i][1]); i++; } vs.push(v); }
-                            if (vs.length >= 3) { eHatch(vs.map(v => ap(M, v)), lay, col, _pat); nl++; } else if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
+                            if (vs.length >= 3) { _paths.push(vs.map(v => ap(M, v))); } else if (vs.length >= 2) { emitPoly(vs, closed, M, lay, col); nl++; }
                         } else {
                             while (i < q.length && q[i][0] !== 93) i++; const ne = i < q.length ? parseInt(q[i][1], 10) : 0; i++;
                             for (let k = 0; k < ne && i < q.length; k++) {
@@ -512,9 +517,10 @@
                                 }
                                 if (_fb) { pts.length = 0; _fb.forEach(v => pts.push(v)); }
                             }
-                            if (pts.length >= 3) { eHatch(pts.map(p => ap(M, p)), lay, col, _pat); nl++; } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
+                            if (pts.length >= 3) { _paths.push(pts.map(p => ap(M, p))); } else if (pts.length >= 2) { emitSampled(pts, true, M, lay, col); nl++; }
                         }
                     }
+                    if (_paths.length) { eHatch(_paths[0], lay, col, _pat, _paths.slice(1)); nl++; }
                     if (nl) cnt(notes.conv, 'HATCH (filled)'); else if (!refused) cnt(notes.unsup, 'HATCH (no boundary)');
                     break;
                 }
@@ -1962,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3804';
+window.SC_VERSION = 'v3805';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

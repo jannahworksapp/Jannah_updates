@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3804",
-  "releaseNotes": "v3804: الهاتش بقى يتفرّش نقش (خطوط) بدل تعبئة صلبة — والنقش الصلب SOLID لسه متعبّي زي الأول، وأي نقش مش محسوب بيرجع تعبئة صلبة (شبكة أمان). صفر تغيير في أي حاجة تانية.",
+  "latestVersion": "v3805",
+  "releaseNotes": "v3805: الهاتش اللي فيه جزر (أكثر من حدود) بيتفتح عنصر واحد والجزر بتتشال — كانت بتتفتح عناصر منفصلة وبتتعبّى.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
