@@ -2161,6 +2161,13 @@ window.SC_acadText = function (t) {
         t = document.createElement('div'); t.id = 'scToast';
         t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:100002;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
+        /* v3833 (owner item 47): the toast sat at bottom:180px, which is exactly on the quick-actions panel - the owner's
+           screenshot shows a full row of buttons under the notice. When that panel is on screen the notice is raised
+           above it, so the two boxes never touch; with no panel the place is exactly what it was. */
+        try {
+            const _qm = document.getElementById('scQuickMenu');
+            if (_qm) { const _r = _qm.getBoundingClientRect(); if (_r.height > 4 && getComputedStyle(_qm).display !== 'none') t.style.bottom = Math.round(innerHeight - _r.top + 10) + 'px'; }
+        } catch (_) { }
         /* v3711: Arabic mode shows the Arabic text only; English mode shows the English text only. */
         var _tAr = false;
         try { _tAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (document.documentElement.lang === 'ar'); } catch (e) { }
