@@ -2694,7 +2694,7 @@ window.SC_acadText = function (t) {
         }
         const ID = { ident: true, s: 1, r: 0, f: (x, y) => ({ e: x, n: y }) };
         { // v3499 (owner): build in chunks and paint while building; the duplicate guard runs on each chunk before it is painted.
-          const _list = (db.entities || []), _tot = _list.length, _hook = window.SC_dwgChunk; const CH = 4000;
+          const _list = (db.entities || []), _tot = _list.length, _hook = window.SC_dwgChunk; const CH = 1000;
           window.SC_dwgPre = _conv ? _conv[0] : 1; // v3500: tell the duplicate guard the factor these items will be multiplied by
           for (let _i = 0; _i < _tot; _i++) {
             try { ent(_list[_i], ID, 0); } catch (err) { skip(_list[_i].type, 'error: ' + err.message); }
@@ -2899,7 +2899,9 @@ window.SC_acadText = function (t) {
                    built so far, so painting every 4000-item chunk on a fast phone spent more time drawing than building;
                    the drawing still appears while it loads, it just does not repaint faster than the eye needs. */
                 try {
-                    if (!_firstPaint) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; render(); window.__scLastPaint = Date.now(); }
+                    /* v3825: the first paint still waits for the same 4000 items as before, so what the user sees on the
+                       board while the file loads is exactly what he saw before - the smaller chunks change the work, not the picture. */
+                    if (!_firstPaint && done >= Math.min(4000, tot)) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; render(); window.__scLastPaint = Date.now(); }
                     /* v3509: each paint during the load is a full frame that costs ~0.4 s on a 25,000-item drawing (measured
                        on board-1: 5 chunks = 2.1 s of frames against 0.7 s of building). The first chunk still paints at
                        once, so the drawing appears immediately; the later progress paints are spaced to 600 ms, which is
@@ -2908,12 +2910,17 @@ window.SC_acadText = function (t) {
                        rasterisation of the 1082x2402 canvas, and there are 3 of them - 909 ms against 906 ms of actual
                        entity building. The drawing still appears on the first chunk; after that the board paints once more
                        when the last chunk is in, so the screen is not redrawn for nobody. */
-                    else if (done >= tot) { render(); window.__scLastPaint = Date.now(); }
+                    /* v3825: the finished board is painted in slices on a hidden canvas and shown in one copy, so this
+                       frame is no longer a single ~1 s task on the main thread. */
+                    else if (done >= tot) { if (window.SC_paintSliced) await window.SC_paintSliced(8); else render(); window.__scLastPaint = Date.now(); }
                 } catch (_) { }
                 /* v3509: the board yields to a frame after every chunk. On a 25,000-item drawing each frame costs ~0.35 s,
                    so five chunks spent 1.7 s waiting for frames. It now yields every other chunk (and always on the last),
                    which keeps the screen alive and still reports progress, but stops paying for frames nobody sees. */
-                if (_firstPaint && done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
+                /* v3825: every chunk hands the thread back (the whole 51,807-item build used to run as one 589-828 ms task
+                   because this line only yielded on the last chunk); the last chunk still waits for a frame. */
+                if (done >= tot) await new Promise(r => requestAnimationFrame(() => r()));
+                else await new Promise(r => setTimeout(r, 0));
             };
             try { if (window.SC_msgStripBusy) window.SC_msgStripBusy(true); } catch (_) { } /* v3699: the strip stays until this import ends */
             const ui = progressUI(nm);

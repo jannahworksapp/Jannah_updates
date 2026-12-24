@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3824",
-  "releaseNotes": "v3824: الزوم بالإصبعين بقى بلاطة زي السحب — صفر إعادة رسم أثناء الإيماءة، ورسمة كاملة واحدة بعد ما الإصبع يترفع.",
+  "latestVersion": "v3826",
+  "releaseNotes": "v3826: بناء اللوحة ورسمها على دفعات (الفتح أسرع)، والشريط الجديد اللي يدخل الشاشة أثناء السحب بيتُرسم فورًا بدل ما يفضل فاضي.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",

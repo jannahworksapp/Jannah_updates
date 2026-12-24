@@ -309,7 +309,7 @@ window.SC_HER = (function () {
 
 // ===== js/core.js =====
 const canvas = document.getElementById('cadCanvas');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d'); // v3825: swappable, so a paint can run on a hidden canvas in slices
 const coordDisplay = document.getElementById('coordDisplay');
 const snapStatus = document.getElementById('snapStatus');
 const cmdPrompt = document.getElementById('cmdPrompt');
@@ -1133,6 +1133,59 @@ function _ribBand() {
     }
     return _ribBot;
 }
+/* v3826: repaint only the part of the canvas that the moved frame does not cover. The draw loop already skips any item
+   whose box misses __scClipRect, so this costs one box test per item and rasterises a strip instead of the whole board. */
+function _scStripRepaint(dx, dy) {
+    try {
+        const W = canvas.width, H = canvas.height, d = window.SC_dpr || 1;
+        const rects = [];
+        if (dx > 0) rects.push([0, 0, dx, H]); else if (dx < 0) rects.push([W + dx, 0, W, H]);
+        if (dy > 0) rects.push([0, 0, W, dy]); else if (dy < 0) rects.push([0, H + dy, W, H]);
+        if (!rects.length) return;
+        window.__scGesture = 0;
+        for (let i = 0; i < rects.length; i++) {
+            const r = rects[i];
+            window.__scClipRect = { x0: r[0] / d, y0: r[1] / d, x1: r[2] / d, y1: r[3] / d };
+            try { render(); } catch (_) { }
+        }
+        window.__scClipRect = null;
+        window.__scGesture = 1;
+        window.__scStripN = (window.__scStripN || 0) + 1;
+    } catch (_) { window.__scClipRect = null; window.__scGesture = 1; }
+}
+/* v3825 (Main 24 Dec: 'the longest task is the freeze'). One full frame of 51,807 items measured 992 ms on the main
+   thread. The frame is now drawn on a HIDDEN canvas in slices, each slice its own task, and copied to the visible canvas
+   in one drawImage at the end - the user never sees a half-drawn board. The hidden canvas starts as an exact copy of the
+   visible one, so every slice draws onto the same picture a single pass would have drawn onto: same items, same order,
+   same pixels. */
+window.SC_paintSliced = async function (bands) {
+    if (window.__scSlicing) { try { render(); } catch (_) { } return; }
+    bands = Math.max(1, bands || 8);
+    let off = window.__scPaintCv;
+    if (!off) off = window.__scPaintCv = document.createElement('canvas');
+    if (off.width !== canvas.width || off.height !== canvas.height) { off.width = canvas.width; off.height = canvas.height; }
+    const offCtx = off.getContext('2d');
+    const realCtx = ctx;
+    window.__scSlicing = 1;
+    try {
+        try { offCtx.setTransform(1, 0, 0, 1, 0, 0); offCtx.clearRect(0, 0, off.width, off.height); offCtx.drawImage(canvas, 0, 0); } catch (_) { }
+        const base = realCtx.getTransform ? realCtx.getTransform() : null;
+        for (let k = 0; k < bands; k++) {
+            window.__scBand = { k: k, n: bands };
+            ctx = offCtx;
+            if (base && offCtx.setTransform) { try { offCtx.setTransform(base); } catch (_) { } }
+            try { render(); } catch (_) { }
+            /* the canvas backend queues the drawing and rasterises it in one go at the end of the task, which is why the
+               slices alone did not cut the longest task: reading one pixel forces the queue to be rasterised now, so each
+               slice carries its own share of the rasterising work. */
+            try { offCtx.getImageData(0, 0, 1, 1); } catch (_) { }
+            await new Promise(r => setTimeout(r, 0));
+        }
+    } finally {
+        window.__scBand = null; ctx = realCtx; window.__scSlicing = 0;
+    }
+    try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(off, 0, 0); ctx.restore(); } catch (_) { }
+};
 function render() {
     window.__scGen = (window.__scGen || 0) + 1;
     /* v3822 (owner 24 Dec, measured on the 12.7 MB board: a finger down cost a full 51,807-item frame per move, and the
@@ -1147,7 +1200,17 @@ function render() {
                 const _d = window.SC_dpr || 1;
                 const _dx = (offsetX - window.__scOffX) * _d, _dy = (offsetY - window.__scOffY) * _d;
                 if (Math.abs(_dx) < 900 && Math.abs(_dy) < 900) {
-                    try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(_o, _dx, _dy); ctx.restore(); return; } catch (_) { }
+                    try {
+                        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(_o, _dx, _dy);
+                        ctx.restore();
+                        /* v3826 (Main 24 Dec, measured: at 8x zoom a drag left a ~200 px strip of bare grid where the old
+                           frame did not reach). The strip the moved frame does not cover is drawn now, clipped, so the
+                           picture under the finger is complete - and only that strip is rasterised. */
+                        _scStripRepaint(_dx, _dy);
+                        return;
+                    } catch (_) { }
                 }
             }
             else {
@@ -1283,7 +1346,12 @@ function render() {
     const _resetStyle = () => { _lCol = null; _lLW = -1; };
     const _w2 = width / 2, _h2 = height / 2, _vcE = viewCenterE(), _vcN = viewCenterN(), _sc = scale;
     const _sx = (e) => _w2 + (e - _vcE) * _sc, _sy = (n) => _h2 - (n - _vcN) * _sc;
-    (BIGR ? lodList() : entities).forEach(ent => {
+    /* v3825 (Main 24 Dec): the draw list is built once and walked with a band filter, so one paint can be split into
+       slices that keep the exact order of a single pass - every item is still drawn once, in this order. */
+    const _dl = (BIGR ? lodList() : entities);
+    const _band = window.__scBand;
+    _dl.forEach((ent, _di) => {
+        if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;
         window.__scCur = ent;
         const lay = layers.get(ent.layer) || { color: '#58a6ff', visible: true };
         if (!lay.visible) return;
@@ -1470,6 +1538,7 @@ function render() {
     /* v3491: keep the finished frame. A pan is a translation of exactly this picture, so it is moved with one
        drawImage instead of drawing every entity again; the frame is redrawn in full when the finger stops. */
     try {
+        if (window.__scSlicing) throw 0; // a sliced paint never refreshes the cache from the untouched visible canvas
         if (!window.__scOffCv) window.__scOffCv = document.createElement('canvas');
         const _o = window.__scOffCv;
         if (_o.width !== canvas.width || _o.height !== canvas.height) { _o.width = canvas.width; _o.height = canvas.height; }
