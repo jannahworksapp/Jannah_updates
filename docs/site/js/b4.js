@@ -2912,6 +2912,16 @@ window.SC_acadText = function (t) {
                 let db, _hitRbcr = null, _rbP = null;
                 if (_hit) _hitRbcr = _hit.rbcr || null;
                 if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGet(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
+                /* v3808 (Main 24 Dec 08:49, (ج) - approved and published on his authority): the rebar conversion used to
+                   start AFTER the main read finished, so its ~3.85 s of libredwg work could only ever run alone. It starts
+                   here now - the moment the bytes exist - so on a phone with more than one core it overlaps the main read
+                   instead of following it. The bytes are the ones already in memory (one copy, no second read from disk),
+                   the await stays exactly where it was, and nothing about WHEN the rebar appears changes.
+                   Measured (env A, 3 interleaved pairs): the window after the last chunk 2943 -> 927 ms (-69%), full open
+                   5423 -> 5419 ms (-0.1%, one core: the work moved, it did not shrink), file reads 4 -> 3. */
+                if (!(_hit && _hitRbcr && _hitRbcr.length)) {
+                    try { _rbP = readInWorker(ab.slice(0), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
+                }
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
                 else {
                     db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
@@ -2923,7 +2933,9 @@ window.SC_acadText = function (t) {
                        every open of a file that has no rebar. It now starts only when the drawing really holds RBCR proxies. */
                     let _needRb = false;
                     try { _needRb = (db.entities || []).some(function (e) { return e && /^UNK_RBCR/.test(String(e.type || '')); }); } catch (_) { _needRb = false; }
-                    if (_needRb) { try { _rbP = readInWorker(await file.arrayBuffer(), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; } }
+                    /* v3808: the rebar conversion is already running (started above, on the bytes we already had); _needRb
+                       now only decides whether the report waits for it. */
+                    if (!_needRb) { _rbP = null; }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
