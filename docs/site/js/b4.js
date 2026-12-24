@@ -2540,6 +2540,17 @@ window.SC_acadText = function (t) {
             if (dxfSk) tail += ' | NOT IMPORTED: ' + dxfSk;
             if (window.SC_lastDxfTruncated) tail += ' | WARNING: file ends abruptly - imported what was readable';
             if (window.SC_lastImportSkippedLines) tail += ' | ' + window.SC_lastImportSkippedLines + ' duplicate line(s) skipped';
+            /* v3830 (Main 24 Dec, the DXF item's part (a)): the fill that rides on an item's own outline is stated in the
+               report with its number, and how many of them the file's drawn boundary absorbed. Numbers only, in the same
+               tail the other counts use: nothing on the board and no layout changes. */
+            try {
+                const _hf = entities.slice(before).reduce((k, e) => k + (e && e.hatch ? 1 : 0), 0), _hm = window.SC_dxfHatchMerged || 0;
+                if (_hf || _hm) {
+                    tail += (window.SC_isAr && window.SC_isAr())
+                        ? (' | \u062a\u0639\u0628\u0626\u0629 HATCH: ' + _hf + ' \u0639\u0646\u0635\u0631' + (_hm ? ' (' + _hm + ' \u0627\u0646\u062f\u0645\u062c\u062a \u0645\u0639 \u062d\u062f\u0648\u062f\u0647\u0627 \u0627\u0644\u0645\u0631\u0633\u0648\u0645\u0629)' : ''))
+                        : (' | HATCH fills: ' + _hf + ' item(s)' + (_hm ? ' (' + _hm + ' merged into their drawn boundary)' : ''));
+                }
+            } catch (_) { }
             // v300: only files that arrive as projected E/N can be in the wrong UTM zone. GPX/KML/KMZ/GeoJSON carry
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + (window.SC_isAr && window.SC_isAr() ? String(_zwO).replace(/WARNING: coordinates look like UTM (\d+[NS](?:\/\d+[NS])?), drawing is UTM (\S+) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }) : _zwO); }
