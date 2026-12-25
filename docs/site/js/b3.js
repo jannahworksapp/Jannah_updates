@@ -913,6 +913,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         } catch (e) { }
     }
     setInterval(_selInfoTick, 250);
+    try { window.__scSelTick = _selInfoTick; } catch (_) { }
     /* v3844 (Main, measured on v3843): the strip's text came from the 250 ms interval alone, so a selection made by a tap
        showed its text 187-383 ms after the finger lifted. The same tick now also runs once when the finger lifts - on the
        window bubble phase, i.e. after the tap has committed its selection - and the interval stays for motion. Nothing
@@ -3646,6 +3647,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     canvas.addEventListener('touchend', e => {
         if (e.touches.length < 2) twoFingerMid = null;
         onUp();
+        /* v3845 (Main, measured): the strip's tick is run right here, after onUp has committed the tap's selection, so the
+           text is final on the next frame instead of waiting for the 250 ms interval. Same text, same size, same place. */
+        try { if (window.__scSelTick) window.__scSelTick(); } catch (_) { }
     });
     // v300 (Main 07:40): a left drag with Pan lit belongs to the pan handler in js/core.js, not to window-select
     const _panning = () => !!window.SC_panOn || (typeof activeTool !== 'undefined' && activeTool === 'pan');
