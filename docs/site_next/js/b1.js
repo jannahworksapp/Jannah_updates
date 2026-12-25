@@ -2763,6 +2763,7 @@ function distToSeg(p, a, b) {
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
 function findEntityAt(pt) {
+    try { performance.mark('scF0'); } catch (_) { }
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
     const tol = 24 / scale;
     let best = -1, bd = tol;
@@ -2774,6 +2775,7 @@ function findEntityAt(pt) {
     const _vis = new Map();
     const _shown = ent => { const k = ent.layer; let v = _vis.get(k); if (v === undefined) { const l = layers.get(k); v = !(l && l.visible === false); _vis.set(k, v); } return v; };
     const _far = (e0, n0, e1, n1) => (e0 < pt.e - bd && e1 < pt.e - bd) || (e0 > pt.e + bd && e1 > pt.e + bd) || (n0 < pt.n - bd && n1 < pt.n - bd) || (n0 > pt.n + bd && n1 > pt.n + bd);
+    window.__scFindScans = (window.__scFindScans || 0) + entities.length;
     for (let i = entities.length - 1; i >= 0; i--) {
         const ent = entities.at(i);
         if (!_shown(ent)) continue; // never pick what the user cannot see
@@ -2805,6 +2807,7 @@ function findEntityAt(pt) {
             }
         }
     } catch (_) { }
+    try { performance.mark('scF1'); } catch (_) { }
     return best;
 }
 

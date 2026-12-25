@@ -3705,8 +3705,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             return;
         }
         // single tap pick (v128: at the FINGER, not at the 42 px crosshair offset used by drawing commands)
+        try { performance.mark('scP0'); } catch (_) { }
         let idx = lastTapClient ? findEntityAt(screenToWorld(lastTapClient.x, lastTapClient.y)) : -1;
-        if (idx === -1) idx = findEntityAt(pt); // older behaviour as fallback: the crosshair point above the finger
+        if (idx === -1) idx = findEntityAt(pt); // older behaviour
+        try { performance.mark('scP1'); } catch (_) { } as fallback: the crosshair point above the finger
         if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
             const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
             entities.forEach((en, i) => {
@@ -3732,11 +3734,13 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         // AutoCAD pick: each tap ADDS to the selection; tapping a selected item removes it (Shift-pick)
         const ent = entities.at(idx);
         if (selectedIndices.has(idx)) { selectedIndices.delete(idx); cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' \u0639\u0646\u0635\u0631)') : ('DESELECTED: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' selected)'); }
-        else { selectedIndices.add(idx); cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' \u0639\u0646\u0635\u0631)') : ('SELECTED: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' selected)'); }
+        else { try { performance.mark('scS0'); } catch (_) { } selectedIndices.add(idx); cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('\u062a\u0645 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' \u0639\u0646\u0635\u0631)') : ('SELECTED: ' + (ent.id || ent.type.toUpperCase()) + ' (' + selectedIndices.size + ' selected)'); }
         if (selectedIndices.size === 0) { joinFinishWire(false); hideQuickMenu(); render(); return; }
         if (contPending()) { render(); return; }
-        if (lastTapClient) showQuickMenu(lastTapClient.x, lastTapClient.y);
+        try { performance.mark('scQ0'); } catch (_) { } if (lastTapClient) showQuickMenu(lastTapClient.x, lastTapClient.y); try { performance.mark('scQ1'); } catch (_) { }
+        try { performance.mark('scR0'); } catch (_) { }
         render();
+        try { performance.mark('scR1'); } catch (_) { }
     });
 
     // ---------- render additions: window rect + grips ----------
