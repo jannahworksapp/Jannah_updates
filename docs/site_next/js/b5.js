@@ -1968,7 +1968,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3854';
+window.SC_VERSION = 'v3855';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7440,10 +7440,13 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
              the busy mark no longer invents a placeholder - it carries the same opening line the command bar and the hint
              bubble already show, so both widths read the same words. The strip's box, font, colour and place are untouched;
              a line wider than the strip is clipped by its own overflow, exactly as before. */
-          var _src = document.getElementById('cmdPrompt') || document.getElementById('scPrompt');
-          var _t = _src && _src.innerText ? String(_src.innerText).replace(/\s+/g, ' ').trim() : '';
-          /* the command bar may still carry the English line at this instant: the app's own translator is applied, the same one the command bar uses, so the strip reads the Arabic wording on both widths */
-          try { if (window.SC_t && _t) _t = window.SC_t(_t) || _t; } catch (_) { }
+          var _pick = function (id) { var e = document.getElementById(id); return e && e.innerText ? String(e.innerText).replace(/\s+/g, ' ').trim() : ''; };
+          var _a = _pick('scPrompt'), _b = _pick('cmdPrompt');
+          var _open = /^(\u062c\u0627\u0631\u064d \u0641\u062a\u062d|OPENING)/;
+          var _t = _open.test(_a) ? _a : (_open.test(_b) ? _b : (_b || _a));
+          /* the command bar may still hold the English line at this instant: in Arabic mode the prefix is the app's own Arabic wording */
+          try { var _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
+                if (_ar && /^OPENING/.test(_t)) _t = '\u062c\u0627\u0631\u064d \u0641\u062a\u062d' + _t.slice(7); } catch (_) { }
           s3.textContent = _t || '\u2026';
         }
         s3.style.display = 'block';
