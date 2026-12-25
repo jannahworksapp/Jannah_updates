@@ -3993,8 +3993,6 @@ window.SC_acadText = function (t) {
       prev = k;
       if (stable >= 2) { reveal(); return; }
       if (Date.now() - start > 2500) {
-        try { if (window.SC_applyAll) window.SC_applyAll(); } catch (_) { }
-        try { if (window.SC_layoutNormalize) window.SC_layoutNormalize(); } catch (_) { }
         labels();
         requestAnimationFrame(function () { labels(); reveal(); });
         return;
