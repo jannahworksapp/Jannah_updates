@@ -4024,8 +4024,10 @@ window.SC_acadText = function (t) {
     /* v3865: the GPS button's own slot pass (SC_layoutNormalize) runs 1500 ms after load; run it here so every
        floating button is in its final place before the column is shown. Same pass, same result, no new geometry. */
     try { if (!window.__scLaidBusy && window.SC_layoutNormalize) { window.__scLaidBusy = 1; window.SC_layoutNormalize(); window.__scLaidBusy = 0; } } catch (_) { }
-    try { if (document.getElementById('scFabGps')) document.body.classList.add('sc-gps-laid'); } catch (_) { }
-    try { document.body.classList.add('sc-laid'); } catch (_) { }
+    /* v3868: the column is shown only once every floating button exists and is placed - the GPS button is created
+       after the other two, so waiting for it keeps the first painted column complete. The 1200 ms net still reveals
+       everything if it never arrives. */
+    try { if (document.getElementById('scFabGps')) { document.body.classList.add('sc-gps-laid'); document.body.classList.add('sc-laid'); } } catch (_) { }
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
   /* v3478: these two polls ran 5.4 times a second for the whole session to repaint state that only changes on a tap, a
