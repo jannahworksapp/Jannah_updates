@@ -3958,15 +3958,18 @@ window.SC_acadText = function (t) {
     s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
   }
   { const st = document.createElement('style'); st.textContent = '#scrPrec{display:none !important}' + (localStorage.getItem('sc_sketch') === '0' ? '' : '@media (orientation:portrait){body.sc-dock #scStrip{top:calc(126px + var(--sc-dy, 0px)) !important;bottom:auto !important;left:0 !important;right:66px !important;width:auto !important;height:auto !important;max-height:calc(100vh - 142px - var(--sc-dy, 0px)) !important;flex-direction:row !important;flex-wrap:wrap !important;align-content:flex-start !important;overflow-y:auto !important;overflow-x:hidden !important;padding:8px !important}body.sc-dock #scStrip .sc-st{flex:1 1 calc(50% - 6px) !important;max-width:calc(50% - 3px) !important;min-width:0 !important}#scDock .sc-dk-lb{font-size:9px !important;line-height:1.05 !important}}'); document.head.appendChild(st); try { const st2 = document.createElement('style'); st2.textContent = '@media (orientation:portrait) and (max-height:660px){body.sc-dock #scStrip{right:116px !important}}'; document.head.appendChild(st2); } catch (e) {} } // Precision now lives in Edit
+  /* v3864 (Main): safety net - if the layout pass never runs, the buttons still appear. */
+  setTimeout(function () { try { document.body.classList.add('sc-laid'); } catch (_) { } }, 1200);
   function apply() {
     // v255: this layout is portrait-only. Elements it styles keep their original inline style (saved once, before the first portrait apply) and get it back when the phone is turned to landscape, so the landscape layout is the same as a fresh landscape start (no tool buttons left below the screen).
     const SK = '#scDock .sc-dk,.fab-container .fab-btn,.fab-container,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps,#scZoneChip,#coordDisplay,#snapStatus,.top-ribbon,.ribbon-row3';
     if (innerWidth > innerHeight && !window.SC_portraitFreeze) {
       try { document.querySelectorAll('[data-sc-sk-o]').forEach(el => { const o = el.dataset.scSkO; if (o) el.setAttribute('style', o); else el.removeAttribute('style'); delete el.dataset.scSkO; }); if (window.SC_landscapeFit) setTimeout(window.SC_landscapeFit, 50); } catch (e) {}
+      try { document.body.classList.add('sc-laid'); } catch (_) { }
       return;
     }
     if (document.getElementById('scSetPage')) return;
-    if (localStorage.getItem('sc_sketch') === '0') return;
+    if (localStorage.getItem('sc_sketch') === '0') { try { document.body.classList.add('sc-laid'); } catch (_) { } return; }
     try { document.querySelectorAll(SK).forEach(el => { if (el.dataset.scSkO === undefined) el.dataset.scSkO = el.getAttribute('style') || ''; }); } catch (e) {}
     const W = innerWidth, H = Math.floor((window.visualViewport && window.visualViewport.height) || innerHeight), sv = saved();
     // v274 (Main 13:45): under 325 px the 7 top tabs wrap to two rows (4 + 3), each at least 44 wide; everything below moves down by DY. At 325+ DY is 0 and nothing changes.
@@ -4016,6 +4019,7 @@ window.SC_acadText = function (t) {
     const bot = H - 84, bh8 = 40, by8 = Math.round(H * 0.75) - 8 * (bh8 + G); // v273 (Main 09:21): 41 -> 44 where 8 x 44 still fits; on short screens the 41 px button keeps a 44 px touch area (theme.css v273)
     [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), q.dk(2), q.fab('DIST'), q.fab('ID POINT'), q.dk(6)].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
+    try { document.body.classList.add('sc-laid'); } catch (_) { }
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
   /* v3478: these two polls ran 5.4 times a second for the whole session to repaint state that only changes on a tap, a
