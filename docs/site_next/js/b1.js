@@ -1751,7 +1751,6 @@ function scIdPointNoMark() {
         var pr = document.querySelector('#scCmdBar .pr'); if (pr) pr.innerText = msg;
     } catch (e) { }
 }
-    try { performance.mark('scTap0'); } catch (_) { }
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     /* v3527: the finger is up - the picture is redrawn once from the entities, so the frame the drag left behind is
        complete immediately instead of waiting for the 200 ms settle timer. */
@@ -1765,12 +1764,10 @@ function scIdPointNoMark() {
         } else if (toolHandlers.has(activeTool)) {
             toolHandlers.get(activeTool)(cursorWorld);
         }
-        try { performance.mark('scTap1'); } catch (_) { }
         showCrosshair = false;
         activeSnap = null;
         snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
         render();
-        try { performance.mark('scTap2'); } catch (_) { }
     } else if (activeTool === 'idPoint') { scIdPointNoMark(); }
     initialPinchDist = null;
 });
@@ -2766,7 +2763,6 @@ function distToSeg(p, a, b) {
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
 function findEntityAt(pt) {
-    try { performance.mark('scFind0'); } catch (_) { }
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
     const tol = 24 / scale;
     let best = -1, bd = tol;
@@ -2809,11 +2805,8 @@ function findEntityAt(pt) {
             }
         }
     } catch (_) { }
-    try { performance.mark('scFind1'); } catch (_) { }
     return best;
 }
-/* v3848: read-only measurement hook for the picker's equality gate (same function, no wrapper, nothing in the app calls it). */
-try { window.__scFindEntityAt = findEntityAt; } catch (_) { }
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {

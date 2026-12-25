@@ -2566,6 +2566,16 @@ window.SC_acadText = function (t) {
             say(window.SC_isAr() ? ((String(L).split('\n').filter(function (x) { return /^\u062a\u0645 \u0627\u0644\u0641\u062a\u062d:/.test(x); })[0] || String(L).split('\n')[0]) + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
+            /* v3851 (Main, reviewer evidence at 270: the yellow "opening" strip was still on screen 511 ms after "OPENED"):
+               the strip is taken down as part of the success message - once now, once on the next frame in case something
+               writes it again in this task. Its text, size and place are untouched. */
+            try {
+                var _mh = function () {
+                    try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { }
+                    try { var _sm = document.getElementById('scMsg'); if (_sm) { _sm.style.display = 'none'; _sm.textContent = ''; } } catch (_) { }
+                };
+                _mh(); if (window.requestAnimationFrame) requestAnimationFrame(_mh);
+            } catch (_) { }
         } else {
             /* v3777 (Main 23 Dec 06:50): nothing was read - put the board back exactly as it was before the file was
                opened, instead of leaving the user with an empty drawing. rollbackHist() alone did not restore it. */
