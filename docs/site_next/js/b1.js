@@ -2807,6 +2807,8 @@ function findEntityAt(pt) {
     } catch (_) { }
     return best;
 }
+/* v3848: read-only measurement hook for the picker's equality gate (same function, no wrapper, nothing in the app calls it). */
+try { window.__scFindEntityAt = findEntityAt; } catch (_) { }
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
