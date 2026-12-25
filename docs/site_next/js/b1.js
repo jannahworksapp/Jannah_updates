@@ -2809,9 +2809,6 @@ function findEntityAt(pt) {
 }
 /* v3848: read-only measurement hook for the picker's equality gate (same function, no wrapper, nothing in the app calls it). */
 try { window.__scFindEntityAt = findEntityAt; } catch (_) { }
-/* v3849 (Main): the first tap after an import paid 24 ms of JIT and first-fill inside findEntityAt. One call with a point
-   far outside the drawing warms the same code path and the layer map; it picks nothing, changes nothing and draws nothing. */
-try { window.SC_pickWarm = function () { try { findEntityAt({ e: 1e18, n: 1e18 }); } catch (_) { } }; } catch (_) { }
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
