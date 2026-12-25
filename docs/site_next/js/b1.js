@@ -1385,6 +1385,13 @@ function render() {
        One settled frame is scheduled for the moment the window ends; the gesture frames themselves are untouched. */
     try { if (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 && !window.__scSettleTimer) window.__scSettleTimer = setTimeout(function () { window.__scSettleTimer = 0; try { render(); } catch (_) { } }, 430); } catch (_) { }
     const _band = window.__scBand;
+    /* v3879 (Main 25 Dec, item 2: the same picture with fewer operations): a plain line used to pay its own beginPath and
+       its own stroke - 12,126 of each in one zoom frame. Neighbouring lines that share colour, width and dash pattern are
+       now added to one path and stroked once: same geometry, same colour, same order. A line with a width of its own, a
+       translucent colour, or a style change on either side is stroked on its own exactly as before. */
+    let __pend = 0, __pkey = '';
+    const __opaque = (c) => (typeof c === 'string' && !/^rgba|^hsla|^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(c));
+    const __flush = () => { if (__pend) { ctx.stroke(); __pend = 0; } };
     _dl.forEach((ent, _di) => {
         if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;
         window.__scCur = ent;
@@ -1400,6 +1407,11 @@ function render() {
            the PDF and DXF writers never read this value (proved byte for byte). */
         let _lwv = SC_LW(0.5);
         if (window.SC_lwt) _lwv = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
+        if (__pend) {
+            const _bk = ((ent.type === 'line' || ((ent.type === 'pline' || ent.type === 'rect') && !ent.hatch)) && !ent.w && ctx.globalAlpha === 1 && __opaque(col))
+                ? (col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-')) : null;
+            if (!_bk || _bk !== __pkey) __flush();
+        }
         if (_lCol !== col) { ctx.strokeStyle = col; ctx.fillStyle = col; _lCol = col; }
         if (_lLW !== _lwv) { ctx.lineWidth = _lwv; _lLW = _lwv; }
         if (ent.lt) { let per = 0; const dl = ent.lt.map(v => { per += Math.abs(v); return Math.max(Math.abs(v) * scale, v === 0 ? 1 : 0.5); }); if (per * scale >= 4) { ctx.setLineDash(dl.length % 2 ? dl.concat(dl) : dl); window.__scDash = 1; } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; } } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
@@ -1411,18 +1423,26 @@ function render() {
         } else if (ent.type === 'line') {
             const s1 = { x: _sx(ent.p1.e), y: _sy(ent.p1.n) };
             const s2 = { x: _sx(ent.p2.e), y: _sy(ent.p2.n) };
-            ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+            if (ent.w || ctx.globalAlpha !== 1 || !__opaque(col)) {
+                ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+            } else {
+                if (!__pend) { ctx.beginPath(); __pkey = col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-'); __pend = 1; }
+                ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y);
+            }
         } else if (ent.type === 'pline' || ent.type === 'rect') {
             if (ent.pts.length > 1) {
                 if (ent.hatch) { try { SC_drawHatch(ent, col); } catch (_) { } _resetStyle(); } // before the outline path: the hatch stripes must not be re-stroked unclipped
-                ctx.beginPath();
+                /* v3879: a polyline with no hatch, no width of its own and an opaque colour joins the same path as its
+                   neighbours and is stroked once - same points, same order, same colour. Anything else is stroked alone. */
+                const _bt = (!ent.hatch && !ent.w && ctx.globalAlpha === 1 && __opaque(col));
+                if (!_bt) ctx.beginPath(); else if (!__pend) { ctx.beginPath(); __pkey = col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-'); __pend = 1; }
                 ent.pts.forEach((p, i) => {
                     const s = { x: _sx(p.e), y: _sy(p.n) };
                     if (i === 0) ctx.moveTo(s.x, s.y);
                     else ctx.lineTo(s.x, s.y);
                 });
                 if (ent.closed) ctx.closePath();
-                if (ent.w) { ctx.save(); ctx.lineWidth = Math.max(ctx.lineWidth, Math.min(40, ent.w * scale)); ctx.stroke(); ctx.restore(); } else ctx.stroke();
+                if (!_bt) { if (ent.w) { ctx.save(); ctx.lineWidth = Math.max(ctx.lineWidth, Math.min(40, ent.w * scale)); ctx.stroke(); ctx.restore(); } else ctx.stroke(); }
             }
         } else if (ent.type === 'circle') {
             const sc = { x: _sx(ent.center.e), y: _sy(ent.center.n) };
@@ -1463,6 +1483,7 @@ function render() {
             window.SC_fontFamily = _sf;
         }
     });
+    __flush();
     if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
     // Lowest priority: point name labels (drawn last, first to declutter)
     const _tm2 = txtMode; // point name labels follow the text mode: Auto = world size (height x zoom), Fixed Pixels = the Size (px) typed in Label Fields
