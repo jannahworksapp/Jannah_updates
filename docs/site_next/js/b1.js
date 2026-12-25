@@ -596,12 +596,14 @@ function restoreSnap(s) {
 
 function undo() {
     if (undoStack.length === 0) return;
+    try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) { }
     redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
     render();
 }
 
 function redo() {
+    try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) { }
     if (redoStack.length === 0) { /* v3745: nothing to redo must say so in Arabic, never the English command name */
         try { if (typeof cmdPrompt !== 'undefined' && cmdPrompt) cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0637\u0648\u0629 \u0644\u0644\u0625\u0639\u0627\u062f\u0629' : 'Nothing to redo'; } catch (e) { }
         return;
@@ -2762,6 +2764,56 @@ function distToSeg(p, a, b) {
 // (AutoCAD: objects on OFF layers are not selected). Every selection and mutation path must
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
+
+/* v3876 (spatial index for the pick; SEARCH ONLY): the pick used to visit all 51,807 entities. It now visits the cells the
+   pickbox touches plus every entity the index does not cover, in the same descending order the linear scan used, so the
+   same entity wins every tie and the same bbox/visibility rules apply. Rebuilt whenever the geometry revision moves. */
+const _SC_GRID_TYPES = { line: 1, leader: 1, pline: 1, rect: 1, circle: 1, point: 1, text: 1 };
+let _scGrid = null;
+function _scEntBox(e) {
+    if (e.type === 'point' || e.type === 'text') return [e.e, e.n, e.e, e.n];
+    if (e.type === 'line' || e.type === 'leader') return [Math.min(e.p1.e, e.p2.e), Math.min(e.p1.n, e.p2.n), Math.max(e.p1.e, e.p2.e), Math.max(e.p1.n, e.p2.n)];
+    if (e.type === 'circle') return [e.center.e - e.radius, e.center.n - e.radius, e.center.e + e.radius, e.center.n + e.radius];
+    if (e.pts && e.pts.length) { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let k = 0; k < e.pts.length; k++) { const q = e.pts[k]; if (q.e < a) a = q.e; if (q.n < b) b = q.n; if (q.e > c) c = q.e; if (q.n > d) d = q.n; } if (a <= c) return [a, b, c, d]; }
+    return null;
+}
+function _scGridBuild() {
+    const cell = Math.max(1e-9, 96 / scale);
+    const g = { cell: cell, map: new Map(), rest: [], rev: (window.__entRev || 0), n: entities.length, built: 0 };
+    const N = entities.length;
+    for (let i = 0; i < N; i++) {
+        const e = entities.at(i);
+        if (!_SC_GRID_TYPES[e.type]) { g.rest.push(i); continue; }
+        const bb = _scEntBox(e);
+        if (!bb) { g.rest.push(i); continue; }
+        const x0 = Math.floor(bb[0] / cell), x1 = Math.floor(bb[2] / cell), y0 = Math.floor(bb[1] / cell), y1 = Math.floor(bb[3] / cell);
+        if (!isFinite(x0) || !isFinite(x1) || !isFinite(y0) || !isFinite(y1)) { g.rest.push(i); continue; }
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4096) { g.rest.push(i); continue; }
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+            const k = x + ',' + y;
+            let arr = g.map.get(k); if (!arr) { arr = []; g.map.set(k, arr); }
+            arr.push(i);
+        }
+        g.built++;
+    }
+    return g;
+}
+function _scGridCandidates(pt, tol) {
+    let g = _scGrid;
+    if (!g || g.rev !== (window.__entRev || 0) || g.n !== entities.length) g = _scGrid = _scGridBuild();
+    const cell = g.cell;
+    const x0 = Math.floor((pt.e - tol) / cell), x1 = Math.floor((pt.e + tol) / cell);
+    const y0 = Math.floor((pt.n - tol) / cell), y1 = Math.floor((pt.n + tol) / cell);
+    const seen = new Set();
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        const arr = g.map.get(x + ',' + y); if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) seen.add(arr[k]);
+    }
+    for (let k = 0; k < g.rest.length; k++) seen.add(g.rest[k]);
+    const out = Array.from(seen);
+    out.sort(function (a, b) { return b - a; });
+    return out;
+}
 function findEntityAt(pt) {
     try { performance.mark('scF0'); } catch (_) { }
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
@@ -2775,8 +2827,10 @@ function findEntityAt(pt) {
     const _vis = new Map();
     const _shown = ent => { const k = ent.layer; let v = _vis.get(k); if (v === undefined) { const l = layers.get(k); v = !(l && l.visible === false); _vis.set(k, v); } return v; };
     const _far = (e0, n0, e1, n1) => (e0 < pt.e - bd && e1 < pt.e - bd) || (e0 > pt.e + bd && e1 > pt.e + bd) || (n0 < pt.n - bd && n1 < pt.n - bd) || (n0 > pt.n + bd && n1 > pt.n + bd);
-    window.__scFindScans = (window.__scFindScans || 0) + entities.length;
-    for (let i = entities.length - 1; i >= 0; i--) {
+    const _cand = _scGridCandidates(pt, tol);
+    window.__scFindScans = (window.__scFindScans || 0) + _cand.length;
+    for (let _ci = 0; _ci < _cand.length; _ci++) {
+        const i = _cand[_ci];
         const ent = entities.at(i);
         if (!_shown(ent)) continue; // never pick what the user cannot see
         if (ent.type === 'point' || ent.type === 'text') { if (_far(ent.e, ent.n, ent.e, ent.n)) continue; hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n)); }
