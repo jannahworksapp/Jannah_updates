@@ -2518,6 +2518,11 @@ window.SC_acadText = function (t) {
             try { if (window.SC_guardNudge) window.SC_guardNudge(); } catch (_) { }
             /* v3506: build the snap grid in the background 3 s after the drawing is on screen, so the first tap is instant */
             try { window.__warmSched = (window.__warmSched || 0) + 1; setTimeout(function () { window.__warmFired = (window.__warmFired || 0) + 1; try { if (window.SC_snapWarm) window.SC_snapWarm(); } catch (_) { } }, 3000); } catch (_) { }
+            /* v3849 (Main, measured): the first tap after an open spent 24 ms warming findEntityAt (JIT + the layer map). It is
+               warmed here instead - once, after the drawing is on screen, in an idle slot - so the tap itself is warm. The call
+               picks a point far outside the drawing: nothing is selected, drawn or changed. */
+            try { var _pw = function () { try { if (window.SC_pickWarm) window.SC_pickWarm(); } catch (_) { } };
+                  if (window.requestIdleCallback) requestIdleCallback(_pw, { timeout: 1500 }); else setTimeout(_pw, 800); } catch (_) { }
             try {
                 /* v3503: the pass above is synchronous, so when it has nothing left to do there is nothing to wait for.
                    SC_guardWait would otherwise sit out its 700 ms quiet window for a count that is already final. */
