@@ -3959,9 +3959,50 @@ window.SC_acadText = function (t) {
   }
   { const st = document.createElement('style'); st.textContent = '#scrPrec{display:none !important}' + (localStorage.getItem('sc_sketch') === '0' ? '' : '@media (orientation:portrait){body.sc-dock #scStrip{top:calc(126px + var(--sc-dy, 0px)) !important;bottom:auto !important;left:0 !important;right:66px !important;width:auto !important;height:auto !important;max-height:calc(100vh - 142px - var(--sc-dy, 0px)) !important;flex-direction:row !important;flex-wrap:wrap !important;align-content:flex-start !important;overflow-y:auto !important;overflow-x:hidden !important;padding:8px !important}body.sc-dock #scStrip .sc-st{flex:1 1 calc(50% - 6px) !important;max-width:calc(50% - 3px) !important;min-width:0 !important}#scDock .sc-dk-lb{font-size:9px !important;line-height:1.05 !important}}'); document.head.appendChild(st); try { const st2 = document.createElement('style'); st2.textContent = '@media (orientation:portrait) and (max-height:660px){body.sc-dock #scStrip{right:116px !important}}'; document.head.appendChild(st2); } catch (e) {} } // Precision now lives in Edit
   /* v3864 (Main): safety net - if the layout pass never runs, the buttons still appear. */
-  /* v3866: the safety net also runs the layout first, so the column is never revealed in its default place. */
-  setTimeout(function () { try { apply(); } catch (_) { } try { document.body.classList.add('sc-laid'); document.body.classList.add('sc-gps-laid'); } catch (_) { } }, 1200);
+  /* v3870 (Main): the floating column is shown only when all three buttons carry their Arabic label and have stopped
+     moving. The 2500 ms cap applies the board layout and the Arabic labels itself and then shows the column, so it can
+     never appear in English or in a default place. Place, size and order are untouched. */
   setTimeout(function () { try { apply(); } catch (_) { } }, 300);
+  (function () {
+    var start = Date.now(), prev = '', stable = 0, done = false;
+    var AR = { 'GPS': '\u0627\u0644\u0645\u0648\u0642\u0639', 'ID POINT': '\u0625\u062d\u062f\u0627\u062b\u064a', 'DIST': '\u0645\u0633\u0627\u0641\u0629' };
+    function labels() {
+      try {
+        [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).forEach(function (b) {
+          var lb = b.querySelector('.lb'); if (!lb) return;
+          var t = (lb.textContent || '').replace(/\s+/g, ' ').trim();
+          if (AR[t]) lb.textContent = AR[t];
+        });
+      } catch (_) { }
+    }
+    function key() {
+      return [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).map(function (b) {
+        var r = b.getBoundingClientRect();
+        return (b.innerText || '').replace(/\s+/g, ' ').trim() + ':' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+      }).join('|');
+    }
+    function reveal() {
+      if (done) return; done = true;
+      try { document.body.classList.add('sc-gps-laid'); document.body.classList.add('sc-laid'); } catch (_) { }
+    }
+    function tick() {
+      if (done) return;
+      var n = document.querySelectorAll('.fab-container .fab-btn').length;
+      var k = key();
+      if (n >= 3 && !/GPS|ID POINT|DIST/.test(k) && k === prev) stable++; else stable = 0;
+      prev = k;
+      if (stable >= 2) { reveal(); return; }
+      if (Date.now() - start > 2500) {
+        try { if (window.SC_applyAll) window.SC_applyAll(); } catch (_) { }
+        try { if (window.SC_layoutNormalize) window.SC_layoutNormalize(); } catch (_) { }
+        labels();
+        requestAnimationFrame(function () { labels(); reveal(); });
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
   function apply() {
     // v255: this layout is portrait-only. Elements it styles keep their original inline style (saved once, before the first portrait apply) and get it back when the phone is turned to landscape, so the landscape layout is the same as a fresh landscape start (no tool buttons left below the screen).
     const SK = '#scDock .sc-dk,.fab-container .fab-btn,.fab-container,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps,#scZoneChip,#coordDisplay,#snapStatus,.top-ribbon,.ribbon-row3';
@@ -3971,7 +4012,7 @@ window.SC_acadText = function (t) {
       return;
     }
     if (document.getElementById('scSetPage')) return;
-    if (localStorage.getItem('sc_sketch') === '0') { try { document.body.classList.add('sc-laid'); } catch (_) { } return; }
+    if (localStorage.getItem('sc_sketch') === '0') return;
     try { document.querySelectorAll(SK).forEach(el => { if (el.dataset.scSkO === undefined) el.dataset.scSkO = el.getAttribute('style') || ''; }); } catch (e) {}
     const W = innerWidth, H = Math.floor((window.visualViewport && window.visualViewport.height) || innerHeight), sv = saved();
     // v274 (Main 13:45): under 325 px the 7 top tabs wrap to two rows (4 + 3), each at least 44 wide; everything below moves down by DY. At 325+ DY is 0 and nothing changes.
@@ -4024,10 +4065,6 @@ window.SC_acadText = function (t) {
     /* v3865: the GPS button's own slot pass (SC_layoutNormalize) runs 1500 ms after load; run it here so every
        floating button is in its final place before the column is shown. Same pass, same result, no new geometry. */
     try { if (!window.__scLaidBusy && window.SC_layoutNormalize) { window.__scLaidBusy = 1; window.SC_layoutNormalize(); window.__scLaidBusy = 0; } } catch (_) { }
-    /* v3868: the column is shown only once every floating button exists and is placed - the GPS button is created
-       after the other two, so waiting for it keeps the first painted column complete. The 1200 ms net still reveals
-       everything if it never arrives. */
-    try { if (document.getElementById('scFabGps')) { document.body.classList.add('sc-gps-laid'); document.body.classList.add('sc-laid'); } } catch (_) { }
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
   /* v3478: these two polls ran 5.4 times a second for the whole session to repaint state that only changes on a tap, a
