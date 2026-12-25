@@ -3663,7 +3663,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     canvas.addEventListener('mouseup', e => { if (Date.now() - lastTouchTime < 700) return; if (e.button === 0 && !_panning()) onUp(); });
 
 
-/* v3874 (instrumentation, read-only): the selection as an array, for the equality harness. Nothing in the app reads it. */
+/* v3875 (instrumentation, read-only): the selection as an array, for the equality harness. Nothing in the app reads it. */
 try { window.__scSel = function () { try { return Array.from(selectedIndices); } catch (e) { return null; } }; } catch (_) { }
     function entInsideRect(ent, w0, w1, crossing) {
         const pts = gripPoints(ent);
@@ -3709,11 +3709,23 @@ try { window.__scSel = function () { try { return Array.from(selectedIndices); }
         }
         // single tap pick (v128: at the FINGER, not at the 42 px crosshair offset used by drawing commands)
         try { performance.mark('scP0'); } catch (_) { }
-        /* v3874: one pass. The finger pick and, when it misses, the crosshair pick plus the closed-shape containment
-           used to be three full scans of every entity; the containment now rides along in the crosshair scan. */
         let idx = lastTapClient ? findEntityAt(screenToWorld(lastTapClient.x, lastTapClient.y)) : -1;
-        if (idx === -1) idx = findEntityAt(pt, lastTapClient ? screenToWorld(lastTapClient.x, lastTapClient.y) : null);
+        if (idx === -1) idx = findEntityAt(pt); // older behaviour
         try { performance.mark('scP1'); } catch (_) { }
+        if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
+            const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
+            entities.forEach((en, i) => {
+                if (!window.SC_entVisible(en)) return;
+                let a2 = -1;
+                if (en.type === 'circle' && en.center && en.radius > 0) { if (Math.hypot(en.center.e - w.e, en.center.n - w.n) <= en.radius) a2 = Math.PI * en.radius * en.radius; }
+                else if (en.type === 'pline' && en.closed && en.pts && en.pts.length >= 3) {
+                    const P = en.pts; let ins = false, ar = 0;
+                    for (let k = 0, j = P.length - 1; k < P.length; j = k++) { if ((P[k].n > w.n) !== (P[j].n > w.n) && w.e < (P[j].e - P[k].e) * (w.n - P[k].n) / (P[j].n - P[k].n) + P[k].e) ins = !ins; ar += P[j].e * P[k].n - P[k].e * P[j].n; }
+                    if (ins) a2 = Math.abs(ar) / 2;
+                }
+                if (a2 >= 0 && a2 < ba) { ba = a2; idx = i; }
+            });
+        }
         if (idx === -1) {
             selectedIndices.clear();
             joinFinishWire(false);

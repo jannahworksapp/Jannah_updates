@@ -2762,11 +2762,11 @@ function distToSeg(p, a, b) {
 // (AutoCAD: objects on OFF layers are not selected). Every selection and mutation path must
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
-function findEntityAt(pt, containPt) {
+function findEntityAt(pt) {
     try { performance.mark('scF0'); } catch (_) { }
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
     const tol = 24 / scale;
-    let best = -1, bd = tol, _cBest = -1, _cArea = Infinity;
+    let best = -1, bd = tol;
     const hit = (i, d) => { if (d < bd || (d === bd && best !== -1)) { bd = d; best = i; } };
     /* v3562: a tap on a 51,846-item board spent 22 ms here, most of it on two Map lookups per item for the layer's
        visibility. The visibility answer is now asked once per layer and kept for this pick, and an item whose own
@@ -2779,17 +2779,6 @@ function findEntityAt(pt, containPt) {
     for (let i = entities.length - 1; i >= 0; i--) {
         const ent = entities.at(i);
         if (!_shown(ent)) continue; // never pick what the user cannot see
-        if (containPt) { /* v3874: the closed-shape fallback runs in this same pass (was a second full scan) */
-            let _a2 = -1;
-            if (ent.type === 'circle' && ent.center && ent.radius > 0) { if (Math.hypot(ent.center.e - containPt.e, ent.center.n - containPt.n) <= ent.radius) _a2 = Math.PI * ent.radius * ent.radius; }
-            else if (ent.type === 'pline' && ent.closed && ent.pts && ent.pts.length >= 3) {
-                const P = ent.pts; let ins = false, ar = 0;
-                for (let k = 0, j = P.length - 1; k < P.length; j = k++) { if ((P[k].n > containPt.n) !== (P[j].n > containPt.n) && containPt.e < (P[j].e - P[k].e) * (containPt.n - P[k].n) / (P[j].n - P[k].n) + P[k].e) ins = !ins; ar += (P[j].e * P[k].n - P[k].e * P[j].n); }
-                if (ins) _a2 = Math.abs(ar) / 2;
-            }
-            /* the old pass scanned upwards and kept the first smallest; this one scans downwards, so a tie keeps the later (smaller) index */
-            if (_a2 >= 0 && _a2 <= _cArea) { _cArea = _a2; _cBest = i; }
-        }
         if (ent.type === 'point' || ent.type === 'text') { if (_far(ent.e, ent.n, ent.e, ent.n)) continue; hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n)); }
         else if (ent.type === 'line' || ent.type === 'leader') { if (_far(ent.p1.e, ent.p1.n, ent.p2.e, ent.p2.n)) continue; hit(i, distToSeg(pt, ent.p1, ent.p2)); }
         else if (ent.type === 'circle') { const R = ent.radius; if (_far(ent.center.e - R, ent.center.n - R, ent.center.e + R, ent.center.n + R)) continue; hit(i, Math.abs(Math.hypot(ent.center.e - pt.e, ent.center.n - pt.n) - R)); }
@@ -2819,7 +2808,7 @@ function findEntityAt(pt, containPt) {
         }
     } catch (_) { }
     try { performance.mark('scF1'); } catch (_) { }
-    return best !== -1 ? best : (containPt ? _cBest : -1);
+    return best;
 }
 
 // 1. Delete Item / ID Tag
