@@ -2994,7 +2994,7 @@ window.SC_acadText = function (t) {
             /* v3856 (Main, reviewer evidence: at 412 the strip read a lone "...", at 270 the file name): the strip's line is
                written here from the file itself, so both widths carry the same words in the same language. Its box, font,
                colour and place are untouched. */
-            try { if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); } catch (_) { }
+            try { window.__scMsgStripN = (window.__scMsgStripN || 0) + 1; performance.mark('scStrip0'); if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); performance.mark('scStrip1'); } catch (_) { }
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
