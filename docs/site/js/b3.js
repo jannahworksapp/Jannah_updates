@@ -3996,6 +3996,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     if (rowChanged) { all[o] = L; save(all); }
   }
   window.SC_layoutNormalize = normalize;
+  /* v3869: read-only export of the board layout pass, so the GPS button can be placed the moment it is created. */
+  window.SC_applyAll = applyAll;
   window.SC_layoutReset = function () {
     // v306 (Main 13:04, defect 4): the reset cleared only the current orientation and never put the buttons back, so the
     // screen looked untouched. Now every saved position goes and the sketch layout is applied again.

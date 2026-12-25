@@ -3958,11 +3958,55 @@ window.SC_acadText = function (t) {
     s.setProperty('margin', '0', 'important'); s.setProperty('z-index', '75', 'important'); s.setProperty('display', 'flex', 'important');
   }
   { const st = document.createElement('style'); st.textContent = '#scrPrec{display:none !important}' + (localStorage.getItem('sc_sketch') === '0' ? '' : '@media (orientation:portrait){body.sc-dock #scStrip{top:calc(126px + var(--sc-dy, 0px)) !important;bottom:auto !important;left:0 !important;right:66px !important;width:auto !important;height:auto !important;max-height:calc(100vh - 142px - var(--sc-dy, 0px)) !important;flex-direction:row !important;flex-wrap:wrap !important;align-content:flex-start !important;overflow-y:auto !important;overflow-x:hidden !important;padding:8px !important}body.sc-dock #scStrip .sc-st{flex:1 1 calc(50% - 6px) !important;max-width:calc(50% - 3px) !important;min-width:0 !important}#scDock .sc-dk-lb{font-size:9px !important;line-height:1.05 !important}}'); document.head.appendChild(st); try { const st2 = document.createElement('style'); st2.textContent = '@media (orientation:portrait) and (max-height:660px){body.sc-dock #scStrip{right:116px !important}}'; document.head.appendChild(st2); } catch (e) {} } // Precision now lives in Edit
+  /* v3864 (Main): safety net - if the layout pass never runs, the buttons still appear. */
+  /* v3870 (Main): the floating column is shown only when all three buttons carry their Arabic label and have stopped
+     moving. The 2500 ms cap applies the board layout and the Arabic labels itself and then shows the column, so it can
+     never appear in English or in a default place. Place, size and order are untouched. */
+  setTimeout(function () { try { apply(); } catch (_) { } }, 300);
+  (function () {
+    var start = Date.now(), prev = '', stable = 0, done = false;
+    var AR = { 'GPS': '\u0627\u0644\u0645\u0648\u0642\u0639', 'ID POINT': '\u0625\u062d\u062f\u0627\u062b\u064a', 'DIST': '\u0645\u0633\u0627\u0641\u0629' };
+    function labels() {
+      try {
+        [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).forEach(function (b) {
+          var lb = b.querySelector('.lb'); if (!lb) return;
+          var t = (lb.textContent || '').replace(/\s+/g, ' ').trim();
+          if (AR[t]) lb.textContent = AR[t];
+        });
+      } catch (_) { }
+    }
+    function key() {
+      return [].slice.call(document.querySelectorAll('.fab-container .fab-btn')).map(function (b) {
+        var r = b.getBoundingClientRect();
+        return (b.innerText || '').replace(/\s+/g, ' ').trim() + ':' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+      }).join('|');
+    }
+    function reveal() {
+      if (done) return; done = true;
+      try { document.body.classList.add('sc-gps-laid'); document.body.classList.add('sc-laid'); } catch (_) { }
+    }
+    function tick() {
+      if (done) return;
+      var n = document.querySelectorAll('.fab-container .fab-btn').length;
+      var k = key();
+      if (n >= 3 && !/GPS|ID POINT|DIST/.test(k) && k === prev) stable++; else stable = 0;
+      prev = k;
+      if (stable >= 2) { reveal(); return; }
+      if (Date.now() - start > 2500) {
+        labels();
+        requestAnimationFrame(function () { labels(); reveal(); });
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
   function apply() {
     // v255: this layout is portrait-only. Elements it styles keep their original inline style (saved once, before the first portrait apply) and get it back when the phone is turned to landscape, so the landscape layout is the same as a fresh landscape start (no tool buttons left below the screen).
     const SK = '#scDock .sc-dk,.fab-container .fab-btn,.fab-container,#tbSelect,#tbPan,#tbFit,#tbUndo,#tbRedo,#tbRedraw,#scFabGps,#scZoneChip,#coordDisplay,#snapStatus,.top-ribbon,.ribbon-row3';
     if (innerWidth > innerHeight && !window.SC_portraitFreeze) {
       try { document.querySelectorAll('[data-sc-sk-o]').forEach(el => { const o = el.dataset.scSkO; if (o) el.setAttribute('style', o); else el.removeAttribute('style'); delete el.dataset.scSkO; }); if (window.SC_landscapeFit) setTimeout(window.SC_landscapeFit, 50); } catch (e) {}
+      try { document.body.classList.add('sc-laid'); } catch (_) { }
       return;
     }
     if (document.getElementById('scSetPage')) return;
@@ -4016,6 +4060,9 @@ window.SC_acadText = function (t) {
     const bot = H - 84, bh8 = 40, by8 = Math.round(H * 0.75) - 8 * (bh8 + G); // v273 (Main 09:21): 41 -> 44 where 8 x 44 still fits; on short screens the 41 px button keeps a 44 px touch area (theme.css v273)
     [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), q.dk(2), q.fab('DIST'), q.fab('ID POINT'), q.dk(6)].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
+    /* v3865: the GPS button's own slot pass (SC_layoutNormalize) runs 1500 ms after load; run it here so every
+       floating button is in its final place before the column is shown. Same pass, same result, no new geometry. */
+    try { if (!window.__scLaidBusy && window.SC_layoutNormalize) { window.__scLaidBusy = 1; window.SC_layoutNormalize(); window.__scLaidBusy = 0; } } catch (_) { }
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
   /* v3478: these two polls ran 5.4 times a second for the whole session to repaint state that only changes on a tap, a
