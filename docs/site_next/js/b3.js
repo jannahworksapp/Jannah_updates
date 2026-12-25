@@ -3662,6 +3662,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     canvas.addEventListener('mousemove', e => { if (Date.now() - lastTouchTime < 700) return; onMove(e.clientX, e.clientY); });
     canvas.addEventListener('mouseup', e => { if (Date.now() - lastTouchTime < 700) return; if (e.button === 0 && !_panning()) onUp(); });
 
+
+/* v3874 (instrumentation, read-only): the selection as an array, for the equality harness. Nothing in the app reads it. */
+try { window.__scSel = function () { try { return Array.from(selectedIndices); } catch (e) { return null; } }; } catch (_) { }
     function entInsideRect(ent, w0, w1, crossing) {
         const pts = gripPoints(ent);
         if (!pts.length) return false;
