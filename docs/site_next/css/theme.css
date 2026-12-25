@@ -375,7 +375,7 @@ input[type=file]::file-selector-button { background: #21262d; color: #e6edf3; bo
 #scDock { position: fixed; left: 0; right: 0; bottom: 0; height: 58px; z-index: 60; display: none; background: #0d1117; border-top: 1px solid var(--sc-border); padding-bottom: env(safe-area-inset-bottom); }
 .sc-dk { flex: 1 1 0; min-width: 0; background: transparent; border: 0; color: #9aa4b2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0; }
 .sc-dk-ic { font-size: 20px; line-height: 1; }
-.sc-dk-lb { font-size: 10px; font-weight: bold; flex: 0 0 auto; } /* v3857 (Main, item 5): the flex row squeezed this label to 19.75px while its text needs 22.99px, so 3.24px sat outside the box. The label keeps its natural width (the 25px button holds it) - size, place, colour and font untouched. */
+.sc-dk-lb { font-size: 10px; font-weight: bold; }
 .sc-dk-ar { font-size: 9px; opacity: .8; }
 .sc-dk.on { color: #fff; background: #12315e; border-top: 2px solid var(--sc-accent); }
 #scStrip { position: fixed; left: 0; right: 0; bottom: 58px; z-index: 59; background: #0d1117f2; border-top: 1px solid var(--sc-border); overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 8px; -webkit-overflow-scrolling: touch; }
