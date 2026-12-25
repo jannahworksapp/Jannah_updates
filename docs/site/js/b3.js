@@ -2898,7 +2898,19 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     };
     window.addEventListener('load', () => { setTimeout(window.SC_applyHomeLook, 300); });
     const BTN = [
-        ['tbSelect', '⬚', 'Select', 'تحديد', () => { window.SC_goSelect(); }],
+        ['tbSelect', '⬚', 'Select', 'تحديد', () => {
+            /* v3878 (Mando 07:52: the SELECT option had no way out - once touched it stayed on): the button now toggles.
+               Pressed while SELECT is already running it leaves selection and gives the view back to the finger, exactly
+               what the Pan button does. No new button, no change to any button's look, place or text. */
+            if (window.SC_panOn === false) {
+                try { if (typeof selectedIndices !== 'undefined') selectedIndices.clear(); } catch (_) { }
+                try { if (typeof hideQuickMenu === 'function') hideQuickMenu(); } catch (_) { }
+                if (window.SC_isResting && window.SC_isResting()) { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); }
+                else { window.SC_panOn = true; }
+                try { render(); } catch (_) { }
+                return;
+            }
+            window.SC_goSelect(); }],
         ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
