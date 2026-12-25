@@ -3708,6 +3708,11 @@ window.SC_acadText = function (t) {
             if (_zoomT) clearTimeout(_zoomT);
             _zoomT = setTimeout(function () {
                 _zoomT = null;
+                if (window.__scSlicing) return; // v3881: the sliced settle owns the frame - no second full pass on top of it
+                /* v3881 (Main 25 Dec): this timer used to drop the compositor scale and pay one more full synchronous frame
+                   on top of the settled one - two full passes for one zoom. The settle paints in slices now and puts the
+                   compositor scale back itself when the last slice lands. */
+                if (window.__scScheduleSettle) { try { window.__scScheduleSettle(); return; } catch (_) { } }
                 canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined;
                 try { window.SC_renderNow ? window.SC_renderNow() : base(); } catch (_) { }
             }, 200);

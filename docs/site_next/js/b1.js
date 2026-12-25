@@ -1111,7 +1111,19 @@ function _scRecache() {
 window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
     const o = window.__scOffCv;
-    if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
+    if (!o || !o.width) { render(); return; }
+    if (window.__scOffS !== scale) {
+        /* v3881 (Main 25 Dec): a zoom used to pay a full synchronous frame here - the freeze the owner feels. The frame
+           already on screen is scaled by the compositor for the length of the gesture, and the exact frame for the new
+           scale is painted in slices once the finger stops. Same items, same order, same pixels at the end. */
+        try {
+            if (window.SC_zoomVisual && window.SC_zoomVisual(window.__scOffS, window.__scOffX, window.__scOffY)) {
+                if (window.__scScheduleSettle) window.__scScheduleSettle();
+                return;
+            }
+        } catch (_) { }
+        render(); return;
+    }
     const dpr = window.SC_dpr || 1;
     /* v3582 (Main 15:22): the blit rounded the move to whole device pixels while render() draws at the fractional offsets, so the
        settled frame never matched a full redraw. The copy now uses the same fractional distance as the render. */
@@ -1189,9 +1201,13 @@ function _scStripRepaint(dx, dy) {
    in one drawImage at the end - the user never sees a half-drawn board. The hidden canvas starts as an exact copy of the
    visible one, so every slice draws onto the same picture a single pass would have drawn onto: same items, same order,
    same pixels. */
-window.SC_paintSliced = async function (bands) {
+window.SC_paintSliced = async function (bands, opts) {
     if (window.__scSlicing) { try { render(); } catch (_) { } return; }
     bands = Math.max(1, bands || 8);
+    /* v3881 (Main 25 Dec): seed:false paints the slices on a blank hidden canvas instead of a copy of the visible one.
+       The visible canvas keeps the picture the user is already looking at until the last slice lands, so a zoom never
+       shows an empty board. The finished slices are the same single pass, so the final pixels are unchanged. */
+    const _seed = !(opts && opts.seed === false);
     let off = window.__scPaintCv;
     if (!off) off = window.__scPaintCv = document.createElement('canvas');
     if (off.width !== canvas.width || off.height !== canvas.height) { off.width = canvas.width; off.height = canvas.height; }
@@ -1199,7 +1215,7 @@ window.SC_paintSliced = async function (bands) {
     const realCtx = ctx;
     window.__scSlicing = 1;
     try {
-        try { offCtx.setTransform(1, 0, 0, 1, 0, 0); offCtx.clearRect(0, 0, off.width, off.height); offCtx.drawImage(canvas, 0, 0); } catch (_) { }
+        try { offCtx.setTransform(1, 0, 0, 1, 0, 0); offCtx.clearRect(0, 0, off.width, off.height); if (_seed) offCtx.drawImage(canvas, 0, 0); } catch (_) { }
         const base = realCtx.getTransform ? realCtx.getTransform() : null;
         for (let k = 0; k < bands; k++) {
             window.__scBand = { k: k, n: bands };
@@ -1733,11 +1749,20 @@ window.__scSettleRun = function () {
         try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
         /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
            an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
-        try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
-        try { render(); } catch (_) { }
-        /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
-           (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
-        try { _scRecache(); } catch (_) { }
+        /* v3881 (Main 25 Dec, item: split the full frame instead of one heavy frame). The settled frame used to be one
+           synchronous full pass - the 166 ms freeze the owner feels on a zoom. It is now the same pass cut into slices on
+           a hidden canvas (the machinery v3825 already uses when a file opens), while the canvas keeps showing the picture
+           the user already has. Same items, same order, same pixels; the frame is only no longer one long task. */
+        const _bands = window.SC_zoomBands || 12;
+        const _finish = function () {
+            try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { }
+            try { _scRecache(); } catch (_) { }
+        };
+        try {
+            const _p = window.SC_paintSliced(_bands, { seed: false });
+            if (_p && _p.then) _p.then(_finish, function () { try { render(); } catch (_) { } _finish(); });
+            else { try { render(); } catch (_) { } _finish(); }
+        } catch (_) { try { render(); } catch (_) { } _finish(); }
 };
 window.__scScheduleSettle = function () {
     window.__scSettleKeyAt = scale + '|' + offsetX + '|' + offsetY;
