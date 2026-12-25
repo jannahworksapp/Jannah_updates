@@ -892,7 +892,11 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         return a;
     }
     let el = null, last = '';
-    function free(t, l, r, h) { return ![...document.querySelectorAll('button,#scCmdBar,#scPrompt')].some(x => { if (!x.getClientRects().length || el.contains(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !(q.right <= l || q.left >= r || q.bottom <= t || q.top >= t + h); }); }
+    /* v3847 (Main): the list of controls was queried again on every 3 px step of top()'s walk, so one strip update ran
+       dozens of querySelectorAll calls and took 50-150 ms. The same list is taken once per tick and reused; the DOM does
+       not change inside the walk, so the answer and the strip's place are identical. */
+    let _freeNodes = null;
+    function free(t, l, r, h) { return !(_freeNodes || [...document.querySelectorAll('button,#scCmdBar,#scPrompt')]).some(x => { if (!x.getClientRects().length || el.contains(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !(q.right <= l || q.left >= r || q.bottom <= t || q.top >= t + h); }); }
     function top() { if (innerWidth > innerHeight) { const l = 6, r = innerWidth - (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))), h = el.offsetHeight || 24; for (let t = 2; t < innerHeight - h; t += 3) if (free(t, l, r, h)) return t; return 2; } const zs = [...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^(Zoom All|Undo|Redo|Redraw|Snap|GPS:)/.test((b.innerText || '').trim())); let t0 = zs.length ? Math.round(Math.max.apply(null, zs.map(b => b.getBoundingClientRect().bottom)) + 3) : (document.documentElement.classList.contains('sc-qt-off') ? 84 : 134); /* v3697 (Main): the portrait placement only ever looked at the zoom row. It now walks down until the strip's own rectangle is over no button, no command bar and no prompt - the same test the landscape branch uses - so it can never sit on a control. */ const _l = 6, _r = innerWidth - Math.min(70, Math.round(innerWidth * 0.2)), _h = el.offsetHeight || 24; for (let t = t0; t < innerHeight - _h; t += 3) if (free(t, _l, _r, _h)) return t; return t0; }
     function _selInfoTick() {
         try {
@@ -907,7 +911,8 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             const _esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const h = a.map(x => '<span style="white-space:nowrap">' + _esc(x) + '</span>').join('  \u00b7  ');
             if (el.__h !== h) { el.__h = h; el.innerHTML = h; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; }
-            const tp = top(), key = t + '|' + tp + '|' + innerWidth;
+            let tp; try { _freeNodes = [...document.querySelectorAll('button,#scCmdBar,#scPrompt')]; tp = top(); } finally { _freeNodes = null; }
+            const key = t + '|' + tp + '|' + innerWidth;
             if (key === last) return; last = key;
             el.innerHTML = h; el.style.display = 'block'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.top = tp + 'px'; el.style.right = (innerWidth > innerHeight ? 126 : Math.min(70, Math.round(innerWidth * 0.2))) + 'px'; el.style.display = 'block';
         } catch (e) { }
