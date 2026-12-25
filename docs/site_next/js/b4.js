@@ -4019,6 +4019,9 @@ window.SC_acadText = function (t) {
     const bot = H - 84, bh8 = 40, by8 = Math.round(H * 0.75) - 8 * (bh8 + G); // v273 (Main 09:21): 41 -> 44 where 8 x 44 still fits; on short screens the 41 px button keeps a 44 px touch area (theme.css v273)
     [q.id('tbSelect'), q.id('tbPan'), q.dk(0), q.dk(1), q.dk(2), q.fab('DIST'), q.fab('ID POINT'), q.dk(6)].forEach((el, i) => P(el, RX, by8 + i * (bh8 + G), RW, bh8));
     try { if (window.SC_notesX && typeof render === 'function' && !window._scSkR) { window._scSkR = 1; render(); } } catch (e) {}    try { if (window.SC_fitText) setTimeout(window.SC_fitText, 80); } catch (e) {} // v193: fit labels after the layout is (re)applied
+    /* v3865: the GPS button's own slot pass (SC_layoutNormalize) runs 1500 ms after load; run it here so every
+       floating button is in its final place before the column is shown. Same pass, same result, no new geometry. */
+    try { if (!window.__scLaidBusy && window.SC_layoutNormalize) { window.__scLaidBusy = 1; window.SC_layoutNormalize(); window.__scLaidBusy = 0; } } catch (_) { }
     try { document.body.classList.add('sc-laid'); } catch (_) { }
   }
   // GPS folder (bottom of the right column): "GPS Options", its colour follows the GPS state like the GPS button (off grey / waiting amber / fix green)
