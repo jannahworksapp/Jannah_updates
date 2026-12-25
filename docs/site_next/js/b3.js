@@ -3708,7 +3708,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         try { performance.mark('scP0'); } catch (_) { }
         let idx = lastTapClient ? findEntityAt(screenToWorld(lastTapClient.x, lastTapClient.y)) : -1;
         if (idx === -1) idx = findEntityAt(pt); // older behaviour
-        try { performance.mark('scP1'); } catch (_) { } as fallback: the crosshair point above the finger
+        try { performance.mark('scP1'); } catch (_) { }
         if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
             const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
             entities.forEach((en, i) => {
