@@ -2991,10 +2991,14 @@ window.SC_acadText = function (t) {
                 else await new Promise(r => setTimeout(r, 0));
             };
             try { if (window.SC_msgStripBusy) window.SC_msgStripBusy(true); } catch (_) { } /* v3699: the strip stays until this import ends */
+            /* v3859 (Main, reviewer evidence at 270: the strip cut the file name silently): the strip's line is written here
+               from the file itself, so both widths carry the same words in the same language, and a name wider than the
+               strip is shown with the app's own ellipsis. Its box, font, colour and place are untouched. */
+            try { if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); } catch (_) { }
             /* v3856 (Main, reviewer evidence: at 412 the strip read a lone "...", at 270 the file name): the strip's line is
                written here from the file itself, so both widths carry the same words in the same language. Its box, font,
                colour and place are untouched. */
-            try { window.__scMsgStripN = (window.__scMsgStripN || 0) + 1; performance.mark('scStrip0'); if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); performance.mark('scStrip1'); } catch (_) { }
+            try { if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); } catch (_) { }
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
