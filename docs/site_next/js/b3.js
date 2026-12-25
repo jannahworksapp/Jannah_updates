@@ -2907,11 +2907,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 try { if (typeof hideQuickMenu === 'function') hideQuickMenu(); } catch (_) { }
                 if (window.SC_isResting && window.SC_isResting()) { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); }
                 else { window.SC_panOn = true; }
+                try { if (window.SC_syncToolState) window.SC_syncToolState(); } catch (_) { }
                 try { render(); } catch (_) { }
                 return;
             }
             window.SC_goSelect(); }],
-        ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
+        ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } try { if (window.SC_syncToolState) window.SC_syncToolState(); } catch (_) { } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
         ['tbFit', '⤢', 'Zoom All', 'الكل', () => zoomExtents()],
@@ -2975,7 +2976,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             if (msg || !_keep) cmdPrompt.innerText = msg || 'PAN: drag to move the view. Tap an item to select it.';
         }
         if (/then tap|continues by itself/i.test(msg || '') && window.SC_cancelBar) window.SC_cancelBar();
-        render();
+        /* v3886 (Main 25 Dec): the button and the prompt are made visible BEFORE the board is redrawn - the state is synced
+           here and the redraw runs in the next frame, so the browser paints the button instead of waiting for a 50-80 ms
+           frame. Same render, same pixels; only the frame it runs in changes. */
+        try { if (window.SC_syncToolState) window.SC_syncToolState(); } catch (_) { }
+        try { (window.requestAnimationFrame || setTimeout)(function () { try { render(); } catch (_) { } }); } catch (_) { render(); }
     }
     window.SC_enterSelectMode = function (msg) { enterSelectMode(msg, { window: /window/i.test(msg || '') }); };
     window.SC_goPan = function () { window.SC_panOn = false; enterSelectMode(); };

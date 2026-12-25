@@ -1111,19 +1111,7 @@ function _scRecache() {
 window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
     const o = window.__scOffCv;
-    if (!o || !o.width) { render(); return; }
-    if (window.__scOffS !== scale) {
-        /* v3881 (Main 25 Dec): a zoom used to pay a full synchronous frame here - the freeze the owner feels. The frame
-           already on screen is scaled by the compositor for the length of the gesture, and the exact frame for the new
-           scale is painted in slices once the finger stops. Same items, same order, same pixels at the end. */
-        try {
-            if (window.SC_zoomVisual && window.SC_zoomVisual(window.__scOffS, window.__scOffX, window.__scOffY)) {
-                if (window.__scScheduleSettle) window.__scScheduleSettle();
-                return;
-            }
-        } catch (_) { }
-        render(); return;
-    }
+    if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
     const dpr = window.SC_dpr || 1;
     /* v3582 (Main 15:22): the blit rounded the move to whole device pixels while render() draws at the fractional offsets, so the
        settled frame never matched a full redraw. The copy now uses the same fractional distance as the render. */
@@ -1201,13 +1189,9 @@ function _scStripRepaint(dx, dy) {
    in one drawImage at the end - the user never sees a half-drawn board. The hidden canvas starts as an exact copy of the
    visible one, so every slice draws onto the same picture a single pass would have drawn onto: same items, same order,
    same pixels. */
-window.SC_paintSliced = async function (bands, opts) {
+window.SC_paintSliced = async function (bands) {
     if (window.__scSlicing) { try { render(); } catch (_) { } return; }
     bands = Math.max(1, bands || 8);
-    /* v3881 (Main 25 Dec): seed:false paints the slices on a blank hidden canvas instead of a copy of the visible one.
-       The visible canvas keeps the picture the user is already looking at until the last slice lands, so a zoom never
-       shows an empty board. The finished slices are the same single pass, so the final pixels are unchanged. */
-    const _seed = !(opts && opts.seed === false);
     let off = window.__scPaintCv;
     if (!off) off = window.__scPaintCv = document.createElement('canvas');
     if (off.width !== canvas.width || off.height !== canvas.height) { off.width = canvas.width; off.height = canvas.height; }
@@ -1215,7 +1199,7 @@ window.SC_paintSliced = async function (bands, opts) {
     const realCtx = ctx;
     window.__scSlicing = 1;
     try {
-        try { offCtx.setTransform(1, 0, 0, 1, 0, 0); offCtx.clearRect(0, 0, off.width, off.height); if (_seed) offCtx.drawImage(canvas, 0, 0); } catch (_) { }
+        try { offCtx.setTransform(1, 0, 0, 1, 0, 0); offCtx.clearRect(0, 0, off.width, off.height); offCtx.drawImage(canvas, 0, 0); } catch (_) { }
         const base = realCtx.getTransform ? realCtx.getTransform() : null;
         for (let k = 0; k < bands; k++) {
             window.__scBand = { k: k, n: bands };
@@ -1394,20 +1378,16 @@ function render() {
     /* v3825 (Main 24 Dec): the draw list is built once and walked with a band filter, so one paint can be split into
        slices that keep the exact order of a single pass - every item is still drawn once, in this order. */
     const _dl = (BIGR ? lodList() : entities);
+    /* v3886: remember whether this frame was the coarse motion list - only then does the 430 ms settle have anything to
+       repair (measured: a plain button tap paid a second full frame at +468 ms that drew the same picture). */
+    window.__scLastWasLod = (_dl === entities) ? 0 : 1;
     /* v3831 (Main 21:36): a frame drawn inside the 400 ms motion window uses the coarse LOD (1.5 px), which drops items
        whose box is under that size - measured on JannahCAD_Project.dxf at 52.2042 px/unit: 2,134 bright-green pixels
        (the 0.012-unit circles) missing in a motion frame and back in a settled one. If nothing draws after the window
        expires the board stays incomplete until the next gesture, which is what the owner sees as a missing drawing.
        One settled frame is scheduled for the moment the window ends; the gesture frames themselves are untouched. */
-    try { if (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 && !window.__scSettleTimer) window.__scSettleTimer = setTimeout(function () { window.__scSettleTimer = 0; try { render(); } catch (_) { } }, 430); } catch (_) { }
+    try { if (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 && !window.__scSettleTimer) window.__scSettleTimer = setTimeout(function () { window.__scSettleTimer = 0; if (!window.__scLastWasLod) return; try { render(); } catch (_) { } }, 430); } catch (_) { }
     const _band = window.__scBand;
-    /* v3879 (Main 25 Dec, item 2: the same picture with fewer operations): a plain line used to pay its own beginPath and
-       its own stroke - 12,126 of each in one zoom frame. Neighbouring lines that share colour, width and dash pattern are
-       now added to one path and stroked once: same geometry, same colour, same order. A line with a width of its own, a
-       translucent colour, or a style change on either side is stroked on its own exactly as before. */
-    let __pend = 0, __pkey = '';
-    const __opaque = (c) => (typeof c === 'string' && !/^rgba|^hsla|^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(c));
-    const __flush = () => { if (__pend) { ctx.stroke(); __pend = 0; } };
     _dl.forEach((ent, _di) => {
         if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;
         window.__scCur = ent;
@@ -1423,11 +1403,6 @@ function render() {
            the PDF and DXF writers never read this value (proved byte for byte). */
         let _lwv = SC_LW(0.5);
         if (window.SC_lwt) _lwv = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
-        if (__pend) {
-            const _bk = ((ent.type === 'line' || ((ent.type === 'pline' || ent.type === 'rect') && !ent.hatch)) && !ent.w && ctx.globalAlpha === 1 && __opaque(col))
-                ? (col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-')) : null;
-            if (!_bk || _bk !== __pkey) __flush();
-        }
         if (_lCol !== col) { ctx.strokeStyle = col; ctx.fillStyle = col; _lCol = col; }
         if (_lLW !== _lwv) { ctx.lineWidth = _lwv; _lLW = _lwv; }
         if (ent.lt) { let per = 0; const dl = ent.lt.map(v => { per += Math.abs(v); return Math.max(Math.abs(v) * scale, v === 0 ? 1 : 0.5); }); if (per * scale >= 4) { ctx.setLineDash(dl.length % 2 ? dl.concat(dl) : dl); window.__scDash = 1; } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; } } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
@@ -1439,26 +1414,18 @@ function render() {
         } else if (ent.type === 'line') {
             const s1 = { x: _sx(ent.p1.e), y: _sy(ent.p1.n) };
             const s2 = { x: _sx(ent.p2.e), y: _sy(ent.p2.n) };
-            if (ent.w || ctx.globalAlpha !== 1 || !__opaque(col)) {
-                ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-            } else {
-                if (!__pend) { ctx.beginPath(); __pkey = col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-'); __pend = 1; }
-                ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y);
-            }
+            ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
         } else if (ent.type === 'pline' || ent.type === 'rect') {
             if (ent.pts.length > 1) {
                 if (ent.hatch) { try { SC_drawHatch(ent, col); } catch (_) { } _resetStyle(); } // before the outline path: the hatch stripes must not be re-stroked unclipped
-                /* v3879: a polyline with no hatch, no width of its own and an opaque colour joins the same path as its
-                   neighbours and is stroked once - same points, same order, same colour. Anything else is stroked alone. */
-                const _bt = (!ent.hatch && !ent.w && ctx.globalAlpha === 1 && __opaque(col));
-                if (!_bt) ctx.beginPath(); else if (!__pend) { ctx.beginPath(); __pkey = col + '|' + _lwv + '|' + (ent.lt ? ent.lt.join(',') : '-'); __pend = 1; }
+                ctx.beginPath();
                 ent.pts.forEach((p, i) => {
                     const s = { x: _sx(p.e), y: _sy(p.n) };
                     if (i === 0) ctx.moveTo(s.x, s.y);
                     else ctx.lineTo(s.x, s.y);
                 });
                 if (ent.closed) ctx.closePath();
-                if (!_bt) { if (ent.w) { ctx.save(); ctx.lineWidth = Math.max(ctx.lineWidth, Math.min(40, ent.w * scale)); ctx.stroke(); ctx.restore(); } else ctx.stroke(); }
+                if (ent.w) { ctx.save(); ctx.lineWidth = Math.max(ctx.lineWidth, Math.min(40, ent.w * scale)); ctx.stroke(); ctx.restore(); } else ctx.stroke();
             }
         } else if (ent.type === 'circle') {
             const sc = { x: _sx(ent.center.e), y: _sy(ent.center.n) };
@@ -1499,7 +1466,6 @@ function render() {
             window.SC_fontFamily = _sf;
         }
     });
-    __flush();
     if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
     // Lowest priority: point name labels (drawn last, first to declutter)
     const _tm2 = txtMode; // point name labels follow the text mode: Auto = world size (height x zoom), Fixed Pixels = the Size (px) typed in Label Fields
@@ -1749,20 +1715,11 @@ window.__scSettleRun = function () {
         try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
         /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
            an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
-        /* v3881 (Main 25 Dec, item: split the full frame instead of one heavy frame). The settled frame used to be one
-           synchronous full pass - the 166 ms freeze the owner feels on a zoom. It is now the same pass cut into slices on
-           a hidden canvas (the machinery v3825 already uses when a file opens), while the canvas keeps showing the picture
-           the user already has. Same items, same order, same pixels; the frame is only no longer one long task. */
-        const _bands = window.SC_zoomBands || 12;
-        const _finish = function () {
-            try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { }
-            try { _scRecache(); } catch (_) { }
-        };
-        try {
-            const _p = window.SC_paintSliced(_bands, { seed: false });
-            if (_p && _p.then) _p.then(_finish, function () { try { render(); } catch (_) { } _finish(); });
-            else { try { render(); } catch (_) { } _finish(); }
-        } catch (_) { try { render(); } catch (_) { } _finish(); }
+        try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+        try { render(); } catch (_) { }
+        /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
+           (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
+        try { _scRecache(); } catch (_) { }
 };
 window.__scScheduleSettle = function () {
     window.__scSettleKeyAt = scale + '|' + offsetX + '|' + offsetY;
