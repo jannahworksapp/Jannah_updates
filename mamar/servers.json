@@ -1,0 +1,62 @@
+[
+ {
+  "name": "VPN Jantit — تركيا (tr2)",
+  "host": "tr2.vpnjantit.com",
+  "port": 443,
+  "tls": true,
+  "sni": "g.whatsapp.net",
+  "provider": "vpnjantit.com",
+  "region": "تركيا",
+  "account": "provider",
+  "signup": "https://www.vpnjantit.com/create-free-account?server=tr2&type=SSH",
+  "note": "شغّال ومُختبر: SSH على 443 بـ TLS وSNI واتساب — الأقرب لمصر (إسطنبول). حساب مستقل."
+ },
+ {
+  "name": "VPN Jantit — إستونيا (ee2)",
+  "host": "ee2.vpnjantit.com",
+  "port": 443,
+  "tls": true,
+  "sni": "g.whatsapp.net",
+  "provider": "vpnjantit.com",
+  "region": "إستونيا",
+  "account": "provider",
+  "signup": "https://www.vpnjantit.com/create-free-account?server=ee2&type=SSH",
+  "note": "شغّال ومُختبر: SSH على 443 بـ TLS وSNI واتساب — إستونيا (تالين). حساب مستقل."
+ },
+ {
+  "name": "VPN Jantit — المكسيك (mx1)",
+  "host": "mx1.vpnjantit.com",
+  "port": 443,
+  "tls": true,
+  "sni": "g.whatsapp.net",
+  "provider": "vpnjantit.com",
+  "region": "المكسيك",
+  "account": "provider",
+  "signup": "https://www.vpnjantit.com/create-free-account?server=mx1&type=SSH",
+  "note": "شغّال ومُختبر على 443، لكن بعيد (المكسيك) — احتياطي. حساب مستقل."
+ },
+ {
+  "name": "VPN Jantit — البرازيل (br3)",
+  "host": "br3.vpnjantit.com",
+  "port": 443,
+  "tls": true,
+  "sni": "g.whatsapp.net",
+  "provider": "vpnjantit.com",
+  "region": "البرازيل",
+  "account": "provider",
+  "signup": "https://www.vpnjantit.com/create-free-account?server=br3&type=SSH",
+  "note": "شغّال ومُختبر على 443، لكن بعيد جدًا (البرازيل) — احتياطي. حساب مستقل."
+ },
+ {
+  "name": "VPN Jantit — روسيا (ru1)",
+  "host": "ru1.vpnjantit.com",
+  "port": 443,
+  "tls": true,
+  "sni": "ru1.vpnjantit.com",
+  "provider": "vpnjantit.com",
+  "region": "روسيا",
+  "account": "builtin",
+  "signup": "https://www.vpnjantit.com/create-free-account?server=ru1&type=SSH",
+  "note": "SSH على 443 يعمل فقط بـ SNI = ru1.vpnjantit.com (لا يقبل SNI واتساب) — مش مفيد على شبكة تسمح واتساب فقط."
+ }
+]
