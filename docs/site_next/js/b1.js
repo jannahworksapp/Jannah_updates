@@ -1713,7 +1713,9 @@ window.__scSettleRun = function () {
         /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
            an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
         try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+        try { performance.mark('scSet0'); } catch (_) { }
         try { render(); } catch (_) { }
+        try { performance.mark('scSet1'); } catch (_) { }
         /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
            (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
         try { _scRecache(); } catch (_) { }
@@ -1735,7 +1737,7 @@ window.__scScheduleSettle = function () {
            the whole canvas gained 16,517 lit pixels in between. The settled frame is drawn on the next frame instead, so
            the picture is complete the moment the finger lifts; the timer stays as the fallback for a view that is still
            moving, and __scSettleDone keeps one settled frame per view. No layout, button, size or order changes. */
-        try { (window.requestAnimationFrame || setTimeout)(function () { try { if (window.__scSettleDone !== window.__scSettleKeyAt) window.__scSettleRun(); } catch (_) { } }); } catch (_) { }
+        try { (window.requestAnimationFrame || setTimeout)(function () { try { performance.mark('scRaf0'); } catch (_) { } try { if (window.__scSettleDone !== window.__scSettleKeyAt) window.__scSettleRun(); } catch (_) { } try { performance.mark('scRaf1'); } catch (_) { } }); } catch (_) { }
     }, { passive: true, capture: true });
 });
 canvas.addEventListener('touchend', () => {
@@ -1751,6 +1753,7 @@ function scIdPointNoMark() {
         var pr = document.querySelector('#scCmdBar .pr'); if (pr) pr.innerText = msg;
     } catch (e) { }
 }
+    try { performance.mark('scTap0'); } catch (_) { }
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     /* v3527: the finger is up - the picture is redrawn once from the entities, so the frame the drag left behind is
        complete immediately instead of waiting for the 200 ms settle timer. */
@@ -1762,8 +1765,9 @@ function scIdPointNoMark() {
             idTags.push({ label: lbl, e: cursorWorld.e, n: cursorWorld.n, z: cursorWorld.z });
             cmdPrompt.innerText = 'ID PINNED (Use EDIT -> Delete to remove)'; }
         } else if (toolHandlers.has(activeTool)) {
-            toolHandlers.get(activeTool)(cursorWorld);
+            try { performance.mark('scSel0'); } catch (_) { } toolHandlers.get(activeTool)(cursorWorld); try { performance.mark('scSel1'); } catch (_) { }
         }
+        try { performance.mark('scTap1'); } catch (_) { }
         showCrosshair = false;
         activeSnap = null;
         snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : 'AUTO-SNAP: ON';
@@ -1840,7 +1844,7 @@ canvas.addEventListener('mouseup', e => {
             idTags.push({ label: lbl, e: cursorWorld.e, n: cursorWorld.n, z: cursorWorld.z });
             cmdPrompt.innerText = 'ID PINNED (Use EDIT -> Delete to remove)'; }
         } else if (toolHandlers.has(activeTool)) {
-            toolHandlers.get(activeTool)(cursorWorld);
+            try { performance.mark('scSel0'); } catch (_) { } toolHandlers.get(activeTool)(cursorWorld); try { performance.mark('scSel1'); } catch (_) { }
         }
         mouseDownOnTool = false;
         render();
@@ -2763,6 +2767,7 @@ function distToSeg(p, a, b) {
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
 function findEntityAt(pt) {
+    try { performance.mark('scFind0'); } catch (_) { }
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
     const tol = 24 / scale;
     let best = -1, bd = tol;
@@ -2805,6 +2810,7 @@ function findEntityAt(pt) {
             }
         }
     } catch (_) { }
+    try { performance.mark('scFind1'); } catch (_) { }
     return best;
 }
 
