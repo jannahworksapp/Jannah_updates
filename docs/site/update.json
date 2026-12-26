@@ -1,5 +1,5 @@
 {
-  "version": "v3903",
+  "version": "v3904",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3903: command-line messages that only the js/b4.js rule table knew (for example the project-restored line) now appear in Arabic in the Arabic interface; English mode is unchanged."
+  "releaseNotes": "v3904: save, draft-restore, export and import messages now read in Arabic in the Arabic interface (the quick-save line, the draft-restored line, the exported/imported lines). File names, numbers and DXF/PDF/KML keep their form; English mode unchanged."
 }
