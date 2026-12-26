@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3904",
+  "releaseNotes": "v3904: save, draft-restore, export and import messages now read in Arabic in the Arabic interface (the quick-save line, the draft-restored line, the exported/imported lines). File names, numbers and DXF/PDF/KML keep their form; English mode unchanged.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282,
+  "version": "v3904"
+}
