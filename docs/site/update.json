@@ -1,5 +1,5 @@
 {
-  "version": "v3929",
+  "version": "v3934",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3929: the leader success message now reads one way everywhere: «تمت إضافة سهم التوضيح», in the live Arabic pack (lang/ar.js) and in the i18n dictionary (i18n/ar.json leader_added_397) that is merged over it, matching the command name «سهم توضيح». Text only - no button, row, size, place or button text changes; English unchanged."
+  "releaseNotes": "v3934: the polyline can be finished by touch again. With three or more points the command's option bar rises under the hide-rows button, and that button - fixed at z-index 92 - was taking the tap meant for «إنهاء ✔», so a real tap did nothing (a scripted click still worked). Nothing moved and nothing changed size, colour or place: while the option bar overlaps that button, the button stops taking the tap and the command chip under it takes it. Measured at 360x800 with the CPU throttled 4x: a 3-point and a 5-point polyline now create their entity on a real touch, and the board is pixel-identical (0 pixels on five fixed views). The AREA change from v3932/v3933 is NOT in this build: on the 400-polygon load it measured slower than v3929, so it was reverted."
 }

@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3929",
+  "releaseNotes": "v3929: the leader success message now reads one way everywhere: «تمت إضافة سهم التوضيح», in the live Arabic pack (lang/ar.js) and in the i18n dictionary (i18n/ar.json leader_added_397) that is merged over it, matching the command name «سهم توضيح». Text only - no button, row, size, place or button text changes; English unchanged.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3929"
+}
