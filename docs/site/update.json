@@ -1,5 +1,5 @@
 {
-  "version": "v3900",
+  "version": "v3902",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -144,5 +144,5 @@
     "vendor/tess/worker.min.js",
     "vendor/tess/worker.min.js.LICENSE.txt"
   ],
-  "releaseNotes": "v3900: pinch hybrid - below 1.5 px per drawing unit the pinch shows the last drawn frame stretched (live behaviour, p95 18.5 ms) and the full frame lands on settle; at 1.5 and above the frame is drawn and follows the finger as v3897 does. Settled picture identical to v3897 at five views."
+  "releaseNotes": "v3902: the SELECT button enters selection on the first tap and leaves it on the next, PAN returns to panning, and the lit icon follows the mode; a running command now draws its live preview (rubber band, distance, crosshair, snap marker) while the finger moves, and the snap search runs during the move. Settled picture unchanged."
 }

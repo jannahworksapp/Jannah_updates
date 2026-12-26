@@ -1219,6 +1219,60 @@ window.SC_paintSliced = async function (bands) {
     }
     try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(off, 0, 0); ctx.restore(); } catch (_) { }
 };
+/* v3901 (Mando 26 Dec, measured on the 51,807-item board): while the finger is down a gesture frame is the blit of
+   the cached picture, so a running command drew nothing until the finger lifted. This paints the command's own live
+   overlay on top of that blit - the dashed rubber band, its live distance and azimuth, the crosshair and the snap
+   marker - with the same strokes, colours and sizes the full frame uses. It adds no geometry pass, so the board is
+   still not redrawn while the finger moves. */
+/* v3902: read-only view of the snap state for the reviewer's harness - same pattern as window.__scView. The app
+   itself never reads it. */
+try { Object.defineProperty(window, '__scSnapNow', { configurable: true, get: function () { return activeSnap ? { type: activeSnap.type, e: activeSnap.e, n: activeSnap.n } : null; } }); } catch (_) { }
+function scOverlayAfterBlit() {
+    try {
+        if (typeof stepPoints !== 'undefined' && stepPoints.length > 0) {
+            ctx.strokeStyle = '#ff7b72';
+            ctx.lineWidth = SC_LW(0.5);
+            ctx.setLineDash(new Array(5, 5));
+            ctx.beginPath();
+            stepPoints.forEach((p, i) => { const s = worldToScreen(p.e, p.n); if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y); });
+            const sc0 = worldToScreen(cursorWorld.e, cursorWorld.n);
+            ctx.lineTo(sc0.x, sc0.y);
+            ctx.stroke();
+            ctx.setLineDash(new Array());
+            const lp = stepPoints.at(-1);
+            const dE = cursorWorld.e - lp.e, dN = cursorWorld.n - lp.n, dist = Math.hypot(dE, dN);
+            if (dist > 1e-9 && showCrosshair) {
+                let az = Math.atan2(dE, dN) * 180 / Math.PI;
+                if (az < 0) az += 360;
+                const txt = dist.toFixed(3) + 'm  \u2220' + az.toFixed(2) + '\u00B0';
+                const _dfs = Math.max(9, Math.min(44, Math.round((typeof txtHeightM === 'number' && txtHeightM > 0 ? txtHeightM : 2) * scale)));
+                const _dbh = Math.round(_dfs * 1.5);
+                ctx.font = 'bold ' + _dfs + 'px Arial';
+                const tw = ctx.measureText(txt).width;
+                ctx.fillStyle = 'rgba(13,17,23,0.85)';
+                ctx.fillRect(sc0.x + 14, sc0.y - _dbh - 12, tw + 10, _dbh);
+                ctx.fillStyle = '#ff7b72';
+                ctx.fillText(txt, sc0.x + 19, sc0.y - 12 - Math.round(_dfs * 0.3));
+            }
+        }
+        if (showCrosshair && activeTool !== 'pan' && activeTool !== 'select') {
+            const sc = worldToScreen(cursorWorld.e, cursorWorld.n);
+            ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
+            ctx.lineWidth = SC_LW(0.5);
+            ctx.beginPath();
+            ctx.moveTo(sc.x - 18, sc.y); ctx.lineTo(sc.x + 18, sc.y);
+            ctx.moveTo(sc.x, sc.y - 18); ctx.lineTo(sc.x, sc.y + 18);
+            ctx.stroke();
+            if (activeSnap) {
+                ctx.strokeRect(sc.x - 7, sc.y - 7, 14, 14);
+                ctx.font = 'bold 13px Arial';
+                const sTxt = String(activeSnap.type), sW = ctx.measureText(sTxt).width;
+                ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sc.x + 9, sc.y - 24, sW + 8, 17);
+                ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
+            }
+        }
+    } catch (_) { }
+}
 function render() {
     window.__scGen = (window.__scGen || 0) + 1;
     /* v3822 (owner 24 Dec, measured on the 12.7 MB board: a finger down cost a full 51,807-item frame per move, and the
@@ -1240,6 +1294,9 @@ function render() {
                         ctx.restore();
                         /* v3827 (Main 24 Dec, decision 2): a gesture frame is the blit only - no render() call of any
                            kind while the finger is down. The settled frame fills what the blit left bare. */
+                        /* v3901: the board stays the cached picture; only the running command's own overlay is painted
+                           on top, so the line follows the finger without a geometry pass. */
+                        if (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn) { scOverlayAfterBlit(); }
                         return;
                     } catch (_) { }
                 }
@@ -1714,8 +1771,16 @@ canvas.addEventListener('touchmove', e => {
             /* v3822 (Main 24 Dec, measured: a select drag spent 425 ms in single main-thread tasks while drawing nothing):
                the auto-snap search walks the whole board, and two DOM writes per finger move forced a layout each time.
                The search now runs on the tap and on the lift only, and the readout is written at most every 150 ms. */
-            activeSnap = null;
-            cursorWorld = screenToWorld(t.clientX, targetY);
+            /* v3901 (Mando 26 Dec, "no snapping in any drawing command"): v3822 switched the snap search off on every
+               finger move for the sake of a select drag. With a drawing command armed the search runs again, throttled to
+               one every 120 ms, so the snap marker and the snapped point follow the finger; select and pan drags keep the
+               old behaviour exactly. */
+            const _liveCmdS = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn);
+            if (_liveCmdS) {
+                const _nowS = performance.now();
+                if (!window.__scSnapMoveT || _nowS - window.__scSnapMoveT > 120) { window.__scSnapMoveT = _nowS; try { activeSnap = findAutoSnap(t.clientX, targetY); } catch (_) { activeSnap = null; } }
+            } else { activeSnap = null; }
+            cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY);
             if (!window.__scLiveT || performance.now() - window.__scLiveT > 150) {
                 window.__scLiveT = performance.now();
                 updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);

@@ -2929,19 +2929,33 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.addEventListener('load', () => { setTimeout(window.SC_applyHomeLook, 300); });
     const BTN = [
         ['tbSelect', '⬚', 'Select', 'تحديد', () => {
-            /* v3878 (Mando 07:52: the SELECT option had no way out - once touched it stayed on): the button now toggles.
-               Pressed while SELECT is already running it leaves selection and gives the view back to the finger, exactly
-               what the Pan button does. No new button, no change to any button's look, place or text. */
-            if (window.SC_panOn === false) {
+            /* v3901 (Mando 26 Dec, measured): the toggle read window.SC_panOn, which is the "pan while a command is armed"
+               override, not the resting mode. At rest SC_panOn is false in BOTH modes, so the first tap on SELECT took the
+               exit branch and did nothing, and a tap meant to cancel could re-enter SELECT. The state is read now from the
+               tool and the drag mode - the same two values the lit icon is computed from (b4.js _sync). */
+            const _inSelect = (typeof activeTool !== 'undefined' && activeTool === 'select' && window.SC_dragMode === 'window' && !window.SC_panOn);
+            if (_inSelect) {
                 try { if (typeof selectedIndices !== 'undefined') selectedIndices.clear(); } catch (_) { }
                 try { if (typeof hideQuickMenu === 'function') hideQuickMenu(); } catch (_) { }
-                if (window.SC_isResting && window.SC_isResting()) { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); }
-                else { window.SC_panOn = true; }
+                window.SC_panOn = false;
+                try { if (window.SC_goPan) window.SC_goPan(); else say('PAN: drag to move the view. Tap an item to select it.'); } catch (_) { }
                 try { render(); } catch (_) { }
+                try { if (window.SC_stateSync) window.SC_stateSync(); } catch (_) { }
                 return;
             }
-            window.SC_goSelect(); }],
-        ['tbPan', '🖐️', 'Pan', 'تحريك', () => { if (window.SC_isResting && window.SC_isResting()) { if (window.SC_panOn) { window.SC_goSelect(); } else { window.SC_panOn = true; say('PAN: drag to move the view. Tap an item to select it.'); } } else { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); } }],
+            try { if (window.SC_goSelect) window.SC_goSelect(); } catch (_) { }
+            try { if (window.SC_stateSync) window.SC_stateSync(); } catch (_) { } }],
+        ['tbPan', '🖐️', 'Pan', 'تحريك', () => {
+            /* v3901 (same measurement): at rest the Pan button only set SC_panOn = true, which lit the icon while a drag
+               still did window-select - the icon said PAN and the finger did SELECT. At rest it now enters the resting pan
+               mode; with a command armed it keeps its old job of toggling the one-finger pan override. */
+            const _resting = (typeof activeTool !== 'undefined' && (activeTool === 'select' || activeTool === 'pan'));
+            if (!_resting) { window.SC_panOn = !window.SC_panOn; say(window.SC_panOn ? 'PAN ON: one finger moves the view, the command stays armed' : 'PAN OFF'); try { if (window.SC_stateSync) window.SC_stateSync(); } catch (_) { } return; }
+            const _inPan = (typeof activeTool !== 'undefined' && activeTool === 'pan') || (activeTool === 'select' && (window.SC_dragMode === 'pan' || !!window.SC_panOn));
+            if (_inPan) { say('PAN: drag to move the view. Tap an item to select it.'); try { if (window.SC_stateSync) window.SC_stateSync(); } catch (_) { } return; }
+            window.SC_panOn = false;
+            try { if (window.SC_goPan) window.SC_goPan(); } catch (_) { }
+            try { if (window.SC_stateSync) window.SC_stateSync(); } catch (_) { } }],
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
         ['tbFit', '⤢', 'Zoom All', 'الكل', () => zoomExtents()],

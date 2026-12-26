@@ -4132,6 +4132,9 @@ window.SC_acadText = function (t) {
   }
   function _loop() { var s = _sig(); if (s !== _last) { _last = s; _sync(); } }
   _sync();
+  /* v3901: a button that changes the mode paints its own lit state at once, instead of waiting for the next
+     animation-frame pass or the 2 s safety tick. Same classes, same colours, no other change. */
+  window.SC_stateSync = function () { try { _last = ''; _sync(); } catch (e) { } };
   if (window.__scSlow) window.__scSlow.add(_loop); else { _loop(); setInterval(_loop, 250); }
   setInterval(function () { _last = ''; }, 2000);
   })();

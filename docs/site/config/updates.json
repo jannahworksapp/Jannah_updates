@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3900",
-  "releaseNotes": "v3859: شريط الرسائل وقت الفتح بقى يعرض نفس صياغة جارٍ فتح <الملف> على 270 و 412 (v3859)",
+  "latestVersion": "v3902",
+  "releaseNotes": "v3902: the SELECT button enters selection on the first tap and leaves it on the next, PAN returns to panning, and the lit icon follows the mode; a running command now draws its live preview (rubber band, distance, crosshair, snap marker) while the finger moves, and the snap search runs during the move. Settled picture unchanged.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 23159282,
-  "version": "v3760"
+  "version": "v3902"
 }
