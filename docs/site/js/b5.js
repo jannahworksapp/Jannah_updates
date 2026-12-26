@@ -1492,6 +1492,11 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
     const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     const ID = /^(no|num|number|id|pt|pnt|point|pointid|ptid|p|name|pointno|sr|serial|رقم|الرقم)$/i;
     const EN = /^(x|e|east|easting|y|n|north|northing|lon|long|lat|latitude|longitude)$/i;
+    /* v3935 (Main 26 Dec 23:31, owner order «طبعا اه»: the file's own header decides the order): the reader used to
+       know only "an east/north pair" and took the first such column as east, so a header of P,N,E,Z (north before
+       east) came out with E and N swapped. East and north are now named on their own. lon/lat keep the pair path. */
+    const EE = /^(x|e|east|easting)$/i;
+    const NN = /^(y|n|north|northing)$/i;
     const ZZ = /^(z|h|el|elev|elevation|height|alt|ارتفاع)$/i;
     const CD = /^(code|desc|description|remark|remarks|note|notes|feature|كود|وصف)$/i;
     // v263+1 (Main): quote-aware split. The delimiter is the separator that appears most often OUTSIDE quotes, so a
@@ -1565,8 +1570,9 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
         const h0 = split(lines[0]);
         if (h0 && h0.length >= 3 && !h0.some(t => NUM.test(t))) {
             h0.forEach((t, i) => { h0[i] = t.replace(/[^A-Za-z0-9\u0600-\u06FF]/g, ''); });
-            const roles = h0.map(t => ID.test(t) ? 'id' : EN.test(t) ? 'en' : ZZ.test(t) ? 'z' : CD.test(t) ? 'code' : '?');
-            if (roles.includes('en') && roles.filter(r => r === 'en').length >= 2) { hdr = { names: h0, roles }; start = 1; }
+            const roles = h0.map(t => ID.test(t) ? 'id' : EE.test(t) ? 'e' : NN.test(t) ? 'n' : EN.test(t) ? 'en' : ZZ.test(t) ? 'z' : CD.test(t) ? 'code' : '?');
+            const _hasEN = roles.includes('e') && roles.includes('n');
+            if (_hasEN || roles.filter(r => r === 'en').length >= 2) { hdr = { names: h0, roles }; start = 1; }
         }
         const rows = [];
         let droppedRows = 0;
@@ -1578,8 +1584,11 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
         }
         let idC, c1, c2, zC, cdC;
         if (hdr) {
-            idC = hdr.roles.indexOf('id'); const en = hdr.roles.map((r, i) => r === 'en' ? i : -1).filter(i => i >= 0);
-            c1 = en[0]; c2 = en[1]; zC = hdr.roles.indexOf('z'); cdC = hdr.roles.indexOf('code');
+            idC = hdr.roles.indexOf('id');
+            const _iE = hdr.roles.indexOf('e'), _iN = hdr.roles.indexOf('n');
+            if (_iE >= 0 && _iN >= 0) { c1 = _iE; c2 = _iN; }   /* v3935: the header names east and north, whatever their order */
+            else { const en = hdr.roles.map((r, i) => r === 'en' ? i : -1).filter(i => i >= 0); c1 = en[0]; c2 = en[1]; }
+            zC = hdr.roles.indexOf('z'); cdC = hdr.roles.indexOf('code');
         } else {
             // headerless numeric tables: same count on every row; the preview shows the detected mapping before anything imports
             const w = rows[0].length; if (rows.some(r => r.length !== w)) return null;
@@ -1762,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3934';
+window.SC_VERSION = 'v3935';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {

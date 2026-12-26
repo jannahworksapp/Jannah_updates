@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3934",
+  "releaseNotes": "v3934: the polyline can be finished by touch again. With three or more points the command's option bar rises under the hide-rows button, and that button - fixed at z-index 92 - was taking the tap meant for «إنهاء ✔», so a real tap did nothing (a scripted click still worked). Nothing moved and nothing changed size, colour or place: while the option bar overlaps that button, the button stops taking the tap and the command chip under it takes it. Measured at 360x800 with the CPU throttled 4x: a 3-point and a 5-point polyline now create their entity on a real touch, and the board is pixel-identical (0 pixels on five fixed views). The AREA change from v3932/v3933 is NOT in this build: on the 400-polygon load it measured slower than v3929, so it was reverted.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3934"
+}

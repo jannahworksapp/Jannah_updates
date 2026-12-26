@@ -2367,7 +2367,11 @@ window.SC_acadText = function (t) {
                 const lines2 = txt.split(/\r\n|\r|\n/).filter(l => l.trim());
                 const bi2 = badInfo(txt), bad2 = bi2.real.length, dup2 = window.SC_lastImportSkipped || 0;
                 A += '\nسطور الملف: ' + lines2.length + (bad2 ? ' | غير مقروء: ' + bad2 : '') + (dup2 ? ' | مكرر واتخطى: ' + dup2 : '');
-                const h2 = bi2.hdr ? bi2.head : ''; if (h2) A += '\nالعنوان (لم يُستورد): ' + h2; if (bad2) A += '\nغير مقروء (سطر: نص): ' + bi2.names;
+                const h2 = bi2.hdr ? bi2.head : '';
+                /* v3935 (Main 26 Dec 23:31): the header row now decides the column order, so the report says the order it
+                   used instead of "not used". Only the wording changes; the numbers above it are untouched. */
+                if (h2) A += (window.SC_hdrOrderUsed ? '\nالترتيب من سطر الأعمدة: ' + window.SC_hdrOrderUsed : '\nالعنوان (لم يُستورد): ' + h2);
+                if (bad2) A += '\nغير مقروء (سطر: نص): ' + bi2.names;
             }
             lastReportAr = A;
         } catch (_) { }
@@ -2446,13 +2450,52 @@ window.SC_acadText = function (t) {
         return { ok: true, res };
     }
     const isNum = v => /^[-+]?\d+([.,]\d+)?$|^[-+]?\d+[.,]\d+[eE][-+]?\d+$/.test(String(v).trim());
+    /* v3935 (Main 26 Dec 23:31, owner order «طبعا اه»: the file's own header decides the order): this path used to
+       read the order from the magnitudes of the values only, so a file whose header says P,N,E,Z came out with E and N
+       swapped (500010 as east when the header says that column is north). A first line that names its columns is now
+       read by name - P/ID/NO = point number, E/X/east = east, N/Y/north = north, Z/H/elevation = height, in any order,
+       any case, with comma, semicolon, tab or spaces. Nothing else changes: no header, or a header without both east
+       and north, falls through to the value-based detector exactly as before. */
+    function headerOrder(txt, delim) {
+        try {
+            if (delim === 'auto') delim = resolveDelim(txt);
+            const first = (String(txt || '').split(/\r?\n/).find(l => l && l.trim()) || '').trim();
+            if (!first) return null;
+            const a = splitLine(first, delim).map(x => String(x).trim()).filter(x => x !== '');
+            if (a.length < 2 || a.some(x => /^[-+]?\d/.test(x))) return null;      // a data row, not a header
+            const role = t => { const k = String(t).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g, '');
+                if (/^(no|num|number|id|pt|pnt|point|pointid|ptid|p|name|pointno|sr|serial|\u0631\u0642\u0645|\u0627\u0644\u0631\u0642\u0645)$/.test(k)) return 'id';
+                if (/^(e|east|easting|x)$/.test(k)) return 'e';
+                if (/^(n|north|northing|y)$/.test(k)) return 'n';
+                if (/^(z|h|el|elev|elevation|height|alt|\u0627\u0631\u062a\u0641\u0627\u0639)$/.test(k)) return 'z';
+                if (/^(code|desc|description|remark|remarks|note|notes|feature|\u0643\u0648\u062f|\u0648\u0635\u0641)$/.test(k)) return 'code';
+                return '?'; };
+            const roles = a.map(role);
+            if (roles.indexOf('e') < 0 || roles.indexOf('n') < 0) return null;      // no usable east/north pair named
+            const last = Math.max(roles.lastIndexOf('e'), roles.lastIndexOf('n'), roles.lastIndexOf('z'), roles.lastIndexOf('id'));
+            const order = [];
+            for (let i = 0; i <= last; i++) { const r = roles[i]; if (r === 'e' || r === 'n' || r === 'z' || r === 'id') order.push(r); else return null; }
+            return { order: order, key: a.map(x => x.toUpperCase()).join(','), why: (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'من سطر الأعمدة' : 'from the header row', fromHeader: true };
+        } catch (_) { return null; }
+    }
     // detect column order from the VALUES (Egypt UTM: E ~100k-900k, N ~2.4M-3.5M) and the shape of the columns
     function detectOrder(txt, delim) {
+        { const _h = headerOrder(txt, delim); if (_h) { try { window.SC_hdrOrderUsed = _h.key; } catch (_) { } return _h; } }   // v3935: a named header wins over the magnitudes
         if (delim === 'auto') delim = resolveDelim(txt);
         const rawL = txt.split(/\r?\n/), rows = [];
         for (let i = 0; i < rawL.length && rows.length < 2000; i++) { const l = rawL[i]; if (!l || !/\d/.test(digits(l))) continue; const a = splitLine(l, delim); if (a.filter(isNum).length >= 2) rows.push(a); }
         if (rows.length < 1) return null;
-        if (rows.length === 1 && !(rows[0].length >= 3 && !isNum(rows[0][0]))) return null; // v263: a one-point export has one data row; accepted only when column 1 is a text id
+        /* v3935 (Main 26 Dec 23:36): a file with ONE data row used to be refused unless its first cell was a text id,
+           so a one-point file said "Could not detect the columns". A single row cannot be ambiguous about anything but
+           the order, and the default order is E,N,Z - so it is read with that (id first when the first cell is text). */
+        if (rows.length === 1) {
+            const r0 = rows[0].filter(x => String(x).trim() !== '');
+            const hasId = r0.length >= 3 && !isNum(r0[0]);
+            const nums = hasId ? r0.slice(1) : r0;
+            if (nums.length < 2 || !isNum(nums[0]) || !isNum(nums[1])) return null;
+            const order = (hasId ? ['id'] : []).concat(['e', 'n', 'z'].slice(0, Math.min(3, nums.length)));
+            return { order: order, key: order.map(x => x.toUpperCase()).join(','), why: (document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'سطر واحد بالترتيب الافتراضي' : 'single row, default order' };
+        }
         const med = a => { const t = a.slice().sort((x, y) => x - y); return t[t.length >> 1]; };
         const val = v => parseFloat(String(v).replace(',', '.'));
         const colN = Math.min(6, Math.max.apply(null, rows.map(r => r.length)));

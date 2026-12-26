@@ -1,5 +1,5 @@
 {
-  "version": "v3934",
+  "version": "v3935",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3934: the polyline can be finished by touch again. With three or more points the command's option bar rises under the hide-rows button, and that button - fixed at z-index 92 - was taking the tap meant for «إنهاء ✔», so a real tap did nothing (a scripted click still worked). Nothing moved and nothing changed size, colour or place: while the option bar overlaps that button, the button stops taking the tap and the command chip under it takes it. Measured at 360x800 with the CPU throttled 4x: a 3-point and a 5-point polyline now create their entity on a real touch, and the board is pixel-identical (0 pixels on five fixed views). The AREA change from v3932/v3933 is NOT in this build: on the 400-polygon load it measured slower than v3929, so it was reverted."
+  "releaseNotes": "v3935: a point file's own header row decides the column order. Until now the order was guessed from the size of the numbers, so a file headed P,N,E,Z (north before east) was read with E and N swapped - 500010 came out as east when the header says that column is north. The first line is now read by name (P/ID/NO = point number, E/X/east = east, N/Y/north = north, Z/H/elevation = height, any order, any case, comma/semicolon/tab/space); a file with no usable header is read exactly as before. A file with a single data row is now imported too, with the header order when there is one and E,N,Z otherwise. The import report says «الترتيب من سطر الأعمدة: …» instead of «العنوان (لم يُستورد)». Measured: P,N,E,Z + T01,111111,222222,3 gives E=222222 N=111111; E,N,Z + 111111,222222,3 gives E=111111 N=222222; both draw at the same screen position. No button, row, size, place or text changes."
 }
