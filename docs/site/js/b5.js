@@ -84,14 +84,14 @@
         // v3519 (owner 20 Dec, decision (b)): a patterned fill goes out as a real DXF pattern HATCH, so it is a hatch with
         // its pattern in AutoCAD, not an empty boundary. This reader turns any HATCH into a solid filled polyline on the way
         // back - that is the reader's own behaviour and is accepted, not a fault of the file.
-        const htp = (pts, hl, l, hs) => {
+        const htp = (pts, hl, l, hs, col) => {
             const loops = [pts].concat((hl || [])).filter(lp => lp && lp.length >= 3);
             if (!loops.length) return false;
             if (!loops.every(lp => lp.every(p => p && isFinite(p.e) && isFinite(p.n)))) return false;
             const F = (hs && hs.F && hs.F.length) ? hs.F : ((hs && hs.l && hs.l.length) ? hs.l.map(q => ({ a: q.a || 0, ox: q.ox || 0, oy: q.oy || 0, dx: 0, dy: (q.sp || 1), d: [] })) : null);
             if (!F) return false;
             const dg = r => (r || 0) * 180 / Math.PI;
-            o += g(0, 'HATCH') + g(8, l) + g(100, 'AcDbEntity') + g(100, 'AcDbHatch') + g(10, '0.0') + g(20, '0.0') + g(30, '0.0') + g(210, '0.0') + g(220, '0.0') + g(230, '1.0') + g(2, 'USER') + g(70, 0) + g(71, 0) + g(91, loops.length);
+            o += g(0, 'HATCH') + g(8, l) + (col || '') + g(100, 'AcDbEntity') + g(100, 'AcDbHatch') + g(10, '0.0') + g(20, '0.0') + g(30, '0.0') + g(210, '0.0') + g(220, '0.0') + g(230, '1.0') + g(2, 'USER') + g(70, 0) + g(71, 0) + g(91, loops.length);
             loops.forEach((lp, i) => { o += g(92, i === 0 ? 1 : 0) + g(72, 0) + g(73, 1) + g(93, lp.length); lp.forEach(p => { o += g(10, f(p.e)) + g(20, f(p.n)); }); o += g(97, 0); });
             o += g(75, 0) + g(76, 1) + g(52, '0.0') + g(41, '1.0') + g(77, 0) + g(78, F.length);
             F.forEach(q => {
@@ -102,13 +102,13 @@
             return true;
         };
         // v256: a solid fill must arrive as a filled object in AutoCAD, not as a hollow outline.
-        const ht = (pts, hl, l) => {
+        const ht = (pts, hl, l, col) => {
             const loops = [pts].concat((hl || [])).filter(lp => lp && lp.length >= 3);
             if (!loops.length) return false;
             // v257 (6): a fill whose boundary has a bad coordinate (NaN / Infinity) must not be written as a corrupt HATCH, and it must
             // never be silent: ht returns false BEFORE writing anything and the caller raises the 3-or-more-point warning.
             if (!loops.every(lp => lp.every(p => p && isFinite(p.e) && isFinite(p.n)))) return false;
-            o += g(0, 'HATCH') + g(8, l) + g(100, 'AcDbEntity') + g(100, 'AcDbHatch') + g(10, '0.0') + g(20, '0.0') + g(30, '0.0') + g(210, '0.0') + g(220, '0.0') + g(230, '1.0') + g(2, 'SOLID') + g(70, 1) + g(71, 0) + g(91, loops.length);
+            o += g(0, 'HATCH') + g(8, l) + (col || '') + g(100, 'AcDbEntity') + g(100, 'AcDbHatch') + g(10, '0.0') + g(20, '0.0') + g(30, '0.0') + g(210, '0.0') + g(220, '0.0') + g(230, '1.0') + g(2, 'SOLID') + g(70, 1) + g(71, 0) + g(91, loops.length);
             loops.forEach((lp, i) => { o += g(92, i === 0 ? 1 : 0) + g(72, 0) + g(73, 1) + g(93, lp.length); lp.forEach(p => { o += g(10, f(p.e)) + g(20, f(p.n)); }); o += g(97, 0); });
             o += g(75, 1) + g(76, 1) + g(98, 0);
             return true;
@@ -130,8 +130,8 @@
                 const d = a => { a = a * 180 / Math.PI; return ((a % 360) + 360) % 360; };
                 o += g(0, 'ARC') + g(8, l) + P(0, { e: e.center.e, n: e.center.n, z: e.center.z || 0 }) + g(40, f(e.radius)) + g(50, f(d(s) * Math.PI / 180 * 180 / Math.PI)) + g(51, f(d(t)));
             }
-            else if ((e.type === 'pline' || e.type === 'rect') && e.pts && e.pts.length >= 2) { lw(e.pts, e.closed || e.type === 'rect', l, e); if (e.hatch && e.hatch.s) { if (e.pts.length < 3 || (e.hl || []).concat([e.pts]).every(lp => !lp || lp.length < 3)) { NEUT['fill without area (fewer than 3 points)'] = (NEUT['fill without area (fewer than 3 points)'] || 0) + 1; nNeut++; } else if (!ht(e.pts, e.hl, l)) { SKIP['fill that could not be written'] = (SKIP['fill that could not be written'] || 0) + 1; nSkip++; } }
-            else if (e.hatch && !e.hatch.s) { if (!htp(e.pts, e.hl, l, e.hatch)) { NEUT['patterned fill with no readable pattern'] = (NEUT['patterned fill with no readable pattern'] || 0) + 1; nNeut++; } else nPat++; } }
+            else if ((e.type === 'pline' || e.type === 'rect') && e.pts && e.pts.length >= 2) { lw(e.pts, e.closed || e.type === 'rect', l, e); if (e.hatch && e.hatch.s) { if (e.pts.length < 3 || (e.hl || []).concat([e.pts]).every(lp => !lp || lp.length < 3)) { NEUT['fill without area (fewer than 3 points)'] = (NEUT['fill without area (fewer than 3 points)'] || 0) + 1; nNeut++; } else if (!ht(e.pts, e.hl, l, _col)) { SKIP['fill that could not be written'] = (SKIP['fill that could not be written'] || 0) + 1; nSkip++; } }
+            else if (e.hatch && !e.hatch.s) { if (!htp(e.pts, e.hl, l, e.hatch, _col)) { NEUT['patterned fill with no readable pattern'] = (NEUT['patterned fill with no readable pattern'] || 0) + 1; nNeut++; } else nPat++; } }
             else if (e.hatch && e.hatch.s) { NEUT['fill without area (fewer than 3 points)'] = (NEUT['fill without area (fewer than 3 points)'] || 0) + 1; nNeut++; }
             else if (e.type === 'text') String(e.text == null ? '' : e.text).split('\n').forEach((t, i) => { const a = e.angle || 0, d = i * (e.h || 1) * 1.25; tx(t, { e: e.e + Math.sin(a) * d, n: e.n - Math.cos(a) * d, z: e.z }, e.h, a, l, i ? null : e); });
             else if (e.type === 'leader') { ln({ e: e.p1.e, n: e.p1.n, z: 0 }, { e: e.p2.e, n: e.p2.n, z: 0 }, l); tx(e.text, e.p2, 1, 0, l); }
@@ -685,6 +685,19 @@
         const sitems = [['⚙', 'إعدادات', 'Settings', () => (window.SC_openSettingsPage ? SC_openSettingsPage() : openDynamicModal('settings'))], ['⟳', 'تحديث التطبيق', 'Update app (v' + String(window.SC_VERSION || '').replace(/^v/, '') + ')', () => window.SC_openVersion && SC_openVersion()], ['📱', 'تطبيق أندرويد', 'Android App', () => { location.href = 'app.html'; }], ['⏻', 'خروج', 'Exit', () => window.SC_askExit && SC_askExit()]];
         sitems.forEach(i => { const d = el('<div class="it"><span style="width:28px;text-align:center;font-size:18px">' + i[0] + '</span><div><div class="ar">' + i[1] + '</div><div class="en">' + i[2] + '</div></div></div>'); d.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin:4px 0;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3'; d.querySelector('.ar').style.cssText = 'font-size:14px;direction:rtl'; d.querySelector('.en').style.cssText = 'font-size:11px;color:#8b949e'; d.onclick = () => { smenu.style.display = 'none'; qq('#scbSet').classList.remove('on'); i[3](); }; smenu.appendChild(d); });
         document.body.appendChild(smenu);
+        /* v3893 (Main 26/12, dead-button item "closing Settings"): the gear menu could only be closed by choosing one of
+           its rows - a tap anywhere outside it and the Escape key both left it open. A tap outside the menu, or Escape,
+           now closes it. Behaviour only: the menu, its rows, its place and its look are untouched. */
+        try {
+            const _closeSet = () => { try { if (smenu.style.display === 'block') { smenu.style.display = 'none'; qq('#scbSet').classList.remove('on'); } } catch (_) { } };
+            const _outside = t => { try { if (!t) return true; if (smenu.contains(t)) return false; if (t.closest && t.closest('#scbSet')) return false; return true; } catch (_) { return false; } };
+            /* the tap that closes the menu must not also reach the board: it used to close the menu and select on the
+               board in the same gesture, which showed a "nothing at this point" toast behind the closing menu. */
+            const _swallow = e => { try { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } catch (_) { } };
+            document.addEventListener('pointerdown', e => { if (smenu.style.display === 'block' && _outside(e.target)) { _closeSet(); _swallow(e); } }, true);
+            document.addEventListener('touchstart', e => { if (smenu.style.display === 'block' && _outside(e.target)) { _closeSet(); _swallow(e); } }, true);
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' || e.keyCode === 27) _closeSet(); }, true);
+        } catch (_) { }
         qq('#scbSet').onclick = () => { const on = smenu.style.display !== 'block'; smenu.style.display = on ? 'block' : 'none'; qq('#scbSet').classList.toggle('on', on); menu.style.display = 'none'; qq('#scbFile').classList.remove('on'); };
         qq('#scbHelp').onclick = () => { if (window.SC_openNotes) SC_openNotes(); else openDynamicModal('help'); };
         const right = el('<div id="scRight"><button id="scrLay"><b>🗂</b>Layers</button><button id="scrView"><b>🔍</b>View all</button><button id="scrPrec"><b>0.0</b>Precision</button></div>');
@@ -1968,7 +1981,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3878';
+window.SC_VERSION = 'v3900';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2970,7 +2983,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         const p = t.split(/\s+/).map(x => window.SC_num(x));
         if (p.some(isNaN) || p.length > 3) return NaN;
         if (p.length > 1 && (p[1] >= 60 || (p[2] || 0) >= 60)) return NaN;
-        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3621;
+        let a = p[0] + (p[1] || 0) / 60 + (p[2] || 0) / 3600; /* fixed 25/12: seconds are /3600, was /3621 (owner-measured 45-30-30 error) */
         if (neg) a = -a;
         if (!(a > -360.0000001 && a < 360.0000001)) return NaN;
         return ((a % 360) + 360) % 360;
@@ -4736,7 +4749,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     }
     /* v3435: while a finger is moving the board, the fit passes have nothing useful to measure - the board is redrawn
        every frame and the labels are not read. They wait for 250 ms of stillness. */
-    if (!window.__scMotionAt) { window.__scMotionAt = 0; ['touchstart','touchmove','pointerdown','pointermove','wheel'].forEach(function (t) { try { addEventListener(t, function () { window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); } catch (_) {} }); }
+    if (!window.__scMotionAt) { window.__scMotionAt = 0; ['touchmove','pointermove','wheel'].forEach(function (t) { try { addEventListener(t, function () { window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); } catch (_) {} }); }
     function run() { window.__fitRuns = (window.__fitRuns || 0) + 1; pend = false; if (busy) return;
       if (performance.now() - (window.__scMotionAt || 0) < 250) { window.__fitHeld = (window.__fitHeld || 0) + 1; return; }
       /* v3431: while a file is being opened the progress card is on screen and the board is being rebuilt under it.
@@ -5058,6 +5071,67 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     window.addEventListener('resize', function () { try { dockUniform(); } catch (e) {} });
     window.addEventListener('orientationchange', function () { try { dockUniform(); } catch (e) {} });
   } catch (e) {}
+  /* v3887 (owner order Q43, Main 14:04): the label fitter runs again after this pass and rewrote the squeeze, so at
+     270 px the five wide dock words were left outside the tile's inner box. This keeps the 0.90 squeeze as the LAST
+     writer while the screen is narrow: it re-applies only when the value differs, and above 280 px it writes nothing.
+     Font stays 9 px; icon, tile, order, place, shape and text are untouched. */
+  (function () {
+    var IDS = { '5': 1, '6': 1, '7': 1, '10': 1, '11': 1 };
+    function q43fix(e) {
+      try {
+        if (window.innerWidth > 280) return;
+        var bn = e.closest ? e.closest('[data-i]') : null;
+        var v = (bn && IDS[bn.dataset.i]) ? 'scaleX(0.90)' : 'none';
+        if (e.style.getPropertyValue('transform') !== v) {
+          e.style.setProperty('transform', v, 'important');
+          e.style.setProperty('transform-origin', 'center center', 'important');
+        }
+      } catch (err) { }
+    }
+    function q43all() {
+      try { if (window.innerWidth > 280) return; document.querySelectorAll('#scDock .sc-dk-lb, #scDock .sc-dk-ar').forEach(q43fix); } catch (err) { }
+    }
+    try {
+      new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var t = ms[i].target;
+          if (t && t.matches && t.matches('#scDock .sc-dk-lb, #scDock .sc-dk-ar')) q43fix(t);
+        }
+      }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['style'] });
+    } catch (err) { }
+    [400, 900, 1600, 2600, 4000, 6000, 9000, 12000].forEach(function (x) { setTimeout(q43all, x); });
+    window.addEventListener('resize', function () { setTimeout(q43all, 250); });
+  })();
+  /* v3888 PREVIEW ONLY (owner 25/12): every word's size follows its button box. Above 280 px the label font is
+     set from the button's own height (0.28 x height, floor 9 px, cap 11.5 px) so a big tile no longer holds a
+     9 px word; line-height is tightened so the taller word does not push the icon. Buttons, their size, place,
+     row and every icon glyph are untouched - only Arabic label text is touched. At <=280 px this writes nothing:
+     the 0.90 pass above stays the only writer there. */
+  (function () {
+    function prop() {
+      try {
+        if (window.innerWidth <= 280) return;
+        var boxes = document.querySelectorAll('#scDock .sc-dk, #scDock .fab-btn, .fab-btn, #tbSelect, #tbPan, .sc-tb');
+        for (var i = 0; i < boxes.length; i++) {
+          var b = boxes[i], r = b.getBoundingClientRect();
+          if (!r.height) continue;
+          var fs = Math.max(9, Math.min(11.5, Math.round(r.height * 0.28 * 10) / 10));
+          var leaves = b.querySelectorAll('*');
+          for (var k = 0; k < leaves.length; k++) {
+            var l = leaves[k];
+            if (l.children.length) continue;
+            var t = (l.textContent || '').trim();
+            if (!/[\u0621-\u064A]/.test(t)) continue;   /* Arabic label only - never an icon glyph */
+            if (Math.abs(parseFloat(getComputedStyle(l).fontSize) - fs) > 0.05) l.style.setProperty('font-size', fs + 'px', 'important');
+            l.style.setProperty('line-height', '1.05', 'important');
+            l.style.setProperty('text-align', 'center', 'important');
+          }
+        }
+      } catch (err) { }
+    }
+    [300, 900, 1600, 2600, 4000, 6000].forEach(function (x) { setTimeout(prop, x); });
+    window.addEventListener('resize', function () { setTimeout(prop, 300); });
+  })();
   function fitDock() {
     var lbs = document.querySelectorAll('#scDock .sc-dk-lb, #scDock .sc-dk-ar');
     for (var i = 0; i < lbs.length; i++) {
@@ -5591,6 +5665,24 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
      8.5 px on تحديد and تحريك). Arabic gets 1.35, Latin keeps 1 - no size, order or wording changes. */
   function __lbLh(t) { return /[\u0600-\u06FF]/.test(String(t == null ? '' : t)) ? '1.35' : '1'; }
   function fitLabels(els) {
+    /* v3891 (Main 25/12): this pass reads layout for every label (getComputedStyle, getBoundingClientRect) and ran on
+       every mutation, so a command that only adds a line to the board changed none of its inputs and still paid the
+       whole pass - 201 ms in one callback that issued no canvas calls. Everything the pass depends on is folded into a
+       signature: which labels exist, their text and class, the viewport, the page size, the language, the formatting
+       counter and whether a modal is open. An unchanged signature means an identical result, so the pass returns.
+       Any change to any of those inputs still runs it exactly as before. */
+    try {
+      /* v3891: the signature must not read layout. body.clientWidth and getComputedStyle(modal) both force a reflow on
+         every mutation - measured as 31-41 ms of getBoundingClientRect in one command window. Only cheap values are read:
+         the viewport, the language, the format counter, the modal's own inline display flag and each label's text. */
+      var _sig = els.length + '|' + innerWidth + 'x' + innerHeight
+        + '|' + (document.documentElement.getAttribute('data-sc-lang') || '') + '|' + (window.__scFmtN || 0);
+      var _um = document.getElementById('universalModal');
+      _sig += '|' + (_um && _um.style.display && _um.style.display !== 'none' ? 'm' : '-');
+      for (var _si = 0; _si < els.length; _si++) { var _se = els[_si]; if (_se) _sig += '|' + String(_se.textContent || '').length + ',' + String(_se.className || ''); }
+      if (window.__scFitSig === _sig) return;
+      window.__scFitSig = _sig;
+    } catch (_) { }
     /* v3445: a label's size comes from a canvas text measurement, and the measurement is different before the fonts are
        loaded. The first pass used to cache whatever it measured, so the resting size of a label depended on whether that
        pass beat the font load - the fab label settled on 11 px in one run and 11.2 px in the next. Nothing is measured or
@@ -6374,7 +6466,21 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
           }
         } catch (_e) { }
       };
-      _syncBar(); setInterval(_syncBar, 120);
+      /* v3889 (owner 25/12, measured at 6x throttle on the 12.7 MB board): this pass runs on every apply() - resize,
+         mutation, tab return - and each run armed ANOTHER 120 ms interval that was never cleared. Measured in a 3.9 s
+         idle window with no touch: the sync pass fired 1,223 times, with querySelectorAll + getBoundingClientRect +
+         setProperty on every fire. One interval is armed once now; the pass itself is unchanged. */
+      /* v3891 (Main 25/12, measured on the fixed-window metric): the one interval this pass armed fired every 120 ms for
+         the whole session - about twelve times in a 1.5 s command window, and each fire queries and reads layout. It cost
+         24-32 ms of main-thread work on every command while the thing it watches (the hint's wrap state) only changes when
+         that element's style changes. A MutationObserver on the same box does the same job and costs nothing at rest. */
+      _syncBar();
+      try {
+        if (!cb2.__scSyncBarMo) {
+          cb2.__scSyncBarMo = new MutationObserver(function () { try { _syncBar(); } catch (_) { } });
+          cb2.__scSyncBarMo.observe(cb2, { attributes: true, subtree: true, attributeFilter: ['style'] });
+        }
+      } catch (_) { }
       /* v3576 (Main 12:39/12:50): a 21 px box left the Enter button's own word 2 px taller than the box (scrollHeight 21,
          clientHeight 19), so it read as clipped at every width. The button takes 24 px inside the 25 px bar - its height,
          the bar and every other control stay exactly where they were. This is the only place that writes these heights. */
@@ -7314,8 +7420,12 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
   }
   var busy = false;
   function sweep() {
+    if (window.__scModalQuiet) return;
     if (busy || !isAr()) return;
     var root = document.getElementById('universalModal'); if (!root || getComputedStyle(root).display === 'none') return;
+    /* v3891: a sheet that carries its own Arabic (the Parcel Table's 16,462 rows) needs no sweep - walking 82,313 cells
+       to find nothing cost 1.6 s on his file. */
+    try { if (root.querySelector('[data-no-i18n="sheet"]')) return; } catch (_) { }
     busy = true;
     try {
       var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);

@@ -1059,20 +1059,50 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
     nums(document);
     new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) nums(n); }))).observe(document.documentElement, { childList: true, subtree: true });
     // dialog fits above the keyboard: top-anchored, height = real visible height, focused field scrolled into view
+    let _fitBusy = false;
     function fit() {
+        /* v3890 (owner 25/12): this observer watches the dialog's OWN style attribute, and fit() writes that attribute -
+           so every write woke the observer and the pass ran again. On the Parcel Table (16,462 rows) each run read
+           offsetHeight, which forces layout of the whole table: measured 8,343 ms in one open. The pass now writes only
+           a value that differs, so a pass that changes nothing writes nothing and the loop stops on its own. Same
+           values, same visible result. */
+        if (_fitBusy) return;
+        if (window.__scModalQuiet) return;
         const m = document.getElementById('universalModal'); if (!m || m.style.display !== 'block') return;
+        _fitBusy = true;
+        try {
         const h = Math.floor(window.innerHeight);
-        m.style.setProperty('max-height', (h - 16) + 'px', 'important');
+        const _wm = (h - 16) + 'px';
+        if (m.style.getPropertyValue('max-height') !== _wm) m.style.setProperty('max-height', _wm, 'important');
         // v274 (Main 16:43): the dialog is centred again. This rule pinned EVERY dialog to the top (top:8px) and dropped
         // translateY, so the box sat 210 px above centre at 390x844 and 65 px at 240x640. The top anchor is only right
         // when the dialog is taller than the visible area (the phone keyboard case): then it starts at the top and scrolls.
-        const dh = m.offsetHeight;
-        if (dh <= h - 16) { m.style.setProperty('top', '50%', 'important'); m.style.setProperty('transform', 'translate(-50%, -50%)', 'important'); }
-        else { m.style.setProperty('top', '8px', 'important'); m.style.setProperty('transform', 'translateX(-50%)', 'important'); }
+        /* a table of thousands of rows is certainly taller than the screen: measuring it forces a layout of the whole
+           table (6 s on the 16,462-row Parcel Table at 6x). Counting rows is ~10 ms and tells us the same thing. */
+        let _big = !!window.__scBigModal;
+        if (!_big) { try { _big = m.getElementsByTagName('tr').length > 3000; } catch (_) { } }
+        /* the dialog is capped by max-height (50 vh here), so a table of thousands of rows is still SHORTER than the
+           screen and takes the centred branch - the same branch the real measurement would give. Treating it as tall
+           would move the dialog to the top of the screen, which is a visible change. */
+        const dh = _big ? 0 : m.offsetHeight;
+        if (dh <= h - 16) {
+            if (m.style.getPropertyValue('top') !== '50%') m.style.setProperty('top', '50%', 'important');
+            if (m.style.getPropertyValue('transform') !== 'translate(-50%, -50%)') m.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+        } else {
+            if (m.style.getPropertyValue('top') !== '8px') m.style.setProperty('top', '8px', 'important');
+            if (m.style.getPropertyValue('transform') !== 'translateX(-50%)') m.style.setProperty('transform', 'translateX(-50%)', 'important');
+        }
+        } finally { _fitBusy = false; }
     }
+    window.__scModalFit = fit;
     window.addEventListener('resize', () => setTimeout(fit, 30), true);
     document.addEventListener('focusin', e => { const m = document.getElementById('universalModal'); if (m && m.contains(e.target)) setTimeout(() => { fit(); try { e.target.scrollIntoView({ block: 'center' }); } catch (_) { } }, 300); }, true);
-    new MutationObserver(fit).observe(document.getElementById('universalModal') || document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    /* v3890: the observer fires once per style mutation record, and fit() reads offsetHeight (a forced layout of the
+       whole 16,462-row Parcel Table, ~8 ms each). Hundreds of records in one open turned into seconds. Calls are now
+       coalesced to one per frame. */
+    let _fitQ = false;
+    function fitQ() { if (_fitQ) return; _fitQ = true; const r = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); }; r(function () { _fitQ = false; fit(); }); }
+    new MutationObserver(fitQ).observe(document.getElementById('universalModal') || document.documentElement, { attributes: true, attributeFilter: ['style'] });
     setInterval(fit, 700);
 })();
 

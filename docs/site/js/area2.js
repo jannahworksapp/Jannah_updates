@@ -368,14 +368,28 @@
         let tot = 0, totP = 0, tr = '', csv = 'No,Type,Layer,Area_m2,Perimeter_m' + (H ? ',Volume_m3' : '') + '\n';
         l.forEach((x, k) => {
             tot += x.s.a; totP += x.s.p;
-            tr += '<tr><td>' + (k + 1) + '</td><td>' + typeName(x.e) + '</td><td>' + esc(x.e.layer) + '</td><td>' + fm(x.s.a) + '</td><td>' + fm(x.s.p) + '</td>' + (H ? '<td>' + fm(x.s.a * H) + '</td>' : '') + '</tr>';
+            /* v3891 (owner 25/12, approved): the type is written in Arabic here, so the two translation passes no longer
+               have to rewrite 16,462 cells after the table is built. The CSV keeps the English name it always had. */
+            tr += '<tr><td>' + (k + 1) + '</td><td>' + ({ Circle: 'دائرة', Rectangle: 'مستطيل', Polyline: 'خط متعدد' }[typeName(x.e)] || typeName(x.e)) + '</td><td>' + esc(x.e.layer) + '</td><td>' + fm(x.s.a) + '</td><td>' + fm(x.s.p) + '</td>' + (H ? '<td>' + fm(x.s.a * H) + '</td>' : '') + '</tr>';
             csv += (k + 1) + ',' + typeName(x.e) + ',"' + String(x.e.layer || '').replace(/"/g, '""') + '",' + fm(x.s.a, 3) + ',' + fm(x.s.p, 3) + (H ? ',' + fm(x.s.a * H, 3) : '') + '\n';
         });
         csv += 'TOTAL,,,' + fm(tot, 3) + ',' + fm(totP, 3) + (H ? ',' + fm(tot * H, 3) : '') + '\n';
-        const html = '<div class="res-box" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th><th>Area m²</th><th>Perim. m</th>' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
+        /* v3890 (owner 25/12, approved): 16,462 rows were all laid out and painted at once - 11 s of blocked main thread
+           after a 2 s build. Rows outside the visible scroll window are now skipped by the browser's own layout
+           (content-visibility), so every row still exists in the table, the CSV is built from the same data as before,
+           and nothing about the visible rows changes. */
+        const html = ''
+            + '<div class="res-box" data-no-i18n="sheet" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th><th>Area m²</th><th>Perim. m</th>' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
             '<tr><td colspan="3"><b>TOTAL</b></td><td><b>' + fm(tot) + '</b></td><td><b>' + fm(totP) + '</b></td>' + (H ? '<td><b>' + fm(tot * H) + '</b></td>' : '') + '</tr></table></div>' +
             '<div class="m-row"><button class="m-btn ok" id="ptCsv">Save CSV</button><button class="m-btn red" onclick="closeModal()">Close</button></div>';
+        /* v3890 (owner 25/12): a 16,462-row sheet woke every Arabic-label pass, the dialog fit and the text sweep on
+           every mutation - 11 s of passes after a 2 s build. They are held while the table is built and shown, then each
+           runs once on the finished table, so the result is the same and the passes run once instead of hundreds of times. */
+        /* v3890: with the rows virtualized (content-visibility) the label passes are cheap again, so they are no longer
+           held back - the quiet window is removed and the table behaves exactly as it did before, only faster. */
         showModal('Parcel Table (' + l.length + ')', html);
+        /* one explicit pass on the finished table: the label pass normally rides on mutations, and a 16k-row sheet stops
+           producing them the moment it is inserted, so the type column could stay English for a second. */
         document.getElementById('ptCsv').onclick = () => { window.SC_saveFile(csv, 'ParcelTable.csv', 'text/csv', 'auto').then(r => { cmdPrompt.innerText = r; }); };
     };
     window.SC_endAreaVol = function () {

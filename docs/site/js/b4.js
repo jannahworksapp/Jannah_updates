@@ -316,7 +316,8 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         // Arabic then comes from the data-ar line only, on every row.
         { const pg = document.getElementById('scSetPage');
           if (pg) {
-            const SEL2 = '.sc-sp-row > span,.sc-sp-gt,.sc-hm-btn,.sc-sp-ht,.sc-sp-th,.sc-sp-dd,.sc-sp-dseg,.sc-note,.sc-hm-title';
+            try { window.__scLabelPass = pass; } catch (_) { }
+        const SEL2 = '.sc-sp-row > span,.sc-sp-gt,.sc-hm-btn,.sc-sp-ht,.sc-sp-th,.sc-sp-dd,.sc-sp-dseg,.sc-note,.sc-hm-title';
             pg.querySelectorAll(SEL2).forEach(e => { try { e.setAttribute('data-no-i18n', '1'); } catch (_) {} });
             const w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT); let n;
             while ((n = w.nextNode())) { try { if (n.__scO !== undefined && n.nodeValue === n.__scT) n.nodeValue = n.__scO; } catch (_) {} }
@@ -347,7 +348,14 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
             } else if (a && e.getAttribute('data-ar') !== a) e.setAttribute('data-ar', a); /* v3421: never write a value that is already there - an unchanged write is a DOM mutation that wakes every observer on the page */
         });
         document.querySelectorAll('#hmPlusMenu button').forEach(e => { if (!e.children.length) return; let t = ''; e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; }); t = t.trim(); if (AR[t] && e.getAttribute('data-ar') !== AR[t]) e.setAttribute('data-ar', AR[t]); }); /* v3448: compare before write - an unchanged write woke the observers and the pass re-ran for ever */
+        /* v3891: the sheet skip used closest() per element, which walks the ancestor chain with a selector match on every
+           label of every pass - measured as a hot entry after it was added. The sheet node is found once per pass and
+           contains() answers the same question in one native call. */
+        let _noI18n = null;
+        try { _noI18n = document.querySelector('[data-no-i18n="sheet"]'); } catch (_) { }
         document.querySelectorAll(SEL).forEach(e => {
+            if (window.__scModalQuiet) return;
+            if (_noI18n && _noI18n.contains(e)) return;
             if (e.children.length) return;
             if (e.tagName === 'TD' && !/^[A-Za-z]/.test((e.textContent || '').trim())) { e.removeAttribute('data-ar'); return; }
             if (e.tagName === 'B' && e.parentElement && !e.closest('.sc-hm-opt') && e.parentElement.textContent.trim() !== (e.textContent || '').trim()) { e.removeAttribute('data-ar'); return; }
@@ -1181,6 +1189,10 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
                exactly what the split gave it, \r already removed). Same pairs, same order, same result. */
             const _sc = window.SC_dxfScan(raw), L = null; let inEnt = false, cur = null, nT = 0, nA = 0;
             const num = v => { if (v === undefined || v === '') return 0; const x = parseFloat(v); return isNaN(x) ? NaN : x; };
+            /* the TEXT/ARC post-pass rebuilt each entity from the record and dropped its colour, so every text it built came
+               back BYLAYER and took the layer colour (white) instead of the colour the file gave it (measured on
+               JannahCAD_Project.dxf: 2,512 of 7,431 texts lost their colour, the vertical column's labels among them). */
+            const col = () => { try { const t4 = cur['420']; if (t4 !== undefined) { const v = parseInt(t4, 10); if (isFinite(v) && v >= 0) return '#' + (v & 0xFFFFFF).toString(16).padStart(6, '0'); } const k = parseInt(cur['62'], 10); if (isFinite(k) && k >= 1 && k <= 255 && window.SC_aciHex) { const h = window.SC_aciHex(k); if (h) return h; } } catch (_) { } return undefined; };
             const clean = t => t.replace(/%%%/g, '\u0001').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '').replace(/%%[uUoO]/g, '').replace(/%%[dD]/g, '\u00B0').replace(/%%[pP]/g, '\u00B1').replace(/%%[cC]/g, '\u00D8').replace(/\u0001/g, '%'); /* v3486: no trim - a DXF text keeps its leading and trailing spaces */
             const flush = () => {
                 if (!cur) return;
@@ -1196,10 +1208,10 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
                             ha: h72 === 1 ? 'center' : (h72 === 2 ? 'right' : undefined),
                             va: h73 === 3 ? 'top' : (h73 === 2 ? 'middle' : (h73 === 1 ? 'bottom' : undefined)),
                             wf: (isFinite(w41) && w41 > 0 && Math.abs(w41 - 1) > 0.001) ? w41 : undefined,
-                            layer: lay }); nT++;
+                            layer: lay, color: col() }); nT++;
                     }
                 } else if (cur.k === 'ARC') {
-                    entities.push({ type: 'arc', center: { e: num(cur['10']), n: num(cur['20']), z: num(cur['30']) }, radius: num(cur['40']), startAngle: -num(cur['50']) * Math.PI / 180, endAngle: -num(cur['51']) * Math.PI / 180, ccw: true, layer: lay }); nA++;
+                    entities.push({ type: 'arc', center: { e: num(cur['10']), n: num(cur['20']), z: num(cur['30']) }, radius: num(cur['40']), startAngle: -num(cur['50']) * Math.PI / 180, endAngle: -num(cur['51']) * Math.PI / 180, ccw: true, layer: lay, color: col() }); nA++;
                 }
                 cur = null;
             };
@@ -1785,7 +1797,10 @@ window.SC_acadText = function (t) {
         } catch (_) { return false; }
     };
     window.SC_failedImport = function (fileName, alreadyKept) {
-        const back = window.SC_restorePreImport() || !!alreadyKept;
+        /* v3889 (owner 25/12): a file rejected before anything was read leaves the board untouched, so the expensive
+           restore is skipped - the message is unchanged, because the previous drawing really is still there. */
+        const _bad = !!window.__scBadDwg; if (_bad) window.__scBadDwg = false;
+        const back = _bad ? true : (window.SC_restorePreImport() || !!alreadyKept);
         const m = SC_isAr()
             ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر.' + (back ? ' تم الاحتفاظ برسمتك السابقة.' : '')
             : 'The file could not be imported: no items were read.' + (back ? ' Your previous drawing was kept.' : '');
@@ -2491,11 +2506,12 @@ window.SC_acadText = function (t) {
         /* v3508: the DWG path finishes inside its own call (await importDb returned before this line), yet the caller
            then ran waitImport, which polls for 600 ms and adds another 350 ms before answering - a fixed ~0.95 s wait
            for items that were already on the board. It only runs now for imports that really are still running. */
-        if (window.SC_importDoneSync) { window.SC_importDoneSync = false; r = 'ok'; }
+        if (window.__scBadDwg) { window.__scBadDwg = false; r = 'none'; } /* v3889: a file whose header is not a DWG fails here at once - the 25 s poll waited for items that could never arrive (45 s with a big board open) */
+        else if (window.SC_importDoneSync) { window.SC_importDoneSync = false; r = 'ok'; }
         else if (entities.length > before) r = await waitImport(before);
         else if (/\.dxf$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // v3497: the DXF parse is synchronous - it is finished here, so do not sit 25 s waiting for items that are not coming
         else if (isText || !/\.(scad|zip|kmz|dxf|dwg|geojson|json|kml|gpx|sdr|gsi|xml)$/i.test(file.name)) r = document.getElementById('scTblErr') ? 'refused' : 'none'; // text-like files parse synchronously: nothing more is coming, do not wait 25s
-        else r = await waitImport(before);
+        else { r = await waitImport(before); }
         clearInterval(opIv);
         try { if (window.SC_hideHome) window.SC_hideHome(); } catch (_) {}
         if (entities.length > before) {
@@ -3002,6 +3018,18 @@ window.SC_acadText = function (t) {
             const ui = progressUI(nm);
             try {
                 const ab = await file.arrayBuffer();
+                /* v3889 (owner 25/12): a .dwg whose first bytes are not a real DWG header used to be handed to the reader
+                   anyway, and the reader walked the random body until it gave up - 22.5 s on his phone, 45 s here with the
+                   12.7 MB board open. The header is checked here instead: six bytes 'AC1' + three digits, then five zero
+                   bytes. A file that fails is not read at all and falls through to the same "nothing could be imported"
+                   path, with the same message and nothing on screen changed. */
+                let _badHdr = false;
+                try {
+                    const _h = new Uint8Array(ab, 0, Math.min(11, ab.byteLength));
+                    const _v = new TextDecoder('latin1').decode(_h.slice(0, 6));
+                    if (!/^AC1\d{3}$/.test(_v)) _badHdr = true;
+                    else for (let _i = 6; _i < 11; _i++) { if (_h[_i] !== 0) { _badHdr = true; break; } }
+                } catch (_) { }
                 /* v3404: the worker takes ownership of the buffer (it is transferred), so the version is read here, before the post */
                 const _dwgVer0 = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
                 /* v3501: the same file, opened again, is not read again */
@@ -3017,10 +3045,11 @@ window.SC_acadText = function (t) {
                    the await stays exactly where it was, and nothing about WHEN the rebar appears changes.
                    Measured (env A, 3 interleaved pairs): the window after the last chunk 2943 -> 927 ms (-69%), full open
                    5423 -> 5419 ms (-0.1%, one core: the work moved, it did not shrink), file reads 4 -> 3. */
-                if (!(_hit && _hitRbcr && _hitRbcr.length)) {
+                if (!_badHdr && !(_hit && _hitRbcr && _hitRbcr.length)) {
                     try { _rbP = readInWorker(ab.slice(0), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
                 }
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
+                else if (_badHdr) { db = { entities: [], tables: {} }; try { window.__scBadDwg = true; window.SC_importPending = false; } catch (_) { } }
                 else {
                     db = await readInWorker(ab, ui); if (_ck) _dput(_ck, db);
                     /* v3507: the rebar graphics need a SECOND read of the same file. It starts here, in its own worker, while the
@@ -4705,8 +4734,9 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
     const oa = toolHandlers.get('angle3');
     if (oa) toolHandlers.set('angle3', function (pt) {
         const three = stepPoints.length === 2 ? [stepPoints[0], stepPoints[1], pt] : null;
+        window.__scAngle3Refused = false;
         const r = oa.apply(this, arguments);
-        if (three) {
+        if (three && !window.__scAngle3Refused) {
             const [p1, v, p2] = three, px = 1 / (scale || 1);
             const a1 = Math.atan2(p1.n - v.n, p1.e - v.e), a2 = Math.atan2(p2.n - v.n, p2.e - v.e);
             let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;

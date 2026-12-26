@@ -1223,7 +1223,7 @@ function parseDXF(raw) {
     const layerTbl = layerTbl0, layerLt = {}, layerLw = {};
     try { // v274: LAYER table (62 ACI, 420 true colour, 6 linetype, 370 lineweight) and LTYPE table (name, description, dash pattern)
         let tbl = '', rec = null, kind = ''; const lts = {}; const tblNames = [];
-        const done = () => { if (!rec) return; if (kind === 'LAYER' && rec.name) { tblNames.push(rec.name); const col = colOf(rec.c); if (col) layerTbl[rec.name] = col; if (rec.lt) layerLt[rec.name] = rec.lt; if (rec.lw !== undefined) layerLw[rec.name] = rec.lw; } else if (kind === 'LTYPE' && rec.name) lts[rec.name] = { desc: rec.desc || '', items: rec.items }; rec = null; };
+        const done = () => { if (!rec) return; if (kind === 'LAYER' && rec.name) { /* the entity layer name is uppercased at code 8 (line ~1370), so the LAYER table must be keyed the same way or a mixed-case layer loses its colour, linetype and lineweight and falls back to grey */ const _ln = String(rec.name).toUpperCase(); tblNames.push(_ln); const col = colOf(rec.c); if (col) layerTbl[_ln] = col; if (rec.lt) layerLt[_ln] = rec.lt; if (rec.lw !== undefined) layerLw[_ln] = rec.lw; } else if (kind === 'LTYPE' && rec.name) lts[rec.name] = { desc: rec.desc || '', items: rec.items }; rec = null; };
         for (let i = 0; i < _n; i++) { const q = _pr(i);
             if (q.code === 0) { done(); if (q.value === 'ENDSEC' || q.value === 'ENDTAB') tbl = ''; if ((q.value === 'LAYER' || q.value === 'LTYPE') && tbl === q.value) { rec = { name: '', c: {}, items: [] }; kind = q.value; } continue; }
             if (q.code === 2 && i > 0 && _codes[i - 1] === 0 && _tv[i - 1] === 'TABLE') { tbl = q.value; continue; }
@@ -4657,6 +4657,11 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
     }
 
     // ============================ 3. GRID VOLUMES ============================
+    /* v3891 (owner 25/12): the Quantities alerts were English-only on an Arabic screen. Each one now has an Arabic
+       text and an English one, and shows the one that matches the screen language - the same rule every other message
+       in the app follows (v3711: one language only, never the two stacked). */
+    const GV_AR = () => { try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (e) { return false; } };
+    const B = (ar, en) => GV_AR() ? ar : en;
     function openGridVol() {
         closeDropdowns();
         const html =
@@ -4686,22 +4691,22 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             const dX = num('fmGvDx'), dY = num('fmGvDy'), form = num('fmGvForm');
             const sh = num('fmGvSh'), sw = num('fmGvSw');
             const lines = N(document.getElementById('fmGvGrid').value).trim().split('\n').map(l => l.trim()).filter(l => l.length);
-            if (lines.some(l => /\d,\d/.test(l) && /[ \t;]/.test(l))) { alert('Grid input refused: comma may mean a decimal or column separator. Use decimal points and spaces between levels. Example: 100.5 101.2 99.8 / رُفض الإدخال: الفاصلة محتملة. استخدم النقطة العشرية ومسافة بين المناسيب.'); return; }
+            if (lines.some(l => /\d,\d/.test(l) && /[ \t;]/.test(l))) { alert(B('رُفض الإدخال: الفاصلة قد تكون علامة عشرية أو فاصلاً بين الأعمدة. استخدم النقطة العشرية ومسافة بين المناسيب. مثال: 100.5 101.2 99.8', 'Grid input refused: comma may mean a decimal or column separator. Use decimal points and spaces between levels. Example: 100.5 101.2 99.8')); return; }
             const levelToken = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
             const grid = lines.map(l => l.split(/[\s,;]+/).filter(x => x.length).map(t => levelToken.test(t) ? Number(t) : NaN));
             let err = '';
-            if (!Number.isFinite(dX) || dX <= 0) err = 'Cell dX must be a number greater than 0.';
-            else if (!Number.isFinite(dY) || dY <= 0) err = 'Cell dY must be a number greater than 0.';
-            else if (!Number.isFinite(form)) err = 'منسوب التأسيس must be finite. / أدخل منسوب تصميم صالحاً.';
-            else if (!Number.isFinite(sh) || sh < 0 || !Number.isFinite(sw) || sw < 0) err = 'انكماش and swell must be finite percentages of 0 or more. / نسب الانكماش والانتفاخ أرقام صالحة لا تقل عن 0.';
-            else if (grid.length < 2) err = 'Levels: need at least 2 rows (one per line). Found ' + grid.length + '.';
+            if (!Number.isFinite(dX) || dX <= 0) err = B('عرض المربع dX يجب أن يكون رقماً أكبر من 0.', 'Cell dX must be a number greater than 0.');
+            else if (!Number.isFinite(dY) || dY <= 0) err = B('طول المربع dY يجب أن يكون رقماً أكبر من 0.', 'Cell dY must be a number greater than 0.');
+            else if (!Number.isFinite(form)) err = B('منسوب التأسيس يجب أن يكون رقماً صالحاً.', 'Formation level must be a finite number.');
+            else if (!Number.isFinite(sh) || sh < 0 || !Number.isFinite(sw) || sw < 0) err = B('نسب الانكماش والانتفاخ يجب أن تكون أرقاماً صالحة لا تقل عن 0.', 'Shrink and swell must be finite percentages of 0 or more.');
+            else if (grid.length < 2) err = B('المناسيب: مطلوب سطران على الأقل (سطر لكل صف). الموجود ' + grid.length + '.', 'Levels: need at least 2 rows (one per line). Found ' + grid.length + '.');
             else {
                 const w = grid[0].length;
                 for (let i = 0; i < grid.length && !err; i++) {
-                    if (grid[i].length !== w) err = 'Row ' + (i + 1) + ' has ' + grid[i].length + ' values, expected ' + w + ' (same as row 1).';
-                    else { const j = grid[i].findIndex(v => !Number.isFinite(v)); if (j >= 0) err = 'Row ' + (i + 1) + ', value ' + (j + 1) + ' is not a number.'; }
+                    if (grid[i].length !== w) err = B('السطر ' + (i + 1) + ' فيه ' + grid[i].length + ' قيمة، والمطلوب ' + w + ' (مثل السطر الأول).', 'Row ' + (i + 1) + ' has ' + grid[i].length + ' values, expected ' + w + ' (same as row 1).');
+                    else { const j = grid[i].findIndex(v => !Number.isFinite(v)); if (j >= 0) err = B('السطر ' + (i + 1) + '، القيمة ' + (j + 1) + ' ليست رقماً.', 'Row ' + (i + 1) + ', value ' + (j + 1) + ' is not a number.'); }
                 }
-                if (!err && w < 2) err = 'Levels: need at least 2 values per row. Found ' + w + '.';
+                if (!err && w < 2) err = B('المناسيب: مطلوب قيمتان على الأقل في كل سطر. الموجود ' + w + '.', 'Levels: need at least 2 values per row. Found ' + w + '.');
             }
             if (err) { alert(err); return; }
             if ((sh>100||sw>100) && !(await SC_confirm('انكماش or swell exceeds 100%. Check the percentages. Continue? / نسبة الانكماش أو الانتفاخ تتجاوز 100%. راجع النسب. متابعة؟'))) return;
@@ -4713,9 +4718,9 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 
                 if (bad && !(await SC_confirm('Check unusual inputs before calculating: / راجع المدخلات الكبيرة قبل الحساب\n' + bad + '\nContinue with these values? / متابعة بهذه القيم؟'))) return;
                 const r0 = calcGridVol(grid, dX, dY, form, sh, sw);
-                if (![r0.cut, r0.fill, r0.net, r0.area, r0.fillShrink, r0.cutSwell].every(Number.isFinite)) { alert('Calculation refused: non-finite result. Check the inputs. / رُفض الحساب: نتيجة غير صالحة. راجع المدخلات.'); return; }
+                if (![r0.cut, r0.fill, r0.net, r0.area, r0.fillShrink, r0.cutSwell].every(Number.isFinite)) { alert(B('رُفض الحساب: نتيجة غير صالحة. راجع المدخلات.', 'Calculation refused: non-finite result. Check the inputs.')); return; }
                 if (Math.max(r0.cut, r0.fill) >= 1e9 && !(await SC_confirm('Unusually large result: 1,000,000,000 m³ or more. Check units. Show result anyway? / نتيجة كبيرة جداً: مليار م³ أو أكثر. راجع الوحدات. عرض النتيجة؟'))) return;
-                if (!document.getElementById('fmGvCalc') || sig()!==before) { alert('Inputs changed during confirmation. Calculate again. / تغيرت المدخلات أثناء التأكيد. أعد الحساب.'); return; }
+                if (!document.getElementById('fmGvCalc') || sig()!==before) { alert(B('تغيرت المدخلات أثناء التأكيد. أعد الحساب.', 'Inputs changed during confirmation. Calculate again.')); return; }
                 showGvRes(r0, grid, { dX: dX, dY: dY, form: form });
             }
         };

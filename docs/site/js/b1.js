@@ -440,9 +440,11 @@ function resizeCanvas() {
         function up() { setTimeout(function () { window.__scTouchDown = 0; if (window.__scResizePend) { window.__scResizePend = 0; try { resizeCanvas(); } catch (e) { } } }, 300); }
         ['touchstart', 'pointerdown', 'mousedown'].forEach(function (e) { addEventListener(e, down, { passive: true, capture: true }); });
         ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(function (e) { addEventListener(e, up, { passive: true, capture: true }); });
-        addEventListener('touchstart', goLow, { passive: true, capture: true });
-        addEventListener('pointerdown', goLow, { passive: true, capture: true });
-        ['touchmove', 'pointermove'].forEach(function (e) { addEventListener(e, function () { window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); });
+        /* v3894 (26 Dec, measured on the 12.7 MB board): the coarse motion window is entered when the finger MOVES, not
+           when it touches down. A press on a button changed no view, yet it dropped every item under 1.5 px for 400 ms and
+           then paid a full redraw 430 ms later to put the same picture back - 255-292 ms of main-thread work per press.
+           A press now draws one full-quality frame and nothing after it; a drag enters the window exactly as before. */
+        ['touchmove', 'pointermove'].forEach(function (e) { addEventListener(e, function () { goLow(); window.__scMotionAt = performance.now(); }, { passive: true, capture: true }); });
         ['touchend', 'pointerup', 'touchcancel', 'pointercancel'].forEach(function (e) { addEventListener(e, function () { clearTimeout(t); t = setTimeout(goHigh, 250); }, { passive: true, capture: true }); });
     })();
     width = window.innerWidth; height = window.innerHeight;
@@ -1243,9 +1245,16 @@ function render() {
                 }
             }
             else {
-                /* a pinch: the pinch handler above already handed the scale change to the compositor, so nothing is drawn
-                   here at all. The full frame follows when the fingers lift (see the settle hook below). */
-                return;
+                /* v3891 (owner 25/12, "the drawing must follow his finger at all times"): a pinch used to hand the scale to
+                   the compositor and draw nothing, so the screen showed the old bitmap stretched until the fingers lifted -
+                   1,780 ms before the drawing changed at all. The frame now falls through and is drawn here, at the coarse
+                   motion LOD the gesture frames already use, so the geometry follows the fingers; the full-quality frame
+                   still lands on release through the settle hook, which is unchanged. */
+                /* v3900-H: in stretch mode (pinch started below 1.5 px per unit) the last drawn frame is what the
+                   compositor shows - the same rule the live build follows - so the frame is not redrawn here. */
+                if (window.__scPinchStretch) return;
+                window.__scPinchDraw = 1;
+                window.__scMotionAt = performance.now();
             }
         }
     }   // v255: frame counter, lets per-point helpers cache settings for one frame
@@ -1363,7 +1372,7 @@ function render() {
             big.sort((u, v) => v.d - u.d);
             c = window._scLOD = { ents: entities, len: entities.length, sg: sg, t: Date.now(), arr: big.map(x => x.e), d: big.map(x => x.d), keep: keep };
         }
-        const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? 1.5 : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
+        const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? (window.__scPinchTh || 1.5) : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
         return c.arr.slice(0, lo).concat(c.keep);
     };
     /* v3491: the view transform is constant for the whole frame, so it is read once and the projection is inlined.
@@ -1385,8 +1394,47 @@ function render() {
        One settled frame is scheduled for the moment the window ends; the gesture frames themselves are untouched. */
     try { if (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 && !window.__scSettleTimer) window.__scSettleTimer = setTimeout(function () { window.__scSettleTimer = 0; try { render(); } catch (_) { } }, 430); } catch (_) { }
     const _band = window.__scBand;
+    /* v3890 (Main 25/12, approved): a frame walked all 51,807 entities and recomputed every box (bbOf + fpOf) just to
+       drop most of them at the viewport test - 424-593 ms of self time per settled frame at 6x. Boxes are now computed
+       once per board into a coarse grid, and each frame marks the entities whose cell touches the current viewport. The
+       draw list is still walked in its exact original order and every entity is drawn by the same code, so the picture
+       is unchanged; the only saving is that an entity outside the view is skipped before any box or canvas work. The
+       index is keyed on the entities array and its length, and rebuilt when the board changes. Any error falls back to
+       the old full walk. */
+    let _vis = null;
+    if (BIGR && !_band && !window.__scClipRect) {
+        try {
+            let G = window.__scGrid;
+            if (!G || G.key !== entities || G.len !== entities.length) {
+                const n = entities.length;
+                let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+                const bx = new Array(n);
+                for (let i = 0; i < n; i++) { const b = bbOf(entities[i]); bx[i] = b; entities[i].__gi = i; if (!b) continue; if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.y0 < y0) y0 = b.y0; if (b.y1 > y1) y1 = b.y1; }
+                if (!(isFinite(x0) && isFinite(x1) && x1 > x0)) throw 0;
+                const NX = 48, NY = 48, cw = (x1 - x0) / NX || 1, ch = (y1 - y0) / NY || 1;
+                const cells = new Array(NX * NY);
+                for (let i = 0; i < n; i++) {
+                    const b = bx[i];
+                    if (!b) continue;
+                    const ax = Math.max(0, Math.min(NX - 1, ((b.x0 - x0) / cw) | 0)), bx2 = Math.max(0, Math.min(NX - 1, ((b.x1 - x0) / cw) | 0));
+                    const ay = Math.max(0, Math.min(NY - 1, ((b.y0 - y0) / ch) | 0)), by2 = Math.max(0, Math.min(NY - 1, ((b.y1 - y0) / ch) | 0));
+                    for (let cx = ax; cx <= bx2; cx++) for (let cy = ay; cy <= by2; cy++) { const k = cy * NX + cx; (cells[k] = cells[k] || []).push(i); }
+                }
+                G = window.__scGrid = { key: entities, len: n, bx: bx, cells: cells, x0: x0, y0: y0, cw: cw, ch: ch, NX: NX, NY: NY, mask: new Uint8Array(n) };
+            }
+            const mask = G.mask; mask.fill(0);
+            const cxa = Math.max(0, Math.min(G.NX - 1, ((vx0 - G.x0) / G.cw) | 0)), cxb = Math.max(0, Math.min(G.NX - 1, ((vx1 - G.x0) / G.cw) | 0));
+            const cya = Math.max(0, Math.min(G.NY - 1, ((vy0 - G.y0) / G.ch) | 0)), cyb = Math.max(0, Math.min(G.NY - 1, ((vy1 - G.y0) / G.ch) | 0));
+            for (let cx = cxa; cx <= cxb; cx++) for (let cy = cya; cy <= cyb; cy++) {
+                const arr = G.cells[cy * G.NX + cx]; if (!arr) continue;
+                for (let t = 0; t < arr.length; t++) mask[arr[t]] = 1;
+            }
+            _vis = mask;
+        } catch (_) { _vis = null; }
+    }
     _dl.forEach((ent, _di) => {
         if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;
+        if (_vis !== null) { const _gi = ent.__gi; if (_gi !== undefined && !_vis[_gi]) return; }
         window.__scCur = ent;
         const lay = layers.get(ent.layer) || { color: '#58a6ff', visible: true };
         if (!lay.visible) return;
@@ -1690,7 +1738,13 @@ canvas.addEventListener('touchmove', e => {
         /* v3493: a pinch is a zoom of the picture that is already on screen, so the canvas element is scaled and moved by
            the compositor instead of being redrawn (a full frame is 460 ms on a 25k board). The real frame is rebuilt
            200 ms after the last pinch move, which is also when the transform is cleared. */
-        if (window.SC_zoomVisual && window.SC_zoomVisual(_s0, _ox0, _oy0)) { /* visual only */ }
+        /* v3900-H (Main 26 Dec, measured): below 1.5 px per drawing unit the viewport culling has almost nothing to
+           remove - 0% of the 51,807 items culled at fit, 5.2% at 1.0, then 42.1% at 1.5 and 72.5% at 2.59 - so a drawn
+           gesture frame there costs the whole board (p95 88-108 ms). In that band the pinch shows the last drawn frame
+           stretched and moved, exactly as the live build does, and the full frame lands on settle. At 1.5 and above the
+           frame is drawn and follows the finger as v3897 does (p95 18.5 ms measured at 6). */
+        if (window.__scPinchStretch === undefined) window.__scPinchStretch = (scale < 1.5);
+        if (window.__scPinchStretch && window.SC_zoomVisual && window.SC_zoomVisual(_s0, _ox0, _oy0)) { /* stretched, live behaviour */ }
         else render();
     }
 });
@@ -1704,6 +1758,7 @@ canvas.addEventListener('touchmove', e => {
 try { Object.defineProperty(window, '__scView', { configurable: true, get: function () { return { scale: scale, offsetX: offsetX, offsetY: offsetY }; } }); } catch (_) { }
 window.__scSettleRun = function () {
     window.__scSettleT = null;
+    window.__scPinchStretch = undefined;
     const key = scale + '|' + offsetX + '|' + offsetY;
     if (key !== window.__scSettleKeyAt) { window.__scScheduleSettle(); return; }
     window.__scSettleDone = key;
@@ -1923,6 +1978,12 @@ window.SC_keepPending = SC_keepPending;
 function activateTool(toolName, promptText) {
     SC_keepPending();
     closeDropdowns();
+    /* v3895: a tool switch repainted all 51,807 items and changed 0 pixels on a settled board (measured at 4x: 260-371 ms
+       of the 342-479 ms a press costs). The repaint is kept exactly where it has something to erase or clear: a polyline
+       preview in progress, a live selection, or a crosshair on the canvas. */
+    var _scHadPts = !!(stepPoints && stepPoints.length);
+    var _scHadSel = false; try { _scHadSel = !!(typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.size > 0); } catch (_e0) { }
+    var _scHadCross = !!showCrosshair;
     activeTool = toolName;
     stepPoints = new Array();
     btnFinish.style.display = 'none';
@@ -1932,7 +1993,7 @@ function activateTool(toolName, promptText) {
     var _cName = String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase();
     var _cAr = false; try { _cAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (localStorage.getItem('sc_lang') === 'ar'); } catch (e) { }
     cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + (function (nm) { var t = ''; try { t = (window.SC_arLabel && window.SC_arLabel(nm)) || (window.SC_AR && window.SC_AR[nm]) || ''; } catch (e) { } return String(t || nm).replace(/\(Pick \/ /, '(اختيار / ').replace(/\(font \/ height\)/, '(الخط / الارتفاع)'); })(_cName) + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
-    render();
+    if (_scHadPts || _scHadSel || _scHadCross) render();
 }
 
 function setPanMode() {
@@ -1975,6 +2036,10 @@ function showModal(title, htmlContent) {
     { const _ar = (window.SC_arLabel ? SC_arLabel(title) : '') || (window.SC_AR && SC_AR[title]) || '';
       if (_ar && /[A-Za-z]/.test(title)) { _mt.setAttribute('data-ar', _ar); _mt.setAttribute('data-no-i18n', '1'); }
       else { _mt.removeAttribute('data-ar'); _mt.removeAttribute('data-no-i18n'); } }
+    /* v3890 (owner 25/12): a sheet this large is a table with thousands of rows (the Parcel Table is 16,462). Its own
+       height is certain to exceed the screen, and measuring it costs a forced layout of the whole table - 6 s on his
+       file at 6x. The dialog fit reads this flag instead of measuring. Same top-anchored layout, no measurement. */
+    try { window.__scBigModal = (htmlContent || '').length > 150000; } catch (_) { window.__scBigModal = false; }
     document.getElementById('modalBody').innerHTML = htmlContent;
     { const _um = document.getElementById('universalModal'); _um.style.display = 'block'; _um.classList.remove('sc-export'); } // v273: the export modal re-adds its own class
 }
@@ -4004,6 +4069,16 @@ toolHandlers.set('angle3', pt => {
     else if (stepPoints.length === 2) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'زاوية [٣/٣]: حدّد نقطة نهاية الضلع' : 'ANGLE [3/3]: Pick End Leg Point');
     else if (stepPoints.length === 3) {
         const p1 = stepPoints.at(0), v = stepPoints.at(1), p2 = stepPoints.at(2);
+        /* fixed 25/12 (owner): picking the same point twice printed 90 deg instead of refusing, while DIST refuses the
+           same slip with ZERO DISTANCE. A leg of zero length has no direction: refuse and keep the last pick. */
+        const _dg = (a, b) => Math.hypot(a.e - b.e, a.n - b.n);
+        const _tl = (window.SC_tol && window.SC_tol.M && window.SC_tol.M.POINT) || 0.001;
+        const _zr = (x, y) => (window.SC_tol && window.SC_tol.below) ? window.SC_tol.below(_dg(x, y), _tl) : (_dg(x, y) < _tl);
+        if (_zr(p1, v) || _zr(p2, v) || _zr(p1, p2)) {
+            stepPoints = [pt]; window.__scAngle3Refused = true;
+            cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'زاوية: طول صفر — نقطتان متطابقتان. حدّد نقطة مختلفة.' : '3-Point Angle: ZERO LENGTH - two points are the same. Pick a different point.');
+            return;
+        }
         const a1 = Math.atan2(p1.n - v.n, p1.e - v.e);
         const a2 = Math.atan2(p2.n - v.n, p2.e - v.e);
         let deg = Math.abs((a2 - a1) * 180 / Math.PI);
