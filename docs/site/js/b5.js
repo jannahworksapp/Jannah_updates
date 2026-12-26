@@ -1981,7 +1981,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3902';
+window.SC_VERSION = 'v3903';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7345,6 +7345,10 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     var el = document.getElementById('cmdPrompt'); if (!el) return;
     var t = el.innerText || ''; if (!t) return;
     var n = tr(t); if (n === null) n = t;
+    /* v3903 (Main 26 Dec, live defect): the rule tables in js/b4.js were never consulted here - this module assigns
+       window.SC_arPrompt last - so lines only b4 knows stayed English in the Arabic interface. b5's own result wins
+       when it has one; otherwise the b4 table is asked. Nothing but the characters changes. */
+    if (n === t && window.SC_arPromptB4) { try { var _b4 = window.SC_arPromptB4(t); if (_b4) n = _b4; } catch (e) { } }
     /* v3742: lines the rule tables miss (GPS error codes and browser names, a duplicate-check head with a tail). */
     try {
       n = String(n)
@@ -7368,7 +7372,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     if (busy || !isAr()) return;
     var el = document.querySelector('#scCmdBar .pr'); if (!el) return;
     var t = el.innerText || ''; if (!t) return;
-    var n = tr(t); if (n === null || n === t) return;
+    var n = tr(t); if (n === null || n === t) { if (window.SC_arPromptB4) { try { var _b4b = window.SC_arPromptB4(t); if (_b4b) n = _b4b; } catch (e) { } } if (n === null || n === t) return; }
     busy = true;
     try { el.innerText = n; } catch (e) { }
     busy = false;

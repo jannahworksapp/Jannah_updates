@@ -298,6 +298,11 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         }
         return best;
     };
+
+    /* v3903 (Main 26 Dec, live defect): b5.js assigns window.SC_arPrompt later, so this table stopped being
+       consulted at all and lines like 'LAST PROJECT RESTORED (51807 items)' stayed English in the Arabic UI.
+       The table keeps a name of its own and b5's translator falls back to it. */
+    window.SC_arPromptB4 = window.SC_arPrompt;
     Object.assign(AR, {"Settings": "إعدادات", "Display": "واجهة", "Top icon row": "أدوات", "Bottom tabs": "تبويبات", "Appearance": "المظهر", "Main screen": "الرئيسية", "Light": "فاتح", "Dark": "داكن", "Drawing board": "لوحة الرسم", "High Contrast": "تباين", "Drawing display": "واجهة الرسم", "Default": "افتراضي", "Off": "إيقاف", "Normal": "عادي", "Medium": "متوسط", "Thick": "سميك", "App": "التطبيق", "Layout": "التخطيط", "Lock layout": "قفل التخطيط", "Reset layout": "إعادة ضبط التخطيط", "Loupe (magnifier)": "العدسة (المكبّر)", "Show loupe when holding in a draw command": "إظهار العدسة عند الضغط المطوّل في أمر الرسم", "Help": "مساعدة", "Locked by default so a touch never moves a button. Turn Lock OFF to rearrange: drag any button (top row, left commands, Draw, Edit, Precision, GPS POINT / ID POINT / DIST) anywhere on the board.": "مقفل افتراضياً حتى لا يحرّك اللمس أي زر. أوقف القفل لإعادة الترتيب: اسحب أي زر إلى أي مكان على اللوحة."});
     Object.assign(AR, {"Point ID": "رقم النقطة", "Elevation (Z)": "المنسوب (Z)", "Code (Optional)": "الكود (اختياري)", "Coordinates": "إحداثيات", "Easting (E)": "X (E)", "Northing (N)": "الإحداثي الشمالي (N)"});
     Object.assign(AR, {"Background": "خلفية", "Grid (squares)": "شبكية", "On": "تشغيل", "Grid color": "لون الشبكية", "Line weight": "سمك الخط"});
