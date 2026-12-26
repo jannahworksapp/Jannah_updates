@@ -4709,17 +4709,17 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 if (!err && w < 2) err = B('المناسيب: مطلوب قيمتان على الأقل في كل سطر. الموجود ' + w + '.', 'Levels: need at least 2 values per row. Found ' + w + '.');
             }
             if (err) { alert(err); return; }
-            if ((sh>100||sw>100) && !(await SC_confirm('انكماش or swell exceeds 100%. Check the percentages. Continue? / نسبة الانكماش أو الانتفاخ تتجاوز 100%. راجع النسب. متابعة؟'))) return;
+            if ((sh>100||sw>100) && !(await SC_confirm(window.SC_one('نسبة الانكماش أو الانتفاخ تتجاوز 100%. راجع النسب. متابعة؟', 'انكماش or swell exceeds 100%. Check the percentages. Continue?')))) return;
             { // refuse absurd input or results instead of printing them
                 let mx = Math.abs(form); grid.forEach(r => r.forEach(v => { if (Math.abs(v) > mx) mx = Math.abs(v); }));
                 let bad = '';
                 if (!isFinite(mx) || mx >= 100000) bad = 'Unusually large level: ' + fm(mx, 1) + ' m. Check the units (metres) and the values. / منسوب ' + fm(mx, 1) + ' م غير منطقي. راجع الوحدات (متر) والقيم.';
                 else if (dX * dY > 1e6) bad = 'One square is ' + fm(dX * dY, 0) + ' m² (dX x dY). Check dX and dY in metres. / مساحة المربع ' + fm(dX * dY, 0) + ' م². راجع dX و dY بالمتر.';
                 
-                if (bad && !(await SC_confirm('Check unusual inputs before calculating: / راجع المدخلات الكبيرة قبل الحساب\n' + bad + '\nContinue with these values? / متابعة بهذه القيم؟'))) return;
+                if (bad && !(await SC_confirm(window.SC_one('راجع المدخلات الكبيرة قبل الحساب\n' + bad + 'متابعة بهذه القيم؟', 'Check unusual inputs before calculating:' + bad + '\nContinue with these values?')))) return;
                 const r0 = calcGridVol(grid, dX, dY, form, sh, sw);
                 if (![r0.cut, r0.fill, r0.net, r0.area, r0.fillShrink, r0.cutSwell].every(Number.isFinite)) { alert(B('رُفض الحساب: نتيجة غير صالحة. راجع المدخلات.', 'Calculation refused: non-finite result. Check the inputs.')); return; }
-                if (Math.max(r0.cut, r0.fill) >= 1e9 && !(await SC_confirm('Unusually large result: 1,000,000,000 m³ or more. Check units. Show result anyway? / نتيجة كبيرة جداً: مليار م³ أو أكثر. راجع الوحدات. عرض النتيجة؟'))) return;
+                if (Math.max(r0.cut, r0.fill) >= 1e9 && !(await SC_confirm(window.SC_one('نتيجة كبيرة جداً: مليار م³ أو أكثر. راجع الوحدات. عرض النتيجة؟', 'Unusually large result: 1,000,000,000 m³ or more. Check units. Show result anyway?')))) return;
                 if (!document.getElementById('fmGvCalc') || sig()!==before) { alert(B('تغيرت المدخلات أثناء التأكيد. أعد الحساب.', 'Inputs changed during confirmation. Calculate again.')); return; }
                 showGvRes(r0, grid, { dX: dX, dY: dY, form: form });
             }

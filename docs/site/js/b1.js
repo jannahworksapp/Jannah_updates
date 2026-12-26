@@ -2854,7 +2854,7 @@ toolHandlers.set('drawText', async pt => {
     if (txt && txt.trim()) {
         saveHistory();
         entities.push({ type: 'text', e: pt.e, n: pt.n, z: pt.z || 0, text: txt.trim(), layer: 'DESIGN' }); { const st = window.SC_drawingTextStyle(); if (st) { const t = entities[entities.length - 1]; t.h = st.h; t.layer = st.layer; } }
-        cmdPrompt.innerText = 'TEXT ADDED';
+        cmdPrompt.innerText = window.SC_one('تم: نص', 'TEXT ADDED');
     }
 });
 
@@ -2874,7 +2874,7 @@ toolHandlers.set('textLine', async pt => {
         let ang = Math.atan2(p2.n - p1.n, p2.e - p1.e);
         if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI; // keep text upright
         entities.push({ type: 'text', e: p1.e, n: p1.n, z: p1.z || 0, text: txt.trim(), angle: ang, layer: 'DESIGN' }); { const st = window.SC_drawingTextStyle(); if (st) { const t = entities[entities.length - 1]; t.h = st.h; t.layer = st.layer; } }
-        cmdPrompt.innerText = 'TEXT ADDED ALONG LINE';
+        cmdPrompt.innerText = window.SC_one('تم: نص على خط', 'TEXT ADDED ALONG LINE');
     }
 });
 // =========================================================================
@@ -3234,7 +3234,7 @@ initDrawAndEditMenus();
             const st = window.SC_drawingTextStyle && window.SC_drawingTextStyle();
             const ent = { type: 'text', e: pt.e, n: pt.n, z: pt.z || 0, text: txt, h, font, rtl: lang === 'ar', layer: st ? st.layer : (window.SC_dl ? window.SC_dl('0') : '0') }; // v287 (Main 04:42): a new text goes on the current layer ("0"), like every other new item - it was hard-wired to DESIGN
             saveHistory(); entities.push(ent); try { if (typeof ensureLayer === 'function') ensureLayer(ent.layer); } catch (_) {}
-            closeModal(); render(); try { setPanMode(); } catch (_) {} cmdPrompt.innerText = 'TEXT ADDED (' + (lang === 'ar' ? 'Arabic' : 'English') + ', ' + (FONTS.find(f => f[0] === font) || [])[1] + ', h ' + (+(+h).toPrecision(12)) + ' m)';
+            closeModal(); render(); try { setPanMode(); } catch (_) {} cmdPrompt.innerText = window.SC_one('تم: نص (' + (lang === 'ar' ? 'عربي' : 'إنجليزي') + ', ' + (FONTS.find(f => f[0] === font) || [])[1] + ', h ' + (+(+h).toPrecision(12)) + ' m)', 'TEXT ADDED (' + (lang === 'ar' ? 'Arabic' : 'English') + ', ' + (FONTS.find(f => f[0] === font) || [])[1] + ', h ' + (+(+h).toPrecision(12)) + ' m)');
         };
     }
     toolHandlers.set('drawTextAr', pt => { dialog(pt); });

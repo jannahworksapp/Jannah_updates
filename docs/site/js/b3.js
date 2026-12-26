@@ -96,7 +96,7 @@
             if (!parsed || !parsed.rows.length) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f85149">Enter or load some points first.</div>'; return; }
             if (ambiguous() && !orderConfirmed) { $('cv2Res').innerHTML = '<div class="cv2-note" style="color:#f0b429">Choose Lat, Lon or Lon, Lat first. Both columns fit either order. / اختر ترتيب خط العرض والطول أولاً. كلا الترتيبين محتمل.</div>'; return; }
             const sw = $('cv2Sw').checked, aut = $('fmCcAuto').checked, sys0 = $('fmCcSys').value, res = [], errs = [];
-            if (dir==='inv' && !(await SC_confirm('UTM coordinates do not identify their zone. Confirm the source zone is '+sys0+'. A wrong zone shifts longitude by about 6 degrees. / إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو '+sys0+'. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.'))) return;
+            if (dir==='inv' && !(await SC_confirm(window.SC_one('إحداثيات UTM لا تحدد نطاقها. تأكد أن نطاق المصدر هو ' + sys0 + '. النطاق الخطأ يغيّر خط الطول بنحو 6 درجات.', 'UTM coordinates do not identify their zone. Confirm the source zone is ' + sys0 + '. A wrong zone shifts longitude by about 6 degrees.')))) return;
             if (!$('cv2Go') || src.txt!==beforeTxt || dir!==beforeDir || $('cv2Sw').checked!==sw || $('fmCcSys').value!==sys0 || $('fmCcAuto').checked!==aut) return;
             parsed.rows.forEach((p, i) => {
                 const a = sw ? p.b : p.a, b = sw ? p.a : p.b;
@@ -277,7 +277,7 @@
     const precTxt = p => p === Infinity ? '\u221e' : (p >= 1e6 ? '1,000,000+' : Math.round(p).toLocaleString('en-US'));
     function check(d) {
         const dec = +T.dec, angMis = d.parsed.angMis, r0 = C().traverse(d.E0, d.N0, d.parsed.legs, { closed: T.closed, method: T.method, angMis: angMis });
-        if (![r0.perim,r0.lin,r0.area,...r0.adj.flatMap(p=>[p.e,p.n])].every(Number.isFinite)) { alert('Traverse stopped: non-finite result. Check inputs. / توقف المضلع: نتيجة غير صالحة. راجع المدخلات.'); return; }
+        if (![r0.perim,r0.lin,r0.area,...r0.adj.flatMap(p=>[p.e,p.n])].every(Number.isFinite)) { alert(window.SC_one('توقف المضلع: نتيجة غير صالحة. راجع المدخلات.', 'Traverse stopped: non-finite result. Check inputs.')); return; }
         const verdict = !T.closed ? '<span class="warn">' + esc('Open traverse: no adjustment') + '</span>' : (r0.prec >= 5000 ? '<span class="good">' + esc('Within tolerance (1:5000 or better)') + '</span>' : '<span class="bad">' + esc('Outside tolerance (worse than 1:5000)') + '</span>');
         const html = '<div class="c2">' + stepHead(3, STEPS) + '<div class="kv"><b>' + B('Closure before adjustment') + '</b><br>' + B('Perimeter') + ': ' + r0.perim.toFixed(dec) + ' m<br>' +
             (T.closed ? 'dE ' + r0.misE.toFixed(dec + 1) + ' | dN ' + r0.misN.toFixed(dec + 1) + '<br>' + B('Linear misclosure') + ': <b>' + r0.lin.toFixed(dec + 1) + ' m</b><br>' + B('Precision') + ': <b>1 : ' + precTxt(r0.prec) + '</b><br>' : '') +

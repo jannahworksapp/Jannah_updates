@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3918",
+  "releaseNotes": "v3918: every message the user sees follows the interface language. Save As, GSI/SDR export notices, the restore/GPS notices, the stopped import, and the three update notices each speak one language instead of printing English and Arabic in the same toast. The parenthesised descriptor inside a success message is now Arabic too (Circle (2-Pts Dia) reads «قطر بنقطتين»), and every creation success uses one form: «تم: <name>». No button, row, size, place or text of any button changes.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3918"
+}

@@ -176,7 +176,7 @@
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.addEventListener('controllerchange', () => show('Update installed / \u062a\u0645 \u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062a\u062d\u062f\u064a\u062b', 'New version active on next load. / \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u062c\u062f\u064a\u062f \u0633\u064a\u0639\u0645\u0644 \u0639\u0646\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0627\u0644\u064a.', 'ok'));
         navigator.serviceWorker.ready.then(reg => {
-            reg.addEventListener('updatefound', () => show('Update downloading', 'A new version of JannahCAD is on its way.', 'info'));
+            reg.addEventListener('updatefound', () => show(window.SC_one('جاري تنزيل التحديث', 'Update downloading'), window.SC_one('نسخة جديدة من JannahCAD في الطريق.', 'A new version of JannahCAD is on its way.'), 'info'));
         }).catch(() => {});
     }
     // GPS first fix / loss per watch. ONE specific bilingual message per failure, per browser.
