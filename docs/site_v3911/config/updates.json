@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3911",
+  "releaseNotes": "v3911: OCR import removed - the Tesseract engine and its 6.1 MB of vendor files are gone and the OCR entry is off the import menu; the update bar is removed; the font, circle and angle commands now report تم: when they finish; the point and grip lines are in Arabic. File, text, CSV, DXF and DWG imports unchanged. English mode unchanged.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17888645,
+  "version": "v3911"
+}

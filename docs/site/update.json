@@ -1,5 +1,5 @@
 {
-  "version": "v3911",
+  "version": "v3913",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3911: OCR import removed - the Tesseract engine and its 6.1 MB of vendor files are gone and the OCR entry is off the import menu; the update bar is removed; the font, circle and angle commands now report تم: when they finish; the point and grip lines are in Arabic. File, text, CSV, DXF and DWG imports unchanged. English mode unchanged."
+  "releaseNotes": "v3913: the Draw > Text menu now closes properly - Esc, a click outside the menu and the close row all work; the Save current button no longer shows SAVED before the file is really saved. Everything else unchanged."
 }

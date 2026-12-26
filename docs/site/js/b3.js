@@ -2440,6 +2440,24 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     function cascEls() { return Array.prototype.slice.call(document.querySelectorAll('.sc-cas')); }
     function close() { cur = -1; stack = []; if (strip) strip.style.display = 'none'; cascEls().forEach(e => e.remove()); if (dock) dock.querySelectorAll('.sc-dk').forEach(b => b.classList.remove('on')); }
+    /* v3912 (Main 26 Dec 17:50, confirmed defect): a cascading sub-list (#scCas1 and deeper) had no way out - Escape did
+       nothing, a tap outside did nothing, and the list carried no Close row; the only exit was running one of its rows.
+       Every cascade level now ends with the same Close row the parent list (#scStrip) already carries, Escape closes the
+       whole dock list, and a tap outside the list and its sub-lists closes it. A tap on the dock rail, the top bar or the
+       + menu is left alone because those buttons toggle the list themselves. No row's size, place, order or text changes. */
+    function closeOnEsc(e) { if (e.key !== 'Escape' && e.key !== 'Esc') return; if (cur < 0) return; try { close(); } catch (_) { } }
+    function closeOnOutside(e) {
+        if (cur < 0) return;
+        const t = e.target; if (!t) return;
+        try {
+            if (strip && strip.contains(t)) return;
+            if (t.closest && t.closest('.sc-cas')) return;
+            if (t.closest && t.closest('#scDock, #scTopbar, #hmPlusMenu')) return;
+        } catch (_) { }
+        try { close(); } catch (_) { }
+    }
+    document.addEventListener('keydown', closeOnEsc, false);
+    document.addEventListener('pointerdown', closeOnOutside, true);
     // v266 (Main 08:24): every dock menu row shows English + Arabic, like the tabs. A title already written as
     // "English / عربي" is split so the Arabic is the under-line, never on the same line.
     function arOf(title) {
@@ -2530,8 +2548,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         let parent = strip;
         for (let k = 1; k < levels.length; k++) {
             const el = document.createElement('div'); el.className = 'sc-cas sc-vs'; el.id = 'scCas' + k;
-            el.innerHTML = levels[k].map((n, i) => rowHtml(n, i)).join('') || '<div class="sc-st-lb" style="padding:8px">Empty</div>';
+            el.innerHTML = (levels[k].map((n, i) => rowHtml(n, i)).join('') || '<div class="sc-st-lb" style="padding:8px">Empty</div>')
+                + '<button class="sc-st sc-st-x sc-cas-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb">Close / \u0625\u063a\u0644\u0627\u0642</span></button>';
             document.body.appendChild(el); wire(el, levels[k], k);
+            { const xb = el.querySelector('.sc-cas-x'); if (xb) xb.onclick = close; }
             const row = parent.querySelector('.sc-st[data-i="' + stack[k - 1] + '"]'), pr = parent.getBoundingClientRect(), rr = row ? row.getBoundingClientRect() : pr, W = document.documentElement.clientWidth || innerWidth, H = innerHeight;
             const hh = Math.min(el.getBoundingClientRect().height, H - 70);
             const pw = pr.width; let left = pr.right + 3; if (left + pw > W - 2) { left = pr.left - pw - 3; if (left < 2) left = 2; }
