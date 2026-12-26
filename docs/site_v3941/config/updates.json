@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3941",
+  "releaseNotes": "v3941: the trim command's completion line is «تم: قص» in the Arabic UI. The line came from the Arabic language pack (i18n/ar.json, key line_trimmed_414) and read «تم Trim للخط»; the pack value and the JS label table now both say «تم: قص». English is unchanged (LINE TRIMMED). Measured on 360x800 from the command bar: type «قص», tap the right part of a line, the line is cut at the crossing (-10,10)->(10,10) becomes (-10,10)->(0,10) and the prompt reads «تم: قص». No button, row, size or place changes.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3941"
+}
