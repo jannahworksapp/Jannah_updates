@@ -3861,6 +3861,15 @@ initDrawAndEditMenus();
         for (let i = 0; i < BI.length; i++) { if (m.indexOf(BI[i][0]) === 0 || (m.indexOf(BI[i][0]) > 0 && m.indexOf(BI[i][0]) < 4)) return _ar ? BI[i][1] : m; }
         return m;
     };
+    /* v3918 (Main 26 Dec 18:56): one language per toast. SC_bi returns a message unchanged when it already contains
+       Arabic, so a message written as 'English / عربي' reached the screen in both languages at once - the owner's item 2.
+       SC_one takes the two versions and returns the one that matches the interface language. Technical tokens (GSI, SDR,
+       GPS, ID, UTM, DWG, DXF, scad) stay Latin in both, because they are system names, not language. */
+    window.SC_one = function (ar, en) {
+        var _a = false;
+        try { _a = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (document.documentElement.lang === 'ar'); } catch (e) { }
+        return _a ? ar : en;
+    };
     function norm(v) {
         v = String(v).trim().replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x6F0).replace(/\u066B|\u060C/g, '.').replace(/,/g, '.');
         return v;

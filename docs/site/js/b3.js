@@ -667,10 +667,10 @@
         return !!snap;
     };
     window.SC_restoreGood = function () {
-        if (!snap) { say('No in-memory snapshot (the page was reloaded). Open your last saved drawing from Home / لا توجد لقطة، افتح آخر رسم محفوظ من الرئيسية'); try { window.SC_openDrawings && SC_openDrawings(); } catch (_) {} return false; }
+        if (!snap) { say(window.SC_one('لا توجد لقطة، افتح آخر رسم محفوظ من الرئيسية', 'No in-memory snapshot (the page was reloaded). Open your last saved drawing from Home')); try { window.SC_openDrawings && SC_openDrawings(); } catch (_) {} return false; }
         try {
             const o = JSON.parse(snap.json); entities = o.e; idTags = o.t || new Array(); layers = new Map(o.l); try { selectedIndices.clear(); } catch (_) {}
-            try { render(); } catch (_) {} say('RESTORED the state before "' + snap.why + '" (' + o.n + (o.n === 1 ? ' item' : ' items') + ') / تمت استعادة آخر حالة سليمة'); return true;
+            try { render(); } catch (_) {} say(window.SC_one('تمت استعادة آخر حالة سليمة', 'RESTORED the state before "' + snap.why + '" (' + o.n + (o.n === 1 ? ' item' : ' items') + ')'))
         } catch (e) { say('Could not restore: ' + e.message); return false; }
     };
     window.SC_goodInfo = () => snap ? { why: snap.why, items: JSON.parse(snap.json.slice(0, 0) || '{}') && undefined, t: snap.t } : null;
@@ -690,7 +690,7 @@
             if (phase !== 'import') return o.apply(this, arguments);
             if (typeof entities !== 'undefined' && entities.length) SC_markGood('open ' + ((file && file.name) || 'file').slice(0, 30));
             busy(true, 'open ' + ((file && file.name) || 'file').slice(0, 30));
-            const wd = setTimeout(() => { if (snap) say('The open is taking very long. Tap Restore last good state if you want to go back / العملية بطيئة، يمكنك استعادة آخر حالة سليمة'); }, 120000);
+            const wd = setTimeout(() => { if (snap) say(window.SC_one('العملية بطيئة، يمكنك استعادة آخر حالة سليمة', 'The open is taking very long. Tap Restore last good state if you want to go back')); }, 120000);
             try { return await o.apply(this, arguments); } catch (err) { if (snap) say('Open failed: ' + (err && err.message || err) + '. Restore last good state is available'); throw err; } finally { clearTimeout(wd); busy(false); }
         };
         w.__safe = true; window.SC_routeFile = w; return true;
@@ -2335,7 +2335,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             { kind: 'cmd', icon: '🗺️', title: 'Zone: UTM ' + String(activeCoordSys).replace('UTM', ''), keep: true, run: () => window.SC_zonePick() },
             { kind: 'tog', icon: '🛰️', title: 'GPS On-Off / تشغيل GPS', get: on, run: () => { toggleOfflineGPS(); say('GPS: ' + (on() ? 'starting, wait for fix' : 'stopping')); } },
             { kind: 'cmd', icon: '📍', title: 'Save GPS Point / حفظ نقطة GPS', run: () => {
-                if (typeof liveGpsPos === 'undefined' || !liveGpsPos) { say('GPS: start GPS and wait for a fix first / شغّل GPS وانتظر الإشارة'); return; }
+                if (typeof liveGpsPos === 'undefined' || !liveGpsPos) { say(window.SC_one('شغّل GPS وانتظر الإشارة', 'GPS: start GPS and wait for a fix first')); return; }
                 const N = readings();
                 const bad = p => o().minAcc && (p.rawAcc || p.acc) > o().minAcc; // v284 (Main): the sensor's accuracy, not the averaged one
                 if (N <= 1) {
@@ -2345,7 +2345,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
                 if (window.SC_gpsAvgBusy) return; window.SC_gpsAvgBusy = true;
                 const got = []; const sampleZone=activeCoordSys;let last = null, t0 = Date.now();
                 const tm = setInterval(() => {
-                    if(activeCoordSys!==sampleZone){clearInterval(tm);window.SC_gpsAvgBusy=false;say('GPS averaging stopped: zone changed. Nothing recorded. / توقف المتوسط: تغير النطاق. لم تسجل نقطة.');return;}
+                    if(activeCoordSys!==sampleZone){clearInterval(tm);window.SC_gpsAvgBusy=false;say(window.SC_one('توقف المتوسط: تغير النطاق. لم تسجل نقطة.', 'GPS averaging stopped: zone changed. Nothing recorded.'));return;}
                     const p = liveGpsPos;
                     // v3489 (Main): if the signal drops mid-average the samples stop arriving; stop and record nothing
                     // instead of averaging the last old readings into a fresh-looking point.

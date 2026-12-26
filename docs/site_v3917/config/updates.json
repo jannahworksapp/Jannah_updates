@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3917",
+  "releaseNotes": "v3917: one save tap speaks once - the toast and the command line are built from the write's own result, in three states (saved / device only / not saved) and one language. The store write, the large-write notice and the quick-save path no longer print their own notices during the same save, and the message waits for the scheduled large write to settle instead of reading a stale result. Save As stays available when a save fails. Version markers (SC_VERSION, cache, update files) are now raised together. No button, row, size, place or text changes.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3917"
+}
