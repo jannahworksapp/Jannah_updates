@@ -1666,7 +1666,11 @@ function finishCycle() {
                        this point - LINE came back as the old import line and CIRCLE as the pan hint - so the stamp is written
                        now and re-asserted on the next task and 120 ms later. It never overwrites a newly started command (those
                        always open with a [1/n] step prompt). */
-                    const _done = 'DONE: ' + repState.title;
+                    /* v3936 (Main 26 Dec 23:45, item #1): this stamp is UI text. The language pack translates the
+                       title inside it by its prefix rule but left 'DONE: ' English, so Arabic showed a mixed line.
+                       The prefix now comes out in the UI language; English is the same string as before. */
+                    const _arUi = (function () { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (_) { return false; } })();
+                    const _done = (_arUi ? 'تم: ' : 'DONE: ') + repState.title;
                     const _put = () => { try { const c = String(cmdPrompt.innerText || ''); if (c === _done) return; if (/\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(c)) return; cmdPrompt.innerText = _done; } catch (_) { } };
                     _put(); try { setTimeout(_put, 0); setTimeout(_put, 120); setTimeout(_put, 320); setTimeout(_put, 700); setTimeout(_put, 1200); } catch (_) { }
                 }

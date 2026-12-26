@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3935",
-  "releaseNotes": "v3935: a point file's own header row decides the column order. Until now the order was guessed from the size of the numbers, so a file headed P,N,E,Z (north before east) was read with E and N swapped - 500010 came out as east when the header says that column is north. The first line is now read by name (P/ID/NO = point number, E/X/east = east, N/Y/north = north, Z/H/elevation = height, any order, any case, comma/semicolon/tab/space); a file with no usable header is read exactly as before. A file with a single data row is now imported too, with the header order when there is one and E,N,Z otherwise. The import report says «الترتيب من سطر الأعمدة: …» instead of «العنوان (لم يُستورد)». Measured: P,N,E,Z + T01,111111,222222,3 gives E=222222 N=111111; E,N,Z + 111111,222222,3 gives E=111111 N=222222; both draw at the same screen position. No button, row, size, place or text changes.",
+  "latestVersion": "v3936",
+  "releaseNotes": "v3936: the completion line of a command now shows its prefix in the UI language. In Arabic the repeat stamp read «DONE: مستطيل مائل (3 نقط)»; it now reads «تم: مستطيل مائل (3 نقط)». English is unchanged («DONE: Rotated Rect (3-Pts)»). No button, row, size, place or other text changes.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 17900391,
-  "version": "v3935"
+  "version": "v3936"
 }
