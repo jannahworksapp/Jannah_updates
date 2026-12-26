@@ -1762,7 +1762,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3913';
+window.SC_VERSION = 'v3917';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2026,7 +2026,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     }
     function saveStore(s) {
         try { localStorage.setItem(LS, JSON.stringify(s)); return true; }
-        catch (e) { window.SC_lastSaveError = String((e && e.message) || e); try { if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\nDevice storage is full or blocked: {err}', { err: window.SC_lastSaveError }), 9000); } catch (_) {} return false; }
+        catch (e) { window.SC_lastSaveError = String((e && e.message) || e); try { if (window.SC_toast && !(window.SC_saveOwned && window.SC_saveOwned())) window.SC_toast(window.SC_tv('✖ SAVE FAILED\nDevice storage is full or blocked: {err}', { err: window.SC_lastSaveError }), 9000); } catch (_) {} return false; }
     }
     // ---- v95: BIG drawings (over 3000 items) are stored in IndexedDB, not localStorage (which is ~5 MB and froze / failed with 100k items) ----
     const BIG_N = 3000, BigMem = {}; let bigTimers = {};
@@ -2159,9 +2159,10 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     try { setInterval(function () { try { bigTrim(null); } catch (_) { } }, 5000); } catch (_) { }
     function bigSchedule(name, data, now) {
         BigMem[name] = data; if (bigOrder.indexOf(name) < 0) bigOrder.push(name); clearTimeout(bigTimers[name]); delete bigPend[name];
-        const go = () => { delete bigPend[name]; delete bigTimers[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { bigWritten[name] = 1; window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
+        const go = () => { delete bigPend[name]; delete bigTimers[name]; const t0 = Date.now(); window.SC_bigSaving = (window.SC_bigSaving || 0) + 1; bigPut(name, data).then(() => { bigWritten[name] = 1; window.SC_bigSaving--; window.SC_bigLast = { name: name, items: data.entities.length, ms: Date.now() - t0, ok: true }; if (window.SC_toast && !(window.SC_saveOwned && window.SC_saveOwned())) window.SC_toast((window.SC_saveBigOnly && !(Date.now() - (window.__scDwgSaveOwned || 0) < 4000)) ? window.SC_tv('⚠ Data written to device storage but NOT in the Recent list: {name} ({n} items)', { name: name, n: data.entities.length }) : window.SC_tv('✔ SAVED\n{name}: {n} items (large drawing, device storage)', { name: name, n: data.entities.length }), 3500); }).catch(e => { window.SC_bigSaving--; window.SC_bigLast = { name: name, ok: false, err: String(e && e.message || e) }; if (window.SC_toast && !(window.SC_saveOwned && window.SC_saveOwned())) window.SC_toast(window.SC_tv('✖ SAVE FAILED\n{name}: {err}', { name: name, err: (e && e.message || e) }), 9000); }); };
         if (now || document.visibilityState === "hidden") go(); else { bigPend[name] = 1; bigTimers[name] = setTimeout(go, 700); }
     }
+    window.SC_bigPendCount = function () { try { return Object.keys(bigPend).length; } catch (_) { return 0; } };
     function thumbSample(ents) { const k = Math.max(1, Math.floor(ents.length / 150)), out = []; for (let i = 0; i < ents.length && out.length < 150; i += k) { const e = ents[i]; if (e.type === 'point' || e.type === 'line' || e.type === 'pline') out.push(e); } return out; }
     window.SC_dwgBig = { put: bigPut, get: bigGet, del: bigDel };
     // v255: a reload (update, refresh) must never cut a large-drawing write to device storage. Flush the delayed write now and wait for every write to finish before reloading; if a write failed, do not reload.
@@ -2201,10 +2202,31 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
         if (entities.length > BIG_N) return { view: (function () { try { return { s: scale, x: offsetX, y: offsetY }; } catch (e) { return null; } })(), entities: [], big: true, items: entities.length, pts: entities.filter(e => e.type === 'point').length, thumbEnts: thumbSample(entities), idTags: [], sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
         return { view: (function () { try { return { s: scale, x: offsetX, y: offsetY }; } catch (e) { return null; } })(), entities: entities, idTags: idTags, sys: activeCoordSys, unit: (window.SC_unitOf && window.SC_unitOf()) || '', unitSet: 1, clayer: (window.SC_curLayer || ''), clayerSet: 1, layers: LC(), ltypes: window.SC_ltypes || {}, updatedAt: Date.now(), impV: window.SC_IMPV || 0 };
     }
+    /* v3914 (Main 26 Dec 18:05, from the owner's screenshot of My Drawings): the row read "(open) ... 51807 items - 50 KB"
+       inside the Arabic interface - an English word, an English unit and a count that ended up at the far end of the line
+       under RTL. The line is now built in the interface's own language: "51807 عنصر - 50 ك.ب" in Arabic (count first, then
+       the unit, the number wrapped so bidi cannot move it) and the same as before in English. */
+    function _scIsAr() {
+        try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (_) { return false; }
+    }
+    function _scNum(n) { return '<bdi dir="ltr">' + n + '</bdi>'; }
     function drawingInfo(d) {
         const n = d.big ? d.items : (d.entities || []).length;
         const kb = Math.max(1, Math.round(JSON.stringify(d).length / 1024));
+        if (_scIsAr()) return _scNum(n) + (n === 1 ? ' عنصر' : ' عنصر') + ' - ' + _scNum(kb) + ' ك.ب';
         return n + (n === 1 ? ' item' : ' items') + ' - ' + kb + ' KB';
+    }
+    function drawingWhen(ts) {
+        try {
+            if (_scIsAr()) {
+                const dt = new Date(ts || 0);
+                const p2 = v => (v < 10 ? '0' : '') + v;
+                let h = dt.getHours(); const pm = h >= 12;
+                h = h % 12; if (h === 0) h = 12;
+                return '<bdi dir="rtl">' + p2(dt.getDate()) + '/' + p2(dt.getMonth() + 1) + '/' + dt.getFullYear() + '\u060c ' + h + ':' + p2(dt.getMinutes()) + ':' + p2(dt.getSeconds()) + ' ' + (pm ? '\u0645' : '\u0635') + '</bdi>';
+            }
+            return new Date(ts || 0).toLocaleString();
+        } catch (_) { return ''; }
     }
     // migrate the legacy single slot into a named drawing once
     function migrate() {
@@ -2221,6 +2243,57 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             }
         } catch (_) {}
     }
+
+    /* v3916 (Main 26 Dec 18:39): ONE save tap speaks ONCE. The tester measured three toasts in one tap: the store
+       write's own failure notice, the large write's own notice, and the panel's notice - two of them contradicting the
+       third. Every other save layer now records its state silently (SC_saveOwned), and this function is the only
+       speaker: it waits for the large write to settle, reads the state from the write results, and prints one toast
+       and one command line that agree. Same three states, same words as v3915 - only one voice now. */
+    window.SC_saveOwned = function () { return (Date.now() - (window.__scSaveOwn || 0)) < 12000; };
+    window.SC_saveSpeak = async function (nm) {
+        var _tok = window.__scSaveOp || 0;
+        if (_tok && window.__scSpokeTok === _tok) return null;
+        if (_tok) window.__scSpokeTok = _tok;
+var _pts = 0; try { _pts = entities.filter(function (e) { return e.type === 'point'; }).length; } catch (_) { }
+var _items = 0; try { _items = entities.length; } catch (_) { }
+var _ar = false; try { _ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (_) { }
+var _hh = new Date().toTimeString().slice(0, 8);
+/* v3914: for a big drawing the board is written to IndexedDB even when the recent list refuses it, so that state is
+   'saved to the device only' and never 'not saved'. */
+/* v3915 (Main 26 Dec 18:24): the state was read from SC_saveBigOnly, which is set BEFORE the big write finishes, so a
+   write that then failed still reported "saved to the device only". The state is now read from the write's own
+   result: the big write is allowed to settle first, and only then is one of three states chosen - and the toast and
+   the command line are built from that single choice, never from a flag. */
+/* v3916: a big write is scheduled with a 700 ms delay, so SC_bigSaving is still 0 at the moment of the tap. The v3915 wait
+   therefore fell through immediately and read a stale result - measured: the fail state reported "saved to the device
+   only" while the write had in fact failed. Wait for the scheduled write to run and settle as well. */
+var _pend = function () { try { return (window.SC_bigSaving || 0) > 0 || (window.SC_bigPendCount ? window.SC_bigPendCount() : 0) > 0; } catch (_) { return false; } };
+if (window.SC_saveBigOnly || _pend()) {
+    for (var _w = 0; _w < 200 && _pend(); _w++) { await new Promise(function (r) { setTimeout(r, 25); }); }
+}
+var _bigOk = !!(window.SC_bigLast && window.SC_bigLast.name === nm && window.SC_bigLast.ok) && !(window.SC_bigSaving || 0);
+var _failed = (window.SC_saveOK === false) && !_bigOk;
+var _partial = !_failed && ((window.SC_saveOK === false) || !!window.SC_saveBigOnly);
+var _msg, _line;
+if (_failed) {
+    _msg = _ar ? ('\u2716 \u0644\u0645 \u064a\u064f\u062d\u0641\u0638: ' + nm + '\n\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0645\u062a\u0644\u0626\u0629. \u0627\u0644\u0644\u0648\u062d\u0629 \u0644\u0627 \u062a\u0632\u0627\u0644 \u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638\u0629. \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u0645\u0644\u0641.')
+                 : ('\u2716 Not saved: ' + nm + '\nDevice storage is full. The board is still unsaved. Use Save As to a file.');
+    _line = _ar ? ('\u0644\u0645 \u064a\u064f\u062d\u0641\u0638: ' + nm) : ('Not saved: ' + nm);
+} else if (_partial) {
+    _msg = _ar ? ('\u26a0 \u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637: ' + nm + '\n\u0644\u0645 \u062a\u064f\u0636\u0641 \u0625\u0644\u0649 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a \u0627\u0644\u0623\u062e\u064a\u0631\u0629 \u2014 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062a\u062e\u0632\u064a\u0646 \u0645\u0645\u062a\u0644\u0626\u0629. \u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u062d\u0641\u0638 \u0628\u0627\u0633\u0645\u00bb \u0644\u0645\u0644\u0641.')
+                 : ('\u26a0 Saved to the device only: ' + nm + '\nNot added to the recent drawings list - the storage list is full. Use Save As to a file.');
+    _line = _ar ? ('\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u062c\u0647\u0627\u0632 \u0641\u0642\u0637: ' + nm) : ('Saved to device only: ' + nm);
+} else {
+    _msg = _ar ? ('\u062a\u0645 \u0627\u0644\u062d\u0641\u0638: ' + nm + '\n' + _items + ' \u0639\u0646\u0635\u0631 (' + _pts + ' \u0646\u0642\u0637\u0629) \u0627\u0644\u0633\u0627\u0639\u0629 ' + _hh + '\n\u0627\u0644\u0645\u0643\u0627\u0646: \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632 (\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u062a\u0637\u0628\u064a\u0642).')
+                 : ('Saved: ' + nm + '\n' + _items + (_items === 1 ? ' item' : ' items') + ' (' + _pts + (_pts === 1 ? ' point' : ' points') + ') at ' + _hh + '\nPlace: this device (app storage).');
+    _line = _ar ? ('\u062a\u0645 \u0627\u0644\u062d\u0641\u0638: ' + nm) : ('Saved: ' + nm);
+    try { window.SC_lastSaved = { name: nm, at: Date.now(), items: _items }; } catch (_) { }
+}
+/* v3914: another save path (QSAVE) can fire during the same tap and print its own notice; this one speaks last,
+   so the toast and the command line always describe the same state. */
+try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, _failed || _partial ? 9000 : 5000); } catch (_) { } try { cmdPrompt.innerText = _line; } catch (_) { } }, 220); } catch (_) { }
+        return { state: _failed ? 'failed' : (_partial ? 'partial' : 'ok'), msg: _msg, line: _line };
+    };
 
     function saveCurrent(name) {
         const s = store();
@@ -2320,8 +2393,8 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             const d = s.list[n];
             const cur = n === s.current;
             return '<div class="sc-dwg-row' + (cur ? ' cur' : '') + '">' +
-                '<div class="sc-dwg-main"><b>' + esc(n) + (cur ? ' (open)' : '') + '</b>' +
-                '<span>' + drawingInfo(d) + ' - ' + new Date(d.updatedAt || 0).toLocaleString() + '</span></div>' +
+                '<div class="sc-dwg-main"><b>' + esc(n) + (cur ? (_scIsAr() ? ' (\u0645\u0641\u062a\u0648\u062d\u0629)' : ' (open)') : '') + '</b>' +
+                '<span>' + drawingInfo(d) + ' - ' + drawingWhen(d.updatedAt || 0) + '</span></div>' +
                 '<div class="sc-dwg-btns">' +
                 (cur ? '' : '<button class="m-btn ok" data-open="' + esc(n) + '">OPEN</button>') +
                 '<button class="m-btn" data-ren="' + esc(n) + '">Rename</button>' +
@@ -2330,7 +2403,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
                 '</div></div>';
         }).join('');
         const html =
-            '<div class="sc-note" style="margin-bottom:8px;">Drawings are stored on this device. Current: <b>' + esc(s.current || '(unsaved)') + '</b></div>' +
+            '<div class="sc-note" style="margin-bottom:8px;">' + (_scIsAr() ? ('\u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a \u0645\u062e\u0632\u0651\u0646\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632. \u0627\u0644\u062d\u0627\u0644\u064a: ') : 'Drawings are stored on this device. Current: ') + '<b>' + esc(s.current || (_scIsAr() ? '(\u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638\u0629)' : '(unsaved)')) + '</b></div>' +
             '<div class="m-row"><button class="m-btn ok" id="scDwgNew">+ NEW DRAWING</button>' +
             '<button class="m-btn blue" id="scDwgSave">SAVE CURRENT</button></div>' +
             '<div class="m-row"><button class="m-btn blue" id="scDwgOpenFile">OPEN .scad FROM DEVICE</button></div>' +
@@ -2352,21 +2425,17 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             const s2 = store();
             const nm = await SC_ask('Save drawing as:', s2.current || 'My Survey');
             if (!nm) return;
-            /* v3913 (Main 26 Dec 17:55, confirmed defect): this button reported only into the command line, which the dock
-               layout hides, and it printed "SAVED" even when the write had failed - the one save path that could claim a
-               save that did not happen. It now reports exactly like Save / QSAVE: the same success toast (name, counts,
-               time, place) and the same failure toast carrying the reason. No button, row or message changes. */
+            /* v3914 (Main 26 Dec 18:04): two defects the tester found in the v3913 message.
+               (1) In the Arabic interface it printed a full English sentence ("SAVED / ... Where: this device"). Every line
+               is now built in ONE language: Arabic in Arabic, English in English, never both inside the same sentence.
+               (2) A partial save (the board was written but the recent-drawings list refused it) said "saved" in the toast
+               and "not saved" in the command line at the same moment. There are now three states and each one speaks with
+               one voice in both places: saved / saved to the device only (list full) / not saved. */
             window.SC_saveOK = true;
+            try { window.__scDwgSaveOwned = Date.now(); window.__scSaveOwn = Date.now(); } catch (_) { }   // v3914/v3916: QSAVE must not speak over this one
             saveCurrent(nm);
-            var _pts = 0; try { _pts = entities.filter(function (e) { return e.type === 'point'; }).length; } catch (_) { }
-            if (window.SC_saveOK === false) {
-                try { cmdPrompt.innerText = 'QSAVE FAILED: ' + nm + ' not saved'; } catch (_) { }
-                try { if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('\u26a0 SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('\u2716 NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000); } catch (_) { }
-            } else {
-                try { window.SC_lastSaved = { name: nm, at: Date.now(), items: entities.length }; } catch (_) { }
-                try { if (window.SC_toast) window.SC_toast('SAVED / \u062a\u0645 \u0627\u0644\u062d\u0641\u0638: ' + nm + '\n' + entities.length + (entities.length === 1 ? ' item' : ' items') + ' (' + _pts + (_pts === 1 ? ' point' : ' points') + ') at ' + new Date().toTimeString().slice(0, 8) + '\nWhere: this device (app storage).', 5000); } catch (_) { }
-                try { cmdPrompt.innerText = 'SAVED: ' + nm; } catch (_) { }
-            }
+            try { window.__scSaveOp = (window.__scSaveOp || 0) + 1; } catch (_) { }
+            try { window.SC_saveSpeak(nm); } catch (_) { }
             closeModal(); openManager();
         };
         document.getElementById('scDwgOpenFile').onclick = () => document.getElementById('scDwgFile').click();

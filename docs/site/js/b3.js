@@ -2291,7 +2291,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         return n ? n.children : [];
     }
     function snapNodes() {
-        const defs = [['enabled', 'Auto-Snap / الالتقاط'], ['node', 'Node / نقطة'], ['end', 'Endpoint / نهاية'], ['mid', 'Midpoint / منتصف'], ['cen', 'Center / مركز'], ['int', 'Intersection / تقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / أقرب']];
+        /* v3914 (Main 26 Dec 18:15, defect found by the reviewer): the Snap tab drew each row from TWO sources - these short
+           Arabic words here, and the full translation in the b4/bilabel table that rewrites the row a moment later - so the
+           same row read "عمودي" or "متعامد (F8)" depending on how fast the page was. The words here are now exactly the ones
+           the published v3911 ends up showing, so both sources say the same thing and the timing cannot change the text. */
+        const defs = [['enabled', 'Auto-Snap / الالتقاط التلقائي'], ['node', 'Node / عقدة'], ['end', 'Endpoint / نقطة النهاية'], ['mid', 'Midpoint / نقطة المنتصف'], ['cen', 'Center / المركز'], ['int', 'Intersection / نقطة التقاطع'], ['quad', 'Quadrant / ربع'], ['per', 'Perpendicular / عمودي على'], ['tan', 'Tangent / مماس'], ['near', 'Nearest / الأقرب']];
         const sv=b=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
         const SNAP_SVG = {
             enabled: '🧲',
@@ -2305,8 +2309,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             tan: sv('<circle cx="12" cy="9" r="7" opacity=".6"/><path d="M2 16h20" opacity=".6"/><circle cx="12" cy="16" r="2" stroke="#ffd33d"/>'),
             near: sv('<path d="M2 12h20" opacity=".6"/><path d="M8 5h8L8 19h8z" stroke="#ffd33d"/>')
         };
-        const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: 'Ortho (F8) / عمودي', get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
-        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سمك الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
+        const orthoNode = { kind: 'tog', icon: sv('<path d="M5 4v16h15"/><path d="M5 14h6v6" stroke="#ffd33d"/>'), title: 'Ortho (F8) / متعامد (F8)', get: () => !!window.SC_ortho, run: () => { if (window.SC_orthoToggle) window.SC_orthoToggle(); } };
+        const lwtNode = { kind: 'tog', icon: sv('<path d="M4 7h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 18h16" stroke-width="4.5"/>'), title: 'LWT line weights / سماكة الخطوط', get: () => !!window.SC_lwt, run: () => { window.SC_lwt = !window.SC_lwt; try { localStorage.sc_lwt = window.SC_lwt ? '1' : '0'; } catch (_) { } try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'LWT: ' + (window.SC_lwt ? 'ON' : 'OFF'); } catch (_) { } try { (window.SC_renderNow || render)(); } catch (_) { } } };
         return [orthoNode, lwtNode].concat(defs.map(d => ({ kind: 'tog', icon: SNAP_SVG[d[0]] || '🧲', title: d[1], get: () => d[0] === 'near' ? snapConfig.near === true : snapConfig[d[0]] !== false, run: () => {
             if (d[0] === 'enabled') snapConfig.enabled = snapConfig.enabled === false; else { snapConfig.enabled = true; snapConfig[d[0]] = d[0] === 'near' ? snapConfig.near !== true : snapConfig[d[0]] === false; }
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
@@ -2497,7 +2501,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         var _arNow = false; try { _arNow = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
         h += '<button class="sc-st sc-st-vw"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('zoom', 18) : '') + '</span><span class="sc-st-lb" data-ar="عرض الكل" data-no-i18n="1">' + (_arNow ? 'عرض الكل' : 'View all') + '</span></button>';
         h += '<button class="sc-st sc-st-nt"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('book', 18) : '') + '</span><span class="sc-st-lb" data-ar="ملاحظات" data-no-i18n="1">' + (_arNow ? 'ملاحظات' : 'Notes') + '</span></button>';
-        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb">Close / إغلاق</span></button>';
+        h += '<button class="sc-st sc-st-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb"' + (_arNow ? ' data-ar="إغلاق" data-no-i18n="1">إغلاق' : '>Close') + '</span></button>';
         strip.innerHTML = h; strip.style.display = 'flex'; strip.scrollLeft = 0;
         if (TABS[cur] && TABS[cur].id === 'GPS & Location') { // ordered note (Mando Nov 30 19:07), small, above the GPS commands
             const nt = document.createElement('div'); const arLang = (window.SC_lang ? SC_lang() : 'en') === 'ar'; if (arLang) { nt.setAttribute('data-no-i18n', '1'); nt.dir = 'rtl'; }
@@ -2549,7 +2553,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         for (let k = 1; k < levels.length; k++) {
             const el = document.createElement('div'); el.className = 'sc-cas sc-vs'; el.id = 'scCas' + k;
             el.innerHTML = (levels[k].map((n, i) => rowHtml(n, i)).join('') || '<div class="sc-st-lb" style="padding:8px">Empty</div>')
-                + '<button class="sc-st sc-st-x sc-cas-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb">Close / \u0625\u063a\u0644\u0627\u0642</span></button>';
+                + '<button class="sc-st sc-st-x sc-cas-x"><span class="sc-st-ic">' + (window.SC_ico ? SC_ico('close', 18) : '') + '</span><span class="sc-st-lb"' + (_arNow ? ' data-ar="\u0625\u063a\u0644\u0627\u0642" data-no-i18n="1">\u0625\u063a\u0644\u0627\u0642' : '>Close') + '</span></button>';
             document.body.appendChild(el); wire(el, levels[k], k);
             { const xb = el.querySelector('.sc-cas-x'); if (xb) xb.onclick = close; }
             const row = parent.querySelector('.sc-st[data-i="' + stack[k - 1] + '"]'), pr = parent.getBoundingClientRect(), rr = row ? row.getBoundingClientRect() : pr, W = document.documentElement.clientWidth || innerWidth, H = innerHeight;

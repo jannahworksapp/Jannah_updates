@@ -3271,7 +3271,19 @@ window.SC_acadText = function (t) {
                 if (added === 0) { try { window.SC_restorePreImport(); } catch (_) { } }
                 else { try { window.__scPreImport = null; } catch (_) { } }
                 ui.done(added > 0 ? 'OK' : 'ZERO', window.SC_dwgReport + (SC_isAr() ? '\nعناصر مقروءة من الملف: ' : '\nEntities read from file: ') + seen + (SC_isAr() ? '\nعناصر أُضيفت إلى اللوحة: ' : '\nItems added to the board: ') + added + (_dups ? (SC_isAr() ? ' (' + _dups + ' عنصر مكرر في الملف تم تخطيه: نفس الهندسة على نفس الطبقة)' : ' (' + _dups + ' repeated item(s) in the file were skipped: same geometry on the same layer)') : '') + (added ? '' : (_noObjs ? '\n0 ITEMS: the reader returned no objects at all for this file' + (_dwgVer ? ' (DWG version ' + _dwgVer + ')' : '') + '. Nothing was drawn and your file was not changed. If the file opens in AutoCAD, SAVEAS DXF and open that file here; if it does not open there either, the file is damaged.' : '\n0 ITEMS: nothing drawable in model space (paper space only, or only unsupported objects). Fallback: AutoCAD SAVEAS DXF.')), arCard);
-            } catch (e) { try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { } try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; ui.done('ERR', 'DWG could not be read: ' + (e && e.message || e) + '\nThe file itself was not changed.\nاحفظه كـ DXF من أوتوكاد ثم افتحه هنا.'); }
+            } catch (e) { try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { } try { window.SC_importDoneSync = false; } catch (_) { } if (e && e.message === '__cancelled__') return true; { /* v3914 (Main 26 Dec 18:08): the read-failure card was English inside the Arabic window. It now carries the Arabic
+                   reason and the Arabic sentence, and the button says the same word the other windows use for closing. */
+                var _why = String((e && e.message) || e);
+                var _whyAr = _why;
+                var _mm = /Cannot read properties of undefined \(reading '([^']+)'\)/.exec(_why);
+                if (_mm) _whyAr = 'الملف غير مكتمل أو بصيغة غير مدعومة (تعذّرت قراءة الجزء: ' + _mm[1] + ')';
+                else if (/is not a function|undefined is not/.test(_why)) _whyAr = 'الملف غير مكتمل أو بصيغة غير مدعومة';
+                else if (/out of memory|Array buffer allocation failed/i.test(_why)) _whyAr = 'الملف أكبر من ذاكرة الجهاز المتاحة';
+                else if (/Unexpected end of|Unexpected token|JSON/i.test(_why)) _whyAr = 'الملف تالف أو مقطوع';
+                ui.done('ERR', 'DWG could not be read: ' + _why + '\nThe file itself was not changed.\nSave it as DXF from AutoCAD and open it here.',
+                    'تعذّرت قراءة ملف DWG: ' + _whyAr + '\nالملف نفسه لم يتغيّر.\nاحفظه كـ DXF من أوتوكاد ثم افتحه هنا.');
+                try { var _bb = document.getElementById('scDwgBtn'); if (_bb) _bb.textContent = SC_isAr() ? 'إغلاق' : 'Close'; } catch (_) { }
+            } }
             return true;
         }
         return false;
@@ -3290,20 +3302,15 @@ window.SC_acadText = function (t) {
     window.SC_qsave = function () {
         const nm = cur();
         if (!nm) { window.SC_saveAs(); return; }
-        window.SC_saveOK = true; window.SC_dwg.saveCurrent(nm);
-        const pts = entities.filter(e => e.type === 'point').length;
-        window.SC_lastSaved = { name: nm, at: Date.now(), items: entities.length };
-        const msg = 'SAVED / تم الحفظ: ' + nm + '\n' + entities.length + (entities.length === 1 ? ' item' : ' items') + ' (' + pts + (pts === 1 ? ' point' : ' points') + ') at ' + hhmmss() + '\nWhere: this device (app storage). Choose a file location below.';
-        if (window.SC_saveOK === false) {
-            window.SC_lastSaved = null;
-            if (window.SC_toast) window.SC_toast(window.SC_saveBigOnly ? window.SC_tv('⚠ SAVED TO DEVICE BUT NOT IN RECENT LIST: {name}\nStorage list is full. Use Save As to a file to be safe.', { name: nm }) : window.SC_tv('✖ NOT SAVED: {name}\nDevice storage is full. The board is still unsaved. Use Save As to a file.', { name: nm }), 9000);
-            try { cmdPrompt.innerText = 'QSAVE FAILED: ' + nm + ' not saved'; } catch (_) {}
-            if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
-            return nm;
-        }
-        if (window.SC_toast) window.SC_toast(msg, 5000);
-        try { cmdPrompt.innerText = 'QSAVE: ' + nm + ' saved at ' + hhmmss(); } catch (_) {}
-        if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) {} }
+        window.SC_saveOK = true;
+        try { window.__scSaveOp = (window.__scSaveOp || 0) + 1; window.__scSaveOwn = Date.now(); } catch (_) { }
+        window.SC_dwg.saveCurrent(nm);
+        /* v3916 (Main 26 Dec 18:39): QSAVE no longer prints its own notice. One save tap = one toast and one command
+           line, and both come from window.SC_saveSpeak reading the write results - the same three states the panel uses.
+           The old bilingual 'SAVED / تم الحفظ' line is gone with it. */
+        var _owned = (Date.now() - (window.__scDwgSaveOwned || 0) < 1500);
+        if (!_owned && window.SC_saveSpeak) { try { window.SC_saveSpeak(nm); } catch (_) { } }
+        if (!window.SC_qsaveNoAsk) { try { window.SC_saveAs(); } catch (_) { } }
         return nm;
     };
     window.SC_saveAs = function () {
