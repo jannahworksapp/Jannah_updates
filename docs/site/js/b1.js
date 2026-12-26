@@ -2895,7 +2895,7 @@ toolHandlers.set('leader', async pt => {
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'سهم توضيح [٢/٢]: حدّد مكان النص' : 'LEADER [2/2]: Pick Text Location');
     else if (stepPoints.length === 2) {
-        const txt = await SC_ask('Enter Leader Note:', (window.SC_lang && window.SC_lang() === 'ar') ? 'وسم / ملاحظة' : 'BM / Note');
+        const txt = await SC_ask('Enter Leader Note:', (window.SC_lang && window.SC_lang() === 'ar') ? 'وسم / ملاحظة' : 'BM / Note', { hint: 1 });
         if (txt && txt.trim()) {
             saveHistory();
             entities.push({ type: 'leader', p1: stepPoints.at(0), p2: stepPoints.at(1), text: txt.trim(), layer: SC_dl('DESIGN') });
@@ -3939,7 +3939,16 @@ initDrawAndEditMenus();
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100001;
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_bi(msg);
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
-            const inp = document.createElement('input'); inp.className = 'sc-hm-in'; inp.value = def == null ? '' : def;
+            /* v3926 (Main 26 Dec 21:39): the default used to be the input's VALUE, so pressing OK without typing saved the
+               literal default (the leader note was stored as "وسم / ملاحظة"). It is a placeholder now, the field starts
+               empty, and OK on an empty field resolves null exactly like Cancel - no message, no entity. */
+            /* v3926 (Main 26 Dec 21:43): ONLY a hint becomes a placeholder. A real default (R, Axis A, Drawing , Site ,
+               Site_Survey_01, a point id) stays the field's VALUE exactly as before, and OK on an untouched field returns
+               it - no command behaviour changes. opts.hint is passed only by the leader note, whose default was a label. */
+            const _hint = !!opts.hint;
+            const inp = document.createElement('input'); inp.className = 'sc-hm-in';
+            inp.value = _hint ? '' : (def == null ? '' : def);
+            if (_hint && def != null && String(def).trim() !== '') { try { inp.placeholder = String(def); } catch (_) { } }
             if (opts.num) inp.setAttribute('inputmode', 'text'); // allows minus sign on all keyboards
             const err = document.createElement('div'); err.className = 'sc-hm-err';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db';
@@ -3957,6 +3966,7 @@ initDrawAndEditMenus();
                     if (opts.gt != null && !(x > opts.gt)) { err.textContent = 'Must be greater than ' + opts.gt + ' / يجب أن يكون أكبر من ' + opts.gt; return; }
                     if (opts.min != null && x < opts.min) { err.textContent = 'Minimum ' + opts.min + ' / الحد الأدنى ' + opts.min; return; }
                 }
+                else if (_hint && !String(v).trim()) { done(null); return; }
                 done(v);
             };
             bo.onclick = ok; bc.onclick = () => done(null);
@@ -3986,7 +3996,7 @@ initDrawAndEditMenus();
             bo.onclick = () => d.remove();
         } catch (e) { try { console.log(msg); } catch (_) {} }
     };
-    window.SC_ask = (m, d) => ask(m, d, {});
+    window.SC_ask = (m, d, o) => ask(m, d, o || {});
     window.SC_askNum = (m, d, o) => ask(m, d, Object.assign({ num: true }, o || {}));
 })();
 

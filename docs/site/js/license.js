@@ -40,6 +40,9 @@
         return r.json();
     }
 
+    /* v3928 (Main 26 Dec 21:45): the license gate was English-only in Arabic mode. Text only - same markup, size and place;
+   the lock itself, the key check and every condition are untouched. Technical forms such as SCP-... stay as they are. */
+function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() === 'ar') ? ar : en; } catch (e) { return en; } }
     function lockScreen(title, msg, showKeyInput, onActivate) {
         const old = document.querySelector('.sc-gate');
         if (old) old.remove();
@@ -49,7 +52,7 @@
             '<div class="sc-gate-box">' +
             '<h2>' + title + '</h2>' +
             '<p>' + msg + '</p>' +
-            (showKeyInput ? '<input id="scLicKey" type="text" placeholder="License key (SCP-...)" autocomplete="off">' : '') +
+                        (showKeyInput ? '<input id="scLicKey" type="text" placeholder="' + SC_licAr('License key (SCP-...)', 'مفتاح الترخيص (SCP-...)') + '" autocomplete="off">' : '') + +
             '<div class="sc-gate-err" id="scLicErr"></div>' +
             (showKeyInput ? '<button id="scLicBtn">ACTIVATE</button>' : '') +
             '</div>';
@@ -93,9 +96,9 @@
                 setLicense(Object.assign({}, lic, { token: d.token, exp: d.exp }));
             } else if (d.status === 'disabled' || d.status === 'invalid_key' || d.status === 'device_mismatch' || d.status === 'invalid_token') {
                 setLicense(null);
-                lockScreen('License locked', 'This copy was disabled or signed out. Enter a valid license key.', true, key => activate(base, key, appVersion));
+                lockScreen(SC_licAr('License locked', 'الترخيص موقوف'), SC_licAr('This copy was disabled or signed out. Enter a valid license key.', 'تم تعطيل هذه النسخة أو تسجيل الخروج منها. أدخل مفتاح ترخيص صالحًا.'), true, key => activate(base, key, appVersion));
             } else if (d.status === 'expired') {
-                lockScreen('License expired', 'Contact the owner to renew.', true, key => activate(base, key, appVersion));
+                lockScreen(SC_licAr('License expired', 'انتهى الترخيص'), SC_licAr('Contact the owner to renew.', 'تواصل مع المالك للتجديد.'), true, key => activate(base, key, appVersion));
             }
         } catch (e) { /* offline: local expiry check below still applies */ }
     }
@@ -117,7 +120,7 @@
         const lic = getLicense();
 
         if (!lic) {
-            lockScreen('JannahCAD', 'Enter your license key to activate this device.', true, key => activate(base, key, appVersion));
+            lockScreen('JannahCAD', SC_licAr('Enter your license key to activate this device.', 'أدخل مفتاح الترخيص لتنشيط هذا الجهاز.'), true, key => activate(base, key, appVersion));
             return;
         }
         if (Date.now() > lic.exp) {
@@ -130,7 +133,7 @@
                     return;
                 }
             } catch (e) {}
-            lockScreen('Go online to continue', 'The offline period ended. Connect once to revalidate your license.', true, key => activate(base, key, appVersion));
+            lockScreen(SC_licAr('Go online to continue', 'اتصل بالإنترنت للمتابعة'), SC_licAr('The offline period ended. Connect once to revalidate your license.', 'انتهت فترة العمل دون اتصال. اتصل مرة واحدة لإعادة التحقق من الترخيص.'), true, key => activate(base, key, appVersion));
             return;
         }
         scheduleHeartbeat(base, appVersion);

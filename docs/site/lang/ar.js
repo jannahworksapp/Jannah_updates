@@ -104,7 +104,7 @@ SC_LANGPACK("ar",{
 "ITEM DELETED": "تم حذف العنصر",
 "ITEM MOVED": "تم نقل العنصر",
 "TEXT ADDED": "تمت إضافة النص",
-"LEADER ADDED": "تمت إضافة خط الإشارة",
+"LEADER ADDED": "تمت إضافة سهم التوضيح",
 "RECTANGLE CREATED": "تم إنشاء المستطيل",
 "POLYLINE CLOSED": "تم إغلاق الخط المتعدد",
 "POLYLINE SAVED": "تم حفظ الخط المتعدد",
