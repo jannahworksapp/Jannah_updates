@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3902",
+  "releaseNotes": "v3902: the SELECT button enters selection on the first tap and leaves it on the next, PAN returns to panning, and the lit icon follows the mode; a running command now draws its live preview (rubber band, distance, crosshair, snap marker) while the finger moves, and the snap search runs during the move. Settled picture unchanged.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282,
+  "version": "v3902"
+}
