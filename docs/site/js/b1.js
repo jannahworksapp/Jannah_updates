@@ -3180,6 +3180,8 @@ toolHandlers.set('trimLine', pt => {
     if (SC_tol.below(tHigh, 1 - SC_tol.M.PARAM)) rem.push(mk(ptAt(tHigh), { e: target.p2.e, n: target.p2.n, z: target.p2.z || 0 }));
     entities.splice(idx, 1, ...rem);
     (typeof selectedIndices !== 'undefined') && selectedIndices.clear();
+    /* v3940 (Main 27 Dec 00:24): the trim line is the same pattern as the other completion lines - «تم: » then the
+       command's own short name. English is the same string as before. */
     cmdPrompt.innerText = 'LINE TRIMMED';
 });
 

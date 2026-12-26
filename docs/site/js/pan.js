@@ -91,7 +91,11 @@
                 return prev.apply(this, arguments);
             }
             stepPoints = stepPoints.slice(0, -1);
-            cmdPrompt.innerText = 'UNDO: last point removed (' + stepPoints.length + ' kept). Pick the next point.';
+            /* v3938 (Main 27 Dec 00:05): the undo line was English, so the language pack translated only the part after
+               'UNDO: ' and the user saw a mixed line. The Arabic wording is the one already used in js/b4.js:1510. */
+            cmdPrompt.innerText = window.SC_one
+                ? window.SC_one('تراجع: حُذفت آخر نقطة (' + stepPoints.length + ' متبقية). اختر النقطة التالية.', 'UNDO: last point removed (' + stepPoints.length + ' kept). Pick the next point.')
+                : 'UNDO: last point removed (' + stepPoints.length + ' kept). Pick the next point.';
             render();
             return;
         }

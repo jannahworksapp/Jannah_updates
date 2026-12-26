@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3936';
+window.SC_VERSION = 'v3941';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7065,7 +7065,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     ['RECT [1/2]: Pick 1st corner','مستطيل [١/٢]: حدّد الركن الأول'],
     ['ROT-RECT [1/3]: Pick Base Start','مستطيل مائل [١/٣]: حدّد بداية القاعدة'],
     ['CIRCLE [1/2]: Pick CENTER point','دائرة [١/٢]: حدّد المركز'],
-    ['CIRCLE-DIA [1/2]: Pick 1st Diameter Pt','دائرة بقطر [١/٢]: حدّد أول نقطة للقطر'],
+    ['CIRCLE-DIA [1/2]: Pick 1st Diameter Pt','دائرة بالقطر [١/٢]: حدّد أول نقطة للقطر'],
     ['ARC [1/3]: Pick Start Point','قوس [١/٣]: حدّد نقطة البداية'],
     ['OFFSET: Tap near a Line to offset','إزاحة: اضغط قرب خط لإزاحته'],
     ['LEADER [1/2]: Pick Arrow Tip Point','سهم ملاحظة [١/٢]: حدّد طرف السهم'],

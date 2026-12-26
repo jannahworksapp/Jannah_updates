@@ -952,7 +952,16 @@ function handleFileImport(input) {
             if (fname.endsWith('.xyz')) SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'XYZ' }), 'XYZ');
             else SC_importEntities(SC_fmt.parseDelimited(dc, { delim: 'space', order: 'PENZC' }), 'PTS');
         } else {
-            window.SC_commentLines = 0; parseImportedText(content);
+            window.SC_commentLines = 0;
+            /* v3938 (Main 27 Dec 00:05): a corrupt text file was read to nothing and the import sheet stayed open with no
+               word to the user. The message is the same one File > Open already shows (window.SC_failedImport), and the
+               sheet closes so the board is visible again. */
+            const _n0 = entities.length;
+            try { parseImportedText(content); } catch (_e) { }
+            if (entities.length === _n0) {
+                try { if (window.SC_failedImport) window.SC_failedImport(file.name, true); } catch (_e) { }
+                try { closeModal(); } catch (_e) { }
+            }
         }
     };
     reader.readAsText(file);

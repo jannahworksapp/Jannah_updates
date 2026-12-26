@@ -1670,7 +1670,30 @@ function finishCycle() {
                        title inside it by its prefix rule but left 'DONE: ' English, so Arabic showed a mixed line.
                        The prefix now comes out in the UI language; English is the same string as before. */
                     const _arUi = (function () { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (_) { return false; } })();
-                    const _done = (_arUi ? 'تم: ' : 'DONE: ') + repState.title;
+                    /* v3937 (Main 26 Dec 23:57): the stamp shows the command's own Arabic name. The language pack only
+                       knows a few of the command titles, so Line/Circle/Arc/Rectangle/Point stayed English inside an
+                       Arabic line. The name now comes from the same command table the panels and the first step hint
+                       use (window.SC_arLabel, the panel row's own word); a title the pack already translates fully is kept, and the
+                       English UI is untouched. */
+                    let _ttl = repState.title;
+                    if (_arUi) {
+                        const _p = (window.SC_t ? window.SC_t(_ttl) : _ttl);
+                        const _hasAr = /[\u0600-\u06FF]/;
+                        /* v3938 (Main 27 Dec 00:05): the stamp always shows the same word as the command panel row - the user
+                           knows the command by the button they saw, so Leader shows «سهم توضيح» and Rotated Rect shows
+                           «شكل مائل ب ٣ نقاط». The pack text is only the fallback when the panel has no Arabic word. */
+                        const _lbl0 = (window.SC_arLabel && window.SC_arLabel(_ttl)) || '';
+                        if (_lbl0 && _hasAr.test(_lbl0)) { _ttl = _lbl0; }
+                        else if (_p !== _ttl && _hasAr.test(_p) && !/[A-Za-z]/.test(_p)) { _ttl = _p; }
+                        else {
+                            /* the exact word the command panel row shows */
+                            const _lbl = (window.SC_arLabel && window.SC_arLabel(_ttl)) || '';
+                            if (_lbl && _hasAr.test(_lbl)) { _ttl = _lbl; }
+                            else if (window.SC_AR_SHEET && window.SC_AR_SHEET[_ttl] && _hasAr.test(String(window.SC_AR_SHEET[_ttl]))) { _ttl = window.SC_AR_SHEET[_ttl]; }
+                            else { _ttl = _p; }
+                        }
+                    }
+                    const _done = (_arUi ? 'تم: ' : 'DONE: ') + _ttl;
                     const _put = () => { try { const c = String(cmdPrompt.innerText || ''); if (c === _done) return; if (/\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(c)) return; cmdPrompt.innerText = _done; } catch (_) { } };
                     _put(); try { setTimeout(_put, 0); setTimeout(_put, 120); setTimeout(_put, 320); setTimeout(_put, 700); setTimeout(_put, 1200); } catch (_) { }
                 }
@@ -1730,7 +1753,12 @@ function finishCycle() {
                 cmd('⛓', 'Join', 'Join lines and open polylines whose ends touch into one polyline', () => window.SC_joinCmd()),
                 cmd('✂️', 'Trim Line', 'Cut part of a line', () => activateTool('trimLine', 'TRIM: Tap line segment part to trim')),
                 cmd('⤢', 'Extend Line', 'Stretch a line end', () => activateTool('extendLine', 'EXTEND: Tap near line end to extend')),
-                cmd('🔢', 'Precision (decimals)', 'Decimals shown for E/N, distances, areas: tap to cycle 0-6 (display only)', () => { cyclePrecision(); const m = 'Precision: ' + PRECISION + ' decimals (display only)'; try { cmdPrompt.innerText = m; if (typeof toast === 'function') toast(m); } catch (e) {} }),
+                cmd('🔢', 'Precision (decimals)', 'Decimals shown for E/N, distances, areas: tap to cycle 0-6 (display only)', () => { cyclePrecision();
+                /* v3939 (Main 27 Dec 00:10): only the 4-decimals line had a translation, so the second tap dropped the Arabic
+                   and showed English. The Arabic line is built from the same words as the existing one; English unchanged. */
+                const _d = String(PRECISION), _arD = '٠١٢٣٤٥٦٧٨٩'[_d] || _d;
+                const m = (window.SC_one ? window.SC_one('الدقة: ' + _arD + ' منازل عشرية (للعرض فقط)', 'Precision: ' + _d + ' decimals (display only)') : ('Precision: ' + _d + ' decimals (display only)'));
+                try { cmdPrompt.innerText = m; if (typeof toast === 'function') toast(m); } catch (e) {} }),
                 cmd('🏷️', 'Toggle Labels', 'Show/hide point names', () => { showLabels = !showLabels; try { window.SC_setPref('showLabels', showLabels); } catch (_) {} render(); }),
                 cmd('↩️', 'Undo', 'Step back', () => undo()),
                 cmd('🗑️', 'Delete Item / ID Tag', 'Remove items', () => activateTool('delete', 'DELETE: Tap near item or ID tag')),

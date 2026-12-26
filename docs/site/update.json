@@ -1,5 +1,5 @@
 {
-  "version": "v3936",
+  "version": "v3941",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3936: the completion line of a command now shows its prefix in the UI language. In Arabic the repeat stamp read «DONE: مستطيل مائل (3 نقط)»; it now reads «تم: مستطيل مائل (3 نقط)». English is unchanged («DONE: Rotated Rect (3-Pts)»). No button, row, size, place or other text changes."
+  "releaseNotes": "v3941: the trim command's completion line is «تم: قص» in the Arabic UI. The line came from the Arabic language pack (i18n/ar.json, key line_trimmed_414) and read «تم Trim للخط»; the pack value and the JS label table now both say «تم: قص». English is unchanged (LINE TRIMMED). Measured on 360x800 from the command bar: type «قص», tap the right part of a line, the line is cut at the crossing (-10,10)->(10,10) becomes (-10,10)->(0,10) and the prompt reads «تم: قص». No button, row, size or place changes."
 }
