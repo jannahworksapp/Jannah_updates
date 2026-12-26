@@ -3,6 +3,39 @@
 // when one is waiting it is activated ONLY at a safe moment (no command running, no dialog open,
 // no touch in the last 4 s), the project is saved first, and the existing controllerchange reload runs.
 (function () {
+    /* v3910 (owner 26 Dec, two screenshots): the new-version bar sat at top:0 and covered the whole top button row
+       (text, size, colour, previous, undo, redo, add, all, last). It now sits INSIDE the drawing area, above the bottom
+       stack, computed from the live canvas rect - no row is moved, no button is covered, and it re-places itself on
+       resize. Tapping the bar (not its UPDATE button) closes it and it does not come back for the same version. */
+    try {
+                if (!window.SC_placeVerBar) window.SC_placeVerBar = function (bar) {
+            const place = function () {
+                try {
+                    const h = bar.offsetHeight || 64, vh = window.innerHeight || 800;
+                    const sel = 'button,.sc-tb,.sc-dk,.sc-hm-btn,.sc-chip,[role=button],.sc-hm-tab,.sc-st,.sc-hm-fab';
+                    const rects = [].slice.call(document.querySelectorAll(sel))
+                        .map(function (e) { const r = e.getBoundingClientRect(); return r; })
+                        .filter(function (r) { return r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < vh; })
+                        .map(function (r) { return { t: r.top, b: r.bottom }; })
+                        .sort(function (a, b) { return a.t - b.t; });
+                    let best = null, y = 0;
+                    const edges = rects.concat([{ t: vh, b: vh }]);
+                    for (let i = 0; i < edges.length; i++) {
+                        const s = edges[i];
+                        const gap = s.t - y;
+                        if (gap >= h + 8 && (!best || gap > best.gap)) best = { y: Math.round(y + (gap - h) / 2), gap: gap };
+                        if (s.b > y) y = s.b;
+                    }
+                    if (best) { bar.style.bottom = 'auto'; bar.style.top = best.y + 'px'; }
+                    else { bar.style.bottom = 'auto'; bar.style.top = Math.round(vh * 0.35) + 'px'; }
+                } catch (_) { }
+            };
+            place();
+            try { window.addEventListener('resize', place); window.addEventListener('orientationchange', place); } catch (_) { }
+            setTimeout(place, 250); setTimeout(place, 900);
+        };
+    } catch (_) { }
+
     if (!('serviceWorker' in navigator)) return;
     let lastTouch = Date.now(), pending = false, told = false, regRef = null;
     ['touchstart', 'mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { lastTouch = Date.now(); }, true));
@@ -113,15 +146,22 @@
     }
     function apply(reg) {
         pending = true;
+        /* v3910 (owner 26 Dec 17:29): NO bar, ever. The update starts only from the Update icon, which already carries a
+           small red dot when a new version is available (home.js: window.SC_updAvail). Nothing covers or shifts any button. */
+        try { window.SC_updAvail = window.SC_updAvail || 'new'; } catch (_) { }
+        try { if (window.SC_homeRender) window.SC_homeRender(); } catch (_) { }
+        return;
+
         if (document.getElementById('scNewVerBar')) return;
+        try { if (localStorage.getItem('sc_upd_bar_gone') === String(window.SC_updAvail || window.SC_VERSION || '')) return; } catch (_) { }
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        const sp = document.createElement('span'); sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة' : 'A new version is ready';
         // Play compliance: disclose the download size BEFORE the user starts the download.
         try {
             fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
                 const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
-                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+                if (mb > 0) sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة: التنزيل ' + mb + ' ميجا' : 'New version ready: download ' + mb + ' MB';
             }).catch(() => {});
         } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
@@ -131,7 +171,10 @@
             goUpdate();
         };
         bar.appendChild(sp); bar.appendChild(bt); document.body.appendChild(bar);
+        try { window.SC_placeVerBar && window.SC_placeVerBar(bar); } catch (_) { }
+        try { bar.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('button')) return; try { localStorage.setItem('sc_upd_bar_gone', String(window.SC_updAvail || window.SC_VERSION || '')); } catch (_) { } bar.remove(); }); } catch (_) { }
     }
+    try { window.SC_showVerBar = apply; } catch (_) { }
     function watch(reg) {
         regRef = reg;
         if (reg.waiting) apply(reg);
@@ -146,9 +189,12 @@
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
         pending = true;
+        try { window.SC_updAvail = window.SC_updAvail || 'new'; } catch (_) { }
+        try { if (window.SC_homeRender) window.SC_homeRender(); } catch (_) { }
+        return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        const sp = document.createElement('span'); sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة' : 'A new version is ready';
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;font-size:14px;';
         bt.onclick = () => {
             if (window.SC_dirty && !window.SC_updOK && window.SC_askSave) { window.SC_askSave(() => { window.SC_updOK = true; bt.onclick(); }, null); return; }
@@ -158,6 +204,8 @@
             (window.SC_verText ? window.SC_verText() : fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' }).then(r => r.text())).then(t => { const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/); const w = updPick(window.SC_updAvail, m && m[1] ? m[1] : ''); if (w) { try { sessionStorage.setItem('sc_upd_want', w); } catch (_) {} } }).catch(() => {}).then(go);
         };
         bar.appendChild(sp); bar.appendChild(bt); document.body.appendChild(bar);
+        try { window.SC_placeVerBar && window.SC_placeVerBar(bar); } catch (_) { }
+        try { bar.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('button')) return; try { localStorage.setItem('sc_upd_bar_gone', String(window.SC_updAvail || window.SC_VERSION || '')); } catch (_) { } bar.remove(); }); } catch (_) { }
     });
     navigator.serviceWorker.getRegistration().then(reg => { if (reg) watch(reg); }).catch(() => {});
     // v252: the bar must appear from a WAITING worker (a new version never activates itself any more),

@@ -1,5 +1,5 @@
 {
-  "version": "v3905",
+  "version": "v3911",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -90,7 +90,6 @@
     "js/newproj.js",
     "js/notes.js",
     "js/numnorm.js",
-    "js/ocr.js",
     "js/openall.js",
     "js/openfile.js",
     "js/ortho.js",
@@ -135,14 +134,7 @@
     "vendor/cadkit/cadkit_wasm_bg.wasm",
     "vendor/libredwg/dist/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.js",
-    "vendor/libredwg/wasm/libredwg-web.wasm",
-    "vendor/tess/CORE-LICENSE-Apache-2.0.txt",
-    "vendor/tess/eng.traineddata.gz",
-    "vendor/tess/tesseract-core-simd-lstm.wasm.js",
-    "vendor/tess/tesseract.min.js",
-    "vendor/tess/tesseract.min.js.LICENSE.txt",
-    "vendor/tess/worker.min.js",
-    "vendor/tess/worker.min.js.LICENSE.txt"
+    "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3905: the imported-points line names the source in Arabic (جدول / ملف) instead of the English word; format names such as DXF, DWG and OCR stay as they are. English mode unchanged."
+  "releaseNotes": "v3911: OCR import removed - the Tesseract engine and its 6.1 MB of vendor files are gone and the OCR entry is off the import menu; the update bar is removed; the font, circle and angle commands now report تم: when they finish; the point and grip lines are in Arabic. File, text, CSV, DXF and DWG imports unchanged. English mode unchanged."
 }

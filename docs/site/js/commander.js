@@ -241,7 +241,6 @@
             cmd('📂', 'Open File / فتح ملف', 'Pick a DXF, CSV, TXT, SDR, PNT, project', () => { if (window.SC_openFile) window.SC_openFile(); }),
             cmd('📥', 'Import File', 'CSV, TXT, GSI, SDR, KML, DXF, .scad', () => openDynamicModal('import')),
             cmd('📋', 'Import Text (Paste)', 'Paste points from WhatsApp', () => { openDynamicModal('import'); }),
-            cmd('🖼', 'Import from image (OCR)', 'Read a point table from a screenshot or photo, review, then add', () => window.SC_openOcr()),
             cmd('🌍', 'Export Google Earth (.KML)', 'For Earth / Maps.me', () => { openDynamicModal('export'); }),
             cmd('📊', 'Export Excel (.CSV)', 'Point table', () => { openDynamicModal('export'); }),
             cmd('📐', 'Export AutoCAD (.DXF)', 'CAD drawing', () => { openDynamicModal('export'); }),

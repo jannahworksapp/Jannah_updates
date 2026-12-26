@@ -124,7 +124,7 @@
         fp = { x: t.clientX, y: t.clientY };
         const w = worldAt(t.clientX, t.clientY, drag.g, drag.idx);
         readout = apply(ent, drag.orig, drag.g, w.e, w.n) + (readoutSnap ? '  [' + readoutSnap + ']' : '');
-        try { cmdPrompt.innerText = 'GRIP: ' + readout; } catch (_) {}
+        try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'مقبض: ' : 'GRIP: ') + readout; } catch (_) {}
         render();
     }, { capture: true, passive: false });
     canvas.addEventListener('touchend', e => {
@@ -136,7 +136,7 @@
         else if (d.place) {
             const ct = e.changedTouches.item(0), w = worldAt(ct.clientX, ct.clientY, d.g, d.idx);
             saveHistory(); if (window.SC_cow) window.SC_cow(d.idx); readout = apply(ent, d.orig, d.g, w.e, w.n); // v3556: copy-on-write
-            hot = null; pill(); try { cmdPrompt.innerText = 'GRIP PLACED: ' + readout + '  (Undo restores)'; } catch (_) {} readout = '';
+            hot = null; pill(); try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم تحريك المقبض: ' + readout + ' (التراجع يستعيد)' : 'GRIP PLACED: ' + readout + '  (Undo restores)'); } catch (_) {} readout = '';
         } else if (d.wasHot) { hot = null; pill(); try { cmdPrompt.innerText = 'GRIP CANCELLED'; } catch (_) {} }
         window.SC_skipTap = true;
         render();

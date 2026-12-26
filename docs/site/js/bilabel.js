@@ -198,7 +198,7 @@
         [/^NOTHING IMPORTED from (.+?)( \(refused\))?$/, (m, f, r) => 'لم يتم استيراد شيء من ' + f + (r ? ' (مرفوض)' : '')],
         [/^(\d+) items imported from (.+) \(not saved yet - tap Save\)$/, (m, n, f) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' من ' + f + ' (لم يُحفظ بعد - اضغط حفظ)'],
         [/^OPENED (.+): (\d+) items(.*)$/, (m, nm, n, t) => 'تم الفتح ' + nm + ': ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + tailAr(t)],
-        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'POINT: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
+        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'نقطة: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
         [/^GSI: observations \(Hz\/V\/Distance\) or unsupported word layout - nothing imported$/, 'GSI: الملف مشاهدات (زوايا/مسافات) أو كلمات غير مدعومة - لم يُستورد شيء'],
         [/^COLUMN CHECK: cannot fix the column order - nothing imported \(add a header row: ID, E, N, Z, Code\)$/, 'فحص الأعمدة: تعذّر تحديد ترتيب الأعمدة - لم يُستورد شيء (أضف سطر عناوين: ID, E, N, Z, Code)'],
     ];

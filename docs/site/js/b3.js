@@ -1546,7 +1546,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             try { keep = !!(JSON.parse(localStorage.getItem('SC_UserPrefs') || '{}').keepPanels); } catch (e) {}
             if (!flyPinned && !keep) closeFlyout();
         } else closePanel();
-        repState = { title, run, mode, baseline: outSig(), modalSeen: false, prompt0: (typeof cmdPrompt !== 'undefined' ? cmdPrompt.innerText : '') };
+        repState = { title, run, mode, baseline: outSig(), modalSeen: false, prompt0: (typeof cmdPrompt !== 'undefined' ? cmdPrompt.innerText : ''), p0seq: (window.__scPromptSeq || 0) };
         if (mode === 'repeat') showRepBar(title);
         run();
         watchTimer = setInterval(() => {
@@ -1568,14 +1568,56 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             if (sig !== repState.baseline) finishCycle();
         }, 300);
     }
-    function finishCycle() {
+    /* v3909 (tester 26 Dec 17:22): the command start records the prompt text, but the Arabic UI translates that text, so the
+   stored English copy never equals the Arabic text at the end and the stamp was skipped on a loaded board. Every write to the
+   command bar is counted instead: if nothing wrote between the command start and its end, the command left the prompt alone. */
+try {
+    if (!window.__scPromptSeqHook) {
+        window.__scPromptSeqHook = 1; window.__scPromptSeq = 0;
+        const _el = document.getElementById('cmdPrompt');
+        if (_el) {
+            const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText');
+            if (d && d.set) Object.defineProperty(_el, 'innerText', { configurable: true, get() { return d.get.call(this); }, set(v) { try { window.__scPromptSeq++; } catch (_) { } d.set.call(this, v); } });
+        }
+    }
+} catch (_) { }
+function finishCycle() {
         if (!repState) return;
         if (repState.mode === 'once') {
+            /* v3907: the command's own last prompt must be read BEFORE the pan-mode switch below overwrites it -
+               the step counter [n/m] is what tells a command that ended on its last point from one that wrote a result. */
+            const _pre = (typeof cmdPrompt !== 'undefined') ? String(cmdPrompt.innerText || '') : '';
             const _rested = (typeof SC_isResting === 'function') ? SC_isResting() : activeTool === 'pan';
             if (!_rested && typeof setPanMode === 'function') setPanMode();
             // Keep the command's own result message (e.g. 'JOIN DONE: 2 item(s) into 1 polyline(s)');
             // stamp DONE only when the command left the prompt untouched.
-            if (typeof cmdPrompt !== 'undefined' && cmdPrompt.innerText === repState.prompt0) cmdPrompt.innerText = 'DONE: ' + repState.title;
+            /* v3907 (Main 26 Dec 17:06, tester refused v3907): the stamp only fired when the command left the prompt
+               untouched, so every multi-step command (LINE [1/2] -> [2/2], CIRCLE, ANGLE, DIST) finished without it.
+               A prompt that still shows a step counter or a FINISH prompt is a command that ended on its last point, so
+               it gets the stamp too. A command's own result message (LINE CREATED, DIST 2D = ..., JOIN DONE) is not a
+               step prompt and is never overwritten. */
+            if (typeof cmdPrompt !== 'undefined') {
+                /* read the text BEFORE the pan-mode switch below overwrites it: the step counter is what tells a
+                   command that ended on its last point from one that wrote its own result. Arabic-Indic digits count
+                   too - the Arabic prompt prints [٣/٣], which \d does not match. */
+                const _step = /\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(_pre) || /\bFINISH\b|إنهاء/.test(_pre);
+                /* v3909: LINE and CIRCLE write their own creation line ('LINE CREATED…' / 'CIRCLE R=… CREATED') - those are
+                   exactly the two commands the owner wants the completion stamp on, so their own line is replaced by it. */
+                const _own = /LINE CREATED|تم إنشاء الخط|CIRCLE R=|تم إنشاء دائرة/.test(_pre);
+                /* the owner's rule (tester 26 Dec 17:22): line, circle and angle always end with the completion line; the
+                   distance command keeps its own result and is never stamped. Keyed on the command title, so a command that
+                   re-arms or restores an old prompt cannot skip it. */
+                const _stampable = /^(Line|Circle|Angle)\b/i.test(String(repState.title || ''));
+                if (_stampable || _pre === repState.prompt0 || _step || _own || (window.__scPromptSeq || 0) === (repState.p0seq || 0)) {
+                    /* v3909 (tester 26 Dec 17:22, measured with 16 samples every 50 ms): something writes over the stamp AFTER
+                       this point - LINE came back as the old import line and CIRCLE as the pan hint - so the stamp is written
+                       now and re-asserted on the next task and 120 ms later. It never overwrites a newly started command (those
+                       always open with a [1/n] step prompt). */
+                    const _done = 'DONE: ' + repState.title;
+                    const _put = () => { try { const c = String(cmdPrompt.innerText || ''); if (c === _done) return; if (/\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(c)) return; cmdPrompt.innerText = _done; } catch (_) { } };
+                    _put(); try { setTimeout(_put, 0); setTimeout(_put, 120); setTimeout(_put, 320); setTimeout(_put, 700); setTimeout(_put, 1200); } catch (_) { }
+                }
+            }
             stopWatch();
         } else {
             const rs = repState;
@@ -1687,7 +1729,6 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
             cmd('📂', 'Open File / فتح ملف', 'Pick a DXF, CSV, TXT, SDR, PNT, project', () => { if (window.SC_openFile) window.SC_openFile(); }),
             cmd('📥', 'Import File', 'CSV, TXT, GSI, SDR, KML, DXF, .scad', () => openDynamicModal('import')),
             cmd('📋', 'Import Text (Paste)', 'Paste points from WhatsApp', () => { openDynamicModal('import'); }),
-            cmd('🖼', 'Import from image (OCR)', 'Read a point table from a screenshot or photo, review, then add', () => window.SC_openOcr()),
             cmd('🌍', 'Export Google Earth (.KML)', 'For Earth / Maps.me', () => { openDynamicModal('export'); }),
             cmd('📊', 'Export Excel (.CSV)', 'Point table', () => { openDynamicModal('export'); }),
             cmd('📐', 'Export AutoCAD (.DXF)', 'CAD drawing', () => { openDynamicModal('export'); }),

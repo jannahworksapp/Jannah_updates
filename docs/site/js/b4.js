@@ -7,6 +7,39 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
 // Bilingual labels: the English label stays as it is; a small Arabic line is drawn under it (CSS ::after from data-ar).
 // Text content is never changed, so layout, ids and every handler stay the same. Matches the exact English label only.
 (function () {
+    /* v3910 (owner 26 Dec, two screenshots): the new-version bar sat at top:0 and covered the whole top button row
+       (text, size, colour, previous, undo, redo, add, all, last). It now sits INSIDE the drawing area, above the bottom
+       stack, computed from the live canvas rect - no row is moved, no button is covered, and it re-places itself on
+       resize. Tapping the bar (not its UPDATE button) closes it and it does not come back for the same version. */
+    try {
+                if (!window.SC_placeVerBar) window.SC_placeVerBar = function (bar) {
+            const place = function () {
+                try {
+                    const h = bar.offsetHeight || 64, vh = window.innerHeight || 800;
+                    const sel = 'button,.sc-tb,.sc-dk,.sc-hm-btn,.sc-chip,[role=button],.sc-hm-tab,.sc-st,.sc-hm-fab';
+                    const rects = [].slice.call(document.querySelectorAll(sel))
+                        .map(function (e) { const r = e.getBoundingClientRect(); return r; })
+                        .filter(function (r) { return r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < vh; })
+                        .map(function (r) { return { t: r.top, b: r.bottom }; })
+                        .sort(function (a, b) { return a.t - b.t; });
+                    let best = null, y = 0;
+                    const edges = rects.concat([{ t: vh, b: vh }]);
+                    for (let i = 0; i < edges.length; i++) {
+                        const s = edges[i];
+                        const gap = s.t - y;
+                        if (gap >= h + 8 && (!best || gap > best.gap)) best = { y: Math.round(y + (gap - h) / 2), gap: gap };
+                        if (s.b > y) y = s.b;
+                    }
+                    if (best) { bar.style.bottom = 'auto'; bar.style.top = best.y + 'px'; }
+                    else { bar.style.bottom = 'auto'; bar.style.top = Math.round(vh * 0.35) + 'px'; }
+                } catch (_) { }
+            };
+            place();
+            try { window.addEventListener('resize', place); window.addEventListener('orientationchange', place); } catch (_) { }
+            setTimeout(place, 250); setTimeout(place, 900);
+        };
+    } catch (_) { }
+
     const AR = {
         'Select': 'تحديد', 'Pan': 'تحريك', 'Undo': 'تراجع', 'Redo': 'إعادة', 'Zoom All': 'الكل', 'Redraw': 'إعادة رسم',
         'ID POINT': 'إحداثي', 'DIST': 'مسافة', 'Home': 'الرئيسية', 'Draw': 'رسم', 'Edit': 'تعديل', 'Measure': 'قياس', 'Meas.': 'قياس',
@@ -167,6 +200,32 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         .replace(/ \| DUPLICATE IDS: (\d+) \((.+)\)$/g, (m, x, ids) => ' | أرقام مكررة: ' + x + ' (' + ids.replace(/ x(\d+)/g, ' ×$1') + ')')
         .replace(/ \| NOT IMPORTED: (.+)$/g, (m, x) => ' | غير مستورد: ' + arParts(x));
     const PRFULL = [
+    /* v3907 (Main 26 Dec 16:53, measured on v3905): the draw / measure / edit path still carried English in the Arabic
+       UI - the DONE stamp, the grip-placed line, the two distance starts, both distance results and the "both points"
+       inside the Z-missing sentence. Words change; numbers, units and the acronyms (2D, 3D, dE, dN, dZ, Z) stay Latin,
+       and English mode is untouched because this table is the Arabic one. */
+    [/^DONE: (.+)$/, (m, t) => {
+        const s = String(t).trim();
+        const MAP = { 'LINE': 'خط', 'CIRCLE': 'دائرة', 'ARC': 'قوس', 'RECTANGLE': 'مستطيل', 'POLYLINE': 'خط متعدد', 'POINT': 'نقطة', 'TEXT': 'نص', 'LEADER': 'سهم توضيح', 'MOVE': 'تحريك', 'COPY': 'نسخ', 'ROTATE': 'تدوير', 'SCALE': 'تحجيم', 'OFFSET': 'إزاحة', 'TRIM': 'قص', 'EXTEND': 'تمديد', 'ERASE': 'حذف', 'DELETE': 'حذف', 'JOIN': 'دمج', 'MIRROR': 'مرايا', 'ARRAY': 'مصفوفة', 'HATCH': 'تهشير', 'DIMENSION': 'بُعد', 'MEASURE': 'قياس', 'DIST': 'مسافة', 'ANGLE': 'زاوية', 'AREA': 'مساحة', 'STRETCH': 'تمديد', 'BREAK': 'قطع', 'EXPLODE': 'تفكيك', 'PASTE': 'لصق' };
+        const PAR = { '2-Pts / Snap': 'نقطتان / التقاط', '2-Pts': 'نقطتان', '3-Pts': 'ثلاث نقاط', '3-Pts DMS': 'ثلاث نقاط د/ق/ث', 'Center+R': 'مركز + نصف قطر', 'Center+2Pts': 'مركز + نقطتان', 'Center+Radius': 'مركز + نصف قطر', 'Radius': 'نصف قطر', 'Diameter': 'قطر', 'Undo restores': 'التراجع يستعيد' };
+        let base = s, par = '';
+        const pm = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(s);
+        if (pm) { base = pm[1].trim(); par = pm[2].trim(); }
+        const head = ((/^[A-Za-z][A-Za-z-]*/.exec(base) || [''])[0]).toUpperCase();
+        const ar = MAP[head] || '';
+        if (!ar) return m;
+        return 'تم: ' + ar + base.slice(head.length) + (par ? ' (' + (PAR[par] || par) + ')' : '');
+    }],
+    [/[\u200e\u200f\u2066-\u2069]*GRIP[\s\u00a0]+PLACED[\u200e\u200f\u2066-\u2069]*: ([\s\S]*)$/, (m, t) => 'تم تحريك المقبض: ' + String(t).replace(/[\s\u200e\u200f]*\(?Undo restores\)?[\s\u200e\u200f]*$/, '').trim() + ' (التراجع يستعيد)'],
+    [/^2D DIST \[1\/2\]: Pick 1st Point$/, 'مسافة أفقية [١/٢]: اختر النقطة الأولى'],
+    [/^DIST 2D \[2\/2\]: Pick 2nd point$/, 'مسافة أفقية [٢/٢]: اختر النقطة الثانية'],
+    [/^3D DIST \[1\/2\]: Pick 1st Point$/, 'مسافة مائلة [١/٢]: اختر النقطة الأولى'],
+    [/^DIST 3D \(SLOPE\) \[2\/2\]: Pick 2nd point$/, 'مسافة مائلة [٢/٢]: اختر النقطة الثانية'],
+    [/^DIST 2D \[1\/2\]: Pick 1st point$/, 'مسافة أفقية [١/٢]: اختر النقطة الأولى'],
+    [/^DIST 3D \(SLOPE\) \[1\/2\]: Pick 1st point$/, 'مسافة مائلة [١/٢]: اختر النقطة الأولى'],
+    [/^DIST 2D = (\S+) (\S+) \| Az (.+?) \| dE (\S+) dN (\S+) (\S+)\. Pick 1st point for the next, or FINISH$/, (m, d, u, az, de, dn, u2) => 'مسافة أفقية = ' + d + ' ' + (u === 'm' ? 'م' : u) + ' | السمت ' + az + ' | فرق شرق ' + de + ' فرق شمال ' + dn + ' ' + (u2 === 'm' ? 'م' : u2) + '. اختر النقطة الأولى للتالي، أو إنهاء'],
+    [/^DIST 3D = (\S+) (\S+) \| dZ (\S+) \| slope ([\d.]+)%\. Pick 1st point for the next, or FINISH$/, (m, d, u, dz, sl) => 'مسافة مائلة = ' + d + ' ' + (u === 'm' ? 'م' : u) + ' | فرق المنسوب ' + dz + ' | النسبة ' + sl + '%. اختر النقطة الأولى للتالي، أو إنهاء'],
+    [/^DIST 3D: Z is missing at (.+)\. Slope distance, dZ and slope % not computed\. Plan distance (\S+) (\S+)$/, (m, w, d, u) => 'مسافة مائلة: المنسوب Z غير موجود عند ' + ({ 'both points': 'النقطتين', 'the 1st point': 'النقطة الأولى', 'the 2nd point': 'النقطة الثانية' }[String(w).trim()] || w) + '. المسافة المائلة وفرق المنسوب والنسبة غير محسوبة. المسافة الأفقية ' + d + ' ' + (u === 'm' ? 'م' : u)],
         [/^AREA (\S+)m² CREATED \(Width=(\S+)m\)$/, (m, a, w) => 'AREA: تم إنشاء مساحة ' + a + ' م² (العرض=' + w + ' م)'],
         [/^AREA: (\d+) pts \(Tap FINISH\)$/, (m, n) => 'AREA: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' (اضغط إنهاء)'],
         [/^CHAINAGE: (\d+) pts\. Pick next point in order; FINISH shows segment and total distances in metres\.$/, (m, n) => 'CHAINAGE: ' + ARN(n, 'نقطة', 'نقطتان', 'نقاط') + '. اختر النقطة التالية بالترتيب؛ إنهاء يعرض مسافات الأجزاء والإجمالي بالمتر.'],
@@ -201,7 +260,7 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         [/^QSAVE: (.+) saved at (\d{1,2}:\d{2}:\d{2})$/, (m, nm, tt) => 'حفظ: ' + nm + ' تم الحفظ في ' + tt],
         [/^DRAFT RESTORED \((\d+) items?\)( - tap Save to keep it)?$/, (m, n, rest) => 'تمت استعادة المسودة (' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ')' + (rest ? ' - اضغط حفظ للإبقاء عليها' : '')],
         [/^EXPORTED: (.+)$/, (m, f) => 'تم التصدير: ' + f],
-        [/^IMPORT: (.+)$/, (m, x) => 'الاستيراد: ' + String(x).replace(/(\d+) items?/g, (mm, nn) => ARN(nn, 'عنصر', 'عنصران', 'عناصر'))],
+        [/^IMPORT: (.+)$/, (m, x) => 'الاستيراد: ' + tailAr(String(x).replace(/^(\d+) duplicate line\(s\) skipped$/, (mm, n) => 'تم تخطي ' + ARN(n, 'خط مكرر', 'خطان مكرران', 'خطوط مكررة')).replace(/(\d+) items?/g, (mm, nn) => ARN(nn, 'عنصر', 'عنصران', 'عناصر')))],
         [/^IMPORTED (\d+) POINTS? (\(([^)]*)\))$/, (m, n, tail, inner) => 'تم استيراد ' + n + ' نقطة (' + (({ table: 'جدول', FILE: 'ملف', file: 'ملف', TABLE: 'جدول', 'OCR, reviewed': 'OCR، مراجَع' })[String(inner).trim()] || inner) + ')'],
         [/^IMPORTED (\d+) POINTS? - REFUSED \(([^)]*)\)$/, (m, n, x) => 'تم استيراد ' + n + ' نقطة - مرفوض (' + ({ 'no valid lines': 'لا أسطر صالحة' }[x] || x) + ')'],
         [/^IMPORTED (\d+) ITEMS (\(([^)]*)\))$/, (m, n, tail, inner) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' (' + (({ table: 'جدول', FILE: 'ملف', file: 'ملف', TABLE: 'جدول', 'OCR, reviewed': 'OCR، مراجَع' })[String(inner).trim()] || inner) + ')'],
@@ -230,7 +289,7 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
         [/^NOTHING IMPORTED from (.+?)( \(refused\))?$/, (m, f, r) => 'لم يتم استيراد شيء من ' + f + (r ? ' (مرفوض)' : '')],
         [/^(\d+) items imported from (.+) \(not saved yet - tap Save\)$/, (m, n, f) => 'تم استيراد ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + ' من ' + f + ' (لم يُحفظ بعد - اضغط حفظ)'],
         [/^OPENED (.+): (\d+) items(.*)$/, (m, nm, n, t) => 'تم الفتح ' + nm + ': ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + tailAr(t)],
-        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'POINT: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
+        [/^POINT: Touch & drag crosshair \(Auto-Snap ON\)$/, 'نقطة: المس واسحب علامة التقاطع (الالتقاط التلقائي مفعّل)'],
         [/^GSI: observations \(Hz\/V\/Distance\) or unsupported word layout - nothing imported$/, 'GSI: الملف مشاهدات (زوايا/مسافات) أو كلمات غير مدعومة - لم يُستورد شيء'],
         [/^COLUMN CHECK: cannot fix the column order - nothing imported \(add a header row: ID, E, N, Z, Code\)$/, 'فحص الأعمدة: تعذّر تحديد ترتيب الأعمدة - لم يُستورد شيء (أضف سطر عناوين: ID, E, N, Z, Code)'],
     ];
@@ -710,7 +769,7 @@ window.SC_arExtra = {"Plot Point (Coordinates)":"ارسم النقطة (إحدا
         if (!activeDrag) return;
         activeDrag = null;
         window.SC_gripDragActive = false;
-        if (commit) { cmdPrompt.innerText = activeTool === 'select' ? 'GRIP MOVED (Undo restores)' : 'POINT ADJUSTED'; render(); }
+        if (commit) { cmdPrompt.innerText = activeTool === 'select' ? (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم نقل المقبض (التراجع يستعيد)' : 'GRIP MOVED (Undo restores)') : (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم تعديل النقطة' : 'POINT ADJUSTED'); render(); }
         else window.SC_skipTap = false;
     }
     canvas.addEventListener('touchend', () => {
@@ -1571,15 +1630,22 @@ window.SC_acadText = function (t) {
     }
     function apply(reg) {
         pending = true;
+        /* v3910 (owner 26 Dec 17:29): NO bar, ever. The update starts only from the Update icon, which already carries a
+           small red dot when a new version is available (home.js: window.SC_updAvail). Nothing covers or shifts any button. */
+        try { window.SC_updAvail = window.SC_updAvail || 'new'; } catch (_) { }
+        try { if (window.SC_homeRender) window.SC_homeRender(); } catch (_) { }
+        return;
+
         if (document.getElementById('scNewVerBar')) return;
+        try { if (localStorage.getItem('sc_upd_bar_gone') === String(window.SC_updAvail || window.SC_VERSION || '')) return; } catch (_) { }
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        const sp = document.createElement('span'); sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة' : 'A new version is ready';
         // Play compliance: disclose the download size BEFORE the user starts the download.
         try {
             fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
                 const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
-                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+                if (mb > 0) sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة: التنزيل ' + mb + ' ميجا' : 'New version ready: download ' + mb + ' MB';
             }).catch(() => {});
         } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;';
@@ -1589,7 +1655,10 @@ window.SC_acadText = function (t) {
             goUpdate();
         };
         bar.appendChild(sp); bar.appendChild(bt); document.body.appendChild(bar);
+        try { window.SC_placeVerBar && window.SC_placeVerBar(bar); } catch (_) { }
+        try { bar.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('button')) return; try { localStorage.setItem('sc_upd_bar_gone', String(window.SC_updAvail || window.SC_VERSION || '')); } catch (_) { } bar.remove(); }); } catch (_) { }
     }
+    try { window.SC_showVerBar = apply; } catch (_) { }
     function watch(reg) {
         regRef = reg;
         if (reg.waiting) apply(reg);
@@ -1604,14 +1673,17 @@ window.SC_acadText = function (t) {
         if (!hadCtl) { hadCtl = true; return; }
         if (window.SC_updTap || document.getElementById('scNewVerBar')) return;
         pending = true;
+        try { window.SC_updAvail = window.SC_updAvail || 'new'; } catch (_) { }
+        try { if (window.SC_homeRender) window.SC_homeRender(); } catch (_) { }
+        return;
         const bar = document.createElement('div'); bar.id = 'scNewVerBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
-        const sp = document.createElement('span'); sp.textContent = 'A new version is ready';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#1f6feb;color:#fff;padding:10px 12px;font:bold 14px system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:space-between;';
+        const sp = document.createElement('span'); sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة' : 'A new version is ready';
         // Play compliance: disclose the download size BEFORE the user starts the download.
         try {
             fetch('config/updates.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(c => {
                 const mb = c && c.updateBytes ? Math.round(c.updateBytes / 1048576) : 0;
-                if (mb > 0) sp.textContent = 'New version ready: download ' + mb + ' MB \u00b7 \u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629: \u0627\u0644\u062a\u0646\u0632\u064a\u0644 ' + mb + ' \u0645\u064a\u062c\u0627';
+                if (mb > 0) sp.textContent = ((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'نسخة جديدة جاهزة: التنزيل ' + mb + ' ميجا' : 'New version ready: download ' + mb + ' MB';
             }).catch(() => {});
         } catch (_) {}
         const bt = document.createElement('button'); bt.textContent = 'UPDATE'; bt.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #30363d;border-radius:8px;background:#238636;color:#fff;font-weight:bold;font-size:14px;';
@@ -1623,6 +1695,8 @@ window.SC_acadText = function (t) {
             (window.SC_verText ? window.SC_verText() : fetch('js/version.js?_=' + Date.now(), { cache: 'no-store' }).then(r => r.text())).then(t => { const m = t.match(/SC_VERSION\s*=\s*['"]([^'"]+)['"]/); const w = updPick(window.SC_updAvail, m && m[1] ? m[1] : ''); if (w) { try { sessionStorage.setItem('sc_upd_want', w); } catch (_) {} } }).catch(() => {}).then(go);
         };
         bar.appendChild(sp); bar.appendChild(bt); document.body.appendChild(bar);
+        try { window.SC_placeVerBar && window.SC_placeVerBar(bar); } catch (_) { }
+        try { bar.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('button')) return; try { localStorage.setItem('sc_upd_bar_gone', String(window.SC_updAvail || window.SC_VERSION || '')); } catch (_) { } bar.remove(); }); } catch (_) { }
     });
     navigator.serviceWorker.getRegistration().then(reg => { if (reg) watch(reg); }).catch(() => {});
     // v252: the bar must appear from a WAITING worker (a new version never activates itself any more),
@@ -3421,7 +3495,7 @@ window.SC_acadText = function (t) {
         fp = { x: t.clientX, y: t.clientY };
         const w = worldAt(t.clientX, t.clientY, drag.g, drag.idx);
         readout = apply(ent, drag.orig, drag.g, w.e, w.n) + (readoutSnap ? '  [' + readoutSnap + ']' : '');
-        try { cmdPrompt.innerText = 'GRIP: ' + readout; } catch (_) {}
+        try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'مقبض: ' : 'GRIP: ') + readout; } catch (_) {}
         render();
     }, { capture: true, passive: false });
     canvas.addEventListener('touchend', e => {
@@ -3433,7 +3507,7 @@ window.SC_acadText = function (t) {
         else if (d.place) {
             const ct = e.changedTouches.item(0), w = worldAt(ct.clientX, ct.clientY, d.g, d.idx);
             saveHistory(); if (window.SC_cow) window.SC_cow(d.idx); readout = apply(ent, d.orig, d.g, w.e, w.n); // v3556: copy-on-write
-            hot = null; pill(); try { cmdPrompt.innerText = 'GRIP PLACED: ' + readout + '  (Undo restores)'; } catch (_) {} readout = '';
+            hot = null; pill(); try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم تحريك المقبض: ' + readout + ' (التراجع يستعيد)' : 'GRIP PLACED: ' + readout + '  (Undo restores)'); } catch (_) {} readout = '';
         } else if (d.wasHot) { hot = null; pill(); try { cmdPrompt.innerText = 'GRIP CANCELLED'; } catch (_) {} }
         window.SC_skipTap = true;
         render();
@@ -4764,6 +4838,10 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             entities.push({ type: 'pline', pts: arc, closed: false, layer: 'MEASURE-ANGLE', meas: true });
             const am = a1 + d / 2;
             entities.push({ type: 'text', text: formatDegToDMS(deg), e: v.e + rad * 1.9 * Math.cos(am), n: v.n + rad * 1.9 * Math.sin(am), z: 0, angle: 0, anchor: 'mid', layer: 'MEASURE-ANGLE', meas: true });
+            /* v3907 (Main 26 Dec 17:06): the angle ended on its last point without any completion line - it is a
+               multi-step command like LINE and CIRCLE, so it gets the same stamp. The stamp text is the same one
+               finishCycle uses, so the Arabic table turns it into «تم: زاوية (ثلاث نقاط د/ق/ث)». */
+            try { cmdPrompt.innerText = 'DONE: Angle (3-Pts DMS)'; } catch (_) {}
             try { render(); } catch (_) {}
         }
         return r;

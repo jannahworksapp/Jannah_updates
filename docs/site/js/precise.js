@@ -114,7 +114,7 @@
                         saveHistory();
                         cand = null;
                         window.SC_hideQuickMenu && window.SC_hideQuickMenu();
-                        cmdPrompt.innerText = 'GRIP DRAG: move, release to place (Undo restores)';
+                        cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'سحب المقبض: حرّك وأفلت للتثبيت (التراجع يستعيد)' : 'GRIP DRAG: move, release to place (Undo restores)');
                     }, 350)
                 };
                 return;
@@ -130,7 +130,7 @@
                     window.SC_gripDragActive = true;
                     window.SC_skipTap = true;
                     cand = null;
-                    cmdPrompt.innerText = 'ADJUST POINT: drag, release to keep';
+                    cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تعديل النقطة: اسحب وأفلت للتثبيت' : 'ADJUST POINT: drag, release to keep');
                 }, 350)
             };
             return;
@@ -163,7 +163,7 @@
         if (!activeDrag) return;
         activeDrag = null;
         window.SC_gripDragActive = false;
-        if (commit) { cmdPrompt.innerText = activeTool === 'select' ? 'GRIP MOVED (Undo restores)' : 'POINT ADJUSTED'; render(); }
+        if (commit) { cmdPrompt.innerText = activeTool === 'select' ? (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم نقل المقبض (التراجع يستعيد)' : 'GRIP MOVED (Undo restores)') : (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم تعديل النقطة' : 'POINT ADJUSTED'); render(); }
         else window.SC_skipTap = false;
     }
     canvas.addEventListener('touchend', () => {
