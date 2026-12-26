@@ -3,7 +3,7 @@
 // Translated: descriptive text, hints, dialog labels and prompt messages (exact-match). Command, folder and menu names stay English.
 // Not touched: Notes, drawing content, project names, file names.
 (function () {
-    const LANGS = [['en', 'English'], ['ar', 'العربية'], ['zh', '中文(简体)'], ['ru', 'Русский'], ['es', 'Español'], ['fa', 'فارسی']];
+    const LANGS = [['en', 'English'], ['ar', 'العربية'], ['zh', '中文(简体)'], ['ru', 'Русский'], ['es', 'Español'], ['fa', 'فارسي']];
     window.SC_LANGS = LANGS;
     const KEY = 'sc_lang', packs = {};
     window.SC_LANGPACK = (c, p) => { if (packs[c] && p && p.strings) { Object.assign(packs[c].strings, p.strings); } else { packs[c] = p; } };

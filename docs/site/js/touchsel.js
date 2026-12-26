@@ -377,7 +377,7 @@
         const po = window.SC_pendingOp; if (!po || selectedIndices.size === 0) return false;
         if (po.collect) {
             const joinable = [...selectedIndices].filter(i => { const en = entities.at(i); return en && (en.type === 'line' || en.type === 'arc' || (en.type === 'pline' && !en.closed)); }).length, skipped = selectedIndices.size - joinable;
-            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'; }
+            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = window.SC_one('دمج: تم اختيار ' + selectedIndices.size + (skipped ? ' (' + skipped + ' لا يمكن دمجها: دوائر / أشكال مغلقة)' : '') + ' - اضغط المزيد أو اضغط إنهاء', 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'); }
             else { joinFinishWire(false); cmdPrompt.innerText = 'JOIN: 1 selected - tap at least one more line / polyline'; }
             return true;
         }

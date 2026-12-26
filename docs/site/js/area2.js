@@ -39,7 +39,10 @@
 (function () {
     window.SC_areaH = null;
     const fm = (v, d) => Number(v).toFixed(d == null ? PRECISION : d);
-    function units(a) { const u = window.SC_egUnits(a); return u.fed + ' Fed, ' + u.kir + ' Kirat, ' + u.sahm + ' Sahm'; }
+    /* v3921: the Egyptian units in the UI language. Latin unit words inside an Arabic line are what pushed the number
+       to the end of the line ("Fed, 18 Kirat, 22.55 Sahm 342"); number-then-Arabic-unit reads in the right order. */
+    const isAr = () => { try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar'); } catch (_) { return false; } };
+    function units(a) { const u = window.SC_egUnits(a); return window.SC_one(u.fed + ' فدان، ' + u.kir + ' قيراط، ' + u.sahm + ' سهم', u.fed + ' Fed, ' + u.kir + ' Kirat, ' + u.sahm + ' Sahm'); }
     // volume line added to the original single-area report
     const origReport = window.reportAreaUnits;
     if (typeof origReport === 'function') {
@@ -235,8 +238,12 @@
     function summary(list, title) {
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
-        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '') + '<br>'; });
-        showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+        /* v3921: title and body in the UI language. Numbers, units (m², m, m³) and rounding are untouched. */
+        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += window.SC_one('القطعة ' + (k + 1) + ': ' + fm(x.s.a) + ' م² | ' + fm(x.s.p) + ' م' + (H ? ' | ' + fm(x.s.a * H) + ' م³' : ''), 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '')) + '<br>'; });
+        const titleTxt = window.SC_one(title, title);
+        const totalTxt = window.SC_one('<b>الإجمالي: ' + fm(tot) + ' م²</b> | المحيط ' + fm(totP) + ' م', '<b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m');
+        const volTxt = H ? window.SC_one('<br>الارتفاع / العمق ' + H + ' م<br><b>إجمالي الحجم: ' + fm(tot * H) + ' m³</b>', '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>') : '';
+        showCalcOutput(titleTxt + ' (' + list.length + ')', rows + '<hr>' + totalTxt + '<br>' + units(tot) + volTxt);
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
@@ -246,8 +253,8 @@
     window.SC_areaSelected = function () {
         if (typeof selectedIndices === 'undefined' || selectedIndices.size === 0) { if (window.SC_enterSelectMode) window.SC_enterSelectMode('AREA OF SELECTED: SELECT closed shapes (tap, or drag a window), then tap Area of Selected again'); return; }
         const l = shapesList(selectedIndices);
-        if (!l.length) { cmdPrompt.innerText = 'No closed shape (Polygon, Rectangle, Circle) in the selection'; return; }
-        summary(l, 'Area of Selected');
+        if (!l.length) { cmdPrompt.innerText = window.SC_one('لا يوجد شكل مغلق (مضلع، مستطيل، دائرة) في التحديد', 'No closed shape (Polygon, Rectangle, Circle) in the selection'); return; }
+        summary(l, window.SC_one('مساحة المحدد', 'Area of Selected'));
     };
     // Select first, then choose Area: the shapes already selected are measured at once (no second tap needed).
     { const _at = window.activateTool || activateTool;

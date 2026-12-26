@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3919",
-  "releaseNotes": "v3919: the confirmation dialogs that still mixed two languages now speak one language each - the shrink/swell over 100% question, the unusual-inputs question, the very large result question, the UTM zone warning and the traverse stopped notice. Units stay Latin (m³, %). Tool titles and field labels keep their bilingual form. No button, row, size, place or text of any button changes.",
+  "latestVersion": "v3924",
+  "releaseNotes": "v3924: (1) no data loss on a big board. A drawing over 3000 items lives in IndexedDB, and an edit followed by a close could lose everything since the last full snapshot because the journal on disk was never offered. Now a tiny synchronous marker is written with every journal batch, and the next launch offers the journal in Arabic. Restoring replays the edits, and a normal save then keeps them. Measured on a 51,807-item board at reload after 1.5, 2, 5, 10 and 30 s, after a forced tab close and after a browser crash: the edit came back every time. (2) the command line speaks the interface language: one label table turns a Latin command label into Arabic only when the text after it is Arabic, 94 labels, plus the recovery dialogs in full Arabic with the date as 2026-12-26. Technical tokens and format names stay Latin. No button, row, size, place or button text changes.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 17900391,
-  "version": "v3919"
+  "version": "v3924"
 }

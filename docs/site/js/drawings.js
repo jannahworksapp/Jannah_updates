@@ -41,11 +41,13 @@
     let jDb = null, jOps = [], jSeq = 0, jPrev = null, jWrites = 0, jLastMs = 0;
     idb().then(db => { jDb = db; }).catch(() => {});
     function jPutNow() {
+        /* v3921: synchronous marker so the next launch knows a journal exists even when no snapshot was written */
+        try { localStorage.setItem('SC_RecJ', JSON.stringify({ ops: jOps.length, seq: jSeq, ts: Date.now(), base: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '' })); } catch (_) { }
         if (!jDb) return;
         const d = { seq: jSeq, ts: Date.now(), ops: jOps };
         try { const tx = jDb.transaction('d', 'readwrite'); tx.objectStore('d').put(d, JK); jWrites++; } catch (_) { }
     }
-    window.SC_journalClear = function () { jOps = []; jPutNow(); };
+    window.SC_journalClear = function () { jOps = []; try { localStorage.removeItem('SC_RecJ'); } catch (_) { } jPutNow(); };
     /* v3548: a command that changes an entity IN PLACE (move, rotate, mirror, scale, grip drag, point edit) keeps the same
        object, so the reference diff above cannot see it. Those commands call SC_journalTouch(ent) with the entity they
        touched; the write is coalesced to at most one per 250 ms and forced immediately when the finger lifts, so a page
@@ -75,7 +77,13 @@
     window.SC_journalSync = function () {
         const t0 = (window.performance && performance.now) ? performance.now() : 0;
         try {
-            if (!window.SC_dirty) return;
+            /* v3921: seed the base before the dirty check - the first edit after an open used to be lost (see b5.js). */
+            const cur0 = (typeof entities !== 'undefined') ? entities : null; if (!cur0) return;
+            if (!jPrev) { jPrev = cur0.slice(); return; }
+            if (!window.SC_dirty) {
+                if (jPrev.length !== cur0.length || jPrev[0] !== cur0[0]) jPrev = cur0.slice();
+                return;
+            }
             /* v3550: an import (or any bulk change) is not journaled. It used to be: every entity the import added
                became an op, and the put that cloned 400 of them held the main thread for 436 ms and 722 ms during one
                open of board-3 (measured) - 1.16 s of an 8.1 s open, all of it my own journal. The import writes its own

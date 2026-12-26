@@ -1266,7 +1266,7 @@ function scOverlayAfterBlit() {
             if (activeSnap) {
                 ctx.strokeRect(sc.x - 7, sc.y - 7, 14, 14);
                 ctx.font = 'bold 13px Arial';
-                const sTxt = String(activeSnap.type), sW = ctx.measureText(sTxt).width;
+                const sTxt = (window.SC_snapName ? window.SC_snapName(activeSnap.type) : String(activeSnap.type)), sW = ctx.measureText(sTxt).width;
                 ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sc.x + 9, sc.y - 24, sW + 8, 17);
                 ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
             }
@@ -1314,7 +1314,63 @@ function render() {
                 window.__scMotionAt = performance.now();
             }
         }
-    }   // v255: frame counter, lets per-point helpers cache settings for one frame
+    }
+    /* ===== v3922 (Main 26 Dec 20:56, approved): a command step is not a view change =====
+       Measured on the 51,807-item board: one line drawn with two taps cost 5 full frames (two at tool pick, one per tap,
+       one settle) at ~101,000 canvas calls each. While a command is running nothing on the board can change except the
+       command's own overlay, so a frame whose view, tool, selection and entity count all match the cached picture is the
+       cached picture plus that overlay - the same blit + scOverlayAfterBlit the gesture path already uses (v3901). Any
+       difference at all - a committed entity, another tool, another selection, a moved view - falls through to the full
+       frame exactly as before. No drawing code is new and nothing about the picture changes. */
+    if (!window.__scGesture && !window.__scSlicing) {
+        const _isCmd = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn);
+        const _c = window.__scCmdBlit;
+        const _o = window.__scOffCv;
+        if (_isCmd && _c && _o && _o.width && window.__scOffS === scale && offsetX === window.__scOffX && offsetY === window.__scOffY
+            && _c.n === ((typeof entities !== 'undefined') ? entities.length : -1) && _c.tool === activeTool
+            && _c.sel === ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1)) {
+            try {
+                ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(_o, 0, 0);
+                ctx.restore();
+                scOverlayAfterBlit();
+                window.__scCmdBlitHits = (window.__scCmdBlitHits || 0) + 1;
+                return;
+            } catch (_) { }
+        }
+        if (_isCmd) {
+            window.__scCmdAt = (window.performance && performance.now) ? performance.now() : Date.now();
+            /* the picture on the screen after this frame is what the next command step blits from. One queued recache
+               only: the values are read at recache time, so a newer frame in the same tick is still what gets copied. */
+            if (!window.__scRecacheQ) {
+                window.__scRecacheQ = 1;
+                const _doRecache = function (tries) {
+                    try {
+                        /* v3923 fix: the sliced painter runs over several tasks, so the recache has to wait for it to
+                           finish - otherwise no stamp is written and the v3922 blit never fires (measured: hits 1 -> 0). */
+                        if (window.__scSlicing && tries > 0) { setTimeout(function () { _doRecache(tries - 1); }, 60); return; }
+                        window.__scRecacheQ = 0;
+                        if (window.__scGesture || window.__scSlicing) return;
+                        _scRecache();
+                        window.__scCmdBlit = { n: ((typeof entities !== 'undefined') ? entities.length : -1), tool: activeTool, sel: ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1) };
+                    } catch (_) { window.__scRecacheQ = 0; }
+                };
+                requestAnimationFrame(function () { _doRecache(12); });
+            }
+        } else if (window.__scCmdBlit) { window.__scCmdBlit = null; }
+    }
+    /* ===== v3923 (Main 26 Dec 21:02, approved): the command's full frame is painted in slices =====
+       The frames that are still full after v3922 are the commit frame and the one that follows it - 173 ms of one task
+       on the 51,807-item board (measured). SC_paintSliced already paints a full frame as 8 bands on a hidden canvas and
+       shows it in one copy (v3825, used by the import): same items, same order, same pixels, longest task divided by 8.
+       Only frames inside a command burst (1.5 s after a command frame) take this path; everything else is unchanged. */
+    if (!window.__scGesture && !window.__scSlicing && window.SC_paintSliced && window.SC_isBig && window.SC_isBig()
+        && window.__scCmdAt && (((window.performance && performance.now) ? performance.now() : Date.now()) - window.__scCmdAt) < 1500) {
+        window.__scCmdAt = 0;
+        try { window.SC_paintSliced(8); return; } catch (_) { }
+    }
+    // v255: frame counter, lets per-point helpers cache settings for one frame
     /* v3441: the transform the frame starts with, read once; the rotated text box composes its rotation onto it instead of
        pushing the whole canvas state for every box */
     const _baseT = (ctx.getTransform ? ctx.getTransform() : null);
@@ -1670,7 +1726,7 @@ function render() {
             ctx.strokeRect(sc.x - 7, sc.y - 7, 14, 14);
             ctx.fillStyle = '#3fb950';
             ctx.font = 'bold 13px Arial';
-            const sTxt = String(activeSnap.type), sW = ctx.measureText(sTxt).width;
+            const sTxt = (window.SC_snapName ? window.SC_snapName(activeSnap.type) : String(activeSnap.type)), sW = ctx.measureText(sTxt).width;
             ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sc.x + 9, sc.y - 24, sW + 8, 17);
             ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
         }
@@ -1739,7 +1795,7 @@ canvas.addEventListener('touchstart', e => {
             activeSnap = findAutoSnap(t.clientX, targetY);
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-            snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+            snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + (window.SC_snapName ? window.SC_snapName(activeSnap.type) : activeSnap.type)) : 'SNAP: SEARCHING');
             render();
         }
     } else if (e.touches.length === 2) {
@@ -1784,7 +1840,7 @@ canvas.addEventListener('touchmove', e => {
             if (!window.__scLiveT || performance.now() - window.__scLiveT > 150) {
                 window.__scLiveT = performance.now();
                 updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-                snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+                snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + (window.SC_snapName ? window.SC_snapName(activeSnap.type) : activeSnap.type)) : 'SNAP: SEARCHING');
             }
             render();
         }
@@ -1921,7 +1977,7 @@ canvas.addEventListener('mousedown', e => {
         activeSnap = findAutoSnap(e.clientX, e.clientY);
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + (window.SC_snapName ? window.SC_snapName(activeSnap.type) : activeSnap.type)) : 'SNAP: SEARCHING');
         render();
     }
 });
@@ -1943,7 +1999,7 @@ canvas.addEventListener('mousemove', e => {
         activeSnap = findAutoSnap(e.clientX, e.clientY);
         cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(e.clientX, e.clientY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
         updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
-        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + activeSnap.type) : 'SNAP: SEARCHING');
+        snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + (window.SC_snapName ? window.SC_snapName(activeSnap.type) : activeSnap.type)) : 'SNAP: SEARCHING');
         render();
     }
 });
@@ -4080,7 +4136,7 @@ function reportAreaUnits(areaD, perimD) {
     showCalcOutput('Area & Perimeter',
         `Area (m²):      ${areaM2.toFixed(PRECISION)} m²<br>` +
         `Perimeter (m):  ${perimM.toFixed(PRECISION)} m<br>` +
-        `Egyptian Units: ${fed} Fed, ${kir} Kirat, ${sahm} Sahm` + du
+        ((document.documentElement.getAttribute('data-sc-lang') === 'ar') ? `${fed} فدان، ${kir} قيراط، ${sahm} سهم` : `Egyptian Units: ${fed} Fed, ${kir} Kirat, ${sahm} Sahm`) + du
     );
 }
 

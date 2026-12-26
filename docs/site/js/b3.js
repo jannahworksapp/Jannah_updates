@@ -808,18 +808,71 @@
     // next launch: offer the recovery copy
     window.addEventListener('load', () => setTimeout(async () => {
         try {
-            if (!D()) return; const r = await D().get(RK); if (!r || !r.entities || !r.entities.length) return;
+            if (!D()) return; const r = await D().get(RK);
+            /* v3921 (data safety): a big board has no localStorage slot and no full snapshot until it has been still for
+               6 s, so an edit followed by a close used to leave the journal on disk with nothing offering it. When the
+               snapshot is missing but the synchronous marker says the journal has ops, offer the journal alone. */
+            if (!r || !r.entities || !r.entities.length) {
+                let mk = null; try { mk = JSON.parse(localStorage.getItem('SC_RecJ') || 'null'); } catch (_) { }
+                if (!mk || !(mk.ops > 0)) return;
+                let jj = null; try { jj = await D().get('__recj'); } catch (_) { jj = null; }
+                if (!jj || !Array.isArray(jj.ops) || !jj.ops.length) return;
+                if (document.getElementById('scRecJYes')) return;
+                const applyOps = (list, ops) => {
+                    const idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); }
+                    let added = 0, changed = 0, removed = 0;
+                    for (let n = 0; n < ops.length; n++) {
+                        const op = ops[n]; if (!op) continue;
+                        if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); added++; } else { list[i] = op.e; changed++; } }
+                        else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } removed++; } }
+                        else if (op.o === 'n' && op.e) {
+                            const sig = JSON.stringify(op.e); let hit = -1;
+                            for (let q = Math.max(0, list.length - 2000); q < list.length; q++) { if (JSON.stringify(list[q]) === sig) { hit = q; break; } }
+                            if (hit >= 0) { list[hit] = op.e; changed++; } else { list.push(op.e); added++; }
+                        }
+                        else if (op.o === 't' && op.e) {
+                            const i2 = (op.idx >= 0 && list[op.idx] && list[op.idx].type === op.e.type) ? op.idx : -1;
+                            if (i2 >= 0) { list[i2] = op.e; changed++; } else { list.push(op.e); added++; }
+                        }
+                    }
+                    return { added: added, changed: changed, removed: removed };
+                };
+                const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecJDlg';
+                const box = document.createElement('div'); box.className = 'sc-hm-dbox';
+                const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_one('توجد تعديلات غير محفوظة', 'Unsaved edits found');
+                const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
+                m.textContent = window.SC_one('البرنامج أُغلق قبل حفظ اللوحة. آخر تعديلات (' + jj.ops.length + ' عملية) محفوظة على الجهاز ولم تُفقد. استرجاعها الآن؟',
+                    'The app closed before this board was saved. The last edits (' + jj.ops.length + ' change(s)) are on this device and were not lost. Restore them now?');
+                const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
+                const mk2 = (txt, id, fn) => { const b2 = document.createElement('button'); b2.className = 'sc-hm-btn'; b2.id = id; b2.textContent = txt; b2.style.width = '100%'; b2.style.margin = '3px 0'; b2.onclick = () => { d.remove(); fn(); }; bar.appendChild(b2); };
+                mk2(window.SC_one('استرجاع التعديلات', 'Restore the edits'), 'scRecJYes', () => {
+                    try {
+                        const res = applyOps(entities, jj.ops);
+                        if (window.SC_journalClear) SC_journalClear();
+                        selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory();
+                        try { window.SC_hideHome && SC_hideHome(); } catch (_) { }
+                        render(); window.SC_dirty = true;
+                        cmdPrompt.innerText = window.SC_one('تمت استعادة ' + (res.added + res.changed + res.removed) + ' تعديل غير محفوظ - احفظ اللوحة عندما تجهز',
+                            'RESTORED ' + (res.added + res.changed + res.removed) + ' unsaved edit(s) - save the board when ready');
+                    } catch (_) { }
+                });
+                mk2(window.SC_one('تجاهل', 'Discard'), 'scRecJNo', () => { try { localStorage.removeItem('SC_RecJ'); if (window.SC_journalClear) SC_journalClear(); } catch (_) { } });
+                box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
+                return;
+            }
             /* v3547: the snapshot is the base and the journal holds every edit made after it - replay by entity id
                (idempotent, so an op already inside the snapshot can never duplicate or resurrect anything). */
-            try { const j = await D().get('__recj'); if (j && j.ops && j.ops.length) { const list = r.entities, idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); } for (let n = 0; n < j.ops.length; n++) { const op = j.ops[n]; if (!op) continue; if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); } else list[i] = op.e; } else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } } } } window.SC_journalReplayed = j.ops.length; } } catch (_) { }
+            try { const j = await D().get('__recj'); if (j && j.ops && j.ops.length) { const list = r.entities, idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); } for (let n = 0; n < j.ops.length; n++) { const op = j.ops[n]; if (!op) continue; if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); } else list[i] = op.e; } else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } } } else if (op.o === 'n' && op.e) { const sg = JSON.stringify(op.e); let h2 = -1; for (let q = Math.max(0, list.length - 2000); q < list.length; q++) { if (JSON.stringify(list[q]) === sg) { h2 = q; break; } } if (h2 >= 0) list[h2] = op.e; else list.push(op.e); } else if (op.o === 't' && op.e) { const i3 = (op.idx >= 0 && list[op.idx] && list[op.idx].type === op.e.type) ? op.idx : -1; if (i3 >= 0) list[i3] = op.e; else list.push(op.e); } } window.SC_journalReplayed = j.ops.length; } } catch (_) { }
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecDlg';
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
-            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Recovery copy found / \u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0646\u0633\u062E\u0629 \u0627\u0633\u062A\u0631\u062C\u0627\u0639';
-            const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;'; m.textContent = r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + new Date(r.ts).toLocaleString() + '. Your last saved drawing was not changed. / \u0644\u0645 \u064A\u062A\u063A\u064A\u0631 \u0622\u062E\u0631 \u062D\u0641\u0638.';
+            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_one('وُجدت نسخة استرجاع', 'Recovery copy found');
+            const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
+            { const _x = new Date(r.ts), _q = v => String(v).padStart(2, '0'), _d = _x.getFullYear() + '-' + _q(_x.getMonth() + 1) + '-' + _q(_x.getDate()) + ' ' + _q(_x.getHours()) + ':' + _q(_x.getMinutes());
+              m.textContent = window.SC_one(r.entities.length + ' عنصر · ' + _d + '. آخر حفظ لم يتغير.', r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + _d + '. Your last saved drawing was not changed.'); }
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
             const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; bar.appendChild(b); };
-            mk('Restore recovery / \u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0646\u0633\u062E\u0629', () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
-            mk('Open last save / \u0641\u062A\u062D \u0622\u062E\u0631 \u062D\u0641\u0638', () => { D().del(RK); });
+            mk(window.SC_one('استرجاع النسخة', 'Restore recovery'), () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
+            mk(window.SC_one('فتح آخر حفظ', 'Open last save'), () => { D().del(RK); });
             box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
         } catch (_) {}
     }, 3000));
@@ -941,7 +994,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
 // Translated: descriptive text, hints, dialog labels and prompt messages (exact-match). Command, folder and menu names stay English.
 // Not touched: Notes, drawing content, project names, file names.
 (function () {
-    const LANGS = [['en', 'English'], ['ar', 'العربية'], ['zh', '中文(简体)'], ['ru', 'Русский'], ['es', 'Español'], ['fa', 'فارسی']];
+    const LANGS = [['en', 'English'], ['ar', 'العربية'], ['zh', '中文(简体)'], ['ru', 'Русский'], ['es', 'Español'], ['fa', 'فارسي']];
     window.SC_LANGS = LANGS;
     const KEY = 'sc_lang', packs = {};
     window.SC_LANGPACK = (c, p) => { if (packs[c] && p && p.strings) { Object.assign(packs[c].strings, p.strings); } else { packs[c] = p; } };
@@ -1627,9 +1680,16 @@ function finishCycle() {
     }
 
     function rowHtml(icon, title, desc, idx, isCmd) {
+        /* v3921 (Main 26 Dec 20:19): every row of every panel is written in the UI language here, at build time - the
+           English titles in the command tree are the keys, the Arabic comes from the same table the rest of the app
+           uses. Falls back to the original text when the table has no entry, so nothing can go blank. */
+        const _aT = (window.SC_arLabel && SC_arLabel(title)) || '';
+        const _aD = (window.SC_arLabel && desc && SC_arLabel(desc)) || '';
+        const _T = _aT ? window.SC_one(_aT, title) : title;
+        const _D = _aD ? window.SC_one(_aD, desc) : desc;
         return '<div class="sc-cmd-row" data-idx="' + idx + '">' +
             '<span class="sc-cmd-ic">' + SC_ic(icon, title) + '</span>' +
-            '<span class="sc-cmd-tx"><b>' + esc(title) + '</b>' + (desc ? '<i>' + esc(desc) + '</i>' : '') + '</span>' +
+            '<span class="sc-cmd-tx"><b>' + esc(_T) + '</b>' + (_D ? '<i>' + esc(_D) + '</i>' : '') + '</span>' +
             (isCmd ? '<span class="sc-rep-btn" data-rep="' + idx + '" title="Run repeatedly / تكرار">»</span>' : '<span class="sc-cmd-ar">›</span>') + '</div>';
     }
 
@@ -2474,9 +2534,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_arOf = arOf;
     function rowHtml(n, i) {
         const _A = arOf(n.title), _AR = _A.ar ? ' data-ar="' + esc(_A.ar) + '" data-no-i18n="1"' : '';
-        if (n.kind === 'folder') return '<button class="sc-st sc-st-fold' + (stack.indexOf(i) >= 0 ? '' : '') + '" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(short(_A.en)) + '</span><span class="sc-st-arr">\u203A</span></button>';
-        if (n.kind === 'cmd') return '<button class="sc-st" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(short(_A.en)) + '</span></button>';
-        if (n.kind === 'tog') return '<button class="sc-st sc-st-tog' + (n.get() ? ' on' : '') + '" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(_A.en) + '</span><span class="sc-st-state ' + (n.get() ? 'y' : 'n') + '" role="img" aria-label="' + (n.get() ? 'ON' : 'OFF') + '">' + (n.get() ? '\u2714' : '\u2716') + '</span></button>';
+        if (n.kind === 'folder') return '<button class="sc-st sc-st-fold' + (stack.indexOf(i) >= 0 ? '' : '') + '" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(window.SC_one(_A.ar || short(_A.en), short(_A.en))) + '</span><span class="sc-st-arr">\u203A</span></button>';
+        if (n.kind === 'cmd') return '<button class="sc-st" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(window.SC_one(_A.ar || short(_A.en), short(_A.en))) + '</span></button>';
+        if (n.kind === 'tog') return '<button class="sc-st sc-st-tog' + (n.get() ? ' on' : '') + '" data-i="' + i + '"><span class="sc-st-ic">' + SC_ic(n.icon, n.title) + '</span><span class="sc-st-lb"' + _AR + '>' + esc(window.SC_one(_A.ar || _A.en, _A.en)) + '</span><span class="sc-st-state ' + (n.get() ? 'y' : 'n') + '" role="img" aria-label="' + (n.get() ? 'ON' : 'OFF') + '">' + (n.get() ? '\u2714' : '\u2716') + '</span></button>';
         return '';
     }
     function wire(el, nodes, level) {
@@ -3425,7 +3485,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         const po = window.SC_pendingOp; if (!po || selectedIndices.size === 0) return false;
         if (po.collect) {
             const joinable = [...selectedIndices].filter(i => { const en = entities.at(i); return en && (en.type === 'line' || en.type === 'arc' || (en.type === 'pline' && !en.closed)); }).length, skipped = selectedIndices.size - joinable;
-            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'; }
+            if (selectedIndices.size >= 2) { joinFinishWire(true); cmdPrompt.innerText = window.SC_one('دمج: تم اختيار ' + selectedIndices.size + (skipped ? ' (' + skipped + ' لا يمكن دمجها: دوائر / أشكال مغلقة)' : '') + ' - اضغط المزيد أو اضغط إنهاء', 'JOIN: ' + selectedIndices.size + ' selected' + (skipped ? ' (' + skipped + ' cannot be joined: circles / closed shapes)' : '') + ' - tap more or tap FINISH'); }
             else { joinFinishWire(false); cmdPrompt.innerText = 'JOIN: 1 selected - tap at least one more line / polyline'; }
             return true;
         }
@@ -3478,7 +3538,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         });
         copyN++;
         window.SC_copyPlaced = (window.SC_copyPlaced || 0) + 1; // v3563: one Undo after a copy must undo the copy itself
-        cmdPrompt.innerText = 'COPY #' + copyN + ' placed. Tap next DESTINATION (Esc / Finish to end)';
+        cmdPrompt.innerText = window.SC_one('تم: نسخة #' + copyN + ' في مكانها. اضغط الوجهة التالية (Esc / إنهاء للانتهاء)', 'COPY #' + copyN + ' placed. Tap next DESTINATION (Esc / Finish to end)');
         render();
     });
     toolHandlers.set('selCopy_finish', () => { stepPoints = new Array(); window.SC_copyPlaced = 0; const _end = 'COPY ended: ' + copyN + ' copy(ies)'; enterSelectMode(); cmdPrompt.innerText = _end; }); // v3557: the result line is written AFTER the return to select mode, so the PAN hint no longer replaces it (the text itself is unchanged)

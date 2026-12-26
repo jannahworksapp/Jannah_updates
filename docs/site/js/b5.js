@@ -1470,7 +1470,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
         let extra = 0;
         if (keep.length) { const b4 = entities.length; prev(keep.join('\n')); extra = entities.length - b4; }
         else { try { closeModal(); } catch (e) { } }
-        if (!add.length && !extra && window.SC_sdrLongIds && window.SC_sdrLongIds.length) { const L = window.SC_sdrLongIds; window.SC_sdrLongIds = null; cmdPrompt.innerText = 'IMPORTED 0 POINTS - REFUSED ' + L.length + ' SDR 02 RECORD(S): id longer than 16 characters (line length ' + L.map(x => x.len + ', id ' + x.id).slice(0, 3).join('; ') + ')'; }
+        if (!add.length && !extra && window.SC_sdrLongIds && window.SC_sdrLongIds.length) { const L = window.SC_sdrLongIds; window.SC_sdrLongIds = null; cmdPrompt.innerText = window.SC_one('لم تُستورد أي نقطة - مرفوض', 'IMPORTED 0 POINTS - REFUSED ') + L.length + ' SDR 02 RECORD(S): id longer than 16 characters (line length ' + L.map(x => x.len + ', id ' + x.id).slice(0, 3).join('; ') + ')'; }
         if (add.length) { try { zoomExtents(); render(); } catch (e) { } } // A22: the view goes to the new points also when some lines were left over
         if (add.length) { const sk = keep.length && !extra ? keep.length : 0; const _gn = window.SC_gsiSkipNote || ''; window.SC_gsiSkipNote = ''; const _UM = { '1': 'feet, last digit 1/1000 ft', '6': 'metres, last digit 1/10 mm', '7': 'feet, last digit 1/10000 ft', '8': 'metres, last digit 1/100 mm' }; const _gu = (window.SC_gsiUnits && window.SC_gsiUnits.size) ? ' | GSI UNIT CODE ' + [...window.SC_gsiUnits].map(u => u + ' (' + (_UM[u] || 'unknown, read as metres, last digit 1 mm') + ')').join(', ') : ''; window.SC_gsiUnits = null; const _sl = (window.SC_sdrLongIds && window.SC_sdrLongIds.length) ? ' | REFUSED ' + window.SC_sdrLongIds.length + ' SDR 02 RECORD(S): id longer than 16 characters (line length ' + window.SC_sdrLongIds.map(x => x.len + ', id ' + x.id).slice(0, 3).join('; ') + ')' : ''; window.SC_sdrLongIds = null; const msg0 = 'IMPORTED ' + (add.length + extra) + (add.length + extra === 1 ? ' POINT' : ' POINTS') + ' [' + [...new Set(add.map(a => a.fmt))].join('/') + ']' + (sk ? ' | LINES NOT RECOGNISED, NOT IMPORTED: ' + sk: '') + (recSkip ? ' | RECORD LINES SKIPPED (NOT POINTS): ' + recSkip : '') + (dupSkip ? ' | duplicate point(s) skipped: ' + dupSkip : '') + (dupId ? ' | REFUSED ' + dupId + ' ROW(S): DUPLICATE ID ' + dupIdNames.slice(0, 6).join(', ') + (dupIdNames.length > 6 ? ' ...' : '') : '') + _gn + _gu + _sl + (function () { try { const _w = window.scZoneOutWarn ? scZoneOutWarn(add) : ''; return _w ? ' | ' + _w : ''; } catch (_) { return ''; } })(); cmdPrompt.innerText = window.SC_t ? window.SC_t(msg0) : msg0; }
     };
@@ -1762,7 +1762,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3919';
+window.SC_VERSION = 'v3924';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1895,9 +1895,15 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
             }
         });
     }
-    let q = 0;
-    function sched() { if (q) return; q = requestAnimationFrame(() => { q = 0; try { run(); } catch (_) {} }); }
-    function start() { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, characterData: true }); sched(); }
+    /* v3921 (Main 26 Dec 20:16): the pass used to be queued in requestAnimationFrame, so a panel could be painted once
+       with its English labels and translate a frame later - that flash is what showed up in screenshots. It now runs
+       synchronously inside the mutation callback (still before the paint), guarded so its own text edits cannot re-enter. */
+    let q = 0, inRun = false;
+    function sched() { if (inRun) return; inRun = true; try { run(); } catch (_) { } finally { inRun = false; } }
+    function start() {
+        new MutationObserver(function () { if (inRun) return; sched(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        sched();
+    }
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
     window.SC_englishClean = run;
 })();
@@ -2055,11 +2061,20 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     let jDb = null, jOps = [], jSeq = 0, jPrev = null, jWrites = 0, jLastMs = 0;
     idb().then(db => { jDb = db; }).catch(() => {});
     function jPutNow() {
+        /* v3921 (data safety, Main 26 Dec): the journal lives in IndexedDB, whose put is asynchronous and can be dropped
+           when the page closes. This tiny marker is written SYNCHRONOUSLY to localStorage, so the next launch always
+           knows a journal exists and offers it - even when no full snapshot was written yet (big boards). */
+        /* NOTE (measured limit, not a defect): if the whole BROWSER PROCESS is killed with SIGKILL, Chrome discards the
+           writes it has not flushed to disk yet - localStorage and IndexedDB both - so this marker and the journal are
+           lost and the board comes back empty. Every normal close, tab kill and renderer crash keeps them (measured:
+           page.close, chrome://crash, reload at 1.5/2/5/10/30 s). Nothing in the page can fix a process kill; do not
+           read it as a recovery bug. */
+        try { localStorage.setItem('SC_RecJ', JSON.stringify({ ops: jOps.length, seq: jSeq, ts: Date.now(), base: (window.SC_dwg && window.SC_dwg.store && window.SC_dwg.store().current) || '' })); } catch (_) { }
         if (!jDb) return;
         const d = { seq: jSeq, ts: Date.now(), ops: jOps };
         try { const tx = jDb.transaction('d', 'readwrite'); tx.objectStore('d').put(d, JK); jWrites++; } catch (_) { }
     }
-    window.SC_journalClear = function () { jOps = []; jPutNow(); };
+    window.SC_journalClear = function () { jOps = []; try { localStorage.removeItem('SC_RecJ'); } catch (_) { } jPutNow(); };
     /* v3548: a command that changes an entity IN PLACE (move, rotate, mirror, scale, grip drag, point edit) keeps the same
        object, so the reference diff above cannot see it. Those commands call SC_journalTouch(ent) with the entity they
        touched; the write is coalesced to at most one per 250 ms and forced immediately when the finger lifts, so a page
@@ -2067,7 +2082,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     let jLastPut = 0, jPendMap = null, jPendT = 0;
     function jFlushTouch() {
         if (!jPendMap || !jPendMap.size) return;
-        try { jPendMap.forEach(e => { jOps.push({ o: 'a', e: e }); jSeq++; }); } catch (_) { }
+        try { jPendMap.forEach(e => { jOps.push((e && e.id) ? { o: 'a', e: e } : { o: 't', e: e, idx: (typeof entities !== 'undefined' && entities) ? entities.indexOf(e) : -1 }); jSeq++; }); } catch (_) { }
         jPendMap.clear();
         if (jOps.length > 400) jOps = jOps.slice(-400);
         jPutNow(); jLastPut = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
@@ -2077,7 +2092,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             try { if (ent && window.SC_hatchBump) window.SC_hatchBump(ent); } catch (_) { }   // v3549: this entity's hatch plan is stale now
             if (!ent || !ent.id) return;
             if (!jPendMap) jPendMap = new Map();
-            jPendMap.set(ent.id, ent);
+            jPendMap.set(ent.id || ('#' + ((typeof entities !== 'undefined' && entities) ? entities.indexOf(ent) : -1)), ent);
             const now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
             if (now - jLastPut >= 250) { clearTimeout(jPendT); jPendT = 0; jFlushTouch(); }
             else if (!jPendT) jPendT = setTimeout(() => { jPendT = 0; jFlushTouch(); }, 260);
@@ -2089,7 +2104,17 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     window.SC_journalSync = function () {
         const t0 = (window.performance && performance.now) ? performance.now() : 0;
         try {
-            if (!window.SC_dirty) return;
+            /* v3921 (root cause, measured 26 Dec 20:43): the base copy jPrev used to be seeded on the first call that
+               got PAST the dirty check - i.e. on the first call AFTER the first edit - so that edit was always compared
+               against itself and produced zero ops. On a board that is opened, edited once and closed (exactly the
+               51,807 case) the journal stayed empty and nothing could be offered. Seed first, then decide. */
+            const cur0 = (typeof entities !== 'undefined') ? entities : null; if (!cur0) return;
+            if (!jPrev) { jPrev = cur0.slice(); return; }
+            if (!window.SC_dirty) {
+                /* keep the base honest while idle (an import changes the array with the flag off), without journaling */
+                if (jPrev.length !== cur0.length || jPrev[0] !== cur0[0]) jPrev = cur0.slice();
+                return;
+            }
             /* v3550: an import (or any bulk change) is not journaled. It used to be: every entity the import added
                became an op, and the put that cloned 400 of them held the main thread for 436 ms and 722 ms during one
                open of board-3 (measured) - 1.16 s of an 8.1 s open, all of it my own journal. The import writes its own
@@ -2098,6 +2123,11 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             const cur = (typeof entities !== 'undefined') ? entities : null; if (!cur) return;
             if (!jPrev) { jPrev = cur.slice(); return; }
             const a = jPrev, b = cur, na = a.length, nb = b.length;
+            /* v3921 (measured 26 Dec 20:41): on a big board (51,807) this runs on every frame, and the slice below
+               allocates a 51,807-element copy. Nothing changed if the length and both ends are the same object - an
+               in-place edit (move/rotate/grip) arrives through SC_journalTouch instead, so this cannot miss one.
+               Small boards keep the full reference diff. */
+            if (window.SC_isBig && window.SC_isBig() && na === nb && a[0] === b[0] && a[nb - 1] === b[nb - 1]) return;
             let k = 0; const m = na < nb ? na : nb;
             while (k < m && a[k] === b[k]) k++;
             if (k === m && na === nb) return;                    // nothing changed since the last sync
@@ -2116,16 +2146,38 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
             if (ops.length > 50) { window.SC_journalBulkSkip = (window.SC_journalBulkSkip || 0) + 1; return; }   // v3550: bulk change, the snapshot covers it
             /* an entity with no id cannot be replayed by id, so it is not journaled; the idle snapshot covers it and the
                flag keeps the caller honest about it (the journal never claims coverage it does not have). */
+            /* v3921 (root cause 2, measured 26 Dec 20:44): a drawn line carries no `id` - only points get a P-number -
+               so every drawing command was refused here and the journal stayed empty (that is why the 51,807 board lost
+               its line). An entity without an id is journaled as an append ('n') and replayed by VALUE: appended when the
+               base does not already hold the same entity near its end, otherwise treated as an in-place edit of it. */
             let noId = 0;
-            for (let i = 0; i < ops.length; i++) if (ops[i].o === 'a' && !(ops[i].e && ops[i].e.id)) noId++;
-            if (noId) { window.SC_journalNoId = (window.SC_journalNoId || 0) + noId; return; }
+            for (let i = 0; i < ops.length; i++) { const op0 = ops[i]; if (op0.o === 'a' && !(op0.e && op0.e.id)) { op0.o = 'n'; noId++; } }
+            if (noId) window.SC_journalNoId = (window.SC_journalNoId || 0) + noId;
             jOps = jOps.concat(ops); jSeq++;
             if (jOps.length > 400) jOps = jOps.slice(-400);       // bounded: the idle snapshot is the base
             jPutNow();
             jLastMs = Math.round(((window.performance && performance.now) ? performance.now() : 0) - t0);
         } catch (_) { }
     };
-    (function () { try { const r0 = window.render; if (typeof r0 === 'function' && !r0.__j) { const w = function () { try { window.SC_journalSync(); } catch (_) { } return r0.apply(this, arguments); }; w.__j = 1; window.render = w; } } catch (_) { } })();
+    /* v3921 (data safety, Main 26 Dec 20:41 - measured): this used to wrap window.render once, while the file was being
+       evaluated. Four modules (b4.js, areashow.js, b2.js, b3.js) assign window.render AFTER this point, so the wrapper
+       was replaced and SC_journalSync never ran on a real edit: journal ops stayed 0 on 51,807 after a tool-drawn line.
+       Now the wrapper is re-applied after load and after later swaps, and a 500 ms tick is the safety net that does not
+       depend on window.render at all. Both paths are free when nothing changed (length + both ends check above). */
+    (function () {
+        const wrap = () => {
+            try {
+                const r0 = window.render;
+                if (typeof r0 !== 'function' || r0.__j) return !!r0;
+                const w = function () { try { window.SC_journalSync(); } catch (_) { } return r0.apply(this, arguments); };
+                w.__j = 1; window.render = w; return true;
+            } catch (_) { return false; }
+        };
+        wrap();
+        window.addEventListener('load', wrap);
+        [600, 1500, 3000, 6000].forEach(t => setTimeout(wrap, t));
+        setInterval(() => { try { if (window.SC_dirty) window.SC_journalSync(); } catch (_) { } }, 500);
+    })();
     const bigPend = {};
     /* v3819 (Main 24 Dec 14:02, measured): BigMem is the in-memory copy of every big drawing saved in this session, and
        nothing removed an entry when another board became current. Measured after two opens: bigStore.mem held
@@ -2679,7 +2731,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             try { if (window.SC_resetHistory) SC_resetHistory(); } catch (_) {}
             window.SC_dirty = true;
             try { zoomExtents(); render(); } catch (_) {}
-            cmdPrompt.innerText = 'DRAFT RESTORED (' + d.entities.length + (d.entities.length === 1 ? ' item' : ' items') + ') - tap Save to keep it';
+            cmdPrompt.innerText = window.SC_one('تمت استعادة المسودة (' + d.entities.length + ' عنصر) - اضغط حفظ للإبقاء عليها', 'DRAFT RESTORED (' + d.entities.length + (d.entities.length === 1 ? ' item' : ' items') + ') - tap Save to keep it');
             try { if (window.SC_toast) SC_toast(window.SC_t('Unsaved draft restored. Tap Save to keep it.'), 9000); } catch (_) {}
             return true;
         } catch (_) { return false; }
@@ -2863,7 +2915,9 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
 (function () {
     window.SC_areaH = null;
     const fm = (v, d) => Number(v).toFixed(d == null ? PRECISION : d);
-    function units(a) { const u = window.SC_egUnits(a); return u.fed + ' Fed, ' + u.kir + ' Kirat, ' + u.sahm + ' Sahm'; }
+    /* v3921: Egyptian units in the UI language. Latin unit words inside an Arabic line pushed the number to the end
+       of the line; number-then-Arabic-unit reads in the right order. */
+    function units(a) { const u = window.SC_egUnits(a); return window.SC_one(u.fed + ' فدان، ' + u.kir + ' قيراط، ' + u.sahm + ' سهم', u.fed + ' Fed, ' + u.kir + ' Kirat, ' + u.sahm + ' Sahm'); }
     // volume line added to the original single-area report
     const origReport = window.reportAreaUnits;
     if (typeof origReport === 'function') {
@@ -3034,13 +3088,13 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         saveHistory();
         parcels.forEach((ent, i) => {
             const s = shape(ent); tot += s.a; totP += s.p;
-            rows += 'Parcel ' + (i + 1) + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m' + (H ? ' | ' + fm(s.a * H) + ' m³' : '') + '<br>';
+            rows += window.SC_one('القطعة ' + (i + 1) + ': ' + fm(s.a) + ' م² | ' + fm(s.p) + ' م' + (H ? ' | ' + fm(s.a * H) + ' م³' : ''), 'Parcel ' + (i + 1) + ': ' + fm(s.a) + ' m² | ' + fm(s.p) + ' m' + (H ? ' | ' + fm(s.a * H) + ' m³' : '')) + '<br>';
             entities.push({ type: 'text', e: s.c.e, n: s.c.n, z: 0, text: 'P' + (i + 1) + ': ' + fm(s.a) + ' m2 / ' + fm(s.p) + ' m', layer: 'AREA' });
         });
         try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {}
         render();
-        showCalcOutput('Area - Multiple Parcels (' + parcels.length + ')',
-            rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+        showCalcOutput(window.SC_one('المساحة - قطع متعددة', 'Area - Multiple Parcels') + ' (' + parcels.length + ')',
+            rows + '<hr>' + window.SC_one('<b>الإجمالي: ' + fm(tot) + ' م²</b> | المحيط ' + fm(totP) + ' م', '<b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m') + '<br>' + units(tot) + (H ? window.SC_one('<br>الارتفاع / العمق ' + H + ' م<br><b>إجمالي الحجم: ' + fm(tot * H) + ' m³</b>', '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>') : ''));
         parcels = [];
         if (typeof setPanMode === 'function') setPanMode();
     });
@@ -3059,8 +3113,8 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
     function summary(list, title) {
         const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
         let rows = '', tot = 0, totP = 0;
-        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '') + '<br>'; });
-        showCalcOutput(title + ' (' + list.length + ')', rows + '<hr><b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m<br>' + units(tot) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>' : ''));
+        list.forEach((x, k) => { tot += x.s.a; totP += x.s.p; rows += window.SC_one('القطعة ' + (k + 1) + ': ' + fm(x.s.a) + ' م² | ' + fm(x.s.p) + ' م' + (H ? ' | ' + fm(x.s.a * H) + ' م³' : ''), 'Parcel ' + (k + 1) + ': ' + fm(x.s.a) + ' m² | ' + fm(x.s.p) + ' m' + (H ? ' | ' + fm(x.s.a * H) + ' m³' : '')) + '<br>'; });
+        showCalcOutput(window.SC_one(title, title) + ' (' + list.length + ')', rows + '<hr>' + window.SC_one('<b>الإجمالي: ' + fm(tot) + ' م²</b> | المحيط ' + fm(totP) + ' م', '<b>TOTAL: ' + fm(tot) + ' m²</b> | Perimeter ' + fm(totP) + ' m') + '<br>' + units(tot) + (H ? window.SC_one('<br>الارتفاع / العمق ' + H + ' م<br><b>إجمالي الحجم: ' + fm(tot * H) + ' m³</b>', '<br>Height / Depth ' + H + ' m<br><b>Total Volume: ' + fm(tot * H) + ' m³</b>') : ''));
     }
     window.SC_areaStart = function (m) {
         parcels = []; subOuter = null; subHoles = [];
@@ -3112,7 +3166,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         if (!subOuter) {
             const h = pickShape(pt, null, null, true);
             if (!h) { cmdPrompt.innerText = 'No closed parcel at tap'; return; }
-            subOuter = h.ent; stepPoints.push(pt); cmdPrompt.innerText = 'SUBTRACT [2/2]: OUTER ' + fm(h.s.a) + ' m². Tap each parcel to subtract, then FINISH'; btnFinish.style.display = 'inline-block'; return;
+            subOuter = h.ent; stepPoints.push(pt); cmdPrompt.innerText = window.SC_one('طرح [٢/٢]: القطعة الخارجية ' + fm(h.s.a) + ' م². اضغط كل قطعة لطرحها ثم إنهاء', 'SUBTRACT [2/2]: OUTER ' + fm(h.s.a) + ' m². Tap each parcel to subtract, then FINISH'); btnFinish.style.display = 'inline-block'; return;
         }
         // holes must lie inside the chosen outer parcel (every vertex / the centre), and not be chosen twice
         const inOuter = (ent, s) => ent !== subOuter && (ent.type === 'circle' ? pointIn(subOuter, ent.center.e, ent.center.n) : ent.pts.every(q => pointIn(subOuter, q.e, q.n)));
@@ -3127,7 +3181,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         }
         // v274 (Main 15:28): a self-intersecting hole used to be accepted and subtracted as 0 m2, silently.
     // It now gets the same answer Area of Selected gives the same shape.
-    if (h.s && h.s.x) { if (window.SC_areaReject) window.SC_areaReject(); else cmdPrompt.innerText = 'AREA: Polygon self-intersects - area not calculated'; return; }
+    if (h.s && h.s.x) { if (window.SC_areaReject) window.SC_areaReject(); else cmdPrompt.innerText = window.SC_one('مساحة: المضلع يتقاطع مع نفسه - لم تُحسب المساحة', 'AREA: Polygon self-intersects - area not calculated'); return; }
     subHoles.push(h.ent); stepPoints.push(pt); cmdPrompt.innerText = 'SUBTRACT: ' + subHoles.length + ' parcel(s) removed. Tap next or FINISH';
     });
     toolHandlers.set('areaSub_finish', () => {
@@ -4661,6 +4715,16 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
     window.SC_recoveryWrite = write;
     window.SC_recoveryClear = del;
     function offer() {
+        /* v3921 (Main 26 Dec 20:35): the splash screen sits above #universalModal for the first seconds after launch, so
+           this offer was created underneath it and could not be seen or tapped. Wait for the splash to go first - the
+           splash's own duration is not touched. */
+        try {
+            const sp = document.getElementById('scSplash');
+            if (sp && getComputedStyle(sp).display !== 'none') {
+                offer._t = (offer._t || 0) + 1;
+                if (offer._t < 40) { setTimeout(offer, 300); return; }
+            }
+        } catch (_) { }
         let d = null; try { d = JSON.parse(get() || 'null'); } catch (_) {}
         if (!d || !Array.isArray(d.entities) || !d.entities.length) return;
         // v3488: a slot that matches a saved drawing of the same name holds nothing unsaved - drop it instead of offering it
@@ -4668,11 +4732,13 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
           if (ex && Array.isArray(ex.entities) && ex.entities.length === d.entities.length) { del(); return; } } catch (_) {}
         if (document.getElementById('scRecYes')) return;
         const pts = d.entities.filter(x => x && x.type === 'point').length, n = d.entities.length;
-        const when = d.ts ? new Date(d.ts).toLocaleString() : '';
-        showModal('Recover unsaved board',
-            '<div class="sc-note"><b>' + String(d.cur || 'Untitled').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) + '</b><br>' + pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items') + '' + (when ? '<br>' + when : '') + '</div>' +
-            '<div class="sc-note">The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.</div>' +
-            '<div class="m-row"><button class="m-btn" id="scRecNo">Discard</button><button class="m-btn ok" id="scRecYes">Recover unsaved board</button></div>');
+        const when = d.ts ? (function (x) { const q = v => String(v).padStart(2, '0'); return x.getFullYear() + '-' + q(x.getMonth() + 1) + '-' + q(x.getDate()) + ' ' + q(x.getHours()) + ':' + q(x.getMinutes()); })(new Date(d.ts)) : '';
+        /* v3921: the whole dialog follows the UI language (Main 26 Dec 20:10), counters in Arabic and the date as
+           2026-12-26 instead of 12/26/2026. Characters only - the box, its size and its order are untouched. */
+        showModal(window.SC_one('استرجاع لوحة غير محفوظة', 'Recover unsaved board'),
+            '<div class="sc-note"><b>' + String(d.cur || window.SC_one('بدون عنوان', 'Untitled')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) + '</b><br>' + window.SC_one(pts + ' نقطة · ' + n + ' عنصر', pts + (pts === 1 ? ' point' : ' points') + ', ' + n + (n === 1 ? ' item' : ' items')) + '' + (when ? '<br>' + when : '') + '</div>' +
+            '<div class="sc-note">' + window.SC_one('البرنامج أُغلق قبل حفظ هذه اللوحة. الاسترجاع يحمّلها في الذاكرة؛ رسوماتك المحفوظة لا تُلمس.', 'The app closed before this board was saved. Recovering loads it in memory; your saved drawings are not touched.') + '</div>' +
+            '<div class="m-row"><button class="m-btn" id="scRecNo">' + window.SC_one('تجاهل', 'Discard') + '</button><button class="m-btn ok" id="scRecYes">' + window.SC_one('استرجاع لوحة غير محفوظة', 'Recover unsaved board') + '</button></div>');
         document.getElementById('scRecYes').onclick = () => {
             try {
                 entities = d.entities; if (Array.isArray(d.idTags)) idTags = d.idTags;
@@ -4681,7 +4747,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
                 if (window.SC_clayerRestore) window.SC_clayerRestore(d);
                 selectedIndices.clear(); render(); if (window.SC_hideHome) SC_hideHome();
                 window.SC_dirty = true; closeModal();
-                cmdPrompt.innerText = 'RECOVERED ' + n + ' item(s) from the recovery slot - save the board when ready';
+                cmdPrompt.innerText = window.SC_one('تمت الاستعادة: ' + n + ' عنصر من نسخة الطوارئ - احفظ اللوحة عندما تجهز', 'RECOVERED ' + n + ' item(s) from the recovery slot - save the board when ready');
             } catch (_) {}
         };
         document.getElementById('scRecNo').onclick = () => { del(); closeModal(); };
@@ -4721,6 +4787,11 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
                 if (Date.now() - asPendAt < 6000) return;
                 if (Date.now() - asWroteAt < 15000) return;
             }
+            /* v3921 (measured, Main 26 Dec 20:30): on a 51,807-item board this full snapshot is a 26 MB structured clone and
+               held the main thread for 151 ms - once, 6 s after the last edit. The journal (183 bytes per edit, replayed on
+               top of the last saved copy) already protects every edit, and pagehide / hidden still write the full snapshot,
+               so the periodic copy on an IDLE big board is pure cost. Small boards keep it: their snapshot is cheap. */
+            if (window.SC_isBig && window.SC_isBig()) { asSig = sg; asPendSig = ''; asWroteAt = Date.now(); return; }
             if (window.SC_writeRecovery) { window.SC_writeRecovery('open board changed'); asSig = sg; asPendSig = ''; asWroteAt = Date.now(); }
         } catch (_) {} finally { asBusy = false; }
     }
@@ -7495,3 +7566,150 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
   }
   setInterval(fixFin, 500);
 })();
+
+/* ===== v3921: one Arabic label table for every command line and toast (Main 26 Dec 20:05) =====
+   The app writes hundreds of lines shaped "LABEL: text" (187 call sites, 101 distinct labels). The label was Latin
+   even when the text after it was Arabic. This is the single choke point: a text written to #cmdPrompt or through
+   SC_toast has its label replaced from ONE table, and ONLY when what follows the colon contains Arabic - a purely
+   technical line (e.g. "DIST 2D = 12.3 m | Az ...") is left exactly as it is, and the English UI is untouched.
+   Format names (DXF, KML, GSI, ZIP, JSON, GeoJSON, PDF, SDR, CSV, DWG) are never translated: they are names, not
+   labels. Nothing here changes length, order, layout or behaviour - it changes characters only. */
+(function () {
+    var L = {"ADJUST POINT": "تعديل النقطة", "AREA": "مساحة", "AREA-OFF": "إزاحة مساحة", "AUTO-SNAP": "الالتقاط التلقائي", "CANNOT FINISH CHAINAGE": "لا يمكن إنهاء التراكمي", "CHAINAGE": "التراكمي", "CHECK DUPLICATES": "فحص التكرار", "COLUMN CHECK": "فحص الأعمدة", "COMMAND": "أمر", "COPIED": "تم النسخ", "COPY": "نسخ", "COGO": "حسابات", "CUSTOM ZONE ADDED": "تمت إضافة نطاق مخصص", "Command failed": "فشل الأمر", "Copy blocked": "النسخ محجوب", "Could not restore": "تعذّرت الاستعادة", "DESELECTED": "أُلغي التحديد", "DIMALIGNED": "بُعد مائل", "DIST": "مسافة", "DIST 3D": "مسافة مائلة", "DIVIDE": "تقسيم", "DONE": "تم", "DXF IMPORTED": "تم استيراد DXF", "EXPORTED": "تم التصدير", "EXTEND": "مد", "Failed": "فشل", "GPS": "الموقع", "GPS BLOCKED": "الموقع محجوب", "GPS CONVERSION FAILED": "فشل تحويل الموقع", "GPS PERMISSION DENIED": "تم رفض إذن الموقع", "GPS UNAVAILABLE": "الموقع غير متاح", "GPS averaging stopped": "توقف متوسط الموقع", "GRIP DRAG": "سحب المقبض", "GRIP EDIT DONE": "تم تعديل المقبض", "HOT GRIP": "مقبض نشط", "ID": "رقم", "IMPORT": "استيراد", "IMPORT PREVIEW": "معاينة الاستيراد", "IMPORT REFUSED": "تم رفض الاستيراد", "INTERSECT": "تقاطع", "INTERVAL": "إزاحات", "JOIN": "دمج", "KEYPAD": "لوحة الأرقام", "LANGUAGE": "اللغة", "LAYERS IMPORTED": "تم استيراد الطبقات", "LAYOUT": "التخطيط", "LICENSE ACTIVE": "الترخيص مفعّل", "LIST": "قائمة", "MIRROR": "مرآة", "MODIFY": "تعديل", "MOVE": "نقل", "MOVED TO LAYER": "نُقل إلى الطبقة", "NEW DRAWING": "رسم جديد", "NOT IMPORTED": "لم يتم الاستيراد", "NOT SAVED": "لم يُحفظ", "NOTHING DELETED": "لم يُحذف شيء", "OFFSET": "إزاحة", "OPEN FAILED": "فشل الفتح", "OPENED": "تم الفتح", "OPENED FILE": "تم فتح ملف", "OPENING": "جارٍ الفتح", "OSNAP": "الالتقاط", "Open failed": "فشل الفتح", "PAN": "تحريك", "PLOT STOPPED": "توقف الرسم", "POLYLINE": "خط متعدد", "QSAVE": "حفظ سريع", "QSAVE FAILED": "فشل الحفظ السريع", "READING": "جارٍ القراءة", "RENAMED": "تمت إعادة التسمية", "REPEAT": "تكرار", "REVIEW": "مراجعة", "SAVE AS": "حفظ باسم", "SAVE FAILED": "فشل الحفظ", "SAVED": "تم الحفظ", "SAVED COPY": "نسخة محفوظة", "SAVED TO DOWNLOADS": "تم الحفظ في التنزيلات", "SAVING": "جارٍ الحفظ", "SCALE": "تحجيم", "SELECT": "تحديد", "SELECT SIMILAR": "اختيار المماثل", "SELECTED": "محدد", "SHAPEFILE IMPORT ERROR": "خطأ استيراد ملف SHP", "SHARE FAILED": "فشل المشاركة", "SO-LINE": "توقيع (محطة وإزاحة)", "SUBTRACT": "طرح", "Save failed": "فشل الحفظ", "Saved": "تم الحفظ", "Saved in the app": "محفوظ في التطبيق", "TRIM": "قص", "UNDO": "تراجع", "Unknown command": "أمر غير معروف", "WAITING": "في الانتظار", "ZONE": "النطاق"};
+    var AR = /[\u0600-\u06FF]/;
+    function fix(t) {
+        try {
+            if (!t) return t;
+            var s = String(t);
+            var m = /^([A-Za-z][A-Za-z0-9 _\-\.]{0,26}?):\s+([\s\S]*)$/.exec(s);
+            if (m) {
+                var lab = m[1], rest = m[2];
+                if (AR.test(rest) && L[lab]) return L[lab] + ': ' + rest;
+                return s;
+            }
+            // an English command name inside Arabic prose, e.g. "اضغط على الجهة التي تريد عمل Offset لها"
+            return s.replace(/([\u0600-\u06FF]\s)(Offset|Copy|Polyline|Mirror|Scale|Undo|Zoom|Layer|Snap)(?=[\s\u060C\u061B.،؛]|$)/g,
+                function (all, pre, w) { var a = L[String(w).toUpperCase()]; return a ? pre + a : all; });
+        } catch (_) { return t; }
+    }
+    window.SC_fixLine = fix;
+    var wrappedEl = null, wrappedToast = false;
+    function wrap() {
+        try {
+            var el = document.getElementById('cmdPrompt');
+            if (el && el !== wrappedEl) {
+                var d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText');
+                if (d && d.set) {
+                    Object.defineProperty(el, 'innerText', {
+                        configurable: true,
+                        get: function () { return d.get.call(el); },
+                        set: function (v) { d.set.call(el, fix(v)); }
+                    });
+                    wrappedEl = el;
+                }
+            }
+            if (!wrappedToast && typeof window.SC_toast === 'function' && !window.SC_toast.__arFix) {
+                var t0 = window.SC_toast;
+                var w = function (msg, ms) { return t0.call(this, fix(msg), ms); };
+                w.__arFix = 1; window.SC_toast = w; wrappedToast = true;
+            }
+        } catch (_) { }
+    }
+    wrap();
+
+    /* v3921: the result-window titles are built in English in 16 places (Area & Perimeter, Distance & Azimuth,
+       Chainage Result, LIST, ...). One wrapper on showCalcOutput turns the title into the UI language; the body is
+       left exactly as it is. Numbers, units and layout do not change. */
+    var TITLES = {
+        'Area & Perimeter': 'المساحة والمحيط',
+        'Area - Multiple Parcels': 'المساحة - قطع متعددة',
+        'Area by Coordinates': 'المساحة بالإحداثيات',
+        'Area of Selected': 'مساحة المحدد',
+        'End Area Volumes': 'حجوم المقاطع',
+        'LIST': 'قائمة',
+        'Distance & Azimuth': 'المسافة والسمت',
+        'Chainage Result': 'نتيجة التراكمي',
+        '3-Point Angle': 'زاوية بثلاث نقاط',
+        'Perpendicular Distance': 'المسافة العمودية',
+        'Offset by Target Area': 'إزاحة بمساحة مطلوبة',
+        'Perpendicular Drop': 'الإسقاط العمودي',
+        'Station & Offset': 'المحطة والإزاحة',
+        'Line-Line Intersection': 'تقاطع خطين',
+        '2-Point Resection Solution': 'حل التقاطع العكسي بنقطتين',
+        '2-Point Resection Solutions': 'حلول التقاطع العكسي بنقطتين',
+        'Z-Interpolation': 'استيفاء المنسق'
+    };
+    function wrapCalc() {
+        try {
+            var f = window.showCalcOutput;
+            if (typeof f !== 'function' || f.__arTitle) return;
+            var w = function (title, body) {
+                try {
+                    var t = String(title == null ? '' : title), num = '', m = /^(.*?)\s*\((\d+)\)\s*$/.exec(t);
+                    if (m) { t = m[1]; num = ' (' + m[2] + ')'; }
+                    var ar = TITLES[t];
+                    if (ar) return f.call(this, ar + num, body);
+                } catch (_) { }
+                return f.apply(this, arguments);
+            };
+            w.__arTitle = 1; window.showCalcOutput = w;
+        } catch (_) { }
+    }
+    wrapCalc();
+    var n2 = 0, iv2 = setInterval(function () { wrapCalc(); if (++n2 > 40) clearInterval(iv2); }, 500);
+    var n = 0, iv = setInterval(function () { wrap(); if (++n > 40 || (wrappedEl && wrappedToast)) clearInterval(iv); }, 500);
+    document.addEventListener('DOMContentLoaded', wrap);
+})();
+
+/* ===== v3921 (Main 26 Dec 20:45, tester): English command word left inside an Arabic prompt =====
+   The prompts are composed at run time (e.g. "Offset: " + an Arabic sentence), so the prompt table cannot translate
+   them: its guard rejects a prompt that already contains Arabic. Characters only - nothing is moved, resized or
+   reordered. A leading English command word becomes its Arabic name, and a stray English "Polyline" inside Arabic
+   prose becomes "الخط المتعدد". Technical tokens (AcDbPolyline, PDF, E/N/Z) are untouched. */
+(function () {
+    const MAP = {
+        Copy: 'نسخ', Offset: 'إزاحة', Move: 'تحريك', Rotate: 'تدوير', Scale: 'تكبير', Mirror: 'انعكاس',
+        Trim: 'قص', Extend: 'تمديد', Erase: 'حذف', Join: 'دمج', Explode: 'تفكيك', Stretch: 'تمديد',
+        Break: 'قطع', Align: 'محاذاة', Array: 'مصفوفة', Fillet: 'تدوير الزوايا', Chamfer: 'شطف',
+        Pedit: 'تعديل الخط المتعدد', Divide: 'تقسيم', Measure: 'قياس', Hatch: 'تهشير', Block: 'بلوك'
+    };
+    const AR = /[\u0600-\u06FF]/;
+    const fix = t => {
+        if (!t || !AR.test(t)) return t;
+        let s = t;
+        const m = s.match(/^([A-Za-z][A-Za-z ]{0,14}?)\s*:\s*([\s\S]*)$/);
+        if (m) { const w = m[1].trim(); if (MAP[w]) s = MAP[w] + ': ' + m[2]; }
+        s = s.replace(/(^|[^A-Za-z0-9_])Offset\b/g, '$1إزاحة');
+        s = s.replace(/الـ\s*Polyline/g, 'الخط المتعدد');
+        s = s.replace(/(^|[^A-Za-z0-9_])Polyline\b/g, '$1الخط المتعدد');
+        return s;
+    };
+    const apply = () => {
+        try {
+            const el = document.getElementById('cmdPrompt'); if (!el || el.__fx) return;
+            el.__fx = 1;
+            let busy = false;
+            const run = () => {
+                if (busy) return; const cur = el.textContent || ''; const nx = fix(cur);
+                if (nx !== cur) { busy = true; el.textContent = nx; busy = false; }
+            };
+            try { new MutationObserver(run).observe(el, { childList: true, characterData: true, subtree: true }); } catch (_) { }
+            run();
+        } catch (_) { }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+    setTimeout(apply, 1500); setTimeout(apply, 4000);
+})();
+
+
+/* ===== v3924 (Main 26 Dec 21:23): the snap names are SNAP MODES, not commands - they were drawn in Latin on a canvas
+   label and in the status readout even in Arabic. Characters only: the number and unit next to the label are untouched,
+   and the bracket style ([1/2] vs [٢/٢]) is left exactly as it is (that is a shape question for the owner). ===== */
+window.SC_snapName = function (t) {
+    try {
+        const ar = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar');
+        if (!ar) return t;
+        const M = { NODE: 'نقطة', END: 'نهاية', MID: 'منتصف', INT: 'تقاطع', CEN: 'مركز', PER: 'عمودي', NEA: 'أقرب', QUA: 'ربع', TAN: 'مماس', ID_NODE: 'عقدة معرّفة' };
+        return M[String(t)] || t;
+    } catch (_) { return t; }
+};

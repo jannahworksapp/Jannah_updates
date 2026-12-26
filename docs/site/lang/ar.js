@@ -129,7 +129,7 @@ SC_LANGPACK("ar",{
 "GPS already ON": "GPS يعمل بالفعل",
 "GPS already OFF": "GPS متوقف بالفعل",
 "GPS is OFF: choose ON first": "GPS متوقف: اختر ON أولًا",
-"GO: view centered on your GPS position": "GO: تم تمركز العرض على موقعك",
+"GO: view centered on your GPS position": "تمركز: تم تمركز العرض على موقعك",
 "Unknown command": "أمر غير معروف",
 "NO PREVIOUS COMMAND": "لا يوجد أمر سابق",
 "Red": "أحمر",

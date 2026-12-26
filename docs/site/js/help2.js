@@ -163,7 +163,7 @@
         it(['Height / Depth', 'a number in meters (0 = off). When above 0 every area result also shows Volume = Area x Height.'], ['Height / Depth', 'رقم بالمتر (0 = إيقاف). إذا زاد عن 0 تعرض كل نتائج المساحة أيضًا الحجم = المساحة × الارتفاع.']),
         it(['Grid Volumes', 'cut and fill on a grid against a formation level. Its own ? explains it.'], ['Grid Volumes', 'حفر وردم على شبكة مقابل منسوب تشطيب. زر ? الخاص به يشرحه.']),
         it(['End Area Volumes', 'volume between cross-sections. Its own ? explains it.'], ['End Area Volumes', 'الحجم بين القطاعات. زر ? الخاص به يشرحه.'])]);
-    D.fCogo = list('COGO: every command', 'COGO: كل الأوامر', [
+    D.fCogo = list('COGO: every command', 'حسابات: كل الأوامر', [
         it(['Stakeout (Az & Dist)', 'dialog: base point, azimuth (decimal degrees from North), distance. Plots the point (SO_AZ).'], ['Stakeout (Az & Dist)', 'نافذة: نقطة الأساس والسمت (درجات عشرية من الشمال) والمسافة. تنزّل النقطة (SO_AZ).']),
         it(['Stakeout (Angle & Dist)', 'pick the station, pick the backsight, then type the turn angle to the right from the backsight (decimal degrees) and the horizontal distance. Plots SO_ANG.'], ['Stakeout (Angle & Dist)', 'اختر المحطة ثم النقطة الخلفية، ثم اكتب زاوية الدوران لليمين من الخلفية (درجات عشرية) والمسافة الأفقية. تنزّل SO_ANG.']),
         it(['Stakeout (Delta dE,dN)', 'dialog: base point and east / north shifts. Plots SO_DL.'], ['Stakeout (Delta dE,dN)', 'نافذة: نقطة الأساس وفروق الشرق والشمال. تنزّل SO_DL.']),

@@ -43,7 +43,7 @@
             const h = bi0.hdr ? bi0.head : ''; if (h) L += '\nHeader (not imported): ' + h; if (badN) L += '\nNot readable (line: text): ' + bi0.names;
         }
         try {
-            const TY = { point: 'نقطة', line: 'خط', polyline: 'خط متعدد', circle: 'دايرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', leader: 'ملاحظة بسهم' };
+            const TY = { point: 'نقطة', line: 'خط', polyline: 'خط متعدد', circle: 'دائرة', arc: 'قوس', text: 'نص', rectangle: 'مستطيل', leader: 'ملاحظة بسهم' };
             const par = Object.keys(c).map(k => c[k] + ' ' + (TY[k] || k)).join('، ');
             let A = 'تم الفتح: ' + nameUsed + '\n' + added.length + ' عنصر (' + (par || 'لا شيء') + ') من ' + file.name;
             if (pts.length) {
