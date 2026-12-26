@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3878",
+  "releaseNotes": "v3859: شريط الرسائل وقت الفتح بقى يعرض نفس صياغة جارٍ فتح <الملف> على 270 و 412 (v3859)",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 23159282,
+  "version": "v3760"
+}
