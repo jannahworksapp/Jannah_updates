@@ -2866,8 +2866,13 @@ window.SC_acadText = function (t) {
         // v257 (21): paper-space layouts are dropped on purpose (model space only), but never silently: the count goes in the report.
         if (db.layouts && db.layouts.n) rep.notes.layouts = db.layouts;
         const lcol = {}, lhid = {};
-        (db.tables.LAYER.entries || []).forEach(l => { const k = String(l.name).toUpperCase(); (window.SC_layerCase = window.SC_layerCase || {})[k] = String(l.name); lcol[k] = (l.color && l.color > 0) ? hex(l.color) : '#8b949e'; lhid[k] = !!(l.off || l.frozen || k === 'PNTDESC' || k === 'PNTATTRS'); if ((k === 'PNTDESC' || k === 'PNTATTRS') && !(l.off || l.frozen)) rep.pntdescOff = true; }); // point-description layer (pntdesc) starts hidden, Layers turns it back on
-        const blocks = {}; (db.tables.BLOCK_RECORD.entries || []).forEach(b => { blocks[b.name] = b; });
+        /* (Main 27 Dec 05:06) a corrupt DWG comes back from the reader with no tables at all. This line used to throw
+           "Cannot read properties of undefined (reading 'entries')" - measured on corrupt40.dwg: the read finished at
+           7057 ms with 0 items, importDb threw, nothing caught it, and the app sat on "جارٍ فتح" until the 15 s watchdog
+           put a message up. Missing tables now simply mean no layers and no blocks, which is what the file gave us. */
+        const _T = (db && db.tables) || {};
+        ((_T.LAYER && _T.LAYER.entries) || []).forEach(l => { const k = String(l.name).toUpperCase(); (window.SC_layerCase = window.SC_layerCase || {})[k] = String(l.name); lcol[k] = (l.color && l.color > 0) ? hex(l.color) : '#8b949e'; lhid[k] = !!(l.off || l.frozen || k === 'PNTDESC' || k === 'PNTATTRS'); if ((k === 'PNTDESC' || k === 'PNTATTRS') && !(l.off || l.frozen)) rep.pntdescOff = true; }); // point-description layer (pntdesc) starts hidden, Layers turns it back on
+        const blocks = {}; ((_T.BLOCK_RECORD && _T.BLOCK_RECORD.entries) || []).forEach(b => { blocks[b.name] = b; });
         let curE = null, curBC = null, curIL = null; let seq = 0, curG = '', gseq = 0; const gbase = 'g' + Date.now().toString(36) + '.'; const add = (o, lay) => { if (o && o.type === 'text') { o.thin = o.bold ? 0 : 1; if (curE && curE.sty && !o.sty) o.sty = String(curE.sty); } if (o && o.type === 'text' && /^0[1-4]$/.test(String(o.text)) && String(lay || '').toUpperCase() === '-STR-TEXT TITLE') { o.angle = 0; o.ha = 'center'; o.va = 'middle'; o.sty = 'ROMANS'; o.h = o.h * 1.4; o.wf = 0.75; } const L = String(lay || '0').toUpperCase(); { const LC = (window.SC_layerCase = window.SC_layerCase || {}); if (lay && !LC[L]) LC[L] = String(lay); } if (o) o.dw = 1; if (!layers.has(L)) { layers.set(L, { color: lcol[L] || '#8b949e', visible: !lhid[L] && L !== 'DEFPOINTS', locked: false }); rep.layers++; } o.layer = L; if (o.type === 'pline' && o.color === '#208000' && /DESCRIPTION OF BAR SHAPE/.test(L)) o.color = '#00ff00'; if (curG) o.grp = curG; { const ce = curE; if (ce) { if (ce.ecol != null) o.color = hex(ce.ecol); else if (ce.eblk && curBC) o.color = curBC; else if (curIL && L === '0' && !ce.eblk) o.color = curIL; }  if (ce.lt && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lt = ce.lt; if (ce.lw && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lw = ce.lw; } if (o.type === 'text' && L === 'S-BEAM-IDEN') { o.bold = 1; o.thin = 0; } entities.push(o); rep.got[o.type] = (rep.got[o.type] || 0) + 1; rep.gl = rep.gl || {}; rep.gl[L] = (rep.gl[L] || 0) + 1; };
         // v284 (Main): a skipped item must be identifiable in the report, not just counted: the layer each one sits on
         // goes with the count (3 multileaders in this file are unreadable, and their layer is the only name they have).
@@ -3061,6 +3066,10 @@ window.SC_acadText = function (t) {
         document.getElementById('scDwgBtn').onclick = () => { ui.cancelled = true; if (ui.onCancel) ui.onCancel(); };
         return ui;
     }
+    /* (Main 27 Dec 05:06) one console mark for "where did the open stop": every stage of the DWG path writes
+       window.__scDwgLast, and the 15 s watchdog prints it. Diagnostic only - no text on screen, no behaviour change. */
+    function _dwgMark(k) { try { window.__scDwgLast = k + ' @' + Math.round(performance.now()); } catch (_) { } }
+    window.SC_dwgMark = _dwgMark;
     function readInWorker(ab, ui, xtra) {
         return new Promise((resolve, reject) => {
             let w = null, finished = false, timer = null;
@@ -3069,9 +3078,10 @@ window.SC_acadText = function (t) {
             ui.onCancel = () => { ui.done('CANCEL', 'You cancelled. Nothing was added.'); bad(new Error('__cancelled__')); };
             const base = new URL('vendor/libredwg/', document.baseURI).href;
             const LIMIT = 240000; // 4 minutes hard limit for the whole read
-            timer = setTimeout(() => bad(new Error('timed out after ' + (LIMIT / 1000) + ' s. This phone could not finish reading this file (size ' + Math.round(ab.byteLength / 1024) + ' KB). Use AutoCAD SAVEAS DXF, or send the DXF')), LIMIT);
+            _dwgMark('worker:post');
+            timer = setTimeout(() => { _dwgMark('worker:timeout'); bad(new Error('timed out after ' + (LIMIT / 1000) + ' s. This phone could not finish reading this file (size ' + Math.round(ab.byteLength / 1024) + ' KB). Use AutoCAD SAVEAS DXF, or send the DXF')); }, LIMIT);
             try { w = new Worker(new URL('js/dwgworker.js', document.baseURI).href, { type: 'module' }); } catch (e) { return bad(new Error('this phone browser cannot run the reader in the background (' + e.message + ')')); }
-            w.onmessage = ev => { const d = ev.data || {}; if (d.stage === 'done') ok(d.db); else if (d.stage === 'error') bad(new Error(d.msg)); else ui.stage(stageMsg(d.msg), d.stage); };
+            w.onmessage = ev => { const d = ev.data || {}; _dwgMark('worker:' + (d.stage || '?')); if (d.stage === 'done') ok(d.db); else if (d.stage === 'error') bad(new Error(d.msg)); else ui.stage(stageMsg(d.msg), d.stage); };
             w.onerror = ev => bad(new Error('the reader stopped: ' + (ev && ev.message || 'worker error')));
             ui.stage(SC_isAr() ? 'جارٍ تجهيز القارئ' : 'Starting the reader', 'load');
             w.postMessage(Object.assign({ base: base, ab: ab }, xtra || {}), [ab]);
@@ -3158,6 +3168,13 @@ window.SC_acadText = function (t) {
     // router used by openall.js
     window.SC_IMPV = 184;
     window.SC_routeFile = async function (file, phase) {
+        /* (Main 27 Dec 05:21, reviewer: after newBoard() the next open's report carried the previous file's header -
+           "DWG qa-corrupt40.dwg" above "تم الفتح: qa-trunc".) window.SC_dwgReport is the DWG report waiting to be
+           prefixed to the open line; it is cleared when that line is written, but an open that ends in a failure card
+           never writes it, so it survived into the next open - and newBoard() never cleared it either. A report belongs
+           to the open that produced it, so it starts empty here. Nothing else changes: the DWG path sets it again a few
+           lines later, before the open line is built. */
+        try { window.SC_dwgReport = ''; window.SC_dwgReportAr = ''; } catch (_) { }
         const nm = file.name || '';
         let head = ''; try { head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 20).arrayBuffer())); } catch (_) {} // v3497: 20 bytes so a binary DXF header ('AutoCAD Binary DXF') can be told apart from an ASCII DXF
         const isDwg = /\.dwg$/i.test(nm) || /^AC10\d\d/.test(head);
@@ -3169,6 +3186,7 @@ window.SC_acadText = function (t) {
             return false;
         }
         if (phase === 'import' && isDwg) {
+            _dwgMark('dwg:branch');
             // v259: the DWG path pushes entities straight onto the board (importDb below) and never passes through the
             // three entry points js/guard.js wraps, so the duplicate guard never armed here: a file with duplicate points
             // opened silently with them all kept and no count. Arm it before the import so the same file gives the same
@@ -3217,7 +3235,7 @@ window.SC_acadText = function (t) {
             try { if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); } catch (_) { }
             const ui = progressUI(nm);
             try {
-                const ab = await file.arrayBuffer();
+                const ab = await file.arrayBuffer(); _dwgMark('dwg:bytes:' + ab.byteLength);
                 /* v3889 (owner 25/12): a .dwg whose first bytes are not a real DWG header used to be handed to the reader
                    anyway, and the reader walked the random body until it gave up - 22.5 s on his phone, 45 s here with the
                    12.7 MB board open. The header is checked here instead: six bytes 'AC1' + three digits, then five zero
@@ -3267,7 +3285,26 @@ window.SC_acadText = function (t) {
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
-                saveHistory(); const before = entities.length; const rep = await importDb(db, nm); window.SC_dwgChunk = null;
+                _dwgMark('dwg:import:start:' + ((db && db.entities) || []).length + ' tables=' + (db && db.tables ? Object.keys(db.tables).join('/') : 'none'));
+                saveHistory(); const before = entities.length; let rep;
+                try { rep = await importDb(db, nm); }
+                catch (_ie) {
+                    /* (Main 27 Dec 05:06) whatever the reader hands back, a failure inside the build must end in the app's
+                       own refusal line and a normal interface - never in a card that stays open. */
+                    _dwgMark('dwg:import:throw:' + (_ie && _ie.message));
+                    try { window.SC_dwgChunk = null; } catch (_) { }
+                    try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { }
+                    try { if (window.SC_goPan) window.SC_goPan(); } catch (_) { }
+                    try { window.__scDwgFailCard = 1; } catch (_) { }
+                    try { if (window.SC_failedImport) window.SC_failedImport(file.name, false, true); } catch (_) { }
+                    try { say(SC_isAr() ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر. تم الاحتفاظ برسمتك السابقة.' : 'The file could not be imported: no items were read. Your previous drawing was kept.'); } catch (_) { }
+                    try { window.__scStampT = Date.now(); } catch (_) { }
+                    /* the card ends in the same terminal state every failed import ends in, and carries the same sentence
+                       the refusal line carries - no empty card, no new words. */
+                    try { ui.done('FAILED', 'The file could not be imported: no items were read. Your previous drawing was kept.', 'تعذّر استيراد الملف: لم يُقرأ أي عنصر. تم الاحتفاظ برسمتك السابقة.'); } catch (_) { }
+                    return;
+                }
+                window.SC_dwgChunk = null; _dwgMark('dwg:import:end:' + entities.length);
                 try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3699: also drops the busy mark */
                 /* v3691: the loading line leaves the screen the moment the import ends, whether or not the final message is written */
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */
