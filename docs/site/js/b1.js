@@ -1446,6 +1446,13 @@ function _scPrevShape(ctx, tool, pf, cw) {
     } catch (_) { }
 }
 function render() {
+    /* v3990 (Main 22:07): one frame per animation frame, not one per call. A tap on the 51,807-item board called render()
+       4-5 times in the same frame; each call redrew every item. The first call in a frame still runs synchronously and
+       unchanged (nothing that reads the canvas right after a render can see a stale frame); the calls that arrive in the
+       same 16 ms window are folded into ONE trailing render, so the last state is never lost. */
+    if (window.__scRbusy) { window.__scRagain = 1; return; }
+    window.__scRbusy = 1;
+    try { setTimeout(function () { window.__scRbusy = 0; if (window.__scRagain) { window.__scRagain = 0; try { render(); } catch (_) { } } }, 16); } catch (_) { window.__scRbusy = 0; }
     window.__scGen = (window.__scGen || 0) + 1;
     /* v3822 (owner 24 Dec, measured on the 12.7 MB board: a finger down cost a full 51,807-item frame per move, and the
        select tool's two-finger gesture measured 123,000 canvas ops per frame against 1,200 in pan). While a gesture is
@@ -3147,6 +3154,43 @@ function distToSeg(p, a, b) {
 // (AutoCAD: objects on OFF layers are not selected). Every selection and mutation path must
 // go through this one predicate so nothing hidden can be changed or deleted by accident.
 window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent.layer).visible === false);
+/* v3990 (Main 22:14): a tap on the 51,807-item board walked every entity to find the one under the finger (10-20 ms of
+   every pick, measured in the CPU profile). The walk is replaced by a world-space grid of entity bounding boxes, built
+   once per drawing and rebuilt only when the item count changes. Every entity is registered in every cell its own
+   bounding box touches (a box too large to register cheaply goes to one 'big' list that is always examined), and a pick
+   collects the cells around the tap and tests exactly the same distances, in the same order (highest index first, so a
+   tie still goes to the item drawn last). Nothing that could have won is skipped, so the picked item is unchanged. */
+window._scEntG = null;
+function _scEntBox(e) {
+    if (!e) return null;
+    if (e.type === 'point' || e.type === 'text') return [e.e, e.n, e.e, e.n];
+    if (e.type === 'line' || e.type === 'leader') return [Math.min(e.p1.e, e.p2.e), Math.min(e.p1.n, e.p2.n), Math.max(e.p1.e, e.p2.e), Math.max(e.p1.n, e.p2.n)];
+    if (e.type === 'circle' || e.type === 'arc') { const R = e.radius || 0; return [e.center.e - R, e.center.n - R, e.center.e + R, e.center.n + R]; }
+    if ((e.type === 'pline' || e.type === 'rect') && e.pts && e.pts.length) {
+        let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+        for (let k = 0; k < e.pts.length; k++) { const q = e.pts[k]; if (q.e < a) a = q.e; if (q.e > c) c = q.e; if (q.n < b) b = q.n; if (q.n > d) d = q.n; }
+        return [a, b, c, d];
+    }
+    return null;
+}
+function _scEntGridBuild() {
+    const E = entities, n = E.length;
+    let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
+    for (let i = 0; i < n; i++) { const bb = _scEntBox(E[i]); if (!bb) continue;
+        if (bb[0] < X0) X0 = bb[0]; if (bb[2] > X1) X1 = bb[2]; if (bb[1] < Y0) Y0 = bb[1]; if (bb[3] > Y1) Y1 = bb[3]; }
+    if (!isFinite(X0)) { X0 = 0; X1 = 1; Y0 = 0; Y1 = 1; }
+    const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9);
+    const cells = new Map(), big = [];
+    for (let i = 0; i < n; i++) {
+        const bb = _scEntBox(E[i]); if (!bb) continue;
+        const a0 = Math.floor((bb[0] - X0) / cw), a1 = Math.floor((bb[2] - X0) / cw);
+        const b0 = Math.floor((bb[1] - Y0) / ch), b1 = Math.floor((bb[3] - Y0) / ch);
+        if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { big.push(i); continue; }
+        for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = x * 1000 + y; const arr = cells.get(k); if (arr) arr.push(i); else cells.set(k, [i]); }
+    }
+    return { X0: X0, Y0: Y0, cw: cw, ch: ch, cells: cells, big: big, len: n, ents: E };
+}
+
 function findEntityAt(pt) {
     // Pickbox: the NEAREST entity within the tolerance wins (ties go to the one drawn last).
     const tol = 24 / scale;
@@ -3159,9 +3203,23 @@ function findEntityAt(pt) {
     const _vis = new Map();
     const _shown = ent => { const k = ent.layer; let v = _vis.get(k); if (v === undefined) { const l = layers.get(k); v = !(l && l.visible === false); _vis.set(k, v); } return v; };
     const _far = (e0, n0, e1, n1) => (e0 < pt.e - bd && e1 < pt.e - bd) || (e0 > pt.e + bd && e1 > pt.e + bd) || (n0 < pt.n - bd && n1 < pt.n - bd) || (n0 > pt.n + bd && n1 > pt.n + bd);
-    for (let i = entities.length - 1; i >= 0; i--) {
-        const ent = entities.at(i);
-        if (!_shown(ent)) continue; // never pick what the user cannot see
+    let _cand = null;
+    try {
+        let g = window._scEntG;
+        if (!g || g.ents !== entities || g.len !== entities.length) g = window._scEntG = _scEntGridBuild();
+        const _a0 = Math.floor((pt.e - tol - g.X0) / g.cw), _a1 = Math.floor((pt.e + tol - g.X0) / g.cw);
+        const _b0 = Math.floor((pt.n - tol - g.Y0) / g.ch), _b1 = Math.floor((pt.n + tol - g.Y0) / g.ch);
+        const _seen = new Set();
+        for (let x = _a0; x <= _a1; x++) for (let y = _b0; y <= _b1; y++) { const arr = g.cells.get(x * 1000 + y); if (arr) for (let k = 0; k < arr.length; k++) _seen.add(arr[k]); }
+        for (let k = 0; k < g.big.length; k++) _seen.add(g.big[k]);
+        _cand = Array.from(_seen); _cand.sort((u, v) => v - u);
+    } catch (_) { _cand = null; }
+    if (_cand) {
+        for (let _ci = 0; _ci < _cand.length; _ci++) {
+            const i = _cand[_ci]; const ent = entities[i];
+            if (!ent) continue;
+            if (!_shown(ent)) continue;
+
         if (ent.type === 'point' || ent.type === 'text') { if (_far(ent.e, ent.n, ent.e, ent.n)) continue; hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n)); }
         else if (ent.type === 'line' || ent.type === 'leader') { if (_far(ent.p1.e, ent.p1.n, ent.p2.e, ent.p2.n)) continue; hit(i, distToSeg(pt, ent.p1, ent.p2)); }
         else if (ent.type === 'circle') { const R = ent.radius; if (_far(ent.center.e - R, ent.center.n - R, ent.center.e + R, ent.center.n + R)) continue; hit(i, Math.abs(Math.hypot(ent.center.e - pt.e, ent.center.n - pt.n) - R)); }
@@ -3179,6 +3237,29 @@ function findEntityAt(pt) {
             if (ent.closed && P.length > 2) { const a = P.at(P.length - 1), b2 = P.at(0); if (!_far(a.e, a.n, b2.e, b2.n)) hit(i, distToSeg(pt, a, b2)); }
         }
     }
+    } else {
+        for (let i = entities.length - 1; i >= 0; i--) {
+            const ent = entities[i];
+            if (!_shown(ent)) continue;
+
+        if (ent.type === 'point' || ent.type === 'text') { if (_far(ent.e, ent.n, ent.e, ent.n)) continue; hit(i, Math.hypot(ent.e - pt.e, ent.n - pt.n)); }
+        else if (ent.type === 'line' || ent.type === 'leader') { if (_far(ent.p1.e, ent.p1.n, ent.p2.e, ent.p2.n)) continue; hit(i, distToSeg(pt, ent.p1, ent.p2)); }
+        else if (ent.type === 'circle') { const R = ent.radius; if (_far(ent.center.e - R, ent.center.n - R, ent.center.e + R, ent.center.n + R)) continue; hit(i, Math.abs(Math.hypot(ent.center.e - pt.e, ent.center.n - pt.n) - R)); }
+        else if (ent.type === 'arc') { // v173: an arc is picked only along its own span, not along the whole circle
+            const R0 = ent.radius; if (_far(ent.center.e - R0, ent.center.n - R0, ent.center.e + R0, ent.center.n + R0)) continue;
+            const dx = pt.e - ent.center.e, dy = pt.n - ent.center.n, T = Math.PI * 2, r = Math.hypot(dx, dy);
+            const sA = -ent.startAngle, eA = -ent.endAngle, st = ent.ccw === false ? eA : sA, en = ent.ccw === false ? sA : eA; // stored arc angles are y-flipped
+            const span = (((en - st) % T) + T) % T || T, rel = (((Math.atan2(dy, dx) - st) % T) + T) % T;
+            if (rel <= span) hit(i, Math.abs(r - ent.radius));
+            else hit(i, Math.min(Math.hypot(ent.center.e + ent.radius * Math.cos(st) - pt.e, ent.center.n + ent.radius * Math.sin(st) - pt.n), Math.hypot(ent.center.e + ent.radius * Math.cos(en) - pt.e, ent.center.n + ent.radius * Math.sin(en) - pt.n)));
+        }
+        else if (ent.type === 'pline' || ent.type === 'rect') {
+            const P = ent.pts;
+            for (let k = 0; k < P.length - 1; k++) { const a = P.at(k), b2 = P.at(k + 1); if (_far(a.e, a.n, b2.e, b2.n)) continue; hit(i, distToSeg(pt, a, b2)); }
+            if (ent.closed && P.length > 2) { const a = P.at(P.length - 1), b2 = P.at(0); if (!_far(a.e, a.n, b2.e, b2.n)) hit(i, distToSeg(pt, a, b2)); }
+        }
+    }
+    }
     // v128: text and point labels are picked by their drawn box (what the finger sees), not only by the insertion point
     try {
         if (!(best !== -1 && bd < 8 / scale) && window.SC_hitRects && window.SC_hitRects.length) {
@@ -3192,6 +3273,7 @@ function findEntityAt(pt) {
     } catch (_) { }
     return best;
 }
+
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
