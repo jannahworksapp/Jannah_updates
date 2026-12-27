@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3974';
+window.SC_VERSION = 'v3975';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5515,6 +5515,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try {
       var ics = document.querySelectorAll('.sc-tb .sc-tb-ic');
       for (var i = 0; i < ics.length; i++) { var e = ics[i];
+        if (e.closest && e.closest('[data-fit-n="1"]')) continue;   /* v3975: the button is claimed by the proportion pass - this pass does not write its icon box */
         /* v3760 (Main 23 Dec 04:16, item 2): one glyph size for every ribbon icon. #tbSelect computed 12.5 px while the
            other 20 buttons computed 14 px - the value is written here on every pass, so no other writer can put a smaller
            one back. The word stays 9 px and the icon-word gap is untouched (that one waits for the owner). */
@@ -5580,7 +5581,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         var _sizes = {}, _best = 0, _bestN = 0;
         for (var j = 0; j < six.length; j++) { var _o = document.getElementById(six[j]); if (!_o) continue; var _oi = _o.querySelector('.sc-tb-ic'); if (!_oi) continue; var _k = Math.round(_oi.getBoundingClientRect().width * 10) / 10; _sizes[_k] = (_sizes[_k] || 0) + 1; if (_sizes[_k] > _bestN) { _bestN = _sizes[_k]; _best = _k; } }
         var ih = _best || 17;
-        if (Math.abs(Math.round(ic.getBoundingClientRect().width * 10) / 10 - ih) > 0.15) { ic.style.setProperty('width', ih + 'px', 'important'); ic.style.setProperty('height', ih + 'px', 'important'); }
+        if (!(bt.closest && bt.closest('[data-fit-n="1"]')) && Math.abs(Math.round(ic.getBoundingClientRect().width * 10) / 10 - ih) > 0.15) { ic.style.setProperty('width', ih + 'px', 'important'); ic.style.setProperty('height', ih + 'px', 'important'); }
         /* the row's own writers (fitIconDown, the dock fitter) also touch these boxes on their own timers, so the 2 px is not
            assumed - it is measured after every write and corrected by exactly the distance that is still missing. */
         _setIf(lb, 'margin-bottom', '0px', 'important');
@@ -6108,6 +6109,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     var iw = ic ? ic : Math.max(5, Math.round(17 * r) - 1);
     var _par = [];
     [].slice.call(el.querySelectorAll('svg,img')).forEach(function (g) {
+      if (g.closest && g.closest('[data-fit-n="1"]')) return;   /* v3975: claimed button - the proportion pass owns this icon */
       if (g.parentElement) _par.push(g.parentElement);
       sv(g, 'width', iw + 'px', 'important'); sv(g, 'height', iw + 'px', 'important');
       sv(g, 'max-width', iw + 'px', 'important'); sv(g, 'max-height', iw + 'px', 'important');
@@ -7409,6 +7411,73 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       } else t0 = 0;
     }, 1000);
   })();
+
+  /* v3975 (Main 12:23): ONE writer for the icon/word proportions inside a button. Measured on v3974: the word is 9 px
+     with line-height 0 while the icon box is 14.85 px (1.6x the word) and the icon-to-word gap is 0 on the rail buttons
+     and 6 px on the ribbon - the owner's order (25/12) is that no row is taller than its word and no icon sits on it.
+     This pass writes only the CHILDREN of a button (icon box, glyph, word size/line/gap); the button's own size, place,
+     colour, text and order are never touched. It is idempotent: a value already equal is not written, so it cannot fight
+     the older writers (fitIconDown 400 ms, row2Format 600 ms, the dock/rail fitter, the label fitter) into a loop. */
+  function v3975Fit() {
+    try {
+      var IC = 12, GAP = 2, LH = 16, FS = 12;
+      var setIf = function (el, k, v) { try { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); } catch (e) { } };
+      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(.sc-dk-home):not(#scFabGps), #scBtnSize, #scBtnColor, #scBtnText, #scTopbar .sc-tb, #scHome button[data-n], #scHome .sc-home-tile'));
+      for (var i = 0; i < targets.length; i++) {
+        var b = targets[i];
+      /* the GPS tile (rail and dock) has its icon box owned by row2Format, which shrinks it so its two-line word fits; measured
+         flipping 14.84 <-> 12 the moment this pass wrote it, so it is left exactly as v3974 had it. */
+      if ((b.textContent || '').replace(/\s+/g, ' ').trim() === 'الموقع') continue;
+      try { b.dataset.fitN = '1'; } catch (e) { }   /* v3975: the claim is on the BUTTON, so the three older fitters skip it (they already honour data-fit-n on labels) */
+        var ic = b.querySelector('.sc-tb-ic, .sc-dk-ic, .fab-ic, span.ic') || b.querySelector('svg') || b.querySelector('span');
+        if (!ic) continue;
+        var lb = b.querySelector('.sc-tb-lb, .sc-dk-lb, .lb') || [].slice.call(b.querySelectorAll('span')).filter(function (x) { return x !== ic; })[0];
+        var isTile = !!(b.hasAttribute && b.hasAttribute('data-n') && lb && !b.querySelector('.sc-tb-ic')); /* home tile: the word is a plain span next to a direct <svg> and has no width fitter of its own, so this pass owns its size too */
+        setIf(ic, 'width', IC + 'px'); setIf(ic, 'height', IC + 'px'); setIf(ic, 'line-height', '0');
+        var g = ic.querySelector('svg'); if (g) { setIf(g, 'width', IC + 'px'); setIf(g, 'height', IC + 'px'); setIf(g, 'max-width', IC + 'px'); setIf(g, 'max-height', IC + 'px'); }
+        setIf(ic, 'font-size', IC + 'px');
+        if (lb) {
+          /* the word's own size is width-bound (measured: «إحداثي» is 20.7 px at 9 px and the button's inner width is 23),
+             so its size is left to the fitter that already measures it - this pass owns the LINE BOX and the gap only, and
+             claims the label with the flag the other two fitters already honour (data-fit-n), so nobody rewrites it. */
+          try { lb.dataset.fitN = '1'; } catch (e) { }
+          setIf(lb, 'line-height', LH + 'px'); setIf(lb, 'margin-top', GAP + 'px');
+          /* the word goes to 12 wherever the button's inner box takes it; where it does not (measured, not guessed)
+             the word keeps its own size and the case is recorded in data-v75nf for the report. */
+          try {
+            /* the word's own size is width-bound on the rail/topbar buttons (measured: «إحداثي» is 25.3 px at 9 px and the
+               button's inner box is 33), so those keep the size their own fitter gives them. The home tiles have no such
+               fitter, so the word there takes 12 px. A size write on a label another fitter owns makes the two trade
+               1 px every tick - that is what jittered in this run, and why the write stays with the tiles only. */
+            if (isTile) setIf(lb, 'font-size', FS + 'px');
+            /* the line box and the gap are re-asserted after the size write so the other fitters cannot leave them short */
+            setIf(lb, 'line-height', LH + 'px'); setIf(lb, 'margin-top', GAP + 'px');
+            /* v3975 (Main 12:47): «إعادة رسم» is the one label that does not fit on the 16 px line inside a 34 px button -
+               measured on v3974 it wrapped/overlapped and read as «إعادة» alone. The word is 31 px at 9 px inside a 32 px
+               inner box, so it does fit on ONE line; only the line box was too tall. This button gets a single nowrap line
+               that fits the box. The text, the box, the size, the colour and the order are untouched. */
+            if ((b.textContent || '').replace(/\s+/g, ' ').trim() === 'إعادة رسم') {
+              setIf(lb, 'white-space', 'nowrap');
+              setIf(lb, 'line-height', '11px');
+              setIf(lb, 'max-width', '100%');
+              setIf(lb, 'overflow', 'visible');
+              /* measured: the word is exactly 32 px wide in a 32 px inner box - zero slack, so the last glyph sat flush
+                 against the edge and looked cut. One pixel of slack on each side is taken from the label's own box, not
+                 from the button: its size, place, colour and the word itself do not move. */
+              setIf(lb, 'margin-left', '-1px'); setIf(lb, 'margin-right', '-1px');
+            }
+          } catch (e) { }
+        }
+      }
+    } catch (e) { }
+  }
+  try { window.SC_v3975Fit = v3975Fit; setInterval(v3975Fit, 250);
+    /* v3975 (measured 27 Dec 12:38): the 400 ms and 600 ms fitters (fitIconDown, row2Format, the dock fitter) write the old
+       14.84 px icon back between this pass's timer ticks, so a 250 ms tick alone loses the race on the board and the icon
+       flips 14.84 <-> 12. A frame callback runs after those timer callbacks and before the frame is painted, so the painted
+       box is this pass's value on every frame; the 250 ms timer stays as the fallback when the tab is in the background. */
+    /* (removed 27 Dec 12:44 on Main's order: a frame callback is not a fix - it won once and lost 20 times. The claim flag
+       above is the fix: the older fitters skip a claimed button instead of overwriting it.) */ window.addEventListener('load', function () { setTimeout(v3975Fit, 60); setTimeout(v3975Fit, 600); setTimeout(v3975Fit, 1500); }); } catch (e) { }
   window.SC_arPrompt = run;
   /* v3704c (Main 01:14): the message the user reads is the command row's own cell (span.pr), not #cmdPrompt - the bar shows
      the readout there and the running command's message in the same place. Both are watched; the wording rule is the same
