@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3987';
+window.SC_VERSION = 'v3988';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4137,7 +4137,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
 // v283 (Main 02:22): text inside a button must stay inside the button. Every button is fitted on load, on resize,
 // when a dialog opens and after language/layout changes: two lines first, then the font shrinks to a floor of 8px.
 (function () {
-    var MINFS = 9, busy = false; /* v3987 (Main 27 Dec, Mando item 2): no label is drawn below 9 px. This pass had an 8 px floor while fit() already stopped at 9, so the two disagreed. */
+    var MINFS = 8, busy = false;
     var FITSTATE = new WeakMap(); /* v3461: per-button result of the last fit, keyed by button+text+viewport (no DOM writes) */
     function bad(b) {
         var q = b.getBoundingClientRect(); if (!q.width || !q.height) return false;
@@ -4169,8 +4169,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
                floor, so every run walked them down from the base again - 20 font-size writes a second with nothing moving.
                A real change (width, height, text length, viewport) clears the signature and the fit runs again. */
             var _r0 = b.getBoundingClientRect();
-            var _sg = Math.round(_r0.width) + 'x' + Math.round(_r0.height) + '@' + (b.textContent || '').trim().length + '@' + innerWidth
-                + '@' + ((document.fonts && document.fonts.status) || '') + '#' + ((document.fonts && document.fonts.size) || 0); /* v3987: a size decided before the webfont is never reused after it */
+            var _sg = Math.round(_r0.width) + 'x' + Math.round(_r0.height) + '@' + (b.textContent || '').trim().length + '@' + innerWidth;
             var _st = FITSTATE.get(b);
             if (_st && _st.sg === _sg) {
                 /* same button, same text, same viewport: put back exactly the size this pass produced last time (only if another
@@ -4218,9 +4217,6 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         /* v3431: this pass reads a rect and a range for every button on the page - 2.5 s of layout if it runs while a
            12.7 MB file is being imported under the progress card. It waits for the card to go and runs on the next tick. */
         if (document.getElementById('scDwgProg')) { window.__allDeferred = (window.__allDeferred || 0) + 1; return; }
-        /* v3987 (Main 27 Dec): never measure with a fallback font. The Arabic webfont lands after load, so a pass
-           that ran before it decided sizes on wider fallback text and the shrink stuck (measured: 8.33 px rows). */
-        if (document.fonts && document.fonts.status && document.fonts.status !== 'loaded') { window.__allFontWait = (window.__allFontWait || 0) + 1; return; }
         busy = true;
         try {
             var list = document.querySelectorAll('button, .m-btn, .sc-hm-btn, .sc-hm-opt, .sc-opt-btn');
