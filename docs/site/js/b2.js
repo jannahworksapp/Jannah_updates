@@ -653,6 +653,7 @@ function createNewLayer() {
 }
 
 function toggleLayerVis(name) {
+    if (window.SC_dropTapHit) window.SC_dropTapHit(); // v3963: what is pickable just changed
     const l = layers.get(name);
     if (l) { l.visible = !l.visible; if (!l.visible) { Array.from(selectedIndices).forEach(i => { if (entities[i] && entities[i].layer === name) selectedIndices.delete(i); }); } render(); openLayersModal(); }
 }

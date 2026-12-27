@@ -3743,6 +3743,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     let slopPx = 10; // v262 (Main 17:53): touch slop. A drag beyond it is a window/crossing, not a tap (5 px with a mouse).
     let twoFingerMid = null;
     let lpTimer = null, lpFired = false, lastUp = null;
+    /* v3963 (speed, no behaviour change): the pick taken on touch-down is kept and reused by the select handler
+       below. Both asked the same question at the same point, so a tap paid for two full passes over 51,807 items. */
+    let tapHit = null;
     // Long-press (AutoCAD right-click equivalent) = context menu
     let ctx2 = null;
     function showCtxMenu(x, y) {
@@ -3801,7 +3804,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         dragRect = null;
         clearTimeout(lpTimer);
         { // v128: holding a finger ~3 s on an element selects it (any type); holding on empty space still opens the context menu after 0.6 s
-            let hitIdx = -1; try { hitIdx = findEntityAt(screenToWorld(x, y)); } catch (_) { }
+            let hitIdx = -1, hitW = null; try { hitW = screenToWorld(x, y); hitIdx = findEntityAt(hitW); } catch (_) { }
+            tapHit = hitW ? { e: hitW.e, n: hitW.n, sc: scale, idx: hitIdx, ent: hitIdx !== -1 ? entities[hitIdx] : null, arr: entities } : null;
             if (hitIdx !== -1) lpTimer = setTimeout(() => { if (downClient && !dragRect) { window.SC_skipTap = true; lpFired = true; selectedIndices.add(hitIdx); const en = entities[hitIdx]; cmdPrompt.innerText = 'SELECTED (hold): ' + ((en && (en.text || en.id)) || (en && en.type.toUpperCase())) + ' (' + selectedIndices.size + ' selected)'; showQuickMenu(downClient.x, downClient.y); render(); } }, 3000);
             else lpTimer = setTimeout(() => { if (downClient && !dragRect) { window.SC_skipTap = true; lpFired = true; showCtxMenu(downClient.x, downClient.y); } }, 600);
         }
@@ -3934,7 +3938,13 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             return;
         }
         // single tap pick (v128: at the FINGER, not at the 42 px crosshair offset used by drawing commands)
-        let idx = lastTapClient ? findEntityAt(screenToWorld(lastTapClient.x, lastTapClient.y)) : -1;
+        let idx = -1;
+        if (lastTapClient) {
+            const wT = screenToWorld(lastTapClient.x, lastTapClient.y);
+            // v3963: same point and same zoom as the touch-down pick => same answer, so do not scan again
+            idx = (tapHit && tapHit.e === wT.e && tapHit.n === wT.n && tapHit.sc === scale
+                   && tapHit.arr === entities && (tapHit.idx === -1 || entities[tapHit.idx] === tapHit.ent)) ? tapHit.idx : findEntityAt(wT);
+        }
         if (idx === -1) idx = findEntityAt(pt); // older behaviour as fallback: the crosshair point above the finger
         if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
             const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
@@ -4065,11 +4075,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     window.refreshUndoChipGlobal = refreshUndoChip;
     const origSaveH = window.saveHistory;
-    window.saveHistory = function () { window.__scHist = (window.__scHist || 0) + 1; origSaveH(); refreshUndoChip(); };
+    window.saveHistory = function () { window.__scHist = (window.__scHist || 0) + 1; tapHit = null; /* v3963: the board is about to change, so a pick taken before it is no longer valid */ origSaveH(); refreshUndoChip(); };
     const origUndo = window.undo;
     window.__origRedo = redo;
-    window.redo = function () { window.__origRedo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
-    window.undo = function () { origUndo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
+    window.redo = function () { tapHit = null; window.__origRedo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
+    window.undo = function () { tapHit = null; origUndo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
 
     // Arming ANY command hides the quick menu (it must never cover the canvas
     // while a command is picking points).
@@ -4087,6 +4097,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     });
     // board open (home hidden) -> Pan is the active tool
     { let homeWas = true, toolAtHome = null; setInterval(() => { const h = document.getElementById('scHome'); const vis = !!h && getComputedStyle(h).display !== 'none' && h.offsetHeight > 0; if (vis) toolAtHome = activeTool; if (homeWas && !vis) { /* a command picked right after the board opened stays armed; only a leftover tool is reset */ if (activeTool === toolAtHome || activeTool === 'pan') { try { enterSelectMode(); } catch (e) {} } } homeWas = vis; }, 300); }
+    window.SC_dropTapHit = function () { tapHit = null; }; // v3963: anything that changes the board or what is pickable calls this
     window.SC_touchsel = { scaleEntity, rotateEntity, mirrorEntity, enterSelectMode, gripPoints, showQuickMenu, hideQuickMenu, refreshUndoChip: () => refreshUndoChip() };
 })();
 
