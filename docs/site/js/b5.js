@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3979';
+window.SC_VERSION = 'v3984';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5598,7 +5598,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         }
       }
       var g = document.getElementById('scFabGps');
-      if (g && !narrow) {
+      /* v3984 (Main 15:18): the proportion pass now claims the GPS tile, so this block must stop writing its icon box -
+         otherwise the two write the same span and the word flips between one and two lines (the v3794/4646 measurements).
+         Same guard the other branches already carry. */
+      if (g && !narrow && g.dataset.fitN !== '1') {
         var gic = g.querySelector('.ic'), glb = g.querySelector('.lb');
         if (gic && glb) {
           var gcs = getComputedStyle(g);
@@ -7426,12 +7429,17 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try {
       var IC = 12, GAP = 2, LH = 16, FS = 12;
       var setIf = function (el, k, v) { try { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); } catch (e) { } };
-      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(#scFabGps), #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile'));
+      var targets = [].slice.call(document.querySelectorAll('.fab-btn, .sc-dk, #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile'));
       for (var i = 0; i < targets.length; i++) {
         var b = targets[i];
       /* the GPS tile (rail and dock) has its icon box owned by row2Format, which shrinks it so its two-line word fits; measured
          flipping 14.84 <-> 12 the moment this pass wrote it, so it is left exactly as v3974 had it. */
-      if ((b.textContent || '').replace(/\s+/g, ' ').trim() === 'الموقع') continue;
+      var _gpsWord = (b.textContent || '').replace(/\s+/g, ' ').trim() === 'الموقع';
+      var _isGps = (b.id === 'scFabGps') || _gpsWord;
+      /* v3984 (Main 15:18): the GPS tile used to be skipped by its word. It is claimed now, but ONLY its icon: its label is
+         pinned by the fab's own pass (9 px, line-height 1, max-width 36 px - b5.js:4646), and a second writer on that label
+         is what split the word into "GPS:" / "إيقاف". So for this tile this pass writes the icon box and the gap, nothing else. */
+      if (!_isGps && (b.textContent || '').replace(/\s+/g, ' ').trim() === 'الموقع') continue;
       try { b.dataset.fitN = '1'; } catch (e) { }   /* v3975: the claim is on the BUTTON, so the three older fitters skip it (they already honour data-fit-n on labels) */
       /* v3977 (Main 13:24): the three property buttons are back in this pass (their icon 17 -> 12 at every width, as on the
          rest of the bar), The dock's «🏠 الرئيسية» tile is claimed here too (v3978); scale() in this file now honours
@@ -7454,6 +7462,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         }
         var g = ic.querySelector('svg'); if (g) { setIf(g, 'width', IC + 'px'); setIf(g, 'height', IC + 'px'); setIf(g, 'max-width', IC + 'px'); setIf(g, 'max-height', IC + 'px'); }
         setIf(ic, 'font-size', IC + 'px');
+        if (_isGps) { setIf(ic, 'margin-bottom', GAP + 'px'); continue; }   /* v3984: icon + gap only; the label belongs to the fab */
         if (lb) {
           /* the word's own size is width-bound (measured: «إحداثي» is 20.7 px at 9 px and the button's inner width is 23),
              so its size is left to the fitter that already measures it - this pass owns the LINE BOX and the gap only, and
