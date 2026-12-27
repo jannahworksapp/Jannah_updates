@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3988';
+window.SC_VERSION = 'v3989';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6141,6 +6141,12 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     [].slice.call(el.children).forEach(function (c) {
       if ((c.innerText || '').trim()) return;
       if (c.classList && c.classList.contains('sc-dk-ic')) return; /* v3423: the icon box is sized by the branch above, not twice */
+      /* v3989 (Main 22:04): a ribbon icon box inside a button the proportion pass has claimed (data-fit-n="1") belongs to
+         v3975Fit (12 px). This loop wrote round(iw*0.95) - 16 px - over it on every pass, and the two values alternated
+         every ~130 ms: the glyph painted 12 px then 16 px, and the 16 px was clipped by the 12 px box with overflow:hidden.
+         Same guard the .sc-dk-ic branch above already uses. The button and its icon box are untouched; only the repeated
+         size write stops, so the box stays 12x12 and the glyph stays whole. */
+      if (c.classList && c.classList.contains('sc-tb-ic') && c.closest && c.closest('[data-fit-n="1"]')) return;
       if (_par.indexOf(c) >= 0) return; /* v3425: an svg's own box owns its line-height ('0'); this loop wrote '1' over it on every pass */
       sv(c, 'font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
       sv(c, 'line-height', '1', 'important');
