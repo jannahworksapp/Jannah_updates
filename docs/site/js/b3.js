@@ -4040,6 +4040,27 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         { const tp = (window.SC_panelTop ? window.SC_panelTop + 80 : (window.SC_notesTop || 104) + 34) + 'px'; undoChip.style.top = tp; const r0 = document.getElementById('scRedoChip'); if (r0) r0.style.top = tp; }
         const rcb = document.getElementById('scRedoChip');
         if (rcb) rcb.style.display = (typeof redoStack !== 'undefined' && redoStack.length > 0) ? 'block' : 'none';
+        /* v3957 (Main 27 Dec 04:22): the redo pill sat at right:8px, so on a 360-wide screen it ran 280..352 and lay over the
+           dock column (buttons at 322..357): measured overlaps of 30x12 and 30x15 px, and the covered corner of each button
+           took the tap instead of the button. The pill now stops 4 px left of the dock column, whatever the screen width and
+           whatever the pill's own width is; its size, shape, colours, font, text and top stay exactly as they were. */
+        try {
+            if (rcb && rcb.style.display !== 'none') {
+                let _lim = 0;
+                const _dk = [].slice.call(document.querySelectorAll('.sc-dk')).filter(function (e) {
+                    return e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+                });
+                /* only the buttons that share the pill's own height band count - the top icon row is far above it and must not
+                   push the pill into the middle of the board */
+                const _cr0 = rcb.getBoundingClientRect();
+                const _rightSide = _dk.filter(function (e) { const r = e.getBoundingClientRect();
+                    return r.left > innerWidth * 0.5 && r.bottom > _cr0.top && r.top < _cr0.bottom; })
+                    .map(function (e) { return e.getBoundingClientRect().left; });
+                if (_rightSide.length) _lim = Math.min.apply(null, _rightSide) - 4;
+                const _rp = _lim > 0 ? Math.max(8, Math.round(innerWidth - _lim)) : 8;
+                if (String(rcb.style.right) !== _rp + 'px') rcb.style.right = _rp + 'px';
+            }
+        } catch (_) { }
         undoChip.style.display = 'none'; // v75: the floating UNDO pill is removed (Undo lives in the left column)
     }
     window.refreshUndoChipGlobal = refreshUndoChip;

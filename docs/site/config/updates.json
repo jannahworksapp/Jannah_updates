@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3956",
-  "releaseNotes": "v3956: the yellow prompt bubble could push its text outside its own box - a skipped line's raw text (5 lines x 30 chars) ran past the left edge of the screen (measured: text started at x=-18, bubble at x=62) and under the report card. The bubble now names the skipped line numbers only, and wraps a long unbroken token instead of overflowing; the report card keeps the line number and the raw text exactly as before. Same labels, no new wording.",
+  "latestVersion": "v3957",
+  "releaseNotes": "v3957: the floating REDO pill lay over the dock column - on a 360-wide screen it ran 280..352 while the dock buttons start at 322, so it covered 30x12 and 30x15 px of two buttons and took their taps. The pill now stops 4 px left of the dock column at any width; its size, shape, colour, font, text and top are unchanged.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 17900391,
-  "version": "v3956"
+  "version": "v3957"
 }
