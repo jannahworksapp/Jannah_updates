@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3954",
+  "releaseNotes": "v3954: the import duplicate counter was half Arabic - 'الاستيراد: 4 duplicate point(s) skipped'. The point sentence was missing from the rule that builds that line, so it now uses the wording the same file already carries for the same count ('تم تخطي 4 نقاط مكررة'). Same counter, same moment, same 'no command running' condition. Text only.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3954"
+}

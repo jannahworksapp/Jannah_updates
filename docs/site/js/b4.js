@@ -2738,13 +2738,22 @@ window.SC_acadText = function (t) {
             let L = report(file, before, nm + (o.mode === 'add' ? (SC_isAr() ? '  (أُضيف إلى المشروع الحالي)' : '  (added to current project)') : '') + (o.mode === 'new' && nm !== nm0 ? ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '  (\u0627\u0644\u0627\u0633\u0645 \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0644\u0641\u0639\u0644\u060c \u0623\u0636\u064a\u0641 \u0631\u0642\u0645)' : '  (name existed, added a number)') : ''), txt);
             if (window.SC_dwgReport) { L = window.SC_dwgReport + '\n' + L; window.SC_dwgReport = ''; }
             let tail = '';
-            if (window.SC_commentLines) tail += ' | ' + window.SC_commentLines + ' comment line(s) skipped';
-            if (badLines) tail += ' | ' + badLines + ' bad line(s) skipped';
-            if (dups) tail += ' | ' + dups + ' duplicate point(s) skipped';
-            if (badLines) tail += ' | skipped lines: ' + bi1.names;
-            if (dxfSk) tail += ' | NOT IMPORTED: ' + dxfSk;
-            if (window.SC_lastDxfTruncated) tail += ' | WARNING: file ends abruptly - imported what was readable';
-            if (window.SC_lastImportSkippedLines) tail += ' | ' + window.SC_lastImportSkippedLines + ' duplicate line(s) skipped';
+            /* v3955 (Main 27 Dec 03:27): the Arabic report line kept its English tails - measured on qa-dup60:
+               "... من qa-dup60.txt | 1 bad line(s) skipped | 19 duplicate point(s) skipped | skipped lines: 21: P,N,E,Z".
+               The head is Arabic, so the translator refuses the line and the tails were never reached. Each tail is now
+               written in the Arabic this same file already uses for it (the rules at the top of b4.js and the report card
+               below): no new wording, the numbers keep their own digits, and English mode is byte for byte unchanged.
+               The line number and text after "الأسطر المتخطاة:" are left exactly as they are printed today. */
+            const _arT = (window.SC_isAr && window.SC_isAr());
+            const _arN = (n, a, b, c) => (window.SC_arn ? window.SC_arn(n, a, b, c) : n + ' ' + a);
+            const _arDup = n => (window.SC_arDup ? window.SC_arDup(n) : ((+n === 2) ? 'نقطتين مكررتين' : _arN(n, 'نقطة', 'نقطتان', 'نقاط') + ' مكررة'));
+            if (window.SC_commentLines) tail += _arT ? (' | تم تخطي ' + _arN(window.SC_commentLines, 'سطر تعليق', 'سطرَي تعليق', 'أسطر تعليق')) : (' | ' + window.SC_commentLines + ' comment line(s) skipped');
+            if (badLines) tail += _arT ? (' | غير مقروء: ' + _arN(badLines, 'صف', 'صفان', 'صفوف')) : (' | ' + badLines + ' bad line(s) skipped');
+            if (dups) tail += _arT ? (' | تم تخطي ' + _arDup(dups)) : (' | ' + dups + ' duplicate point(s) skipped');
+            if (badLines) tail += (_arT ? ' | الأسطر المتخطاة: ' : ' | skipped lines: ') + bi1.names;
+            if (dxfSk) tail += _arT ? (' | غير مستورد: ' + (window.SC_arParts ? window.SC_arParts(dxfSk) : dxfSk)) : (' | NOT IMPORTED: ' + dxfSk);
+            if (window.SC_lastDxfTruncated) tail += _arT ? ' | تحذير: الملف مقطوع - تم استيراد ما أمكن قراءته' : ' | WARNING: file ends abruptly - imported what was readable';
+            if (window.SC_lastImportSkippedLines) tail += _arT ? (' | تم تخطي ' + _arN(window.SC_lastImportSkippedLines, 'خط مكرر', 'خطان مكرران', 'خطوط مكررة')) : (' | ' + window.SC_lastImportSkippedLines + ' duplicate line(s) skipped');
             /* v3830 (Main 24 Dec, the DXF item's part (a)): the fill that rides on an item's own outline is stated in the
                report with its number, and how many of them the file's drawn boundary absorbed. Numbers only, in the same
                tail the other counts use: nothing on the board and no layout changes. */
@@ -2760,8 +2769,15 @@ window.SC_acadText = function (t) {
             // lat/lon and are converted into the drawing zone here, so their eastings are correct by construction.
             if (!/\.(gpx|kml|kmz|geojson|json)$/i.test(file.name)) { const _zwO = (window.scZoneOutWarn ? window.scZoneOutWarn(entities.slice(before)) : ''); if (_zwO) tail += ' | ' + (window.SC_isAr && window.SC_isAr() ? String(_zwO).replace(/WARNING: coordinates look like UTM (\d+[NS](?:\/\d+[NS])?), drawing is UTM (\S+) - check before saving/g, function (mm, a, b) { return '\u062a\u062d\u0630\u064a\u0631: \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062a\u0628\u062f\u0648 UTM ' + a + ' \u0648\u0627\u0644\u0631\u0633\u0645 UTM ' + b + ' - \u0631\u0627\u062c\u0639 \u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638'; }) : _zwO); }
             const _uo = ({ foot: 'feet', inch: 'inches', millimeter: 'millimetres', centimeter: 'centimetres', meter: 'metres' })[(window.SC_unitOf ? window.SC_unitOf() : '')];
+            /* v3956 (Main 27 Dec 03:30): the raw text of a skipped line pushed the bubble's text out of its own box - measured
+               on the 5 x 30-character worst case: the text box started at x = -18 while the bubble starts at 62, the end of the
+               text sat under the report card, and the screen edge cut the first letter off. The bubble now names the line
+               numbers only (same label, no new word); the card below still prints the number and the raw text, unchanged.
+               Every other piece of the line passes through exactly as it was. */
+            const _skNums = bi1.real.slice(0, 5).join(', ') + (bi1.real.length > 5 ? ' ...' : '');
+            const tailSay = (badLines && bi1.names) ? String(tail).split(bi1.names).join(_skNums) : String(tail);
             window.__scPreImport = null;
-            say(window.SC_isAr() ? ((String(L).split('\n').filter(function (x) { return /^\u062a\u0645 \u0627\u0644\u0641\u062a\u062d:/.test(x); })[0] || String(L).split('\n')[0]) + String(tail || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tail));
+            say(window.SC_isAr() ? ((String(L).split('\n').filter(function (x) { return /^\u062a\u0645 \u0627\u0644\u0641\u062a\u062d:/.test(x); })[0] || String(L).split('\n')[0]) + String(tailSay || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tailSay));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
             /* v3851 (Main, reviewer evidence at 270: the yellow "opening" strip was still on screen 511 ms after "OPENED"):
