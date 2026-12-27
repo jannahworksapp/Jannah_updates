@@ -1,5 +1,5 @@
 {
-  "version": "v3965",
+  "version": "v3966",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "تسريع الالتقاط في الملفات الصغيرة: قايمة القطع بقت متخزنة بدل ما تتبنى في كل لمسة (٨٠٠٠٠ قطعة في qa-poly400: ١٢.٧ ← ٠ مللي ثانية، والالتقاط ١٥.١ ← ٧.٣)، بدون أي تغيير في نتيجة الالتقاط أو الرسم."
+  "releaseNotes": "تسريع اللمسة على مكان فاضي: الالتقاط بقى مرة واحدة بدل مرتين على نفس النقطة (١٣٤.٥ ← ١٠٣.٢ مللي)، بدون أي تغيير في نتيجة الالتقاط أو الرسم."
 }

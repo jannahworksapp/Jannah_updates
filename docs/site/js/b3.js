@@ -3923,6 +3923,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         return (o1 * o2 < 0) && (o3 * o4 < 0);
     }
 
+    /* v3966: one guard for both pick calls in this handler. The same point, zoom, entities array and entity object
+       mean the same answer, so the pick taken on touch-down is reused instead of scanning 51,807 items again. */
+    const _pickCached = w => (tapHit && tapHit.e === w.e && tapHit.n === w.n && tapHit.sc === scale
+        && tapHit.arr === entities && (tapHit.idx === -1 || entities[tapHit.idx] === tapHit.ent)) ? tapHit : null;
     toolHandlers.set('select', pt => {
         // window selection (finger dragged a rectangle)
         if (pendingRect) {
@@ -3941,11 +3945,13 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         let idx = -1;
         if (lastTapClient) {
             const wT = screenToWorld(lastTapClient.x, lastTapClient.y);
-            // v3963: same point and same zoom as the touch-down pick => same answer, so do not scan again
-            idx = (tapHit && tapHit.e === wT.e && tapHit.n === wT.n && tapHit.sc === scale
-                   && tapHit.arr === entities && (tapHit.idx === -1 || entities[tapHit.idx] === tapHit.ent)) ? tapHit.idx : findEntityAt(wT);
+            const _c1 = _pickCached(wT); // v3963: same point and same zoom as the touch-down pick => same answer
+            idx = _c1 ? _c1.idx : findEntityAt(wT);
         }
-        if (idx === -1) idx = findEntityAt(pt); // older behaviour as fallback: the crosshair point above the finger
+        if (idx === -1) { // fallback pick (the point the tap dispatch handed in); v3966: reused when it is the same point
+            const _c2 = _pickCached(pt);
+            idx = _c2 ? _c2.idx : findEntityAt(pt);
+        }
         if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
             const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
             entities.forEach((en, i) => {
