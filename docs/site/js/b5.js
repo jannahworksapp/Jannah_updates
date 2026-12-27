@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3977';
+window.SC_VERSION = 'v3979';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -6125,6 +6125,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         if (!_pTx) sv(g.parentElement, 'overflow', 'hidden', 'important'); sv(g.parentElement, 'flex', '0 0 auto', 'important'); }
     });
     [].slice.call(el.querySelectorAll('.sc-dk-ic')).forEach(function (g) {
+      /* v3978 (Main 13:30): the Home tile's icon is a <span class="sc-dk-ic"> and this branch had no claim check, so every
+         dock layout pass wrote 14.8/16.2/17 px back over the proportion pass's 12 px and the tile flipped. Same guard as the
+         svg branch above: a claimed button's icon box belongs to the proportion pass. */
+      if (g.closest && g.closest('[data-fit-n="1"]')) return;
       sv(g, 'width', iw + 'px', 'important'); sv(g, 'height', iw + 'px', 'important');
       sv(g, 'display', 'flex', 'important'); sv(g, 'align-items', 'center', 'important');
       sv(g, 'justify-content', 'center', 'important'); sv(g, 'overflow', 'hidden', 'important');
@@ -7422,7 +7426,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try {
       var IC = 12, GAP = 2, LH = 16, FS = 12;
       var setIf = function (el, k, v) { try { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); } catch (e) { } };
-      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(.sc-dk-home):not(#scFabGps), #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile'));
+      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(#scFabGps), #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile'));
       for (var i = 0; i < targets.length; i++) {
         var b = targets[i];
       /* the GPS tile (rail and dock) has its icon box owned by row2Format, which shrinks it so its two-line word fits; measured
@@ -7430,13 +7434,24 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       if ((b.textContent || '').replace(/\s+/g, ' ').trim() === 'الموقع') continue;
       try { b.dataset.fitN = '1'; } catch (e) { }   /* v3975: the claim is on the BUTTON, so the three older fitters skip it (they already honour data-fit-n on labels) */
       /* v3977 (Main 13:24): the three property buttons are back in this pass (their icon 17 -> 12 at every width, as on the
-         rest of the bar), The dock's «🏠 الرئيسية» tile stays excluded (Main 13:24): it is fixed in its own cycle,
-         not here. */
+         rest of the bar), The dock's «🏠 الرئيسية» tile is claimed here too (v3978); scale() in this file now honours
+         the claim for its .sc-dk-ic icon box, which is what used to flip it back to 14.8/16.2/17 px. Its WORD SIZE is
+         never written by this pass. */
         var ic = b.querySelector('.sc-tb-ic, .sc-dk-ic, .fab-ic, span.ic') || b.querySelector('svg') || b.querySelector('span');
         if (!ic) continue;
         var lb = b.querySelector('.sc-tb-lb, .sc-dk-lb, .lb') || [].slice.call(b.querySelectorAll('span')).filter(function (x) { return x !== ic; })[0];
         var isTile = !!(b.hasAttribute && b.hasAttribute('data-n') && lb && !b.querySelector('.sc-tb-ic')); /* home tile: the word is a plain span next to a direct <svg> and has no width fitter of its own, so this pass owns its size too */
         setIf(ic, 'width', IC + 'px'); setIf(ic, 'height', IC + 'px'); setIf(ic, 'line-height', '0');
+        /* v3979 (Main 13:34): the Home tile's icon is an emoji GLYPH, not a 12 px svg - with line-height 0 and the box's
+           overflow:hidden the glyph was taller than its box and the roof was cut off (measured on v3978 at 360/393/412).
+           The box stays 12 px; the glyph is centred inside it and is allowed to paint past the box, so nothing is clipped. */
+        if (b.classList && b.classList.contains('sc-dk-home')) {
+          setIf(ic, 'line-height', IC + 'px');
+          setIf(ic, 'overflow', 'visible');
+          setIf(ic, 'display', 'flex');
+          setIf(ic, 'align-items', 'center');
+          setIf(ic, 'justify-content', 'center');
+        }
         var g = ic.querySelector('svg'); if (g) { setIf(g, 'width', IC + 'px'); setIf(g, 'height', IC + 'px'); setIf(g, 'max-width', IC + 'px'); setIf(g, 'max-height', IC + 'px'); }
         setIf(ic, 'font-size', IC + 'px');
         if (lb) {
