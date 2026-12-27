@@ -1381,6 +1381,19 @@ function scOverlayAfterBlit() {
                 /* (Main 27 Dec 02:22) the readout must not sit on this label - its box is remembered here, where it is drawn */
                 try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
             }
+            /* v3973: same drag preview as in render() - whichever painter runs must show it. Screen-only, no entity. */
+            try {
+                const _pf2 = window.__scPrevFrom;
+                if (_pf2 && isFinite(_pf2.e) && isFinite(_pf2.n)) {
+                    const _a2 = worldToScreen(_pf2.e, _pf2.n);
+                    ctx.save();
+                    ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
+                    ctx.lineWidth = SC_LW(0.5);
+                    if (ctx.setLineDash) ctx.setLineDash([6, 4]);
+                    ctx.beginPath(); ctx.moveTo(_a2.x, _a2.y); ctx.lineTo(sc.x, sc.y); ctx.stroke();
+                    ctx.restore();
+                }
+            } catch (_) { }
         }
     } catch (_) { }
 }
@@ -1847,6 +1860,21 @@ function render() {
             try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
         }
         else { try { window.__scSnapRect = null; } catch (e) { } }
+        /* v3973 (Main 11:03): with a drawing command armed, a press-and-drag drew nothing - the point is only taken when
+           the finger lifts, so there was nothing to draw from the press point. This preview is a screen-only dashed line
+           from the press point to the finger: it creates no entity and does not change when a point is taken. */
+        try {
+            const _pf = window.__scPrevFrom;
+            if (_pf && isFinite(_pf.e) && isFinite(_pf.n)) {
+                const _a = worldToScreen(_pf.e, _pf.n);
+                ctx.save();
+                ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
+                ctx.lineWidth = SC_LW(0.5);
+                if (ctx.setLineDash) ctx.setLineDash([6, 4]);
+                ctx.beginPath(); ctx.moveTo(_a.x, _a.y); ctx.lineTo(sc.x, sc.y); ctx.stroke();
+                ctx.restore();
+            }
+        } catch (_) { }
     }
     /* v3491: keep the finished frame. A pan is a translation of exactly this picture, so it is moved with one
        drawImage instead of drawing every entity again; the frame is redrawn in full when the finger stops. */
@@ -1912,6 +1940,7 @@ canvas.addEventListener('touchstart', e => {
             activeSnap = findAutoSnap(t.clientX, targetY);
             cursorWorld = activeSnap ? { e: activeSnap.e, n: activeSnap.n, z: activeSnap.z } : screenToWorld(t.clientX, targetY); if (window.SC_orthoApply && !activeSnap) cursorWorld = SC_orthoApply(cursorWorld);
             updateLiveCoords(cursorWorld.e, cursorWorld.n, cursorWorld.z);
+            try { window.__scPrevFrom = (toolHandlers.has(activeTool) && activeTool !== 'select' && activeTool !== 'pan') ? { e: cursorWorld.e, n: cursorWorld.n } : null; } catch (_) { window.__scPrevFrom = null; }
             snapStatus.innerText = snapConfig.enabled === false ? 'AUTO-SNAP: OFF' : (activeSnap ? ('SNAP: ' + (window.SC_snapName ? window.SC_snapName(activeSnap.type) : activeSnap.type)) : 'SNAP: SEARCHING');
             render();
         }
@@ -2044,6 +2073,7 @@ function scIdPointNoMark() {
         var pr = document.querySelector('#scCmdBar .pr'); if (pr) pr.innerText = msg;
     } catch (e) { }
 }
+    try { window.__scPrevFrom = null; } catch (_) { } // v3973: the drag preview ends with the gesture
     if (window.SC_skipTap) { window.SC_skipTap = false; showCrosshair = false; render(); return; } // precision drag release (js/precise.js)
     /* v3527: the finger is up - the picture is redrawn once from the entities, so the frame the drag left behind is
        complete immediately instead of waiting for the 200 ms settle timer. */
