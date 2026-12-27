@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3968",
+  "releaseNotes": "تسريع اللمسة على مكان فاضي في اللوحات الكبيرة: اختيار الشكل المقفول بقى بفهرس متخزن بدل مسح كل العناصر (٣٦.٧ ← ٠ مللي)، والملفات الصغيرة زي ما هي، وبنفس الاختيار بالظبط.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3968"
+}

@@ -3023,31 +3023,48 @@ toolHandlers.set('leader', async pt => {
 });
 
 toolHandlers.set('drawText', async pt => {
-    const txt = await SC_ask('Enter Text / Axis Label:', 'Axis A');
+    const _p0 = SC_ask('Enter Text / Axis Label:', 'Axis A');
+    await Promise.resolve(); // let this tap's own writes (the completion wrapper's hint) land first
+    const _sq = window.__scSeq || 0;
+    const txt = await _p0;
     if (txt && txt.trim()) {
         saveHistory();
         entities.push({ type: 'text', e: pt.e, n: pt.n, z: pt.z || 0, text: txt.trim(), layer: 'DESIGN' }); { const st = window.SC_drawingTextStyle(); if (st) { const t = entities[entities.length - 1]; t.h = st.h; t.layer = st.layer; } }
-        cmdPrompt.innerText = window.SC_one('تم: نص', 'TEXT ADDED');
+        if ((window.__scSeq || 0) === _sq) cmdPrompt.innerText = window.SC_one('تم: نص', 'TEXT ADDED');
     }
 });
 
 // Text Along Line: two picks define the baseline; text is stored with a world
 // angle (readable: flipped when the line points left) and rendered rotated.
 toolHandlers.set('textLine', async pt => {
+    if (stepPoints.length > 1) return; // the text dialog owns the tool: a tap must not take a third point
     stepPoints.push({ e: pt.e, n: pt.n, z: pt.z || 0 });
     if (stepPoints.length === 1) {
         cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'نص على امتداد خط [٢/٢]: حدّد نقطة الاتجاه' : 'TEXT-LINE [2/2]: Pick DIRECTION point');
         return;
     }
     const p1 = stepPoints[0], p2 = stepPoints[1];
+    /* v3970 (Main 09:09): the points are cleared only AFTER the dialog returns. Before, stepPoints was emptied before the
+       await, so the shared completion wrapper saw "tool armed + no points" in the same tap, called enterSelectMode() and
+       tore the just-opened dialog down - measured: the dialog was created and the promise came back null ~1 ms later.
+       The wrapper is untouched; this handler returns to select itself when it is done. */
+    const _pT = SC_ask('Enter text to place along the line:', 'Axis A');
+    await Promise.resolve(); // let this tap's own writes land first
+    const _sqT = window.__scSeq || 0;
+    const txt = await _pT;
     stepPoints = new Array();
-    const txt = await SC_ask('Enter text to place along the line:', 'Axis A');
     if (txt && txt.trim()) {
         saveHistory();
         let ang = Math.atan2(p2.n - p1.n, p2.e - p1.e);
         if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI; // keep text upright
         entities.push({ type: 'text', e: p1.e, n: p1.n, z: p1.z || 0, text: txt.trim(), angle: ang, layer: 'DESIGN' }); { const st = window.SC_drawingTextStyle(); if (st) { const t = entities[entities.length - 1]; t.h = st.h; t.layer = st.layer; } }
-        cmdPrompt.innerText = window.SC_one('تم: نص على خط', 'TEXT ADDED ALONG LINE');
+        try { if (window.SC_enterSelectMode) window.SC_enterSelectMode(); } catch (_) { }
+        /* the resting mode writes its hint on its own tick; the result line is stamped again after it, and only over a
+           hint or a step line, never over a message another command wrote in the meantime. */
+        const _stamp = () => { try { const c = (cmdPrompt.innerText || '').trim(); if (!c || /^(تحريك العرض|نص على امتداد|PAN:|SELECT:)/.test(c)) cmdPrompt.innerText = window.SC_one('تم: نص على خط', 'TEXT ADDED ALONG LINE'); } catch (_) { } };
+        _stamp(); setTimeout(_stamp, 60);
+    } else {
+        try { if (window.SC_enterSelectMode) window.SC_enterSelectMode(); } catch (_) { }
     }
 });
 // =========================================================================

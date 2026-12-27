@@ -2065,6 +2065,9 @@ window.SC_acadText = function (t) {
         const _bnAr = { 'In-app WebView / custom browser': '\u0645\u062a\u0635\u0641\u062d \u062f\u0627\u062e\u0644 \u062a\u0637\u0628\u064a\u0642 / \u0645\u062a\u0635\u0641\u062d \u0645\u062e\u0635\u0635', 'Chrome-engine browser (Chrome, Via, Brave or similar)': '\u0645\u062a\u0635\u0641\u062d \u0628\u0646\u0648\u0627\u0629 Chrome', 'Unknown': '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641' };
         const _isArGps = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (function(){ try { return localStorage.getItem('sc_lang') === 'ar'; } catch (e) { return false; } })();
         const tail = (_isArGps ? ' [\u0627\u0644\u0631\u0645\u0632 ' : ' [code ') + code + ' | ' + ((_isArGps && _bnAr[browser()]) || browser()) + ']';
+        /* v3970 (Main 09:09): this sentence already had an Arabic pair in the dictionary, but the tail appended to it
+           stopped the dictionary matching, so the Arabic interface showed the English sentence with only the prefix
+           translated. The sentence is translated on its own first, then the tail is added. No new wording. */
         if (code === 1) say('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail);
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
@@ -4889,7 +4892,12 @@ window.SC_acadText = function (t) {
         ['undo', 'redo'].forEach(name => {
             const o = window[name]; if (typeof o !== 'function' || o.__st) return;
             const w = function () {
-                const picking = (typeof stepPoints !== 'undefined' && stepPoints.length > 0); // undo of a picked point keeps its own message
+                /* v3970: a leftover pick point is not a running command. With no command armed (the app sits in
+                   select/pan) the undo/redo message must be written even if a point was left behind - measured: a
+                   leftover point silenced all three undos and all three redos. A command that is really running
+                   still keeps its own message, exactly as before. */
+                const picking = (typeof stepPoints !== 'undefined' && stepPoints.length > 0)
+                    && !(typeof activeTool === 'undefined' || activeTool === 'select' || activeTool === 'pan');
                 const r = o.apply(this, arguments);
                 try {
                     if (!picking) {
