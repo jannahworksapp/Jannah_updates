@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3970';
+window.SC_VERSION = 'v3971';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2654,7 +2654,12 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2); bigTrim(nm);
             zoomExtents(); render();
-            cmdPrompt.innerText = 'NEW DRAWING: ' + nm;
+            /* v3971 (Main 09:32): a board created without a name printed the raw "NEW DRAWING: undefined" in the command
+               line and the yellow banner. The name is only shown when there is one; with no name the message uses the
+               Arabic label the code already has for a new board ("New board" -> "لوحة جديدة"). No new wording. */
+            cmdPrompt.innerText = (nm == null || String(nm).trim() === '' || String(nm) === 'undefined')
+                ? window.SC_one('لوحة جديدة', 'NEW DRAWING')
+                : ('NEW DRAWING: ' + nm);
         }
     };
     migrate();
@@ -7323,7 +7328,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
        half-translated line (measured on v3903: "تم استيراد 51807 POINTS (DWG)"). b4 returns '' when it has no rule, and
        its result never carries a Latin word except a file name or an acronym, so its answer replaces this one when it has
        one. English mode never reaches here. */
-    if (window.SC_arPromptB4) { try { var _b4 = window.SC_arPromptB4(t); if (_b4) n = _b4; } catch (e) { } }
+    /* v3971 (Main 09:34): the code-1 GPS line ends with a [code | browser] tail. b4's rule translated only the head and
+       left the sentence English, and it won over this module's full pair. This one line keeps this module's answer (the
+       Arabic sentence is in the dictionary below, word for word); the tail stays as it is. */
+    if (window.SC_arPromptB4 && !/^GPS BLOCKED: /.test(t)) { try { var _b4 = window.SC_arPromptB4(t); if (_b4) n = _b4; } catch (e) { } }
     /* v3742: lines the rule tables miss (GPS error codes and browser names, a duplicate-check head with a tail). */
     try {
       n = String(n)
@@ -7351,7 +7359,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     var el = document.querySelector('#scCmdBar .pr'); if (!el) return;
     var t = el.innerText || ''; if (!t) return;
     var n = tr(t); if (n === null) n = t;
-    if (window.SC_arPromptB4) { try { var _b4b = window.SC_arPromptB4(t); if (_b4b) n = _b4b; } catch (e) { } }
+    if (window.SC_arPromptB4 && !/^GPS BLOCKED: /.test(t)) { try { var _b4b = window.SC_arPromptB4(t); if (_b4b) n = _b4b; } catch (e) { } }
     if (n === null || n === t) return;
     busy = true;
     try { el.innerText = n; } catch (e) { }

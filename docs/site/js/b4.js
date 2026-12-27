@@ -2068,7 +2068,10 @@ window.SC_acadText = function (t) {
         /* v3970 (Main 09:09): this sentence already had an Arabic pair in the dictionary, but the tail appended to it
            stopped the dictionary matching, so the Arabic interface showed the English sentence with only the prefix
            translated. The sentence is translated on its own first, then the tail is added. No new wording. */
-        if (code === 1) say('GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.' + tail);
+        /* v3971 (Main 09:34): the code-1 line ends with a [code | browser] tail. b4's own prefix rule split it at the
+           colon and translated only the head, so the sentence stayed English. The Arabic sentence already exists word for
+           word in the b5 dictionary ("GPS BLOCKED: this browser has no locatio..."); it is written as it is, and the tail is added after it. No new wording. */
+        if (code === 1) say((_isArGps ? 'الموقع محجوب: هذا المتصفح ليس له إذن موقع لهذه الصفحة. افتح إعدادات الموقع في المتصفح' : 'GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.') + tail);
         else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
         else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
     }
