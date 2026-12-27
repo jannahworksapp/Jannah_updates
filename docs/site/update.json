@@ -1,5 +1,5 @@
 {
-  "version": "v3966",
+  "version": "v3968",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "تسريع اللمسة على مكان فاضي: الالتقاط بقى مرة واحدة بدل مرتين على نفس النقطة (١٣٤.٥ ← ١٠٣.٢ مللي)، بدون أي تغيير في نتيجة الالتقاط أو الرسم."
+  "releaseNotes": "تسريع اللمسة على مكان فاضي في اللوحات الكبيرة: اختيار الشكل المقفول بقى بفهرس متخزن بدل مسح كل العناصر (٣٦.٧ ← ٠ مللي)، والملفات الصغيرة زي ما هي، وبنفس الاختيار بالظبط."
 }

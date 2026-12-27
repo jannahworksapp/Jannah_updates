@@ -3927,6 +3927,44 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
        mean the same answer, so the pick taken on touch-down is reused instead of scanning 51,807 items again. */
     const _pickCached = w => (tapHit && tapHit.e === w.e && tapHit.n === w.n && tapHit.sc === scale
         && tapHit.arr === entities && (tapHit.idx === -1 || entities[tapHit.idx] === tapHit.ent)) ? tapHit : null;
+    /* v3967: the "smallest closed shape around the finger" scan walked every item (51,807) on every empty tap and
+       cost 26.2 ms. Only a closed shape can contain the finger, and only one whose own box covers it can, so the
+       closed shapes are indexed once per board version in a 64x64 grid of their boxes. The candidates are tested in
+       their original order with the same rule (smallest area wins, ties go to the earlier item), so the item picked
+       is exactly the one the full scan picked. */
+    let _scClosed = null;
+    function closedIndex() {
+        const v = window.__scBoardVer || 0, n = entities.length;
+        if (_scClosed && _scClosed.arr === entities && _scClosed.len === n && _scClosed.ver === v) return _scClosed;
+        const list = []; let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
+        for (let i = 0; i < n; i++) {
+            const en = entities[i]; if (!en) continue;
+            let x0, x1, y0, y1, area = -1;
+            if (en.type === 'circle' && en.center && en.radius > 0) {
+                const c = en.center, r = en.radius; x0 = c.e - r; x1 = c.e + r; y0 = c.n - r; y1 = c.n + r; area = Math.PI * r * r;
+            } else if (en.type === 'pline' && en.closed && en.pts && en.pts.length >= 3) {
+                const P = en.pts; let ar = 0, mne = Infinity, mxe = -Infinity, mnn = Infinity, mxn = -Infinity;
+                for (let k = 0, j = P.length - 1; k < P.length; j = k++) {
+                    const pk = P[k], pj = P[j];
+                    ar += pj.e * pk.n - pk.e * pj.n;
+                    if (pk.e < mne) mne = pk.e; if (pk.e > mxe) mxe = pk.e;
+                    if (pk.n < mnn) mnn = pk.n; if (pk.n > mxn) mxn = pk.n;
+                }
+                x0 = mne; x1 = mxe; y0 = mnn; y1 = mxn; area = Math.abs(ar) / 2;
+            } else continue;
+            if (x0 < X0) X0 = x0; if (x1 > X1) X1 = x1; if (y0 < Y0) Y0 = y0; if (y1 > Y1) Y1 = y1;
+            list.push({ i: i, en: en, x0: x0, x1: x1, y0: y0, y1: y1, area: area });
+        }
+        const G = 64, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9), cells = new Map();
+        for (let k = 0; k < list.length; k++) {
+            const o = list[k];
+            const a0 = Math.floor((o.x0 - X0) / cw), a1 = Math.floor((o.x1 - X0) / cw), b0 = Math.floor((o.y0 - Y0) / ch), b1 = Math.floor((o.y1 - Y0) / ch);
+            if ((a1 - a0 + 1) * (b1 - b0 + 1) > 4000) { (cells.get('L') || cells.set('L', []).get('L')).push(k); continue; }
+            for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const key = a * 1000 + b; (cells.get(key) || cells.set(key, []).get(key)).push(k); }
+        }
+        _scClosed = { arr: entities, len: n, ver: v, list: list, X0: X0, Y0: Y0, cw: cw, ch: ch, cells: cells };
+        return _scClosed;
+    }
     toolHandlers.set('select', pt => {
         // window selection (finger dragged a rectangle)
         if (pendingRect) {
@@ -3954,17 +3992,38 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         }
         if (idx === -1 && lastTapClient) { // tap inside a closed shape (polygon / rectangle / circle) selects the smallest one that contains the finger
             const w = screenToWorld(lastTapClient.x, lastTapClient.y); let ba = Infinity;
-            entities.forEach((en, i) => {
-                if (!window.SC_entVisible(en)) return;
+            /* v3968: the index only pays on a big board. On a small one the scan was already ~1 ms and the index's
+               one-time build made the tap slower, so a small board keeps the plain scan. */
+            if (entities.length > 3000) {
+            const IX = closedIndex(), cand = [];
+            const _addC = arr => { if (arr) for (let k = 0; k < arr.length; k++) cand.push(IX.list[arr[k]]); };
+            _addC(IX.cells.get('L'));
+            _addC(IX.cells.get(Math.floor((w.e - IX.X0) / IX.cw) * 1000 + Math.floor((w.n - IX.Y0) / IX.ch)));
+            cand.sort((u, v) => u.i - v.i);
+            let _prev = -1;
+            for (let q = 0; q < cand.length; q++) {
+                const o = cand[q]; if (o.i === _prev) continue; _prev = o.i;
+                const en = o.en;
+                if (!window.SC_entVisible(en)) continue;
+                if (w.e < o.x0 || w.e > o.x1 || w.n < o.y0 || w.n > o.y1) continue;
                 let a2 = -1;
-                if (en.type === 'circle' && en.center && en.radius > 0) { if (Math.hypot(en.center.e - w.e, en.center.n - w.n) <= en.radius) a2 = Math.PI * en.radius * en.radius; }
-                else if (en.type === 'pline' && en.closed && en.pts && en.pts.length >= 3) {
-                    const P = en.pts; let ins = false, ar = 0;
-                    for (let k = 0, j = P.length - 1; k < P.length; j = k++) { if ((P[k].n > w.n) !== (P[j].n > w.n) && w.e < (P[j].e - P[k].e) * (w.n - P[k].n) / (P[j].n - P[k].n) + P[k].e) ins = !ins; ar += P[j].e * P[k].n - P[k].e * P[j].n; }
-                    if (ins) a2 = Math.abs(ar) / 2;
-                }
-                if (a2 >= 0 && a2 < ba) { ba = a2; idx = i; }
-            });
+                if (en.type === 'circle') { if (Math.hypot(en.center.e - w.e, en.center.n - w.n) <= en.radius) a2 = o.area; }
+                else { const P = en.pts; let ins = false; for (let k = 0, j = P.length - 1; k < P.length; j = k++) { if ((P[k].n > w.n) !== (P[j].n > w.n) && w.e < (P[j].e - P[k].e) * (w.n - P[k].n) / (P[j].n - P[k].n) + P[k].e) ins = !ins; } if (ins) a2 = o.area; }
+                if (a2 >= 0 && a2 < ba) { ba = a2; idx = o.i; }
+            }
+            } else {
+                entities.forEach((en, i) => {
+                    if (!window.SC_entVisible(en)) return;
+                    let a2 = -1;
+                    if (en.type === 'circle' && en.center && en.radius > 0) { if (Math.hypot(en.center.e - w.e, en.center.n - w.n) <= en.radius) a2 = Math.PI * en.radius * en.radius; }
+                    else if (en.type === 'pline' && en.closed && en.pts && en.pts.length >= 3) {
+                        const P = en.pts; let ins = false, ar = 0;
+                        for (let k = 0, j = P.length - 1; k < P.length; j = k++) { if ((P[k].n > w.n) !== (P[j].n > w.n) && w.e < (P[j].e - P[k].e) * (w.n - P[k].n) / (P[j].n - P[k].n) + P[k].e) ins = !ins; ar += P[j].e * P[k].n - P[k].e * P[j].n; }
+                        if (ins) a2 = Math.abs(ar) / 2;
+                    }
+                    if (a2 >= 0 && a2 < ba) { ba = a2; idx = i; }
+                });
+            }
         }
         if (idx === -1) {
             selectedIndices.clear();
