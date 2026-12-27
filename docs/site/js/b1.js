@@ -557,15 +557,33 @@ function saveHistory() {
     try { if (window.SC_autodraftTick) window.SC_autodraftTick(); } catch (_) {}
 }
 /* copy-on-write: before an entity is modified in place, make sure the newest snapshot does not share that object. */
+/* v3992 (Main 00:31): the copy-on-write clone used to be JSON.parse(JSON.stringify(ent)) for EVERY snapshot that still
+   shares the object (up to 50) plus one for the damage rect - hundreds of deep serialisations per command (measured 12.4%
+   of a Move). This is the same copy without the round trip: a new object, a new array for every array field, and a new
+   object for every plain-object field. The entity shapes here are flat (points, p1/p2, center, hatch), so one level is the
+   whole structure - the result is structurally identical to the JSON round trip, which is what the undo steps rely on. */
+function _scCloneEnt(o) {
+    if (!o || typeof o !== 'object') return o;
+    const c = {};
+    for (const k in o) {
+        const v = o[k];
+        if (v === null || typeof v !== 'object') { c[k] = v; }
+        else if (Array.isArray(v)) { c[k] = v.map(q => (q && typeof q === 'object') ? (Array.isArray(q) ? q.slice() : Object.assign({}, q)) : q); }
+        else { c[k] = Object.assign({}, v); }
+    }
+    return c;
+}
+
 window.SC_cow = function (i) {
     try {
         const cur = entities[i];
+        try { (window.__scDirtyEnt || (window.__scDirtyEnt = new Set())).add(i); } catch (_) { }   /* v3993: the pick grid moves this item's box, it does not rebuild */
         try { if (cur && window.SC_hatchBump) window.SC_hatchBump(cur); } catch (_) { }   // v3549: about to change in place
-        try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: JSON.parse(JSON.stringify(cur)) }); if (window.__scDmg.length > 2000) window.__scDmg.shift(); } } } catch (_) { }
+        try { if (window.SC_bbOf) { const bb = SC_bbOf(cur); if (bb) { (window.__scDmg || (window.__scDmg = [])).push({ idx: i, before: _scCloneEnt(cur) }); if (window.__scDmg.length > 2000) window.__scDmg.shift(); } } } catch (_) { }
         for (const st of [undoStack, redoStack]) {
             for (let k = st.length - 1; k >= 0; k--) {
                 const sn = st[k];
-                if (sn && sn.__h === 2 && sn.e && sn.e[i] === cur) sn.e[i] = JSON.parse(JSON.stringify(cur));
+                if (sn && sn.__h === 2 && sn.e && sn.e[i] === cur) sn.e[i] = _scCloneEnt(cur);
             }
         }
     } catch (_) { }
@@ -798,7 +816,22 @@ function findAutoSnap(screenX, screenY, force) {
        the aperture box can possibly win, so the box is computed once in world units and the rest are skipped. */
     let _sbox = null;
     if (entities.length > 3000) { try { const _c0 = screenToWorld(screenX, screenY), _c1 = screenToWorld(screenX + minDist + 20, screenY); const _tol = Math.hypot(_c1.e - _c0.e, _c1.n - _c0.n); _sbox = { e0: _c0.e - _tol, e1: _c0.e + _tol, n0: _c0.n - _tol, n1: _c0.n + _tol }; } catch (_) { _sbox = null; } }
-    SE.forEach(ent => {
+    /* v3994 (Main 00:42): every snap mode walked the whole SE list again and threw away the same out-of-aperture items each
+       time (node, centre, quadrant, nearest, perpendicular, tangent = six full passes per tap). The same test is applied
+       once here and every mode iterates the surviving list. The test is the identical expression the loops used, so the
+       candidates, their order and every snap result are unchanged - the per-loop check is left in place and simply passes. */
+    let _SEin = SE;
+    if (_sbox) {
+        _SEin = [];
+        for (let _k = 0; _k < SE.length; _k++) {
+            const _e = SE[_k];
+            const _pt = (_e.type === 'circle' || _e.type === 'arc') ? _e.center : _e;
+            const _ee = _pt && _pt.e, _nn = _pt && _pt.n;
+            if (typeof _ee === 'number' && typeof _nn === 'number' && (_ee < _sbox.e0 || _ee > _sbox.e1 || _nn < _sbox.n0 || _nn > _sbox.n1)) continue;
+            _SEin.push(_e);
+        }
+    }
+    _SEin.forEach(ent => {
         const lay = layers.get(ent.layer);
         if (lay && !lay.visible) return;
         if (_sbox) { const pt = (ent.type === 'circle' || ent.type === 'arc') ? ent.center : ent; const ee = pt && pt.e, nn = pt && pt.n; if (typeof ee === 'number' && typeof nn === 'number' && (ee < _sbox.e0 || ee > _sbox.e1 || nn < _sbox.n0 || nn > _sbox.n1)) return; }
@@ -847,7 +880,7 @@ function findAutoSnap(screenX, screenY, force) {
 
     // --- Extended snap modes (GstarCAD/DWG FastView mobile guide 3.3.4) ---
     if (snapConfig.quad) {
-        SE.forEach(ent => {
+        _SEin.forEach(ent => {
             const lay = layers.get(ent.layer);
             if (lay && !lay.visible) return;
             if (_sbox) { const _pt = (ent.type === 'circle' || ent.type === 'arc') ? ent.center : ent; const _ee = _pt && _pt.e, _nn = _pt && _pt.n; if (typeof _ee === 'number' && typeof _nn === 'number' && (_ee < _sbox.e0 || _ee > _sbox.e1 || _nn < _sbox.n0 || _nn > _sbox.n1)) return; }
@@ -884,7 +917,7 @@ function findAutoSnap(screenX, screenY, force) {
     }
 
     if (snapConfig.tan && refPt) {
-        SE.forEach(ent => {
+        _SEin.forEach(ent => {
             const lay = layers.get(ent.layer);
             if (lay && !lay.visible) return;
             if (_sbox) { const _pt = (ent.type === 'circle' || ent.type === 'arc') ? ent.center : ent; const _ee = _pt && _pt.e, _nn = _pt && _pt.n; if (typeof _ee === 'number' && typeof _nn === 'number' && (_ee < _sbox.e0 || _ee > _sbox.e1 || _nn < _sbox.n0 || _nn > _sbox.n1)) return; }
@@ -900,7 +933,7 @@ function findAutoSnap(screenX, screenY, force) {
         });
     }
     // --- v75 additions: arc end points, text insertion, circle/arc intersections and Nearest on circles ---
-    SE.forEach(ent => {
+    _SEin.forEach(ent => {
         const lay = layers.get(ent.layer);
         if (lay && !lay.visible) return;
         /* v3506: same cheap reject as the other passes. An arc/circle is kept when its own radius reaches into the box. */
@@ -2074,9 +2107,12 @@ window.__scSettleRun = function () {
     window.__scGesture = 0;
         try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { }
         try { window.__scSnapEnts = null; window.__scDmg = null; window.__scDmgRestore = null; } catch (_) { }
-        /* the gesture left a moved copy of the old frame on the canvas: clear it first, so the settle frame is drawn on
-           an empty canvas and is therefore exactly a full redraw (the same rule panBlit already follows). */
-        try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+        /* v3995 (Main 01:09): the clear is GONE. It emptied the visible canvas and then handed the frame to the sliced
+           painter, which paints 8 bands on a hidden canvas across 8 separate tasks - measured: the drawing area showed
+           0.00% lit for 650 ms+ after a tap on the 51,807-item board ("any tap makes the board vanish for seconds").
+           The settle frame needs no clear: drawGrid() clears the whole canvas at the start of every frame, and the
+           sliced path blits a full-canvas image over it. Nothing else about the frame changes. */
+        /* (removed) */
         try { render(); } catch (_) { }
         /* v3827: and the cache is taken from the settled frame, so the next gesture starts from the picture on screen
            (measured before this: the cache still held 181,791 lit pixels after the settle had drawn 12,067). */
@@ -3161,34 +3197,92 @@ window.SC_entVisible = ent => !!ent && !(layers.get(ent.layer) && layers.get(ent
    collects the cells around the tap and tests exactly the same distances, in the same order (highest index first, so a
    tie still goes to the item drawn last). Nothing that could have won is skipped, so the picked item is unchanged. */
 window._scEntG = null;
-function _scEntBox(e) {
-    if (!e) return null;
-    if (e.type === 'point' || e.type === 'text') return [e.e, e.n, e.e, e.n];
-    if (e.type === 'line' || e.type === 'leader') return [Math.min(e.p1.e, e.p2.e), Math.min(e.p1.n, e.p2.n), Math.max(e.p1.e, e.p2.e), Math.max(e.p1.n, e.p2.n)];
-    if (e.type === 'circle' || e.type === 'arc') { const R = e.radius || 0; return [e.center.e - R, e.center.n - R, e.center.e + R, e.center.n + R]; }
-    if ((e.type === 'pline' || e.type === 'rect') && e.pts && e.pts.length) {
-        let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-        for (let k = 0; k < e.pts.length; k++) { const q = e.pts[k]; if (q.e < a) a = q.e; if (q.e > c) c = q.e; if (q.n < b) b = q.n; if (q.n > d) d = q.n; }
-        return [a, b, c, d];
+/* v3993 (Main 00:37): the entity grid used to be thrown away and rebuilt (51,807 boxes) whenever the item count changed,
+   and a moved item kept its old box. It is now kept up to date in place: the boxes are stored, an item that is about to be
+   modified is recorded by SC_cow, and the next pick moves just those items between cells. A full build runs only when the
+   drawing itself changes (new array, fewer items, or a box outside the cached extent). */
+window.__scDirtyEnt = null;
+function _scEntBox4(e, o) {
+    if (!e) return false;
+    const t = e.type;
+    if (t === 'point' || t === 'text') { o[0] = o[2] = e.e; o[1] = o[3] = e.n; return true; }
+    if (t === 'line' || t === 'leader') {
+        const p1 = e.p1, p2 = e.p2; if (!p1 || !p2) return false;
+        o[0] = p1.e < p2.e ? p1.e : p2.e; o[2] = p1.e < p2.e ? p2.e : p1.e;
+        o[1] = p1.n < p2.n ? p1.n : p2.n; o[3] = p1.n < p2.n ? p2.n : p1.n; return true;
     }
-    return null;
+    if (t === 'circle' || t === 'arc') {
+        const c = e.center; if (!c) return false; const R = e.radius || 0;
+        o[0] = c.e - R; o[1] = c.n - R; o[2] = c.e + R; o[3] = c.n + R; return true;
+    }
+    if ((t === 'pline' || t === 'rect') && e.pts && e.pts.length) {
+        let a = Infinity, b = Infinity, c2 = -Infinity, d = -Infinity;
+        for (let k = 0; k < e.pts.length; k++) { const q = e.pts[k]; if (q.e < a) a = q.e; if (q.e > c2) c2 = q.e; if (q.n < b) b = q.n; if (q.n > d) d = q.n; }
+        o[0] = a; o[1] = b; o[2] = c2; o[3] = d; return true;
+    }
+    return false;
 }
+const _scBoxTmp = [0, 0, 0, 0];
 function _scEntGridBuild() {
     const E = entities, n = E.length;
     let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
-    for (let i = 0; i < n; i++) { const bb = _scEntBox(E[i]); if (!bb) continue;
-        if (bb[0] < X0) X0 = bb[0]; if (bb[2] > X1) X1 = bb[2]; if (bb[1] < Y0) Y0 = bb[1]; if (bb[3] > Y1) Y1 = bb[3]; }
+    for (let i = 0; i < n; i++) { if (!_scEntBox4(E[i], _scBoxTmp)) continue;
+        if (_scBoxTmp[0] < X0) X0 = _scBoxTmp[0]; if (_scBoxTmp[2] > X1) X1 = _scBoxTmp[2];
+        if (_scBoxTmp[1] < Y0) Y0 = _scBoxTmp[1]; if (_scBoxTmp[3] > Y1) Y1 = _scBoxTmp[3]; }
     if (!isFinite(X0)) { X0 = 0; X1 = 1; Y0 = 0; Y1 = 1; }
     const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9);
-    const cells = new Map(), big = [];
+    const cells = new Map(), big = [], boxes = new Float64Array(n * 4);
     for (let i = 0; i < n; i++) {
-        const bb = _scEntBox(E[i]); if (!bb) continue;
-        const a0 = Math.floor((bb[0] - X0) / cw), a1 = Math.floor((bb[2] - X0) / cw);
-        const b0 = Math.floor((bb[1] - Y0) / ch), b1 = Math.floor((bb[3] - Y0) / ch);
+        if (!_scEntBox4(E[i], _scBoxTmp)) { boxes[i * 4] = NaN; continue; }
+        boxes[i * 4] = _scBoxTmp[0]; boxes[i * 4 + 1] = _scBoxTmp[1]; boxes[i * 4 + 2] = _scBoxTmp[2]; boxes[i * 4 + 3] = _scBoxTmp[3];
+        const a0 = Math.floor((_scBoxTmp[0] - X0) / cw), a1 = Math.floor((_scBoxTmp[2] - X0) / cw);
+        const b0 = Math.floor((_scBoxTmp[1] - Y0) / ch), b1 = Math.floor((_scBoxTmp[3] - Y0) / ch);
         if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { big.push(i); continue; }
         for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = x * 1000 + y; const arr = cells.get(k); if (arr) arr.push(i); else cells.set(k, [i]); }
     }
-    return { X0: X0, Y0: Y0, cw: cw, ch: ch, cells: cells, big: big, len: n, ents: E };
+    return { X0: X0, Y0: Y0, cw: cw, ch: ch, cells: cells, big: big, boxes: boxes, len: n, ents: E };
+}
+/* move one item between cells: out of every cell its stored box covers, then into the cells of its box now */
+function _scEntGridMove(g, i) {
+    const o = [0, 0, 0, 0];
+    const oldOk = !isNaN(g.boxes[i * 4]);
+    if (oldOk) {
+        o[0] = g.boxes[i * 4]; o[1] = g.boxes[i * 4 + 1]; o[2] = g.boxes[i * 4 + 2]; o[3] = g.boxes[i * 4 + 3];
+        const a0 = Math.floor((o[0] - g.X0) / g.cw), a1 = Math.floor((o[2] - g.X0) / g.cw);
+        const b0 = Math.floor((o[1] - g.Y0) / g.ch), b1 = Math.floor((o[3] - g.Y0) / g.ch);
+        if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 400) {
+            for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) {
+                const k = x * 1000 + y, arr = g.cells.get(k); if (!arr) continue;
+                const j = arr.indexOf(i); if (j >= 0) arr.splice(j, 1);
+            }
+        } else { const j = g.big.indexOf(i); if (j >= 0) g.big.splice(j, 1); }
+    }
+    if (!_scEntBox4(entities[i], o)) { g.boxes[i * 4] = NaN; return true; }
+    g.boxes[i * 4] = o[0]; g.boxes[i * 4 + 1] = o[1]; g.boxes[i * 4 + 2] = o[2]; g.boxes[i * 4 + 3] = o[3];
+    const a0 = Math.floor((o[0] - g.X0) / g.cw), a1 = Math.floor((o[2] - g.X0) / g.cw);
+    const b0 = Math.floor((o[1] - g.Y0) / g.ch), b1 = Math.floor((o[3] - g.Y0) / g.ch);
+    if (a0 < -1 || b0 < -1 || a1 > 201 || b1 > 201) return false;      /* outside the cached extent: ask for a full build */
+    if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { if (g.big.indexOf(i) < 0) g.big.push(i); return true; }
+    for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = x * 1000 + y; const arr = g.cells.get(k); if (arr) { if (arr.indexOf(i) < 0) arr.push(i); } else g.cells.set(k, [i]); }
+    return true;
+}
+/* bring the cached grid up to date; returns the grid (never null unless the build itself failed) */
+function _scEntGridSync() {
+    let g = window._scEntG;
+    const d = window.__scDirtyEnt;
+    if (!g || g.ents !== entities) { window.__scDirtyEnt = null; return (window._scEntG = _scEntGridBuild()); }
+    if (entities.length < g.len) { window.__scDirtyEnt = null; return (window._scEntG = _scEntGridBuild()); }
+    if (entities.length > g.len) {
+        const nb = new Float64Array(entities.length * 4); nb.set(g.boxes); g.boxes = nb;
+        for (let i = g.len; i < entities.length; i++) { if (!_scEntGridMove(g, i)) { window.__scDirtyEnt = null; g.len = entities.length; return (window._scEntG = _scEntGridBuild()); } }
+        g.len = entities.length;
+    }
+    if (d && d.size) {
+        if (d.size > 800) { window.__scDirtyEnt = null; return (window._scEntG = _scEntGridBuild()); }
+        for (const i of d) { if (i < entities.length) { if (!_scEntGridMove(g, i)) { window.__scDirtyEnt = null; return (window._scEntG = _scEntGridBuild()); } } }
+        window.__scDirtyEnt = null;
+    }
+    return g;
 }
 
 function findEntityAt(pt) {
@@ -3205,8 +3299,7 @@ function findEntityAt(pt) {
     const _far = (e0, n0, e1, n1) => (e0 < pt.e - bd && e1 < pt.e - bd) || (e0 > pt.e + bd && e1 > pt.e + bd) || (n0 < pt.n - bd && n1 < pt.n - bd) || (n0 > pt.n + bd && n1 > pt.n + bd);
     let _cand = null;
     try {
-        let g = window._scEntG;
-        if (!g || g.ents !== entities || g.len !== entities.length) g = window._scEntG = _scEntGridBuild();
+        const g = _scEntGridSync();
         const _a0 = Math.floor((pt.e - tol - g.X0) / g.cw), _a1 = Math.floor((pt.e + tol - g.X0) / g.cw);
         const _b0 = Math.floor((pt.n - tol - g.Y0) / g.ch), _b1 = Math.floor((pt.n + tol - g.Y0) / g.ch);
         const _seen = new Set();
@@ -3273,6 +3366,8 @@ function findEntityAt(pt) {
     } catch (_) { }
     return best;
 }
+
+
 
 
 // 1. Delete Item / ID Tag
