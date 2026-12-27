@@ -769,7 +769,21 @@ function findAutoSnap(screenX, screenY, force) {
         const tl2 = tol * tol; const sc2 = [];
         for (let k = 0; k < cand.length; k++) { const dd = d2(cand[k]); if (dd <= tl2) sc2.push([dd, cand[k]]); }
         sc2.sort((u, v) => u[0] - v[0]); segs = sc2.slice(0, 150).map(u => u[1]);
-    } else segs = getAllSegments();
+    } else {
+        /* v3964: a small drawing can still be dense. qa-poly400.dxf is 400 polylines = 80,000 segments, and the whole
+           list went to the intersection pass: the pair set blew past the engine limit ("Set maximum size exceeded"),
+           the pass threw, and every snap after it (quadrant, nearest, perpendicular, tangent, circle intersections)
+           was lost for that tap. A segment that cannot pass within the snap aperture of the cursor cannot produce an
+           accepted END / MID / INTERSECT / NEAREST / PERPENDICULAR point, so the same near-cursor filter and the same
+           150-nearest cap the big-drawing branch already uses are applied here too. */
+        const _w0 = screenToWorld(screenX, screenY), _w1 = screenToWorld(screenX + minDist + 20, screenY);
+        const _tol = Math.hypot(_w1.e - _w0.e, _w1.n - _w0.n), _tol2 = _tol * _tol, _cx = _w0.e, _cy = _w0.n;
+        const _d2 = g => { const dx = g.p2.e - g.p1.e, dy = g.p2.n - g.p1.n, L2 = dx * dx + dy * dy; let t = L2 > 0 ? ((_cx - g.p1.e) * dx + (_cy - g.p1.n) * dy) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const fx = g.p1.e + t * dx - _cx, fy = g.p1.n + t * dy - _cy; return fx * fx + fy * fy; };
+        const _all = getAllSegments(), _near = [];
+        for (let k = 0; k < _all.length; k++) { const dd = _d2(_all[k]); if (dd <= _tol2) _near.push([dd, _all[k]]); }
+        _near.sort((u, v) => u[0] - v[0]);
+        segs = _near.slice(0, 150).map(u => u[1]);
+    }
     /* v3506: on a big drawing this loop used to project EVERY point/circle/arc/text to the screen (14,660 items on the
        50,430-item board) and take a square root for each - 220-240 ms per tap. Only items whose own snap point is inside
        the aperture box can possibly win, so the box is computed once in world units and the rest are skipped. */

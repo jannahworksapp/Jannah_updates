@@ -1,5 +1,5 @@
 {
-  "version": "v3963",
+  "version": "v3964",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "تحسين سرعة الاستجابة للمسة: الالتقاط بيتحسب مرة واحدة بدل مرتين (أسرع بنحو ٣٥ مللي ثانية على لوحة ٥١٨٠٧ عنصر) بدون أي تغيير في السلوك أو الرسم."
+  "releaseNotes": "إصلاح خطأ الالتقاط في الملفات الصغيرة الكثيفة (٤٠٠ خط متعدد = ٨٠٠٠٠ قطعة): كان بيقع بخطأ Set maximum size exceeded ويضيع كل نقاط الالتقاط، وبقى بيشتغل في ١٧ مللي ثانية بدل ٥٣٥٩ بنفس النتيجة."
 }
