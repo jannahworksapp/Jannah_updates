@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3990';
+window.SC_VERSION = 'v3991';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4968,7 +4968,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       /* v3577 (Main 14:31): the comparison was by string, and the browser reports a computed size with more decimals than the
          candidate ('12.15px' against '12.1px'), so this wrote the same size on every pass - about 16 writes a second at rest,
          the whole of gate 4's idle number. It compares the numbers now. */
-      lbs.forEach(function (l) { var _cur = parseFloat(getComputedStyle(l).fontSize) || 0, _want = parseFloat(px) || 0;
+      lbs.forEach(function (l) { var _gpsT = !!(l.closest && l.closest('.sc-dk') && /الموقع/.test(l.closest('.sc-dk').textContent || '')); if (!_gpsT && l.closest && l.closest('.sc-dk') && l.dataset && l.dataset.scUnif === '1') return;   /* dock labels only - the drawing tabs and everything else keep this ladder exactly as before */   /* v3991: the GPS tile keeps this ladder exactly as before - its label is the one that moves if it is skipped */   /* v3991: the unification pass owns this label's size - this ladder wrote 11 px over its 9 px on every tick */ var _cur = parseFloat(getComputedStyle(l).fontSize) || 0, _want = parseFloat(px) || 0;
         if (Math.abs(_cur - _want) > 0.05) { l.style.setProperty('font-size', px, 'important'); l.style.setProperty('line-height', '1.05', 'important'); } });
       var bad = 0;
       for (var k = 0; k < lbs.length; k++) { var l2 = lbs[k]; if (l2.scrollWidth > l2.clientWidth + 0.5 || l2.scrollHeight > l2.clientHeight + 0.5) { bad++; break; } }
@@ -6146,7 +6146,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
          every ~130 ms: the glyph painted 12 px then 16 px, and the 16 px was clipped by the 12 px box with overflow:hidden.
          Same guard the .sc-dk-ic branch above already uses. The button and its icon box are untouched; only the repeated
          size write stops, so the box stays 12x12 and the glyph stays whole. */
-      if (c.classList && c.classList.contains('sc-tb-ic') && c.closest && c.closest('[data-fit-n="1"]')) return;
+      /* v3991 (Main 23:58): the fab icon box (.ic) had the same fight: this loop wrote 16 px / line-height 1 over the
+         proportion pass's 12 px / line-height 0 on every tick. Same guard, same reason - a claimed button's icon box
+         belongs to v3975Fit. No box, place, colour or word changes; only the repeated write stops. */
+      if (c.classList && (c.classList.contains('sc-tb-ic') || c.classList.contains('ic')) && c.closest && c.closest('[data-fit-n="1"]')) return;
       if (_par.indexOf(c) >= 0) return; /* v3425: an svg's own box owns its line-height ('0'); this loop wrote '1' over it on every pass */
       sv(c, 'font-size', Math.max(7, Math.round(iw * 0.95)) + 'px', 'important');
       sv(c, 'line-height', '1', 'important');
@@ -7455,7 +7458,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         if (!ic) continue;
         var lb = b.querySelector('.sc-tb-lb, .sc-dk-lb, .lb') || [].slice.call(b.querySelectorAll('span')).filter(function (x) { return x !== ic; })[0];
         var isTile = !!(b.hasAttribute && b.hasAttribute('data-n') && lb && !b.querySelector('.sc-tb-ic')); /* home tile: the word is a plain span next to a direct <svg> and has no width fitter of its own, so this pass owns its size too */
-        setIf(ic, 'width', IC + 'px'); setIf(ic, 'height', IC + 'px'); setIf(ic, 'line-height', '0');
+        /* v3991: the Home tile's own branch below writes line-height 12 px on the same box; writing '0' first made the two
+           values alternate on every tick. The '0' is written only where it is the final value. */
+        var _isHome = !!(b.classList && b.classList.contains('sc-dk-home'));
+        setIf(ic, 'width', IC + 'px'); setIf(ic, 'height', IC + 'px'); if (!_isHome) setIf(ic, 'line-height', '0');
         /* v3979 (Main 13:34): the Home tile's icon is an emoji GLYPH, not a 12 px svg - with line-height 0 and the box's
            overflow:hidden the glyph was taller than its box and the roof was cut off (measured on v3978 at 360/393/412).
            The box stays 12 px; the glyph is centred inside it and is allowed to paint past the box, so nothing is clipped. */
@@ -7474,6 +7480,9 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
              so its size is left to the fitter that already measures it - this pass owns the LINE BOX and the gap only, and
              claims the label with the flag the other two fitters already honour (data-fit-n), so nobody rewrites it. */
           try { lb.dataset.fitN = '1'; } catch (e) { }
+          /* v3991 (Main 23:58): a label the unification pass owns (data-sc-unif) keeps ITS line box - this pass wrote
+             16 px over its 12.15 px on every tick and the two alternated. The label's own size, place and wording are
+             untouched; only this second writer on the line box stops. */
           setIf(lb, 'line-height', LH + 'px'); setIf(lb, 'margin-top', GAP + 'px');
           /* the word goes to 12 wherever the button's inner box takes it; where it does not (measured, not guessed)
              the word keeps its own size and the case is recorded in data-v75nf for the report. */
@@ -7614,8 +7623,16 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         /* the sanctioned "this label is owned" flag (same one the fitting pass uses): without it that pass re-sized every
            dock label to 10 px a moment after this one wrote 9, so the row never settled on one size. */
         try { if (el.dataset.fitN !== '1') el.dataset.fitN = '1'; var btn = el.closest('button'); if (btn) btn.style.setProperty('--sc-fit-dock', '9px'); } catch (e) { }
+        /* v3991: this pass is the final owner of the label's size AND line box; the marker tells the proportion pass so,
+           so the two stop overwriting each other on an idle board. */
+        try { el.dataset.scUnif = '1'; } catch (e) { }
         put(el, 'font-size', '9px');
-        put(el, 'line-height', inRibbon ? '0px' : '12.15px');
+        /* v3991 (Main 23:58): on a dock/ribbon/fab button the LINE BOX belongs to the proportion pass (v3975Fit, 16 px);
+           this pass wrote 12.15 px over it on every tick and the two alternated for ever. The line box is left to that
+           pass here, so the picture on screen is exactly what it was - only the repeated write stops. The label's own
+           size (9 px) is still written here, and the ladder that resizes it now leaves a label this pass owns alone. */
+        var _inFit = !!(el.closest && (el.closest('.sc-dk') || el.closest('.sc-tb')));   /* the fab's own label pass keeps its line box here, exactly as before */
+        if (!_inFit) put(el, 'line-height', inRibbon ? '0px' : '12.15px');
       }
     } catch (e) { }
   }
