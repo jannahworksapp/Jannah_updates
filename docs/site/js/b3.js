@@ -793,7 +793,10 @@
             const modalVisible=()=>{const m=document.getElementById('universalModal');return !!(m&&getComputedStyle(m).display!=='none')||!!document.querySelector('.sc-hm-dlg,#scSaveAsDlg,#scRecDlg,#scIoDlg');};
             if (document.visibilityState !== 'visible' || modalVisible() || busy()) return;
             asking = true; lastAsk = Date.now();
-            const d = document.createElement('div'); d.id='scSaveAskBar'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:9000;display:flex;justify-content:center;pointer-events:none;'; setTimeout(() => { if (d.parentNode) { d.remove(); asking = false; lastAsk = Date.now(); } }, 12000);
+            /* v3986 (Main 27 Dec): the save reminder was z 9000, under #scHome (90000) and #scSetPage (90500),
+               so a reminder that fired while the Home screen was showing was created and never seen or tapped.
+               It is the one layer that must sit above every screen; only its z-index changed. */
+            const d = document.createElement('div'); d.id='scSaveAskBar'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:90650;display:flex;justify-content:center;pointer-events:none;'; setTimeout(() => { if (d.parentNode) { d.remove(); asking = false; lastAsk = Date.now(); } }, 12000);
             const box = document.createElement('div'); box.className = 'sc-hm-dbox'; box.style.cssText = 'pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 8px;width:auto;max-width:100%;min-width:0;background:#161b22;border:1px solid #30363d;border-radius:10px;box-shadow:0 2px 8px #0008;';
             const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.style.cssText = 'font-size:12px;margin:0;'; t.textContent = 'Save now? / \u062D\u0641\u0638 \u0627\u0644\u0622\u0646\u061F';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.cssText = 'display:flex;gap:6px;margin:0;';

@@ -1955,7 +1955,7 @@ window.SC_acadText = function (t) {
         if (!entities.length) { doNew(); return; }
         const cur = st().current;
         const d = document.createElement('div'); d.id = 'scNewDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91010;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
         const B = (id, t, bg) => `<button id="${id}" style="display:block;width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:${bg};color:#fff;font-size:15px;font-weight:bold;">${t}</button>`;
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;">' +
             '<div style="font-size:17px;font-weight:bold;text-align:center;">' + (SC_isAr() ? 'مشروع جديد' : 'New project') + '</div>' +
@@ -2212,7 +2212,7 @@ window.SC_acadText = function (t) {
     function guardReplace(file, go) {
         if (!/\.scad$/i.test(file.name) || !entities.length) return go();
         const d = document.createElement('div'); d.id = 'scOpenDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91010;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
         const B = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-size:15px;font-weight:bold;">' + t + '</button>';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;text-align:center;">فتح مشروع / Open project</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">' + file.name + '<br>سيحل محل الرسم الحالي. / It will replace the current drawing.</div>' +
@@ -2598,8 +2598,12 @@ window.SC_acadText = function (t) {
     function optionsDialog(file, txt, isText, hasBoard) {
         return new Promise(res => {
             { const old = document.getElementById('scImpOpts'); if (old) { const c = old.querySelector('#scIoNo'); if (c) c.click(); else old.remove(); } } // B18: a new Open replaces a dialog left open by an earlier file (that one is cancelled)
+            /* v3985 (Main 16:18): the dialog sat at z-index 10040, UNDER #scSplash (z-index 100000), so when a file was picked
+               while the launch splash was still up the splash took every tap for seconds (measured: elementsFromPoint(196,426)
+               returned #scSplash above #scImpOpts). The dialog's own box, colours, text and place are untouched - only its
+               stacking, so it receives touches from the first frame it exists. */
             const d = document.createElement('div'); d.id = 'scImpOpts';
-            d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10040;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;';
+            d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:100200;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;';
             const lab = 'display:block;font-size:12px;color:#8b949e;margin-top:8px;', inp = 'width:100%;box-sizing:border-box;min-height:40px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:6px 8px;font-size:14px;';
             const B = (id, t, bg) => '<button id="' + id + '" style="flex:1;min-height:46px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-size:14px;font-weight:bold;">' + t + '</button>';
             const rows = isText ? txt.split(/\r?\n/).filter(l => l.trim()).slice(0, 5) : [];
@@ -3488,7 +3492,7 @@ window.SC_acadText = function (t) {
     window.SC_saveAs = function () {
         { const o = document.getElementById('scSaveAsDlg'); if (o) o.remove(); }
         const d = document.createElement('div'); d.id = 'scSaveAsDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10040;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91030;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
         const nm = cur() || ('Site_' + new Date().toISOString().slice(0, 10));
         const opt = (v, t, sel) => '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
         const st = 'width:100%;min-height:44px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:15px;padding:0 10px;box-sizing:border-box;';
@@ -3760,10 +3764,14 @@ window.SC_acadText = function (t) {
     // before the first DRAWINGS tap was recorded. Retry once the app is up; hook() is guarded by d.__multi.
     try { window.addEventListener('load', hook); } catch (_) {}
     [0, 300, 1200, 3000].forEach(t => setTimeout(hook, t));
+    /* v3986 (Main 27 Dec): every sheet this file builds by hand sat at 9998 / 10040, under the Home screen
+       (90000), the Settings page (90500) and the modal's over-home layer (90600). They now sit in one band
+       above those layers and below #scSplash (100000): 9998 -> 91010, 10040 -> 91030. Their order among
+       themselves, their box, text, colour and motion are unchanged - z-index only. */
     function overlay(id, html) {
         const o = document.getElementById(id); if (o) o.remove();
         const d = document.createElement('div'); d.id = id;
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10040;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91030;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(90vw,340px);max-height:84vh;overflow:auto;color:#e6edf3;">' + html + '</div>';
         d.addEventListener('click', e => { if (e.target === d) d.remove(); });
         document.body.appendChild(d); return d;
@@ -4585,7 +4593,7 @@ window.SC_acadText = function (t) {
     window.SC_openLabelFields = function () {
         const ARnow = () => { try { return (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && window.SC_lang() === 'ar') || (window.SC_inLang && window.SC_inLang() === 'ar'); } catch (_) { return false; } };
         const c = get(), d = document.createElement('div'); d.id = 'scLblDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10040;background:rgba(0,0,0,.7);display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91030;background:rgba(0,0,0,.7);display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;';
         const row = (id, t, on) => '<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"> ' + t + '</label>';
         const crow = (id, cid, t, on, col) => '<div style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;"><span style="flex:1">' + t + '</span><input type="color" id="' + cid + '" value="' + col + '" style="width:44px;height:36px;border:0;background:none;"></div>';
         d.innerHTML = '<div style="margin:auto;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,320px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u062d\u0642\u0648\u0644 \u0627\u0633\u0645 \u0627\u0644\u0646\u0642\u0637\u0629' : 'Point label fields') + '</div>' +

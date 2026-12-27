@@ -1634,7 +1634,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
         for (let i = 0; i < res.pts.length; i++) { const p = res.pts[i]; if (!isFinite(p.e) || !isFinite(p.n) || Math.abs(p.e) >= 1e8 || Math.abs(p.n) >= 1e8) { showErr('Coordinates outside any plausible range - check the column mapping / الإحداثيات خارج النطاق المعقول'); return; } }
         const E = res.pts.map(p => p.e), N = res.pts.map(p => p.n), mn = a => { let m = Infinity; for (let i = 0; i < a.length; i++) if (a[i] < m) m = a[i]; return m; }, mx = a => { let m = -Infinity; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
         const d = document.createElement('div'); d.id = 'scTblDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91020;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;';
         const B = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:46px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-weight:bold;font-size:14px;">' + t + '</button>';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,340px);color:#e6edf3;font-size:13px;line-height:1.6;">' +
             '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + (window.SC_T2?SC_T2('معاينة الاستيراد','Import preview'):'Import preview') + '</div>' +
@@ -1651,7 +1651,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
     function showErr(msg) {
         window.SC_importPending = false;
         const d = document.createElement('div'); d.id = 'scTblErr';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:transparent;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px));';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91020;background:transparent;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px));';
         d.innerHTML = '<div style="pointer-events:auto;box-shadow:0 4px 18px rgba(0,0,0,.7);background:#161b22;border:1px solid #f85149;border-radius:14px;padding:16px;width:min(88vw,340px);color:#e6edf3;font-size:13px;line-height:1.6;"><div style="font-size:16px;font-weight:bold;color:#f85149;">الملف غير صالح / Not imported</div><div style="margin:8px 0;">' + msg + '</div><div style="color:#8b949e;font-size:11px;">لم يتم استيراد أي شيء / Nothing was imported.</div><button id="scTblErrOk" style="display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-weight:bold;">موافق / OK</button></div>';
         document.body.appendChild(d); document.getElementById('scTblErrOk').onclick = () => d.remove(); setTimeout(() => { if (d.parentNode) d.remove(); }, 20000); { const cv = document.getElementById('cadCanvas'); if (cv) cv.addEventListener('touchstart', () => { if (d.parentNode) d.remove(); }, { once: true, passive: true }); }
         cmdPrompt.innerText = 'IMPORT REFUSED: ' + msg;
@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3984';
+window.SC_VERSION = 'v3986';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -1821,7 +1821,7 @@ try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' &
     function openVer() {
         if (document.getElementById('scVerDlg')) return;
         const d = document.createElement('div'); d.id = 'scVerDlg';
-        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;';
+        d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:91020;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:18px;width:min(86vw,320px);color:#e6edf3;text-align:center;">' +
             '<div style="font-size:17px;font-weight:bold;">JanH CAD &amp; GPS ' + V + '</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;"' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '>\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0622\u0646 \u064a\u0645\u0633\u062d \u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0627\u0644\u0645\u0624\u0642\u062a\u0629 \u0648\u064a\u0639\u064a\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 (\u064a\u064f\u062d\u0641\u0638 \u0639\u0645\u0644\u0643 \u0623\u0648\u0644\u0627\u064b).</div>' : '>Update now clears the cache and reloads (your work is saved first).</div>') + '' +
