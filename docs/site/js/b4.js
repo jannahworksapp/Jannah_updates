@@ -80,6 +80,9 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     window.SC_arParts = arParts;
     PR.unshift(["^COPY #(\\d+) placed\\. Tap next DESTINATION \\(Esc / Finish to end\\)$", (m, n) => 'تم وضع النسخة #' + n + '. اضغط الوجهة التالية (Esc / إنهاء للانتهاء)']);
     PR.unshift(["^COPY: tap DESTINATION \\(Esc / Finish to end\\)$", "نسخ: اضغط الوجهة (Esc / إنهاء للانتهاء)"]);
+    /* (Main 27 Dec 02:18) the scale command's first step was the only step hint still in English. The app itself calls
+       this command "تغيير المقياس" in its own third step, and "اضغط نقطة الأساس" is the wording MOVE and COPY already show. */
+    PR.unshift(["^SCALE \\[1/3\\]: tap BASE point$", "تغيير المقياس [1/3]: اضغط نقطة الأساس"]);
     PR.unshift(["^COPY ended: (\\d+) copy\\(ies\\)$", (m, n) => 'انتهى النسخ: ' + ARN(n, 'نسخة', 'نسختان', 'نسخ')]);
     PR.unshift(["^NOTHING DELETED: selection is on hidden layers$", "لم يُحذف شيء: التحديد على طبقات مخفية"]);
     PR.unshift(["^DELETED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم حذف ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
@@ -1916,7 +1919,7 @@ window.SC_acadText = function (t) {
             return true;
         } catch (_) { return false; }
     };
-    window.SC_failedImport = function (fileName, alreadyKept) {
+    window.SC_failedImport = function (fileName, alreadyKept, force) {
         /* v3889 (owner 25/12): a file rejected before anything was read leaves the board untouched, so the expensive
            restore is skipped - the message is unchanged, because the previous drawing really is still there. */
         const _bad = !!window.__scBadDwg; if (_bad) window.__scBadDwg = false;
@@ -1924,7 +1927,7 @@ window.SC_acadText = function (t) {
         const m = SC_isAr()
             ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر.' + (back ? ' تم الاحتفاظ برسمتك السابقة.' : '')
             : 'The file could not be imported: no items were read.' + (back ? ' Your previous drawing was kept.' : '');
-        if (!window.__scDwgFailCard) {
+        if (force || !window.__scDwgFailCard) {
             try { say(m); } catch (_) { try { cmdPrompt.innerText = m; } catch (_) { } }
             try { if (window.SC_toast) SC_toast(m, 4000); } catch (_) { }
         }

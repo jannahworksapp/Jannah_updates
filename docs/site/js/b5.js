@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3947';
+window.SC_VERSION = 'v3949';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7357,6 +7357,29 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try { el.innerText = n; } catch (e) { }
     busy = false;
   }
+  /* (Main 27 Dec 02:09) no file may leave the app saying "opening" for ever. The opening line is watched here, once,
+     for every route (DWG, DXF, text): 20 s without the import ending is a refusal, and the user is told once, in Arabic,
+     with the app's own words (SC_failedImport), and the interface returns to normal. Nothing else changes. */
+  (function () {
+    var t0 = 0, name = '';
+    setInterval(function () {
+      var el = document.getElementById('cmdPrompt'); if (!el) return;
+      var t = (el.innerText || '').trim();
+      var m = /^(?:\u062c\u0627\u0631\u064d \u0641\u062a\u062d|OPENING:?|\u062c\u0627\u0631\u064a \u0627\u0644\u0641\u062a\u062d)\s*:?\s*(.+?)(?:\s*\(\d+s\))?$/.exec(t);
+      if (m) {
+        if (!t0) { t0 = Date.now(); name = m[1] || ''; }
+        else if (Date.now() - t0 > 15000) {
+          t0 = 0;
+          /* order matters: the interface returns to normal first, then the one line is written, then it is marked as a
+             result so the pan hint cannot wipe it (the same 6 s rule the finished-command stamps use). */
+          try { if (window.SC_msgStripBusy) window.SC_msgStripBusy(false); } catch (e) { }
+          try { if (window.SC_goPan) window.SC_goPan(); } catch (e) { }
+          try { if (window.SC_failedImport) window.SC_failedImport(name, false, true); } catch (e) { }
+          try { window.__scStampT = Date.now(); } catch (e) { }
+        }
+      } else t0 = 0;
+    }, 1000);
+  })();
   window.SC_arPrompt = run;
   /* v3704c (Main 01:14): the message the user reads is the command row's own cell (span.pr), not #cmdPrompt - the bar shows
      the readout there and the running command's message in the same place. Both are watched; the wording rule is the same

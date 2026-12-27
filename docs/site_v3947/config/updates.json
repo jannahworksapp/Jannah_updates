@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3947",
+  "releaseNotes": "v3947: a finished command's line now survives in Arabic too. The keep-rule in the command bar only recognised Latin result words, so every Arabic stamp ('تم نقل العنصر', 'تم: خط', 'تمت إضافة النص', 'تم التراجع', 'تم حفظ المشروع على الجهاز', 'لا يمكن نقل هذا العنصر') was wiped by the pan hint within a quarter of a second; each now stays at least six seconds, and a general pan/select hint cannot clear a fresh stamp. A new command still shows its own step hint immediately. Text only.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3947"
+}
