@@ -1180,6 +1180,14 @@ function _scPlaceBox(px, py, bw, bh) {
     let x = px + 14;
     if (x + bw > rightEdge) { x = px - 14 - bw; if (x < bd.left) x = Math.max(bd.left, rightEdge - bw); }
     x = Math.max(bd.left, Math.min(x, rightEdge - bw));
+    /* (Main 27 Dec 02:22) never on the snap label that sits just above the crosshair: take the other side of the point */
+    try {
+        const sr = window.__scSnapRect;
+        if (sr && x < sr.x1 && x + bw > sr.x0 && y < sr.y1 && y + bh > sr.y0) {
+            const alt = (y < py) ? (py + 12) : (py - bh - 12);
+            if (alt >= bd.top && alt + bh <= bd.bot && !_scHits(pr, x, alt, bw, bh)) y = alt;
+        }
+    } catch (e) { }
     return { x: x, y: y };
 }
 window.SC_panBlit = function () { return panBlit(); };
@@ -1340,12 +1348,15 @@ function scOverlayAfterBlit() {
             ctx.moveTo(sc.x - 18, sc.y); ctx.lineTo(sc.x + 18, sc.y);
             ctx.moveTo(sc.x, sc.y - 18); ctx.lineTo(sc.x, sc.y + 18);
             ctx.stroke();
+            if (!activeSnap) { try { window.__scSnapRect = null; } catch (e) { } }
             if (activeSnap) {
                 ctx.strokeRect(sc.x - 7, sc.y - 7, 14, 14);
                 ctx.font = 'bold 13px Arial';
                 const sTxt = (window.SC_snapName ? window.SC_snapName(activeSnap.type) : String(activeSnap.type)), sW = ctx.measureText(sTxt).width;
                 ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sc.x + 9, sc.y - 24, sW + 8, 17);
                 ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
+                /* (Main 27 Dec 02:22) the readout must not sit on this label - its box is remembered here, where it is drawn */
+                try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
             }
         }
     } catch (_) { }
@@ -1810,7 +1821,9 @@ function render() {
             const sTxt = (window.SC_snapName ? window.SC_snapName(activeSnap.type) : String(activeSnap.type)), sW = ctx.measureText(sTxt).width;
             ctx.fillStyle = 'rgba(13,17,23,0.85)'; ctx.fillRect(sc.x + 9, sc.y - 24, sW + 8, 17);
             ctx.fillStyle = '#3fb950'; ctx.fillText(sTxt, sc.x + 13, sc.y - 11);
+            try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
         }
+        else { try { window.__scSnapRect = null; } catch (e) { } }
     }
     /* v3491: keep the finished frame. A pan is a translation of exactly this picture, so it is moved with one
        drawImage instead of drawing every entity again; the frame is redrawn in full when the finger stops. */

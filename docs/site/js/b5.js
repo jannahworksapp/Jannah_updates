@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3949';
+window.SC_VERSION = 'v3953';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2829,7 +2829,16 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             try { if (!window.SC_dwgChunk) render(); } catch (e) {}
             if (skipped || lskip) {
                 const _p = []; if (skipped) _p.push(skipped + ' duplicate point(s) skipped'); if (lskip) _p.push(lskip + ' duplicate line(s) skipped');
-                try { cmdPrompt.innerText = 'IMPORT: ' + _p.join(' | ') + (window.SC_commentLines ? ' | ' + window.SC_commentLines + ' comment line(s) skipped' : ''); } catch (e) {}
+                /* v3953 (Main 27 Dec 02:58): this counter is written on every pass that found new items, and the guard's timer
+                   runs for 15 s after arm(), so the last chunk of a drawing lands ~5.3 s after the file has already reported
+                   "opened" (measured: +5440 / +5276 / +5287 ms in three runs) and wrote over the instruction of a command the
+                   user had started meanwhile - the copy command's "tap the next destination" line was replaced by
+                   "الاستيراد: تم تخطي 2368 خط مكرر" and stayed replaced. The line is only shown when no command is armed: while
+                   a command runs, its own instruction wins. Nothing else changes - the same text, the same moment, the same
+                   way, whenever the interface is idle (the count is also in the open report card, so no information is lost). */
+                let _cmdArmed = false;
+                try { _cmdArmed = (typeof activeTool !== 'undefined') && !!activeTool && activeTool !== 'pan' && activeTool !== 'select'; } catch (_) { }
+                if (!_cmdArmed) { try { cmdPrompt.innerText = 'IMPORT: ' + _p.join(' | ') + (window.SC_commentLines ? ' | ' + window.SC_commentLines + ' comment line(s) skipped' : ''); } catch (e) { } }
                 window.SC_lastImportSkipped = skipped; window.SC_lastImportSkippedLines = lskip;
             }
         }
@@ -7179,7 +7188,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     ["JOIN: 1 selected - tap at least one more, then tap FINISH - continues by itself", "ضمّ: تم اختيار ١ - اضغط واحدًا آخر على الأقل، ثم اضغط إنهاء - يكمل من تلقاء نفسه"],
     ["JOIN: 1 selected - tap at least one more line / polyline", "ضمّ: تم اختيار ١ - اضغط خطًا أو خطًا متعددًا آخر على الأقل"],
     ["MOVE: tap DESTINATION point", "تحريك: اضغط نقطة الوجهة"],
-    ["COPY: tap DESTINATION (Esc / Finish to end)", "نسخ: اضغط الوجهة (Esc / إنهاء للإنهاء)"],
+    ["COPY: tap DESTINATION (Esc / Finish to end)", "نسخ: اضغط الوجهة (Esc / إنهاء للانتهاء)"]   /* v3953 (Main 27 Dec 02:58): the word was "للإنهاء"; it is now the same sentence b4.js:82 and bilabel.js:41 already carry, character for character. This entry is shadowed on the screen (b5's run() asks the b4 table first and gets its wording, and the banner is written from the already-Arabic bar line), so nothing visible changes - measured. */,
     ["MIRROR: the two axis points are the same, so there is no mirror line. Nothing mirrored", "انعكاس: نقطتا المحور متطابقتان، فلا يوجد خط انعكاس. لم يُنعكس شيء"],
     ["SCALE: reference length is zero, cancelled", "قياس: الطول المرجعي صفر، أُلغي"],
     ["SCALE: new length is zero, cancelled", "قياس: الطول الجديد صفر، أُلغي"],
@@ -7348,6 +7357,17 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try { el.innerText = n; } catch (e) { }
     busy = false;
   }
+  function runToast() {
+    if (busy || !isAr()) return;
+    var el = document.getElementById('scToast'); if (!el) return;
+    var t = (el.innerText || '').trim(); if (!t) return;
+    var n = tr(t); if (n === null) n = t;
+    if (window.SC_arPromptB4) { try { var _b = window.SC_arPromptB4(t); if (_b) n = _b; } catch (e) { } }
+    if (n === null || n === t) return;
+    busy = true;
+    try { el.innerText = n; } catch (e) { }
+    busy = false;
+  }
   function runSp() {
     if (busy || !isAr()) return;
     var el = document.getElementById('scPrompt'); if (!el) return;
@@ -7392,7 +7412,23 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     /* v3707 (Main 02:35): the hint bubble #scPrompt carries its own copy of the message and has its own writers, so it is
        watched on its own. Same rule, same map: Arabic in Arabic mode, English untouched. */
     try { if (sp) new MutationObserver(runSp).observe(sp, { childList: true, characterData: true, subtree: true }); } catch (e) { }
-    run(); runPr(); return true;
+    /* (Main 27 Dec 02:35) the result toast (#scToast) shows the same measurement as a short English sentence; it is watched
+       with the same rule, so the Arabic interface no longer shows an English box under an Arabic prompt. */
+    /* the toast is appended to <body> (measured: its parent is BODY, not the toast host), so body is watched and only a
+       node carrying #scToast is acted on. */
+    try {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var a = muts[i].addedNodes || [];
+          for (var j = 0; j < a.length; j++) {
+            var nd = a[j];
+            if (!nd || nd.nodeType !== 1) continue;
+            if (nd.id === 'scToast' || (nd.querySelector && nd.querySelector('#scToast'))) { runToast(); return; }
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: false });   /* the toast is a DIRECT child of body; watching the subtree made every prompt update fire this observer during a drag */
+    } catch (e) { }
+    run(); runPr(); runToast(); return true;
   }
   if (!attach()) { var n = 0; var iv = setInterval(function () { if (attach() || ++n > 60) clearInterval(iv); }, 250); }
 })();

@@ -1,5 +1,5 @@
 {
-  "version": "v3949",
+  "version": "v3953",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3949: the scale command's first step hint was the last step hint still in English. It now reads 'تغيير المقياس [1/3]: اضغط نقطة الأساس' - the name the app itself uses in its own third step and the wording MOVE and COPY already show. The other forty step hints are unchanged, character for character. Text only; no command behaviour changes."
+  "releaseNotes": "v3953: a late import counter could erase the instruction of a running command. The duplicate guard keeps ticking for 15 s after an import starts, so the drawing's last chunk (measured ~5.3 s after the file already reported 'opened') wrote 'الاستيراد: تم تخطي … خط مكرر' over a command the user had started, and the instruction never came back. That line is now only shown when no command is armed; while a command runs its own instruction wins. Same text, same moment, same behaviour whenever the interface is idle - and the count is still in the open report card. No new wording."
 }

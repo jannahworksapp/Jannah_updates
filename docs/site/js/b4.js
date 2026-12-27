@@ -83,6 +83,11 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     /* (Main 27 Dec 02:18) the scale command's first step was the only step hint still in English. The app itself calls
        this command "تغيير المقياس" in its own third step, and "اضغط نقطة الأساس" is the wording MOVE and COPY already show. */
     PR.unshift(["^SCALE \\[1/3\\]: tap BASE point$", "تغيير المقياس [1/3]: اضغط نقطة الأساس"]);
+    /* (Main 27 Dec 02:35) the result toast carries the same numbers in a SHORTER sentence than the prompt, so the full-line
+       rule above never matched it and the Arabic interface showed an English box under an Arabic prompt. Same words, same
+       order, no tail. */
+    PR.unshift([/^DIST 2D = (\S+) (\S+) \| Az (.+?) \| dE (\S+) dN (\S+) (\S+)$/, (m, d, u, az, de, dn, u2) => 'مسافة أفقية = ' + d + ' ' + (u === 'm' ? 'م' : u) + ' | السمت ' + az + ' | فرق شرق ' + de + ' فرق شمال ' + dn + ' ' + (u2 === 'm' ? 'م' : u2)]);
+    PR.unshift([/^DIST 3D = (\S+) (\S+) \| dZ (\S+) \| slope (\S+)%$/, (m, d, u, dz, sl) => 'مسافة مائلة = ' + d + ' ' + (u === 'm' ? 'م' : u) + ' | فرق المنسوب ' + dz + ' | الميل ' + sl + '%']);
     PR.unshift(["^COPY ended: (\\d+) copy\\(ies\\)$", (m, n) => 'انتهى النسخ: ' + ARN(n, 'نسخة', 'نسختان', 'نسخ')]);
     PR.unshift(["^NOTHING DELETED: selection is on hidden layers$", "لم يُحذف شيء: التحديد على طبقات مخفية"]);
     PR.unshift(["^DELETED (\\d+) ITEM\\(S\\)(?: \\((\\d+) hidden kept\\))?$", (m, n, h) => 'تم حذف ' + ARN(n, 'عنصر', 'عنصران', 'عناصر') + kept(h)]);
@@ -919,6 +924,12 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
             if (i < 0) return t;
             var en = t.slice(0, i).trim(), ar = t.slice(i + 3).trim();
             if (!/[\u0600-\u06FF]/.test(ar)) return t;
+            /* v3952 (Main 27 Dec 02:48): a line that is already Arabic is not a bilingual pair. The copy step-3 line
+               "تم: نسخة #1 في مكانها. اضغط الوجهة التالية (Esc / إنهاء للانتهاء)" was cut at the slash inside its own
+               brackets, and the yellow banner (#scPrompt) showed "إنهاء للانتهاء)" alone - the opening bracket and the
+               whole prefix gone. Only a line whose left half carries no Arabic letter is split; a real pair
+               ("English / العربية") behaves exactly as before, and every other string is returned untouched. */
+            if (/[\u0600-\u06FF]/.test(en)) return t;
             var l = String(localStorage.getItem('sc_lang') || document.documentElement.getAttribute('data-sc-lang') || document.documentElement.lang || 'en');
             return /^(ar|fa)/.test(l) ? ar : en;
         } catch (_) { return String(s == null ? '' : s); }
@@ -2289,6 +2300,9 @@ window.SC_acadText = function (t) {
 (function () {
     const say = t => { try { cmdPrompt.innerText = t; } catch (_) {} };
     // ---- toast (tap to dismiss) ----
+    /* (Main 27 Dec 02:43) 185 instead of 180: the reviewer measured the notice touching the drawing-tabs bar at 0.5 px
+       (measured: the notice's bottom edge sat inside the drawing-tabs bar - 620 against a bar that starts at 603 on 360x800).
+       202 puts its bottom edge 5 px above the bar's top on both 360x800 and 320x640; size, text, colour and timing unchanged.
     /* v3701 (Main 23:36, measured): the toast was created at bottom:86px and covered the command row's readout (.pr,
        [3,739.5,209x25]) by 17.9 of its 25 px and 195.5 of its 209 px for ~2 s. Its bottom edge now sits 4 px above the
        readout's top edge (915-180 = 735 < 739.5). Size, shape, colour, text and timing are unchanged. */
@@ -2299,7 +2313,7 @@ window.SC_acadText = function (t) {
     window.SC_toast = function (msg, ms, ar) {
         let t = document.getElementById('scToast'); if (t) t.remove();
         t = document.createElement('div'); t.id = 'scToast';
-        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(180px + env(safe-area-inset-bottom,0px));z-index:100002;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
+        t.style.cssText = 'pointer-events:none;position:fixed;left:0;right:0;margin:0 auto;width:min(92vw,420px);bottom:calc(202px + env(safe-area-inset-bottom,0px));z-index:100002;box-sizing:border-box;background:#161b22;color:#e6edf3;border:1px solid #3fb950;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 4px 18px rgba(0,0,0,.6);';
         t.style.whiteSpace = 'pre-line';
         /* v3833 (owner item 47): the toast sat at bottom:180px, which is exactly on the quick-actions panel - the owner's
            screenshot shows a full row of buttons under the notice. When that panel is on screen the notice is raised
@@ -4900,7 +4914,16 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
                 if (!putMark(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)')) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
-                cmdPrompt.innerText = window.SC_one('مسافة مائلة: المنسوب Z غير موجود عند ' + which + '. المسافة المائلة وفرق المنسوب والنسبة لم تُحسب. المسافة الأفقية ' + hd.toFixed(p) + ' ' + UL(), 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL());
+                /* v3952 (Main 27 Dec 02:48): the Arabic branch was written by hand here, so the two words it builds
+                   around the numbers - the point that has no Z, and the unit - stayed English ("... غير موجود عند
+                   the 2nd point ... المسافة الأفقية 258.227 m"). The sentence is now built once, in English, and the
+                   Arabic comes from the same rule table 2D already goes through (the DIST 3D Z-missing rule in this
+                   file: 'both points' -> النقطتين, 'm' -> م). No new wording: if the table has no answer the previous
+                   Arabic sentence is used exactly as it was. English mode is untouched. */
+                const _d3en = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
+                let _d3ar = ''; try { _d3ar = (window.SC_arPromptB4 ? window.SC_arPromptB4(_d3en) : '') || ''; } catch (_) { }
+                if (!_d3ar) _d3ar = 'مسافة مائلة: المنسوب Z غير موجود عند ' + which + '. المسافة المائلة وفرق المنسوب والنسبة لم تُحسب. المسافة الأفقية ' + hd.toFixed(p) + ' ' + UL();
+                cmdPrompt.innerText = window.SC_one(_d3ar, _d3en);
             }
             try { if (window.SC_toast) SC_toast(cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
             try { render(); } catch (_) {}
