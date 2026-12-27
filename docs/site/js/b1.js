@@ -1381,20 +1381,68 @@ function scOverlayAfterBlit() {
                 /* (Main 27 Dec 02:22) the readout must not sit on this label - its box is remembered here, where it is drawn */
                 try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
             }
-            /* v3973: same drag preview as in render() - whichever painter runs must show it. Screen-only, no entity. */
-            try {
-                const _pf2 = window.__scPrevFrom;
-                if (_pf2 && isFinite(_pf2.e) && isFinite(_pf2.n)) {
-                    const _a2 = worldToScreen(_pf2.e, _pf2.n);
-                    ctx.save();
-                    ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
-                    ctx.lineWidth = SC_LW(0.5);
-                    if (ctx.setLineDash) ctx.setLineDash([6, 4]);
-                    ctx.beginPath(); ctx.moveTo(_a2.x, _a2.y); ctx.lineTo(sc.x, sc.y); ctx.stroke();
-                    ctx.restore();
-                }
-            } catch (_) { }
+            /* v3974: the command's own shape (rect / circle / arc / polyline), screen only. */
+            if (window.__scPrevFrom) _scPrevShape(ctx, activeTool, window.__scPrevFrom, cursorWorld);
         }
+    } catch (_) { }
+}
+/* v3974 (Main 11:44): the drag preview must show the COMMAND'S OWN SHAPE, not a straight line - a rectangle command
+   previewed a segment. This draws, on screen only, the shape the command will create from the press point to the finger
+   (or from the points already picked). It creates no entity and changes nothing about when a point is taken. */
+function _scPrevShape(ctx, tool, pf, cw) {
+    try {
+        if (!pf || !cw || !isFinite(pf.e) || !isFinite(cw.e)) return;
+        const P = w => worldToScreen(w.e, w.n);
+        const pts = (typeof stepPoints !== 'undefined' && Array.isArray(stepPoints)) ? stepPoints : [];
+        const cur = P(cw), a = P(pf);
+        ctx.save();
+        ctx.strokeStyle = (typeof activeSnap !== 'undefined' && activeSnap) ? '#3fb950' : '#ffd54f';
+        ctx.lineWidth = SC_LW(0.5);
+        if (ctx.setLineDash) ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        if (tool === 'rect') {
+            ctx.rect(a.x, a.y, cur.x - a.x, cur.y - a.y);
+        } else if (tool === 'circle') {
+            ctx.arc(a.x, a.y, Math.max(0.5, Math.hypot(cur.x - a.x, cur.y - a.y)), 0, Math.PI * 2);
+        } else if (tool === 'circle2p') {
+            const r = Math.max(0.5, Math.hypot(cur.x - a.x, cur.y - a.y) / 2);
+            ctx.arc((a.x + cur.x) / 2, (a.y + cur.y) / 2, r, 0, Math.PI * 2);
+        } else if (tool === 'rotRect' && pts.length >= 2) {
+            const p1 = P(pts[0]), p2 = P(pts[1]);
+            const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+            if (len > 0.5) {
+                const ux = -dy / len, uy = dx / len;
+                const w = (cur.x - p2.x) * ux + (cur.y - p2.y) * uy;
+                ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+                ctx.lineTo(p2.x + ux * w, p2.y + uy * w); ctx.lineTo(p1.x + ux * w, p1.y + uy * w);
+                ctx.closePath();
+            } else { ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); }
+        } else if (tool === 'arc3p' && pts.length >= 2 && typeof solveCircleFrom3Pts === 'function') {
+            const arc = solveCircleFrom3Pts(pts[0], pts[1], cw);
+            if (arc && arc.center && isFinite(arc.radius)) {
+                const c = arc.center, r = Math.abs(arc.radius);
+                const ang = p => Math.atan2(p.n - c.n, p.e - c.e);
+                const nrm = x => { while (x < 0) x += Math.PI * 2; while (x >= Math.PI * 2) x -= Math.PI * 2; return x; };
+                const a1 = ang(pts[0]), a2 = ang(pts[1]), a3 = ang(cw);
+                const d13 = nrm(a3 - a1), d12 = nrm(a2 - a1);
+                const sweep = (d12 <= d13) ? d13 : d13 - Math.PI * 2;
+                const N = 28;
+                let first = true;
+                for (let i = 0; i <= N; i++) {
+                    const t = a1 + sweep * i / N;
+                    const q = P({ e: c.e + r * Math.cos(t), n: c.n + r * Math.sin(t) });
+                    if (first) { ctx.moveTo(q.x, q.y); first = false; } else ctx.lineTo(q.x, q.y);
+                }
+            } else { ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); }
+        } else if (tool === 'pline' && pts.length) {
+            const f = P(pts[0]); ctx.moveTo(f.x, f.y);
+            for (let i = 1; i < pts.length; i++) { const q = P(pts[i]); ctx.lineTo(q.x, q.y); }
+            ctx.lineTo(cur.x, cur.y);
+        } else {
+            ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y);
+        }
+        ctx.stroke();
+        ctx.restore();
     } catch (_) { }
 }
 function render() {
@@ -1860,21 +1908,8 @@ function render() {
             try { window.__scSnapRect = { x0: sc.x + 9, y0: sc.y - 24, x1: sc.x + 9 + sW + 8, y1: sc.y - 7 }; } catch (e) { }
         }
         else { try { window.__scSnapRect = null; } catch (e) { } }
-        /* v3973 (Main 11:03): with a drawing command armed, a press-and-drag drew nothing - the point is only taken when
-           the finger lifts, so there was nothing to draw from the press point. This preview is a screen-only dashed line
-           from the press point to the finger: it creates no entity and does not change when a point is taken. */
-        try {
-            const _pf = window.__scPrevFrom;
-            if (_pf && isFinite(_pf.e) && isFinite(_pf.n)) {
-                const _a = worldToScreen(_pf.e, _pf.n);
-                ctx.save();
-                ctx.strokeStyle = activeSnap ? '#3fb950' : '#ffd54f';
-                ctx.lineWidth = SC_LW(0.5);
-                if (ctx.setLineDash) ctx.setLineDash([6, 4]);
-                ctx.beginPath(); ctx.moveTo(_a.x, _a.y); ctx.lineTo(sc.x, sc.y); ctx.stroke();
-                ctx.restore();
-            }
-        } catch (_) { }
+        /* v3974: the command's own shape (rect / circle / arc / polyline), screen only. */
+        if (window.__scPrevFrom) _scPrevShape(ctx, activeTool, window.__scPrevFrom, cursorWorld);
     }
     /* v3491: keep the finished frame. A pan is a translation of exactly this picture, so it is moved with one
        drawImage instead of drawing every entity again; the frame is redrawn in full when the finger stops. */
