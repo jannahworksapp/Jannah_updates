@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3975';
+window.SC_VERSION = 'v3976';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -7422,7 +7422,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     try {
       var IC = 12, GAP = 2, LH = 16, FS = 12;
       var setIf = function (el, k, v) { try { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); } catch (e) { } };
-      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(.sc-dk-home):not(#scFabGps), #scBtnSize, #scBtnColor, #scBtnText, #scTopbar .sc-tb, #scHome button[data-n], #scHome .sc-home-tile'));
+      var targets = [].slice.call(document.querySelectorAll('.fab-btn:not(#scFabGps), .sc-dk:not(.sc-dk-home):not(#scFabGps), #scTopbar .sc-tb, #scHome button[data-n], #scHome .sc-home-tile'));
       for (var i = 0; i < targets.length; i++) {
         var b = targets[i];
       /* the GPS tile (rail and dock) has its icon box owned by row2Format, which shrinks it so its two-line word fits; measured
