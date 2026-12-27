@@ -631,7 +631,15 @@ function segsOfEntity(ent) { /* v3506: the same segments getAllSegments would pr
     else if (ent.type === 'pline' || ent.type === 'rect') { const a2 = ent.pts || []; for (let i = 0; i < a2.length - 1; i++) segs.push({ p1: a2[i], p2: a2[i + 1], ent: ent }); if (ent.closed && a2.length > 2) segs.push({ p1: a2[a2.length - 1], p2: a2[0], ent: ent }); }
     return segs;
 }
+/* v3965: on a small drawing this ran on EVERY snap and rebuilt the whole list: qa-poly400.dxf is 400 polylines
+   = 80,000 segments, 12.7 ms of a 15.1 ms snap call. The list only changes when the drawing or a layer changes,
+   so it is kept and rebuilt on a new entities array, a new length, or a board version bump (every mutation and
+   every layer visibility change bumps it). The segment objects hold the entities' own point objects, so a move
+   or a rotate of an existing item is seen by the cached list without a rebuild. */
+let _scSegS = null;
 function getAllSegments() {
+    const _n = entities.length, _v = window.__scBoardVer || 0;
+    if (_scSegS && _scSegS.arr === entities && _scSegS.len === _n && _scSegS.ver === _v) return _scSegS.segs;
     let segs = new Array();
     entities.forEach(ent => {
         const lay = layers.get(ent.layer);
@@ -647,6 +655,7 @@ function getAllSegments() {
             }
         }
     });
+    _scSegS = { arr: entities, len: _n, ver: _v, segs: segs };
     return segs;
 }
 

@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v3964",
-  "releaseNotes": "إصلاح خطأ الالتقاط في الملفات الصغيرة الكثيفة (٤٠٠ خط متعدد = ٨٠٠٠٠ قطعة): كان بيقع بخطأ Set maximum size exceeded ويضيع كل نقاط الالتقاط، وبقى بيشتغل في ١٧ مللي ثانية بدل ٥٣٥٩ بنفس النتيجة.",
+  "latestVersion": "v3965",
+  "releaseNotes": "تسريع الالتقاط في الملفات الصغيرة: قايمة القطع بقت متخزنة بدل ما تتبنى في كل لمسة (٨٠٠٠٠ قطعة في qa-poly400: ١٢.٧ ← ٠ مللي ثانية، والالتقاط ١٥.١ ← ٧.٣)، بدون أي تغيير في نتيجة الالتقاط أو الرسم.",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 17900391,
-  "version": "v3964"
+  "version": "v3965"
 }

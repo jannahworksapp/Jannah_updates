@@ -4075,11 +4075,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     window.refreshUndoChipGlobal = refreshUndoChip;
     const origSaveH = window.saveHistory;
-    window.saveHistory = function () { window.__scHist = (window.__scHist || 0) + 1; tapHit = null; /* v3963: the board is about to change, so a pick taken before it is no longer valid */ origSaveH(); refreshUndoChip(); };
+    window.saveHistory = function () { window.__scHist = (window.__scHist || 0) + 1; window.__scBoardVer = (window.__scBoardVer || 0) + 1; tapHit = null; /* v3963: the board is about to change, so a pick taken before it is no longer valid */ origSaveH(); refreshUndoChip(); };
     const origUndo = window.undo;
     window.__origRedo = redo;
-    window.redo = function () { tapHit = null; window.__origRedo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
-    window.undo = function () { tapHit = null; origUndo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
+    window.redo = function () { window.__scBoardVer = (window.__scBoardVer || 0) + 1; tapHit = null; window.__origRedo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
+    window.undo = function () { window.__scBoardVer = (window.__scBoardVer || 0) + 1; tapHit = null; origUndo(); selectedIndices.clear(); hideQuickMenu(); refreshUndoChip(); };
 
     // Arming ANY command hides the quick menu (it must never cover the canvas
     // while a command is picking points).
@@ -4097,7 +4097,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     });
     // board open (home hidden) -> Pan is the active tool
     { let homeWas = true, toolAtHome = null; setInterval(() => { const h = document.getElementById('scHome'); const vis = !!h && getComputedStyle(h).display !== 'none' && h.offsetHeight > 0; if (vis) toolAtHome = activeTool; if (homeWas && !vis) { /* a command picked right after the board opened stays armed; only a leftover tool is reset */ if (activeTool === toolAtHome || activeTool === 'pan') { try { enterSelectMode(); } catch (e) {} } } homeWas = vis; }, 300); }
-    window.SC_dropTapHit = function () { tapHit = null; }; // v3963: anything that changes the board or what is pickable calls this
+    window.SC_dropTapHit = function () { window.__scBoardVer = (window.__scBoardVer || 0) + 1; tapHit = null; }; // v3963: anything that changes the board or what is pickable calls this
     window.SC_touchsel = { scaleEntity, rotateEntity, mirrorEntity, enterSelectMode, gripPoints, showQuickMenu, hideQuickMenu, refreshUndoChip: () => refreshUndoChip() };
 })();
 
