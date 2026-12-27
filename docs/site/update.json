@@ -1,5 +1,5 @@
 {
-  "version": "v3953",
+  "version": "v3954",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3953: a late import counter could erase the instruction of a running command. The duplicate guard keeps ticking for 15 s after an import starts, so the drawing's last chunk (measured ~5.3 s after the file already reported 'opened') wrote 'الاستيراد: تم تخطي … خط مكرر' over a command the user had started, and the instruction never came back. That line is now only shown when no command is armed; while a command runs its own instruction wins. Same text, same moment, same behaviour whenever the interface is idle - and the count is still in the open report card. No new wording."
+  "releaseNotes": "v3954: the import duplicate counter was half Arabic - 'الاستيراد: 4 duplicate point(s) skipped'. The point sentence was missing from the rule that builds that line, so it now uses the wording the same file already carries for the same count ('تم تخطي 4 نقاط مكررة'). Same counter, same moment, same 'no command running' condition. Text only."
 }

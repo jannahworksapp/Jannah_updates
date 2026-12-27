@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v3953",
+  "releaseNotes": "v3953: a late import counter could erase the instruction of a running command. The duplicate guard keeps ticking for 15 s after an import starts, so the drawing's last chunk (measured ~5.3 s after the file already reported 'opened') wrote 'الاستيراد: تم تخطي … خط مكرر' over a command the user had started, and the instruction never came back. That line is now only shown when no command is armed; while a command runs its own instruction wins. Same text, same moment, same behaviour whenever the interface is idle - and the count is still in the open report card. No new wording.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v3953"
+}
