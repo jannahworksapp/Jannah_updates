@@ -1694,7 +1694,16 @@ function finishCycle() {
                         }
                     }
                     const _done = (_arUi ? 'تم: ' : 'DONE: ') + _ttl;
-                    const _put = () => { try { const c = String(cmdPrompt.innerText || ''); if (c === _done) return; if (/\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(c)) return; cmdPrompt.innerText = _done; } catch (_) { } };
+                    /* (Main 27 Dec 01:05, reviewer trace: after a line, pressing «إزاحة» one second later armed the command -
+                       activeTool = offset in 0.25 s - but the bar kept saying «تم: خط» for six seconds, because the delayed
+                       stamp writes below overwrote the new command's own prompt.) Each stamp now carries the command it
+                       belongs to: if a different command has taken over the board since it was scheduled, the stamp stands
+                       down and the bar keeps the new command's words. Nothing else changes - with no other command, the
+                       same five writes happen at the same moments. */
+                    const _toolAt = String(typeof activeTool !== 'undefined' ? activeTool : '');
+                    const _put = () => { try {
+                        if (String(typeof activeTool !== 'undefined' ? activeTool : '') !== _toolAt) return;
+                        const c = String(cmdPrompt.innerText || ''); if (c === _done) return; if (/\[\s*[\d\u0660-\u0669]+\s*\/\s*[\d\u0660-\u0669]+\s*\]/.test(c)) return; cmdPrompt.innerText = _done; } catch (_) { } };
                     _put(); try { setTimeout(_put, 0); setTimeout(_put, 120); setTimeout(_put, 320); setTimeout(_put, 700); setTimeout(_put, 1200); } catch (_) { }
                 }
             }
@@ -3172,8 +3181,15 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             const HINT = /^(PAN:|SELECT:|SNAP:|MODE:|Options hidden|Type a command|READY)/i;
             const STEP = /\[\s*\d+\s*\/\s*\d+\s*\]|then tap|continues by itself/i;
             const RESULT = /(CREATED|MOVED|COPIED|DELETED|ADDED|TRIMMED|EXTENDED|ROTATED|MIRRORED|SCALED|CANNOT|Cannot|cannot|not possible|JOIN|Nothing|NOTHING|No |nothing|Invalid|STOPPED|FAILED|parallel|Tap closer|too large|is zero|Offset=|PROJECTED|STAKED|RESULT|FOUND|DIST 2D|DIST 3D)/;
-            const _keep = _cur && !HINT.test(_cur) && !STEP.test(_cur) && RESULT.test(_cur);
-            if (msg || !_keep) cmdPrompt.innerText = msg || 'PAN: drag to move the view. Tap an item to select it.';
+            /* (Main 27 Dec 02:04) an Arabic result line is a result too - the old test only knew Latin words, so the
+               Arabic stamp ("تم نقل العنصر") was wiped by the pan hint in the same call. A fresh stamp also holds for
+               6 s against a generic hint. Nothing else changes. */
+            const RESULT_AR = /^\u062a\u0645 |\u062a\u0645 \u0646\u0642\u0644|\u0644\u0627 \u064a\u0645\u0643\u0646|\u062a\u0639\u0630\u0651\u0631|\u0644\u0645 \u064a\u062a\u0645/;
+            const _keep = _cur && !HINT.test(_cur) && !STEP.test(_cur) && (RESULT.test(_cur) || RESULT_AR.test(_cur));
+            const _target = msg || 'PAN: drag to move the view. Tap an item to select it.';
+            const _fresh = (window.__scStampT && (Date.now() - window.__scStampT) < 6000);
+            const _generic = /^(PAN:|SELECT:|SNAP:|MODE:)/i.test(_target);
+            if ((msg || !_keep) && !(_fresh && _generic)) cmdPrompt.innerText = _target;
         }
         if (/then tap|continues by itself/i.test(msg || '') && window.SC_cancelBar) window.SC_cancelBar();
         render();

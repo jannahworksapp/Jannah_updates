@@ -1110,6 +1110,78 @@ function _scRecache() {
         window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
     } catch (_) { window.__scOffCv = null; }
 }
+/* (Main 27 Dec 01:02) the part of the canvas the user can actually see: below the top ribbon and above the drawing-tabs
+   row / ad band. Measured from the live elements - the same rule the fit and the readout band use - and only read when the
+   live distance/angle box would otherwise land outside it, so an ordinary frame pays nothing for it. */
+function _scBoardBand() {
+    /* (Main 27 Dec 01:26 / 01:46) the safe rectangle is read from the live UI in the SAME units the interface uses
+       (CSS px, exactly what getBoundingClientRect returns): the top ribbon's bottom, the left edge of the right-hand
+       column, and the top edge of the bottom strip - the options bar FIRST, then its buttons, the tabs and the dock. */
+    let L = 4, T = 2, R = width - 4, B = height - 8;
+    try {
+        const rb = document.querySelector('.top-ribbon');
+        if (rb) { const b = rb.getBoundingClientRect(); if (b.bottom > 40 && b.bottom < height) T = Math.round(b.bottom) + 4; }
+        let rmin = width, bmin = height;
+        ['scOptBar', 'scFmtBotBtn', 'scDwgTabs', 'scCmdBar', 'scDock', 'scAdSlot'].forEach(function (id) {
+            const el = document.getElementById(id); if (!el) return;
+            let r; try { r = el.getBoundingClientRect(); } catch (_) { return; }
+            if (r.width < 6 || r.height < 6) return;
+            if (r.top > height * 0.55 && r.top < bmin) bmin = Math.round(r.top);
+        });
+        document.querySelectorAll('button, .fab-btn, .sc-dk, [role="button"]').forEach(function (e) {
+            let r; try { r = e.getBoundingClientRect(); } catch (_) { return; }
+            if (r.width < 6 || r.height < 6) return;
+            if (r.left > width * 0.80 && r.left < rmin) rmin = Math.round(r.left);
+            if (r.top > height * 0.55 && r.top < bmin) bmin = Math.round(r.top);
+        });
+        if (rmin < width) R = rmin - 8;
+        if (bmin < height) B = bmin - 2;
+    } catch (_) { }
+    if (!(R > L + 80)) { L = 4; R = width - 4; }
+    if (!(B > T + 40)) { T = 2; B = height - 8; }
+    return { top: T, bot: B, left: L, right: R };
+}
+/* the yellow command prompt sits over the board; the box never goes under it. */
+function _scPromptRect() {
+    try { const sp = document.getElementById('scPrompt'); if (!sp) return null; const r = sp.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null; return r; } catch (_) { return null; }
+}
+function _scHits(pr, x, y, w, h) { return !!(pr && x < pr.right && x + w > pr.left && y < pr.bottom && y + h > pr.top); }
+/* (Main 27 Dec 01:46) one placement owner for both draw sites. Arguments and result are CSS px - the same units as
+   getBoundingClientRect - and the canvas transform is scale(dpr), so a fillRect in these units lands exactly here. */
+function _scPlaceBox(px, py, bw, bh) {
+    const bd = _scBoardBand(), pr = _scPromptRect();
+    /* vertical: above the point, then below it, then just clear of the prompt, then inside the band */
+    const cand = [py - bh - 12, py + 12];
+    const inBand = c => (c >= bd.top && c + bh <= bd.bot);
+    let y = null;
+    for (let i = 0; i < cand.length && y === null; i++) if (inBand(cand[i]) && !_scHits(pr, 0, cand[i], width, bh)) y = cand[i];
+    if (y === null) for (let i = 0; i < cand.length && y === null; i++) if (inBand(cand[i])) y = cand[i];
+    if (y === null) y = Math.max(bd.top, Math.min(bd.bot - bh, cand[0]));
+    if (_scHits(pr, 0, y, width, bh)) {
+        const up = Math.round(pr.top) - bh - 2, dn = Math.round(pr.bottom) + 2;
+        if (up >= bd.top && up + bh <= bd.bot) y = up;
+        else if (dn + bh <= bd.bot) y = dn;
+    }
+    /* horizontal: v3943's own rule, which the reviewer accepted and which the owner has frozen - the box sits 14 px to
+       the RIGHT of the point and only flips left when it would leave the screen. The one addition: a button that really
+       sits at this box's own height (the right-hand column has gaps) is not covered. */
+    let rightEdge = width - 4;
+    if (px >= width * 0.80) {   /* the point itself is in the right-hand column: that column's edge is the limit */
+        try {
+            document.querySelectorAll('button, .fab-btn, .sc-dk, [role="button"]').forEach(function (e) {
+                let r; try { r = e.getBoundingClientRect(); } catch (_) { return; }
+                if (r.width < 6 || r.height < 6 || r.left < width * 0.80) return;
+                if (r.bottom <= y || r.top >= y + bh) return;
+                if (Math.round(r.left) - 4 < rightEdge) rightEdge = Math.round(r.left) - 4;
+            });
+        } catch (_) { }
+        if (rightEdge < bd.left + bw) rightEdge = width - 4;
+    }
+    let x = px + 14;
+    if (x + bw > rightEdge) { x = px - 14 - bw; if (x < bd.left) x = Math.max(bd.left, rightEdge - bw); }
+    x = Math.max(bd.left, Math.min(x, rightEdge - bw));
+    return { x: x, y: y };
+}
 window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
     const o = window.__scOffCv;
@@ -1250,9 +1322,14 @@ function scOverlayAfterBlit() {
                 ctx.font = 'bold ' + _dfs + 'px Arial';
                 const tw = ctx.measureText(txt).width;
                 ctx.fillStyle = 'rgba(13,17,23,0.85)';
-                ctx.fillRect(sc0.x + 14, sc0.y - _dbh - 12, tw + 10, _dbh);
+                /* (Main 27 Dec 00:59, reviewer: the live distance/angle box ran off the right edge and the angle was hidden
+                   under the side buttons at a point near the edge). The box now stays fully on screen: it flips to the left of
+                   the point when there is no room on the right, and is pushed inside if the flip has no room either. Same
+                   width, font, colours and text, and when the point is away from the edges nothing moves. */
+                const _bw = tw + 10, _bp = _scPlaceBox(sc0.x, sc0.y, _bw, _dbh), _bx = _bp.x, _by = _bp.y;
+                ctx.fillRect(_bx, _by, _bw, _dbh);
                 ctx.fillStyle = '#ff7b72';
-                ctx.fillText(txt, sc0.x + 19, sc0.y - 12 - Math.round(_dfs * 0.3));
+                ctx.fillText(txt, _bx + 5, _by + _dbh - Math.round(_dfs * 0.3));
             }
         }
         if (showCrosshair && activeTool !== 'pan' && activeTool !== 'select') {
@@ -1676,9 +1753,13 @@ function render() {
             ctx.font = 'bold ' + _dfs + 'px Arial';
             const tw = ctx.measureText(txt).width;
             ctx.fillStyle = 'rgba(13,17,23,0.85)';
-            ctx.fillRect(sc.x + 14, sc.y - _dbh - 12, tw + 10, _dbh);
+            /* (Main 27 Dec 00:59) same fix as the blit copy: the box stays fully on screen - it flips to the left of the point
+               when there is no room on the right, and is pushed inside if the flip has no room either. Same width, font,
+               colours and text; a point away from the edges is drawn exactly where it was. */
+            const _bw = tw + 10, _bp = _scPlaceBox(sc.x, sc.y, _bw, _dbh), _bx = _bp.x, _by = _bp.y;
+            ctx.fillRect(_bx, _by, _bw, _dbh);
             ctx.fillStyle = '#ff7b72';
-            ctx.fillText(txt, sc.x + 19, sc.y - 12 - Math.round(_dfs * 0.3));
+            ctx.fillText(txt, _bx + 5, _by + _dbh - Math.round(_dfs * 0.3));
         }
     }
 
@@ -2113,7 +2194,7 @@ function activateTool(toolName, promptText) {
        line - a second line would change the strip's height. Tool name stays Latin, the words are MSA. */
     var _cName = String(toolName).replace(/([a-z])([A-Z0-9])/g, '$1 $2').toUpperCase();
     var _cAr = false; try { _cAr = (document.documentElement.getAttribute('data-sc-lang') === 'ar') || (localStorage.getItem('sc_lang') === 'ar'); } catch (e) { }
-    cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + (function (nm) { var t = ''; try { t = (window.SC_arLabel && window.SC_arLabel(nm)) || (window.SC_AR && window.SC_AR[nm]) || ''; } catch (e) { } return String(t || nm).replace(/\(Pick \/ /, '(اختيار / ').replace(/\(font \/ height\)/, '(الخط / الارتفاع)'); })(_cName) + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
+    cmdPrompt.innerText = promptText || (_cAr ? ('أمر: ' + (function (nm) { var t = ''; try { t = (window.SC_arLabel && window.SC_arLabel(nm)) || (window.SC_arCmd && window.SC_arCmd(nm)) || (window.SC_AR && window.SC_AR[nm]) || ''; } catch (e) { } return String(t || nm).replace(/\(Pick \/ /, '(اختيار / ').replace(/\(font \/ height\)/, '(الخط / الارتفاع)'); })(_cName) + '. اضغط على الرسم (إلغاء للخروج)') : ('COMMAND: ' + _cName + '. Tap on the drawing (Cancel to exit)'));
     if (_scHadPts || _scHadSel || _scHadCross) render();
 }
 
@@ -3044,6 +3125,7 @@ toolHandlers.set('moveItem', pt => {
             const parts = ent.grp ? entities.filter(x => x.grp === ent.grp) : [ent];
             let moved = 0; parts.forEach(x => { const _i = entities.indexOf(x); if (_i >= 0 && window.SC_cow) window.SC_cow(_i); if (SC_moveEntity(x, de, dn)) moved++; });
             cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang')==='ar') ? (moved ? (parts.length > 1 ? ('تم نقل العنصر (' + moved + ' جزء)') : 'تم نقل العنصر') : ('لا يمكن نقل هذا العنصر (النوع: ' + ent.type + ')')) : (moved ? (parts.length > 1 ? 'ITEM MOVED (' + moved + ' parts)' : 'ITEM MOVED') : 'CANNOT MOVE this item (type: ' + ent.type + ')');
+            try { window.__scStampT = Date.now(); } catch (e) { }   /* (Main 27 Dec 02:04) a finished command's line is not wiped by the pan hint */
         }
         moveTargetIdx = -1;
         stepPoints = new Array();

@@ -1,5 +1,5 @@
 {
-  "version": "v3942",
+  "version": "v3947",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -136,5 +136,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "v3942: 48 Arabic strings in the language pack no longer carry an English command word (Copy, Trim, Extend, Mirror, Rotate, Redo, Undo, GRIP, Join, Polygon and the rest). Each Arabic word comes from the app's own label tables; units and letters (Az, Aa, E/N/S/Z, m²) are untouched. Examples: «تم Extend للخط» -> «تم مد الخط» · «Copy: اضغط مكان الوجهة» -> «نسخ: اضغط مكان الوجهة» · «(Polygon, Rectangle, Circle)» -> «(مضلع, مستطيل, دائرة)». No code, layout or behaviour change."
+  "releaseNotes": "v3947: a finished command's line now survives in Arabic too. The keep-rule in the command bar only recognised Latin result words, so every Arabic stamp ('تم نقل العنصر', 'تم: خط', 'تمت إضافة النص', 'تم التراجع', 'تم حفظ المشروع على الجهاز', 'لا يمكن نقل هذا العنصر') was wiped by the pan hint within a quarter of a second; each now stays at least six seconds, and a general pan/select hint cannot clear a fresh stamp. A new command still shows its own step hint immediately. Text only."
 }
