@@ -2072,8 +2072,24 @@ window.SC_acadText = function (t) {
            colon and translated only the head, so the sentence stayed English. The Arabic sentence already exists word for
            word in the b5 dictionary ("GPS BLOCKED: this browser has no locatio..."); it is written as it is, and the tail is added after it. No new wording. */
         if (code === 1) say((_isArGps ? 'الموقع محجوب: هذا المتصفح ليس له إذن موقع لهذه الصفحة. افتح إعدادات الموقع في المتصفح' : 'GPS BLOCKED: this browser has no location permission for this page. Open the browser Site settings > Location > Allow.') + tail);
-        else if (!isRealChrome()) say('GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.' + tail);
-        else say('GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.' + tail);
+        /* v3972 (Main 09:47): the non-Chrome branch had the same defect. The Arabic words for this line already exist in
+           the b5 table (code names, "على <browser>", "قد يكون موقع الهاتف مفعّلًا، لكن هذا المتصفح لا يستطيع تحديد الموقع.",
+           "افتح نفس الرابط في Chrome."); they are used as they are, with the browser name through the existing Arabic map. */
+        else if (!isRealChrome()) {
+            const _arN3 = { 1: 'الإذن مرفوض', 2: 'الموقع غير متاح', 3: 'انتهت المهلة' };
+            say((_isArGps
+                ? 'الموقع: ' + (_arN3[code] || NAMES[code] || 'خطأ') + ' على ' + ((_isArGps && _bnAr[browser()]) || browser()) + '. قد يكون موقع الهاتف مفعّلًا، لكن هذا المتصفح لا يستطيع تحديد الموقع. افتح نفس الرابط في Chrome.'
+                : 'GPS: ' + (NAMES[code] || 'error') + ' on ' + browser() + '. Phone Location may be ON but this browser cannot get a position. Open this same link in Chrome.') + tail);
+        }
+        /* v3972 (Main 09:45): same defect as code 1 - the prefix rule translated the head and left "Go outdoors / open sky
+           and retry." English. The Arabic words for this exact line already exist in the b5 table (the POSITION_UNAVAILABLE
+           / TIMEOUT names, "(الإذن سليم)" and "اخرج إلى الخلاء وأعد المحاولة"); they are used as they are. No new wording. */
+        else {
+            const _arN = { 1: 'الإذن مرفوض', 2: 'الموقع غير متاح', 3: 'انتهت المهلة' };
+            say((_isArGps
+                ? 'الموقع: ' + (_arN[code] || NAMES[code] || 'خطأ') + (ps === 'granted' ? ' (الإذن سليم)' : '') + '. اخرج إلى الخلاء وأعد المحاولة.'
+                : 'GPS: ' + (NAMES[code] || 'error') + (ps === 'granted' ? ' (permission is OK)' : '') + '. Go outdoors / open sky and retry.') + tail);
+        }
     }
     function clear() { if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {} } gpsWatchId = null; S.retry && clearTimeout(S.retry); }
 
