@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4062';
+window.SC_VERSION = 'v4063';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2782,7 +2782,46 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
        tolerance is defined in metres, so reading an unscaled millimetre drawing would tighten it to 1 micron and let real
        duplicates through (6 lines on the 12.7 MB board, 18 items on the 2.1 MB one). F is 1 whenever no conversion is pending. */
     const U = () => (window.SC_dwgPre || 1);
-    const key = (p, F) => Math.round(p.e * (F || 1) * 1000) + ',' + Math.round(p.n * (F || 1) * 1000) + ',' + Math.round((+p.z || 0) * (F || 1) * 1000) + ',' + String(p.id == null ? '' : p.id) + ',' + String(p.code == null ? '' : p.code) + ',' + String(p.layer == null ? '' : p.layer);
+    /* v4063 (Main 23:02, item ج): the guard built a TEXT key for every item - 51,807 strings plus the Set/Map that held
+       them, and the index stayed alive 15 s after the open (measured 6,599 KB, the 3rd biggest allocation site). This is
+       the same identity test with no strings: a 32-bit hash over exactly the fields the text key carried, and those
+       fields compared on the entity that is already in the bucket. Same duplicates removed, to the item. */
+    const h32 = (h, v) => { h ^= (v | 0); h = Math.imul(h, 0x01000193) >>> 0; h ^= (v >>> 0); return Math.imul(h, 0x01000193) >>> 0; };
+    const hstr = (h, s) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+    const eqn = (a, b) => (a === b) || (a !== a && b !== b); // the text key said 'NaN' === 'NaN' too
+    const key = (p, F) => { // kept for anything that still asks for the text form
+        return Math.round(p.e * (F || 1) * 1000) + ',' + Math.round(p.n * (F || 1) * 1000) + ',' + Math.round((+p.z || 0) * (F || 1) * 1000) + ',' + String(p.id == null ? '' : p.id) + ',' + String(p.code == null ? '' : p.code) + ',' + String(p.layer == null ? '' : p.layer);
+    };
+    const phash = (p, F) => { const f = F || 1; let h = 0x811c9dc5;
+        h = h32(h, Math.round(p.e * f * 1000)); h = h32(h, Math.round(p.n * f * 1000)); h = h32(h, Math.round((+p.z || 0) * f * 1000));
+        h = hstr(h, String(p.id == null ? '' : p.id)); h = hstr(h, '\u0001');
+        h = hstr(h, String(p.code == null ? '' : p.code)); h = hstr(h, '\u0001');
+        h = hstr(h, String(p.layer == null ? '' : p.layer)); return h; };
+    const psame = (a, b, F) => { const f = F || 1;
+        return eqn(Math.round(a.e * f * 1000), Math.round(b.e * f * 1000)) &&
+               eqn(Math.round(a.n * f * 1000), Math.round(b.n * f * 1000)) &&
+               eqn(Math.round((+a.z || 0) * f * 1000), Math.round((+b.z || 0) * f * 1000)) &&
+               String(a.id == null ? '' : a.id) === String(b.id == null ? '' : b.id) &&
+               String(a.code == null ? '' : a.code) === String(b.code == null ? '' : b.code) &&
+               String(a.layer == null ? '' : a.layer) === String(b.layer == null ? '' : b.layer); };
+    /* true = this point is a duplicate of one already indexed */
+    const seenPoint = (x, F) => {
+        const h = phash(x, F), cur = seen.get(h);
+        if (cur === undefined) { seen.set(h, x); return false; }
+        if (Array.isArray(cur)) { for (let i = 0; i < cur.length; i++) if (psame(cur[i], x, F)) return true; cur.push(x); return false; }
+        if (psame(cur, x, F)) return true;
+        seen.set(h, [cur, x]); return false;
+    };
+    const ghash = (x, F) => { // the same fields gsig carried, as a number
+        if (!x) return -1;
+        const f = F || 1, q = v => Math.round(v * f * 1000);
+        let h = 0x811c9dc5; h = hstr(h, String(x.layer == null ? '' : x.layer)); h = h32(h, x.closed ? 1 : 0);
+        if (x.type === 'line') { h = hstr(h, 'L'); h = h32(h, q(x.p1.e)); h = h32(h, q(x.p1.n)); h = h32(h, q(x.p2.e)); h = h32(h, q(x.p2.n)); return h; }
+        if (x.type === 'pline') { const a = x.pts || [], n = a.length; h = hstr(h, 'P'); h = h32(h, n);
+            if (n) { h = h32(h, q(a[0].e)); h = h32(h, q(a[0].n)); h = h32(h, q(a[n - 1].e)); h = h32(h, q(a[n - 1].n)); }
+            return h; }
+        return -1;
+    };
     // v300 (Main 07:31): points were guarded, lines and polylines never were - opening the same GPX twice doubled every
     // track (2 polylines for one trk) while the message only said "3 duplicate point(s) skipped". A line whose geometry
     // repeats exactly (1 mm) on the same layer is now skipped and counted like a point. Nothing else is touched.
@@ -2807,10 +2846,10 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
        looked at (nothing added) never pays the full scan; a board that grows pays it at the same point and the
        result is identical. */
     function seedIndex() {
-        seen = new Set(); seenL = new Map();
+        seen = new Map(); seenL = new Map();
         for (let i = 0; i < base; i++) {
             const x = entities[i];
-            if (x.type === 'point') seen.add(key(x, 1)); // entities already in the drawing are metres: never scaled again
+            if (x.type === 'point') seenPoint(x, 1); // entities already in the drawing are metres: never scaled again
             else { const g = gsig(x, 1); if (g) { const a = seenL.get(g); if (a) a.push(x); else seenL.set(g, [x]); } }
         }
     }
@@ -2828,10 +2867,10 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             let i = base, rm = 0; const F = U(); // v3500: the unit factor pending for the items this pass reads
             while (i < entities.length) {
                 const x = entities[i];
-                if (x.type === 'point') { const k = key(x, F); if (seen.has(k)) { entities.splice(i, 1); skipped++; rm++; continue; } seen.add(k); }
+                if (x.type === 'point') { if (seenPoint(x, F)) { entities.splice(i, 1); skipped++; rm++; continue; } }
                 else {
-                    const g = gsig(x, F);
-                    if (g) {
+                    const g = ghash(x, F);
+                    if (g >= 0) {
                         const cand = seenL.get(g) || [];
                         let dup = -1;
                         for (let c = 0; c < cand.length; c++) if (sameGeom(cand[c], x, F)) { dup = c; break; }
@@ -2865,7 +2904,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
            drawing (19 s on the 12.7 MB board) lost the guard before the last chunk arrived, so the last 8 duplicates stayed
            and the count differed from device to device. Now the timer only stops once it has caught up with the drawing;
            the 10-minute backstop is there so a stalled import cannot keep it alive for ever. */
-        if (base >= entities.length && Date.now() > until) { clearInterval(timer); timer = 0; }
+        if (base >= entities.length && Date.now() > until) { clearInterval(timer); timer = 0; seen = null; seenL = null; } // v4063: freed the moment the pass is over
     }
     function wrap(name) { const o = window[name]; if (typeof o !== 'function' || o.__g) return; const w = function () { let proj = false; try { const a = arguments[0]; const f = a && a.files && a.files.item && a.files.item(0); proj = !!(f && /\.scad$/i.test(f.name)); } catch (e) {} if (!proj) arm(); else { clearInterval(timer); timer = 0; base = 0; skipped = 0; lskip = 0; } /* a .scad project REPLACES the drawing: never drop its points */ return o.apply(this, arguments); }; w.__g = 1; window[name] = w; }
     function init() { ['parseImportedText', 'handleFileImport', 'SC_openFile'].forEach(wrap); }
