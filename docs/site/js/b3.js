@@ -798,11 +798,11 @@
                It is the one layer that must sit above every screen; only its z-index changed. */
             const d = document.createElement('div'); d.id='scSaveAskBar'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:90650;display:flex;justify-content:center;pointer-events:none;'; setTimeout(() => { if (d.parentNode) { d.remove(); asking = false; lastAsk = Date.now(); } }, 12000);
             const box = document.createElement('div'); box.className = 'sc-hm-dbox'; box.style.cssText = 'pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 8px;width:auto;max-width:100%;min-width:0;background:#161b22;border:1px solid #30363d;border-radius:10px;box-shadow:0 2px 8px #0008;';
-            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.style.cssText = 'font-size:12px;margin:0;'; t.textContent = 'Save now? / \u062D\u0641\u0638 \u0627\u0644\u0622\u0646\u061F';
+            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.style.cssText = 'font-size:12px;margin:0;'; t.textContent = '\u062D\u0641\u0638 \u0627\u0644\u0622\u0646\u061F';
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.cssText = 'display:flex;gap:6px;margin:0;';
             const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.style.cssText = 'font-size:12px;padding:4px 8px;min-height:30px;'; b.textContent = txt; b.onclick = () => { d.remove(); asking = false; lastAsk = Date.now(); fn(); }; bar.appendChild(b); };
             mk('Save / \u062D\u0641\u0638', () => { try { const S = window.SC_dwg; window.SC_bigNow = true; try { (function(){ var st=S.store(); if (st && st.current && st.list && st.list[st.current]) S.saveCurrent(st.current); })(); } finally { window.SC_bigNow = false; } } catch (_) {} });
-            mk('Later / \u0644\u0627\u062D\u0642\u0627\u064B', () => {});
+            mk('لاحقًا', () => {});
             box.appendChild(t); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
             const mo=new MutationObserver(()=>{if(!d.isConnected){mo.disconnect();return;}if(modalVisible()){d.remove();asking=false;lastAsk=Date.now();mo.disconnect();}});mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
         } catch (_) { asking = false; }
@@ -2423,7 +2423,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     window.SC_zonePick = function () {
         const dl = document.createElement('div'); dl.className = 'sc-hm-dlg'; dl.style.zIndex = 100001;
-        dl.innerHTML = '<div class="sc-hm-box"><div style="font-weight:bold;margin-bottom:8px">Zone / النطاق</div><select id="zpSel" style="width:100%;min-width:0;min-height:40px;box-sizing:border-box;padding:8px;font-size:8px;background:#0d1117;color:#58a6ff;border:1px solid #30363d">' + window.SC_zoneOptsHtml(activeCoordSys) + '</select><div style="margin-top:10px;display:flex;gap:8px"><button class="sc-hm-btn" id="zpOk" style="flex:1">OK</button><button class="sc-hm-btn" id="zpNo" style="flex:1">Cancel</button></div></div>';
+        dl.innerHTML = '<div class="sc-hm-box"><div style="font-weight:bold;margin-bottom:8px">النطاق</div><select id="zpSel" style="width:100%;min-width:0;min-height:40px;box-sizing:border-box;padding:8px;font-size:8px;background:#0d1117;color:#58a6ff;border:1px solid #30363d">' + window.SC_zoneOptsHtml(activeCoordSys) + '</select><div style="margin-top:10px;display:flex;gap:8px"><button class="sc-hm-btn" id="zpOk" style="flex:1">OK</button><button class="sc-hm-btn" id="zpNo" style="flex:1">Cancel</button></div></div>';
         document.body.appendChild(dl);
         dl.querySelector('#zpNo').onclick = () => dl.remove();
         dl.querySelector('#zpOk').onclick = () => { const _v = dl.querySelector('#zpSel').value; dl.remove(); window.SC_zoneAsk(_v, () => { activeCoordSys = _v; if(window.SC_gpsReproject)SC_gpsReproject(); say('ZONE: ' + activeCoordSys); try { window.render(); } catch (e) {} }); };

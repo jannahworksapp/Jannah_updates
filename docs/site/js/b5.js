@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v3995';
+window.SC_VERSION = 'v4013';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3583,7 +3583,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         // session. The grid stays exactly as it is; the All tab is untouched.
         if (filesMode) {
             const LF = window.SC_sessionFiles || [];
-            h += '<div class="sc-files-bar" id="scFilesBar"><div class="sc-files-h">📂 Open from your device</div>' +
+            h += '<div class="sc-files-bar" id="scFilesBar"><div class="sc-files-h">📂 افتح من جهازك</div>' +
                 (LF.length
                     ? LF.slice(-5).reverse().map(f => '<div class="sc-files-row"><b>' + esc(f.name) + '</b> · ' + esc(f.at || '') + (f.pts != null ? ' · ' + f.pts + ' pts' : '') + '</div>').join('')
                     : '<div class="sc-files-row">No files opened yet</div>') +
@@ -7932,3 +7932,188 @@ window.SC_snapName = function (t) {
         return M[String(t)] || t;
     } catch (_) { return t; }
 };
+
+
+/* v4003: the 57 listed strings are Arabic-only in the Arabic interface (carried from v3988, scoped to the same 57). */
+(function () {
+  if (window.__scArOnly57) return; window.__scArOnly57 = 1;
+  var T = [
+    ["Units: meters. If the drawing now open has unsaved work, you are asked first: Save, Do not save, or Cancel.", "الوحدات: متر. إذا كان الرسم المفتوح الآن فيه عمل غير محفوظ، يُسأل أولًا: حفظ، عدم الحفظ، أو إلغاء."],
+    ["Field (Bright Sun)", "ميداني (شمس ساطعة)"],
+    ["Office (Dark)", "مكتب (داكن)"],
+    ["لمسة واحدة تحمّل إعدادًا كاملًا. احفظ إعدادك الخاص بزر SAVE CURRENT.", "لمسة واحدة تحمّل إعدادًا كاملًا. احفظ إعدادك الخاص بزر حفظ الحالي."],
+    ["Grid ON", "الشبكة مفعّلة"],
+    ["Grid OFF", "الشبكة متوقفة"],
+    ["Line Weight", "سُمك الخط"],
+    ["Thin", "رفيع"],
+    ["Bold", "سميك"],
+    ["Heavy", "ثقيل"],
+    ["X-Heavy", "ثقيل جدًا"],
+    ["Text Size Mode", "نمط حجم النص"],
+    ["Auto-Scale (m)", "تحجيم تلقائي (m)"],
+    ["Fixed Pixels", "بكسلات ثابتة"],
+    ["Declutter Labels", "تقليل تكدّس التسميات"],
+    ["الافتراضي: تُغلق القائمة بعد اختيار أمر. ثبّت أي قائمة بزر 📌 الخاص بها، أو فعّل keep-open من هنا.", "الافتراضي: تُغلق القائمة بعد اختيار أمر. ثبّت أي قائمة بزر 📌 الخاص بها، أو فعّل إبقاء القائمة مفتوحة من هنا."],
+    ["2 min", "دقيقتان"],
+    ["5 min", "5 دقائق"],
+    ["10 min", "10 دقائق"],
+    ["يسأل عن الاسم والصيغة. الملف يذهب إلى: مجلد التنزيلات في المتصفح > name.ext", "يسأل عن الاسم والصيغة. الملف يذهب إلى: مجلد التنزيلات في المتصفح > الاسم.الامتداد"],
+    ["معاينة أولًا ثم يُكتب في: مجلد التنزيلات في المتصفح > name.ext", "معاينة أولًا ثم يُكتب في: مجلد التنزيلات في المتصفح > الاسم.الامتداد"],
+    ["📂 افتح من جهازك", "📂 افتح من جهازك"],
+    ["Readings before recording (1-100)", "قراءات قبل التسجيل (1-100)"],
+    ["الارتفاع / العمق (m), negative = cut, 0 = off / الارتفاع أو العمق", "الارتفاع / العمق (m)، سالب = قطع، 0 = إيقاف"],
+    ["Arabic (RTL)", "عربي (من اليمين إلى اليسار)"],
+    ["English (LTR)", "إنجليزي (من اليسار إلى اليمين)"],
+    ["Type text. Enter = new line / اكتب النص", "اكتب النص. Enter = سطر جديد"],
+    ["Font / الخط", "الخط"],
+    ["Text height (m) / ارتفاع النص", "ارتفاع النص (m)"],
+    ["ADD TEXT", "إضافة النص"],
+  ];;;
+  var NOTES = { close: '\u2715 \u0625\u063a\u0644\u0627\u0642', title: '\u0645\u0644\u0627\u062d\u0638\u0627\u062a' };
+  window.__scArTable = T; window.__scArIdx = window.__scArIdx || {};
+  function ar() { return (document.documentElement.getAttribute('data-sc-lang') || '') === 'ar'; }
+  /* v4004 (Main 03:42): the Notes TITLE keeps its English line and its Arabic line under it - it is a screen name, not a
+     row label, and removing the line moved the whole notes screen up 10 px (measured). Only the close button is Arabic-only.
+     The 56th of the 57 is that close button. */
+  function fixNotes() {
+    /* v4013 (Main 04:16, design freeze): no CSS rule at all - the notes close button is made Arabic-only the same way
+       as every other entry: its text is written in Arabic and data-ar is dropped, so the English line has nothing to
+       draw. theme.css is byte-identical to v3995. */
+    var o = document.getElementById('scNotes'); if (!o) return;
+    var b = o.querySelector('#scnBack');
+    if (b && b.hasAttribute && b.hasAttribute('data-ar')) {
+      b.textContent = '\u2715 \u0625\u063a\u0644\u0627\u0642';
+      b.removeAttribute('data-ar');
+      b.setAttribute('data-no-i18n', '1');
+      window.__scArNotes = (window.__scArNotes || 0) + 1;
+    }
+  }
+  function swap() {
+    if (!ar()) return;
+    var n = 0;
+    for (var i = 0; i < T.length; i++) {
+      var want = T[i][0], ar2 = T[i][1];
+      var els = document.querySelectorAll('[data-ar]');
+      for (var k = 0; k < els.length; k++) {
+        var e = els[k];
+        if (e.children.length) continue;
+        if ((e.textContent || '').trim() !== want) continue;
+        e.textContent = ar2;
+        e.removeAttribute('data-ar');
+        e.setAttribute('data-no-i18n', '1');
+        window.__scArIdx[i] = 1;
+        n++;
+      }
+      /* v4005 (Main 03:44): a bare "on" may only be swapped inside the settings drawer / settings page, never across the
+         whole app (it would match unrelated toggles). Any other entry keeps the global scan. */
+      var _scope = (want === 'on') ? document.querySelectorAll('#scDrawer button, #scDrawer span, #scDrawer label, .sc-sp-body button, .sc-sp-body span, .sc-sp-body label, #scSetPage button, #scSetPage span') : document.querySelectorAll('button, .sc-hm-btn, .sc-hm-opt, .m-btn, label, span, div, td, small, b');
+      var all = _scope;
+      for (var k2 = 0; k2 < all.length; k2++) {
+        var e2 = all[k2];
+        if (e2.children.length) continue;
+        if ((e2.textContent || '').trim() !== want) continue;
+        if (!e2.getClientRects().length) continue;
+        e2.textContent = ar2;
+        e2.setAttribute('data-no-i18n', '1');
+        window.__scArIdx[i] = 1;
+        n++;
+      }
+    }
+    /* v4006 (Main 03:45): two labels are built with the download path substituted into them ({p} -> the real folder), so
+       their literal text can never equal the table entry. They are matched by PREFIX instead - the prefix is >12 chars and
+       must match EXACTLY ONE element; if it matches none or more than one, nothing is touched and the miss is recorded.
+       Only the text node is changed (plus the data-ar line the CSS hides): no parent, no container, no box. */
+    try {
+      var PFX = [
+        [-1, '\u064a\u0633\u0623\u0644 \u0639\u0646 \u0627\u0644\u0627\u0633\u0645 \u0648\u0627\u0644\u0635\u064a\u063a\u0629. \u0627\u0644\u0645\u0644\u0641 \u064a\u0630\u0647\u0628 \u0625\u0644\u0649:'],
+        [-1, '\u0645\u0639\u0627\u064a\u0646\u0629 \u0623\u0648\u0644\u064b\u0627 \u062b\u0645 \u064a\u064f\u0643\u062a\u0628 \u0641\u064a:']
+      ];
+      for (var pj = 0; pj < PFX.length; pj++) { if (PFX[pj][0] < 0) { for (var pk0 = 0; pk0 < T.length; pk0++) { if (T[pk0][0].indexOf(PFX[pj][1]) === 0) { PFX[pj][0] = pk0; break; } } } }
+      window.__scArPfx = window.__scArPfx || {};
+      for (var pi = 0; pi < PFX.length; pi++) {
+        var ti = PFX[pi][0], pre = PFX[pi][1], cands = [];
+        /* v4009 (Main 03:52): these two labels sit in a container that also holds an icon, so the element is not a leaf.
+           The TEXT NODE itself is matched now: only nodeValue changes, no child is touched, no style is written on the
+           parent. Exactly one candidate is required; zero or several means nothing is touched. */
+        var pool2 = document.querySelectorAll('div,span,label,p,small,b,td');
+        for (var pk = 0; pk < pool2.length; pk++) {
+          var pe = pool2[pk];
+          if (!pe.getClientRects().length) continue;
+          var tn = null, tnCount = 0;
+          for (var cn = 0; cn < pe.childNodes.length; cn++) {
+            var nd = pe.childNodes[cn];
+            if (nd.nodeType === 3 && (nd.nodeValue || '').trim()) { tn = nd; tnCount++; }
+          }
+          if (tnCount !== 1 || !tn) continue;
+          if ((tn.nodeValue || '').trim().indexOf(pre) !== 0) continue;
+          cands.push({ el: pe, node: tn });
+        }
+        window.__scArPfx[ti] = cands.length;
+        if (cands.length !== 1) continue;
+        var ce = cands[0].el, cnode = cands[0].node;
+        cnode.nodeValue = (cnode.nodeValue || '').replace(/name\.ext/g, '\u0627\u0644\u0627\u0633\u0645.\u0627\u0644\u0627\u0645\u062a\u062f\u0627\u062f');
+        ce.removeAttribute('data-ar'); ce.setAttribute('data-no-i18n', '1');
+        window.__scArIdx[ti] = 1; n++;
+      }
+    } catch (e) { }
+    /* v4007 (Main 03:45 rule): three entries of the text dialog are built with shorter text than the v3986 table key
+       (the placeholder has no " / اكتب النص" suffix, and the two field labels carry the Arabic in data-ar only). They are
+       matched inside the dialog container ONLY, by their current text, and only when exactly one element matches.
+       The Arabic target is unchanged; only the key is corrected. */
+    try {
+      var TXD = [
+        [-1, 'Type text. Enter = new line', 'textarea', 'placeholder'],
+        [-1, 'Font', 'label', 'text'],
+        [-1, 'Text height (m)', 'label', 'text']
+      ];
+      for (var xj = 0; xj < TXD.length; xj++) { if (TXD[xj][0] < 0) { for (var xk = 0; xk < T.length; xk++) { if (T[xk][0].indexOf(TXD[xj][1]) === 0) { TXD[xj][0] = xk; break; } } } }
+      window.__scArTx = {};
+      var scopeTx = document.querySelectorAll('#universalModal label, #universalModal textarea, .m-wrap label, .m-wrap textarea, .m-box label, .m-box textarea');
+      for (var xi = 0; xi < TXD.length; xi++) {
+        var ti2 = TXD[xi][0], key = TXD[xi][1], tag = TXD[xi][2], mode = TXD[xi][3], hits = [];
+        for (var sk = 0; sk < scopeTx.length; sk++) {
+          var se = scopeTx[sk];
+          if (se.tagName.toLowerCase() !== tag) continue;
+          var sv = mode === 'placeholder' ? (se.getAttribute('placeholder') || '') : (se.textContent || '');
+          if (sv.trim() === key) hits.push(se);
+        }
+        window.__scArTx[ti2] = hits.length;
+        if (hits.length !== 1) continue;
+        var te = hits[0], ar2 = T[ti2] && T[ti2][1] ? T[ti2][1] : null;
+        if (!ar2) continue;
+        if (mode === 'placeholder') te.setAttribute('placeholder', ar2);
+        else { te.textContent = ar2; te.removeAttribute('data-ar'); te.setAttribute('data-no-i18n', '1'); }
+        window.__scArIdx[ti2] = 1; n++;
+      }
+    } catch (e) { }
+    /* placeholders and titles carry text too (the text dialog's textarea) */
+    try {
+      var fi = document.querySelectorAll('input[placeholder], textarea[placeholder]');
+      for (var q = 0; q < fi.length; q++) {
+        var el2 = fi[q], ph = (el2.getAttribute('placeholder') || '').trim();
+        for (var w = 0; w < T.length; w++) {
+          if (ph === T[w][0]) { el2.setAttribute('placeholder', T[w][1]); n++; break; }
+        }
+      }
+      var ti = document.querySelectorAll('[title]');
+      for (var q2 = 0; q2 < ti.length; q2++) {
+        var el3 = ti[q2], tt = (el3.getAttribute('title') || '').trim();
+        for (var w2 = 0; w2 < T.length; w2++) {
+          if (tt === T[w2][0]) { el3.setAttribute('title', T[w2][1]); n++; break; }
+        }
+      }
+    } catch (e) { }
+    fixNotes();
+    window.__scArSwaps = (window.__scArSwaps || 0) + n;
+  }
+  [900, 1800, 3200, 6000, 12000].forEach(function (t) { setTimeout(swap, t); });
+  /* the drawer, the dialogs and the notes screen are built when they open - swap right after each one opens */
+  ['SC_openDrawer', 'SC_openNotes', 'SC_newDrawing', 'SC_saveAs', 'SC_drawingsList', 'SC_openVersion', 'SC_textStyleDialog', 'openDynamicModal', 'showModal'].forEach(function (n) {
+    var f = window[n]; if (typeof f !== 'function' || f.__sc57) return;
+    var w = function () { var r = f.apply(this, arguments); setTimeout(swap, 260); setTimeout(swap, 900); return r; };
+    w.__sc57 = 1; try { window[n] = w; } catch (e) { }
+  });
+  document.addEventListener('click', function () { clearTimeout(window.__scArT); window.__scArT = setTimeout(swap, 350); }, true);
+  document.addEventListener('change', function () { clearTimeout(window.__scArT); window.__scArT = setTimeout(swap, 350); }, true);
+  window.SC_arOnly57 = swap;
+})();

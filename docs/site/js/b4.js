@@ -1961,9 +1961,9 @@ window.SC_acadText = function (t) {
             '<div style="font-size:17px;font-weight:bold;text-align:center;">' + (SC_isAr() ? 'مشروع جديد' : 'New project') + '</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">سيتم مسح الرسم الحالي (' + entities.length + ') . هل تريد حفظه؟ / Current drawing (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') will be cleared.</div>' +
             '<input id="scNewName" placeholder="' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0627\u0644\u0627\u0633\u0645' : 'Name') + '" value="' + (cur || '').replace(/"/g, '') + '" style="width:100%;min-height:44px;box-sizing:border-box;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:15px;">' +
-            B('scNewSave', 'حفظ ثم جديد / Save then New', '#238636') +
-            B('scNewDisc', 'تجاهل / Discard', '#b62324') +
-            B('scNewCancel', 'إلغاء / Cancel', '#21262d') + '</div>';
+            B('scNewSave', 'حفظ ثم جديد', '#238636') +
+            B('scNewDisc', 'تجاهل', '#b62324') +
+            B('scNewCancel', 'إلغاء', '#21262d') + '</div>';
         document.body.appendChild(d); closeModal();
         const nm = document.getElementById('scNewName');
         document.getElementById('scNewCancel').onclick = () => d.remove();
@@ -2168,7 +2168,7 @@ window.SC_acadText = function (t) {
             '<pre id="scGpsRep" style="white-space:pre-wrap;font-size:11px;line-height:1.5;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:8px;max-height:46vh;overflow:auto;direction:ltr;text-align:left;"></pre>' +
             '<div class="m-row"><button class="m-btn blue" id="scGtHigh" style="min-height:48px;">Test now (high)</button><button class="m-btn blue" id="scGtLow" style="min-height:48px;">Test now (low)</button></div>' +
             '<div class="m-row"><button class="m-btn ok" id="scGtStart" style="min-height:48px;">Start GPS</button><button class="m-btn" id="scGtCopy" style="min-height:48px;">Copy report</button></div>' +
-            '<div class="sc-note">Take a screenshot of this page and send it. التقط صورة للشاشة وأرسلها.</div>');
+            '<div class="sc-note">التقط صورة للشاشة وأرسلها.</div>');
         const pre = document.getElementById('scGpsRep');
         const refresh = async () => { if (document.getElementById('scGpsRep')) pre.textContent = await report(); };
         const run = async high => { pre.textContent = 'Testing ' + (high ? 'HIGH' : 'LOW') + ' accuracy (up to ' + (high ? 15 : 30) + 's)...\n' + await report(); const r = await direct(high); if (r.pos) onFix(r.pos, high ? 'high' : 'low'); else await onErr(r.err, 'test/' + (high ? 'high' : 'low')); refresh(); };
@@ -2216,7 +2216,7 @@ window.SC_acadText = function (t) {
         const B = (id, t, bg) => '<button id="' + id + '" style="display:block;width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid #30363d;background:' + bg + ';color:#fff;font-size:15px;font-weight:bold;">' + t + '</button>';
         d.innerHTML = '<div style="background:#161b22;border:1px solid #30363d;border-radius:14px;padding:16px;width:min(88vw,330px);color:#e6edf3;"><div style="font-size:16px;font-weight:bold;text-align:center;">فتح مشروع / Open project</div>' +
             '<div style="font-size:12px;color:#8b949e;margin:8px 0;text-align:center;">' + file.name + '<br>سيحل محل الرسم الحالي. / It will replace the current drawing.</div>' +
-            B('scOpenSave', 'حفظ الحالي أولاً ثم فتح / Save current, then open', '#238636') + B('scOpenRep', 'استبدال / Replace', '#b62324') + B('scOpenNo', 'إلغاء / Cancel', '#21262d') + '</div>';
+            B('scOpenSave', 'حفظ الحالي أولاً ثم فتح / Save current, then open', '#238636') + B('scOpenRep', 'استبدال / Replace', '#b62324') + B('scOpenNo', 'إلغاء', '#21262d') + '</div>';
         document.body.appendChild(d);
         document.getElementById('scOpenNo').onclick = () => d.remove();
         document.getElementById('scOpenRep').onclick = () => { d.remove(); go(); };
@@ -3789,9 +3789,9 @@ window.SC_acadText = function (t) {
         const zones = (window.SC_zoneOptsHtml ? window.SC_zoneOptsHtml(activeCoordSys) : '');
         const d = overlay('scNewDwg', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('NEW drawing', 'رسم جديد') + '</div>' +
             '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">' + ((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar')||(window.SC_lang&&window.SC_lang()==='ar');}catch(e){return false;}})() ? '\u0627\u0644\u0627\u0633\u0645' : 'Name') + '</label><input id="scNdName" value="' + esc(uniqN('Drawing')) + '" style="' + INP + '">' +
-            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">Zone / النطاق</label><select id="scNdZone" style="' + INP + 'font-size:13px;text-overflow:ellipsis;">' + zones + '</select>' +
+            '<label style="display:block;font-size:12px;color:#8b949e;margin-top:10px;">النطاق</label><select id="scNdZone" style="' + INP + 'font-size:13px;text-overflow:ellipsis;">' + zones + '</select>' +
             '<div style="font-size:12px;color:#8b949e;margin-top:8px;">Units: meters. If the drawing now open has unsaved work, you are asked first: Save, Do not save, or Cancel.</div>' +
-            BTN('scNdGo', 'Create / إنشاء', '#238636') + BTN('scNdNo', (ARnow() ? '\u0625\u0644\u063a\u0627\u0621' : 'Cancel'), '#21262d'));
+            BTN('scNdGo', 'إنشاء', '#238636') + BTN('scNdNo', (ARnow() ? '\u0625\u0644\u063a\u0627\u0621' : 'Cancel'), '#21262d'));
         const g = id => document.getElementById(id);
         g('scNdNo').onclick = () => d.remove();
         g('scNdGo').onclick = () => {
