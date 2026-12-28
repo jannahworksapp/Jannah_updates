@@ -1479,6 +1479,9 @@ function _scPrevShape(ctx, tool, pf, cw) {
     } catch (_) { }
 }
 function render() {
+    /* v4056 (Main 18:24): no frame at all while a file is being built - the flag is set and cleared around the build in
+       importDb (b4.js). Every render path ends here, so this is the one place that has to know. */
+    if (window.__scBuilding) return;
     /* v3990 (Main 22:07): one frame per animation frame, not one per call. A tap on the 51,807-item board called render()
        4-5 times in the same frame; each call redrew every item. The first call in a frame still runs synchronously and
        unchanged (nothing that reads the canvas right after a render can see a stale frame); the calls that arrive in the
@@ -2697,7 +2700,11 @@ function zoomExtents() {
    are now computed in idle time once the board is loaded, and again whenever the document revision changes, so the click
    always finds the cached answer and the preview is immediate. The warm run saves and restores the view and draws nothing. */
 (function () {
-    let lastKey = null, tries = 0;
+    /* v4053 (Main 17:28, measured by the reviewer): the warm-up ran as soon as a few entities existed and stole main-thread
+       time from the build itself - done->entities went from 1,118 ms (v4044) to 1,279 ms (+161 ms). It now waits until the
+       board has been STILL for 2 s (no change in the entity count) before it touches anything, so it can never compete with
+       the load. */
+    let lastKey = null, tries = 0, lastLen = -1, stableAt = 0;
     const rev = () => (window.__entRev || 0);
     function warm() {
         try {
@@ -2714,12 +2721,16 @@ function zoomExtents() {
     }
     function tick() {
         try {
-            const idle = window.requestIdleCallback;
-            if (idle) idle(function () { warm(); }, { timeout: 1500 }); else warm();
+            const n = (typeof entities !== 'undefined' && entities) ? entities.length : 0;
+            if (n !== lastLen) { lastLen = n; stableAt = performance.now(); }
+            if (n >= 2 && stableAt && performance.now() - stableAt >= 2000) {
+                const idle = window.requestIdleCallback;
+                if (idle) idle(function () { warm(); }, { timeout: 1500 }); else warm();
+            }
         } catch (_) { }
         if (++tries < 600) setTimeout(tick, 400);
     }
-    setTimeout(tick, 350);
+    setTimeout(tick, 600);
 })();
 
 function cyclePrecision() {

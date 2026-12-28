@@ -2885,6 +2885,7 @@ window.SC_acadText = function (t) {
     // %%P plus/minus, %%% percent, %%u / %%o toggles - whichever reader produced it (cadkit, MTEXT, multileader, table).
     const ACADT = t => (window.SC_acadText ? window.SC_acadText(t) : t);
     async function importDb(db, fileName, convForce) { // v3499: built in chunks so a big drawing can be painted while it builds
+        try { window.__scBuilding = 1; } catch (_) { }
         const _before = entities.length, _UC = { inch: 1, foot: 2, millimeter: 4, centimeter: 5 }; let _conv = null, _rawUnk = '';
         if (convForce) { _conv = convForce; } // v4142: the rebar pass carries the first pass's unit factor; it has no meta of its own, so without this its items stayed in the file's own unit (x1000 too big)
         else if (db.meta) { const _u = db.meta.unit || ''; if (_UC[_u] && window.SC_unitFactors && window.SC_unitFactors[_UC[_u]]) { _conv = window.SC_unitFactors[_UC[_u]]; window.SC_dwgUnit = 'meter'; } else { window.SC_dwgUnit = ''; const _r = db.meta.units && typeof db.meta.units.unit === 'string' ? db.meta.units.unit : ''; if (_r && !/^(meter|metre|m|unitless|undefined|none|unknown)$/i.test(_r)) _rawUnk = _r; } } // v274 (Main 15:10): the same factor table as DXF (SC_unitFactors); the four units the reader passes are converted to metres, any other declared unit is left as stored and said so. UNVERIFIED end to end: no real DWG in a non-metre unit was available if (db.meta && db.meta.pdmode != null && !isNaN(+db.meta.pdmode)) { const pm = +db.meta.pdmode, ps = +db.meta.pdsize || 0; window.SC_dwgPd = { mode: pm, size: ps }; }
@@ -2981,6 +2982,7 @@ window.SC_acadText = function (t) {
         } catch (_) { }
         window.SC_dwgPre = 1; // v3500: the conversion is done, the guard compares the drawing as it now stands
         rep.conv = _conv || null; // v4142: the factor this pass used, so a second pass (rebar) converts the same way
+        try { window.__scBuilding = 0; } catch (_) { }
         return rep;
     }
     function fmtReport(rep, name) {
@@ -3229,7 +3231,7 @@ window.SC_acadText = function (t) {
                 try {
                     /* v3825: the first paint still waits for the same 4000 items as before, so what the user sees on the
                        board while the file loads is exactly what he saw before - the smaller chunks change the work, not the picture. */
-                    if (!_firstPaint && done >= Math.min(4000, tot)) { _firstPaint = true; zoomExtents(); const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; render(); window.__scLastPaint = Date.now(); }
+                    if (!_firstPaint && done >= Math.min(4000, tot)) { _firstPaint = true; const _ov = document.getElementById('scDwgProg'); if (_ov) _ov.style.display = 'none'; }
                     /* v3509: each paint during the load is a full frame that costs ~0.4 s on a 25,000-item drawing (measured
                        on board-1: 5 chunks = 2.1 s of frames against 0.7 s of building). The first chunk still paints at
                        once, so the drawing appears immediately; the later progress paints are spaced to 600 ms, which is
@@ -3240,7 +3242,12 @@ window.SC_acadText = function (t) {
                        when the last chunk is in, so the screen is not redrawn for nobody. */
                     /* v3825: the finished board is painted in slices on a hidden canvas and shown in one copy, so this
                        frame is no longer a single ~1 s task on the main thread. */
-                    else if (done >= tot) { if (window.SC_paintSliced) await window.SC_paintSliced(8); else render(); window.__scLastPaint = Date.now(); }
+                    /* v4056 (Main 18:24, measured): while the file was building, the board was painted a full frame at 4,000
+                       items and again on the last chunk - 11 full frames, 736 ms of drawing on the 51,807-item board, all of
+                       it thrown away by the next chunk. Nothing is painted here now: the progress line and the file strip
+                       still update exactly as before, and the board is drawn ONCE, after the build, by the same fit call the
+                       app already makes at the end of an open. */
+                    else if (done >= tot) { window.__scLastPaint = Date.now(); }
                 } catch (_) { }
                 /* v3509: the board yields to a frame after every chunk. On a 25,000-item drawing each frame costs ~0.35 s,
                    so five chunks spent 1.7 s waiting for frames. It now yields every other chunk (and always on the last),
@@ -4114,6 +4121,10 @@ window.SC_acadText = function (t) {
         } catch (_) { try { ctx.restore(); } catch (_) { } return false; }
     };
     const wrapped = function () {
+        /* v4056 (Main 18:24): while a file is being built, nothing on the board can be seen except the last frame the build
+           will draw, so no frame is drawn at all - not by the chunk hook, not by a timer, not by a UI tick. The flag is set
+           and cleared around the build in importDb. */
+        if (window.__scBuilding) return;
         if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) return base.apply(this, arguments);
         if (pending) return;
         pending = true;
