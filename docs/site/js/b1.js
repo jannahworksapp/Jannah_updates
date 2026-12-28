@@ -3726,7 +3726,10 @@ initDrawAndEditMenus();
             })));
             document.querySelectorAll('button, .sc-st, .m-btn').forEach(el => {
                 if (el.querySelector('button')) return;
-                const t = (el.innerText || '').replace(/[✕✖×xX]/g, '').trim();
+                /* v4032: textContent, not innerText - innerText forces style + layout for the element, and this runs over every
+                   button on each pastel pass (measured: 20 innerText reads and 19 ms self time in one tap on a 5-entity board).
+                   textContent returns the same string for these buttons without touching layout. Same match, same paint. */
+                const t = (el.textContent || '').replace(/[✕✖×xX]/g, '').trim();
                 if (/^close$/i.test(t)) paint(el, GREEN);
             });
         } catch (_) { }
