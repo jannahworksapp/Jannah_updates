@@ -2558,6 +2558,7 @@ function SC_drawHatch(ent, col) {
 }
 function zoomExtents() {
     const _zs0 = scale, _zox0 = offsetX, _zoy0 = offsetY; // v4051: the view the picture on screen was drawn at
+    const _warm = !!window.__fitWarm; // v4052: warm-up run - cache the numbers, leave the view and the screen alone
     /* v4051 (Main 16:34, measured): a repeat Zoom Extents still walked all 51,807 entities to rebuild the box array that
        was already cached - 56 ms of the click before anything could be shown. The whole answer (scale + the two offsets)
        is cached for the document, the canvas size and the visible band it was fitted into, and a hit returns it without
@@ -2661,9 +2662,9 @@ function zoomExtents() {
     // canvas: a height-limited drawing ran off the canvas (1280x800: 81..817, 390x844: 71..848) and started
     // under the toolbar. The width still uses the whole screen (a wide drawing must not be a thin strip).
     const fw = Math.max(80, Math.round(width * 0.92)), fh = Math.max(80, Math.round((B - T) * 0.96));
-    if (!hasData) { offsetX = width / 2; offsetY = height / 2; scale = 10; render(); return; }
+    if (!hasData) { if (_warm) return; offsetX = width / 2; offsetY = height / 2; scale = 10; render(); return; }
     const spanE = maxE - minE, spanN = maxN - minN;
-    if (!isFinite(spanE) || !isFinite(spanN) || Math.abs(minE) > 1e15 || Math.abs(maxE) > 1e15 || Math.abs(minN) > 1e15 || Math.abs(maxN) > 1e15) { offsetX = width / 2; offsetY = height / 2; scale = 10; render(); return; } // absurd extents cannot be fitted
+    if (!isFinite(spanE) || !isFinite(spanN) || Math.abs(minE) > 1e15 || Math.abs(maxE) > 1e15 || Math.abs(minN) > 1e15 || Math.abs(maxN) > 1e15) { if (_warm) return; offsetX = width / 2; offsetY = height / 2; scale = 10; render(); return; } // absurd extents cannot be fitted
     if (Math.max(spanE, spanN) < 0.5) {
         // a single point or a tiny drawing: keep a usable scale (AutoCAD keeps the view size), center it
         scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.max(scale, 20)));
@@ -2683,6 +2684,7 @@ function zoomExtents() {
     offsetX = width / 2 - ((minE + maxE) / 2) * scale;
     offsetY = (_visTop + _visBot) / 2 + ((minN + maxN) / 2) * scale;
     try { window.__fitRes = { k: _fitKey, s: scale, ox: offsetX, oy: offsetY }; } catch (_) { }
+    if (_warm) { scale = _zs0; offsetX = _zox0; offsetY = _zoy0; return; }
     /* v4051 (Main 16:26): the picture changes on screen IMMEDIATELY - the frame that is already drawn is scaled and
        moved by the compositor to the new fit (the same preview the pinch has used since v3493) - and the real frame is built
        once, 100 ms later, by the same code. The final picture is identical: the preview is the same canvas at the new view,
@@ -2690,6 +2692,35 @@ function zoomExtents() {
     try { if (window.SC_zoomBlit && window.SC_zoomBlit(_zs0, _zox0, _zoy0, 100)) return; } catch (_) { }
     render();
 }
+/* v4052 (Main 16:43): the first Zoom Extents after a file opens built the bounds of all 51,807 entities inside the click -
+   82 ms measured here, 250-600 ms on a slower machine - so the picture could not change until it finished. The same numbers
+   are now computed in idle time once the board is loaded, and again whenever the document revision changes, so the click
+   always finds the cached answer and the preview is immediate. The warm run saves and restores the view and draws nothing. */
+(function () {
+    let lastKey = null, tries = 0;
+    const rev = () => (window.__entRev || 0);
+    function warm() {
+        try {
+            if (typeof entities === 'undefined' || !entities || entities.length < 2) return false;
+            const k = entities.length + ':' + rev();
+            if (k === lastKey) return true;
+            const cur = window.__fitRes;
+            if (cur && typeof cur.k === 'string' && cur.k.indexOf(k + ':') === 0) { lastKey = k; return true; }
+            window.__fitWarm = 1;
+            try { zoomExtents(); } finally { window.__fitWarm = 0; }
+            lastKey = k;
+            return true;
+        } catch (_) { window.__fitWarm = 0; return true; }
+    }
+    function tick() {
+        try {
+            const idle = window.requestIdleCallback;
+            if (idle) idle(function () { warm(); }, { timeout: 1500 }); else warm();
+        } catch (_) { }
+        if (++tries < 600) setTimeout(tick, 400);
+    }
+    setTimeout(tick, 350);
+})();
 
 function cyclePrecision() {
     PRECISION = (typeof PRECISION !== 'number' || PRECISION >= 6 || PRECISION < 0) ? 0 : PRECISION + 1; // v263: 0,1,2,3,4,5,6 in order, then back to 0 (display only)

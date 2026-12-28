@@ -4031,7 +4031,13 @@ window.SC_acadText = function (t) {
                    b1's 400 ms settle hook would arm a second full frame 430 ms later - two long tasks for one wheel step.
                    The motion window is closed here and any armed settle frame is dropped, so exactly one frame runs. */
                 try { window.__scMotionAt = 0; if (window.__scSettleTimer) { clearTimeout(window.__scSettleTimer); window.__scSettleTimer = 0; } } catch (_) { }
-                try { window.SC_renderNow ? window.SC_renderNow() : base(); } catch (_) { }
+                /* v4052: the frame goes through the app's own render path, so the picture cache (__scOffCv and the view it was
+                   drawn at) is refreshed exactly as it is after any other frame. Without that the cache kept the picture from
+                   before the preview, and the NEXT fit/wheel found it stale and fell back to a full frame inside the click. */
+                try {
+                    if (typeof render === 'function') render();
+                    else { window.SC_renderNow ? window.SC_renderNow() : base(); try { _scRecache(); } catch (_) { } }
+                } catch (_) { }
             }, (delayMs > 0 ? delayMs : 100));
             return true;
         } catch (_) { return false; }
