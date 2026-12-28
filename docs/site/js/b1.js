@@ -1674,7 +1674,36 @@ function render() {
         if ((ent.type === 'circle' || ent.type === 'arc') && ent.center) return ent.center.e + ent.center.n * 1.7 + ent.radius * 2.9;
         return 0;
     };
+    /* v4058 (Main 18:55): every entity's box lived in a WeakMap as its own object - 51,807 objects, 8.76 MB measured
+       (heap before and after dropping _scBB + the grid). The grid keeps the four numbers per entity in one Float64Array and
+       bbOf reads them from there into ONE scratch object; the WeakMap is only the fallback for an entity with no grid slot
+       yet. The numbers are the same doubles, so every caller sees the same box. The grid is keyed on the document revision
+       too, so any edit rebuilds it - the same rule the fit cache follows. */
+    /* the same four numbers, computed without caching anything: used where a box is needed once and must not leave an
+       object behind in the WeakMap (the draw list build), so the 51,807 cached boxes never come back. */
+    const _bbRaw = e => {
+        try {
+            if (e.type === 'point' || e.type === 'text') return { x0: e.e, x1: e.e, y0: e.n, y1: e.n };
+            if (e.type === 'line' || e.type === 'leader') return { x0: Math.min(e.p1.e, e.p2.e), x1: Math.max(e.p1.e, e.p2.e), y0: Math.min(e.p1.n, e.p2.n), y1: Math.max(e.p1.n, e.p2.n) };
+            if ((e.type === 'pline' || e.type === 'rect') && e.pts) { let a0 = Infinity, a1 = -Infinity, c0 = Infinity, c1 = -Infinity; for (let k = 0; k < e.pts.length; k++) { const pp = e.pts[k]; if (pp.e < a0) a0 = pp.e; if (pp.e > a1) a1 = pp.e; if (pp.n < c0) c0 = pp.n; if (pp.n > c1) c1 = pp.n; } if (!isFinite(a0)) return null; return { x0: a0, x1: a1, y0: c0, y1: c1 }; }
+            if ((e.type === 'circle' || e.type === 'arc') && e.center) return { x0: e.center.e - e.radius, x1: e.center.e + e.radius, y0: e.center.n - e.radius, y1: e.center.n + e.radius };
+        } catch (_) { }
+        return null;
+    };
+    const _bbScratch = { x0: 0, x1: 0, y0: 0, y1: 0, fp: 0 };
     const bbOf = ent => {
+        try {
+            const G = window.__scGrid;
+            if (G && G.bx && G.key === entities && G.len === entities.length && G.rev === (window.__entRev || 0)) {
+                const gi = ent.__gi;
+                if (gi !== undefined && gi >= 0 && gi < G.len) {
+                    const o = gi * 4, _x0 = G.bx[o];
+                    if (_x0 !== _x0) return null;
+                    _bbScratch.x0 = _x0; _bbScratch.y0 = G.bx[o + 1]; _bbScratch.x1 = G.bx[o + 2]; _bbScratch.y1 = G.bx[o + 3];
+                    return _bbScratch;
+                }
+            }
+        } catch (_) { }
         if (!window._scBB) window._scBB = new WeakMap();
         let b = window._scBB.get(ent); const fp = fpOf(ent);
         if (b && b.fp === fp) return b;
@@ -1696,7 +1725,7 @@ function render() {
            rebuilt it (a full pass plus a sort of every entity) inside a frame for no gain - a pan frame paid for it. */
         if (!(c && c.ents === entities && c.len === entities.length && c.sg === sg)) {
             const big = [], keep = [];
-            entities.forEach(e => { const bb = bbOf(e); if (!bb) { keep.push(e); return; } if (e.type === 'point' || e.type === 'text') { keep.push(e); return; } big.push({ e: e, d: Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) }); });
+            entities.forEach(e => { const bb = _bbRaw(e); if (!bb) { keep.push(e); return; } if (e.type === 'point' || e.type === 'text') { keep.push(e); return; } big.push({ e: e, d: Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) }); });
             big.sort((u, v) => v.d - u.d);
             c = window._scLOD = { ents: entities, len: entities.length, sg: sg, t: Date.now(), arr: big.map(x => x.e), d: big.map(x => x.d), keep: keep };
         }
@@ -1733,22 +1762,35 @@ function render() {
     if (BIGR && !_band && !window.__scClipRect) {
         try {
             let G = window.__scGrid;
-            if (!G || G.key !== entities || G.len !== entities.length) {
+            const _rev = (window.__entRev || 0);
+            if (!G || G.key !== entities || G.len !== entities.length || G.rev !== _rev) {
                 const n = entities.length;
                 let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-                const bx = new Array(n);
-                for (let i = 0; i < n; i++) { const b = bbOf(entities[i]); bx[i] = b; entities[i].__gi = i; if (!b) continue; if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.y0 < y0) y0 = b.y0; if (b.y1 > y1) y1 = b.y1; }
+                const bx = new Float64Array(n * 4);
+                for (let i = 0; i < n; i++) {
+                    const e = entities[i]; e.__gi = i;
+                    let b = null;
+                    try {
+                        if (e.type === 'point' || e.type === 'text') b = { x0: e.e, x1: e.e, y0: e.n, y1: e.n };
+                        else if (e.type === 'line' || e.type === 'leader') b = { x0: Math.min(e.p1.e, e.p2.e), x1: Math.max(e.p1.e, e.p2.e), y0: Math.min(e.p1.n, e.p2.n), y1: Math.max(e.p1.n, e.p2.n) };
+                        else if ((e.type === 'pline' || e.type === 'rect') && e.pts) { let a0 = Infinity, a1 = -Infinity, c0 = Infinity, c1 = -Infinity; for (let k = 0; k < e.pts.length; k++) { const pp = e.pts[k]; if (pp.e < a0) a0 = pp.e; if (pp.e > a1) a1 = pp.e; if (pp.n < c0) c0 = pp.n; if (pp.n > c1) c1 = pp.n; } if (isFinite(a0)) b = { x0: a0, x1: a1, y0: c0, y1: c1 }; }
+                        else if ((e.type === 'circle' || e.type === 'arc') && e.center) b = { x0: e.center.e - e.radius, x1: e.center.e + e.radius, y0: e.center.n - e.radius, y1: e.center.n + e.radius };
+                    } catch (_) { b = null; }
+                    if (!b || !isFinite(b.x0) || !isFinite(b.x1)) { bx[i * 4] = NaN; continue; }
+                    bx[i * 4] = b.x0; bx[i * 4 + 1] = b.y0; bx[i * 4 + 2] = b.x1; bx[i * 4 + 3] = b.y1;
+                    if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.y0 < y0) y0 = b.y0; if (b.y1 > y1) y1 = b.y1;
+                }
                 if (!(isFinite(x0) && isFinite(x1) && x1 > x0)) throw 0;
                 const NX = 48, NY = 48, cw = (x1 - x0) / NX || 1, ch = (y1 - y0) / NY || 1;
                 const cells = new Array(NX * NY);
                 for (let i = 0; i < n; i++) {
-                    const b = bx[i];
-                    if (!b) continue;
-                    const ax = Math.max(0, Math.min(NX - 1, ((b.x0 - x0) / cw) | 0)), bx2 = Math.max(0, Math.min(NX - 1, ((b.x1 - x0) / cw) | 0));
-                    const ay = Math.max(0, Math.min(NY - 1, ((b.y0 - y0) / ch) | 0)), by2 = Math.max(0, Math.min(NY - 1, ((b.y1 - y0) / ch) | 0));
+                    const _bx0 = bx[i * 4], _by0 = bx[i * 4 + 1], _bx1 = bx[i * 4 + 2], _by1 = bx[i * 4 + 3];
+                    if (_bx0 !== _bx0) continue;
+                    const ax = Math.max(0, Math.min(NX - 1, ((_bx0 - x0) / cw) | 0)), bx2 = Math.max(0, Math.min(NX - 1, ((_bx1 - x0) / cw) | 0));
+                    const ay = Math.max(0, Math.min(NY - 1, ((_by0 - y0) / ch) | 0)), by2 = Math.max(0, Math.min(NY - 1, ((_by1 - y0) / ch) | 0));
                     for (let cx = ax; cx <= bx2; cx++) for (let cy = ay; cy <= by2; cy++) { const k = cy * NX + cx; (cells[k] = cells[k] || []).push(i); }
                 }
-                G = window.__scGrid = { key: entities, len: n, bx: bx, cells: cells, x0: x0, y0: y0, cw: cw, ch: ch, NX: NX, NY: NY, mask: new Uint8Array(n) };
+                G = window.__scGrid = { key: entities, len: n, rev: _rev, bx: bx, cells: cells, x0: x0, y0: y0, cw: cw, ch: ch, NX: NX, NY: NY, mask: new Uint8Array(n) };
             }
             const mask = G.mask; mask.fill(0);
             const cxa = Math.max(0, Math.min(G.NX - 1, ((vx0 - G.x0) / G.cw) | 0)), cxb = Math.max(0, Math.min(G.NX - 1, ((vx1 - G.x0) / G.cw) | 0));
