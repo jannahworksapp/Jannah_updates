@@ -3142,6 +3142,9 @@ window.SC_acadText = function (t) {
                 for (let i = 0; i < A.n; i++) { const p = A.parts[i]; for (let k = 0; k < p.length; k++) all.push(p[k]); }
                 if (all.length !== A.total) { _dbAcc = null; bad(new Error('the reader returned ' + all.length + ' of ' + A.total + ' items')); return; }
                 const db = { tables: A.tables || {}, entities: all }; if (A.meta) db.meta = A.meta;
+                /* v4064 (Main 00:04, item هـ): the part arrays are no longer needed once their items are in `all`; freeing
+                   them here releases their backing storage before the board is handed over. */
+                try { for (let i = 0; i < A.n; i++) A.parts[i] = null; A.parts.length = 0; } catch (_) { }
                 _dbAcc = null;
                 _dwgMark('worker:db:' + all.length);
                 ok(db);
