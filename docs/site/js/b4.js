@@ -3174,6 +3174,21 @@ window.SC_acadText = function (t) {
         for (let i = 0; i < n; i++) { const v = u[i]; h1 ^= v; h1 = (h1 * 16777619) >>> 0; h2 = ((h2 + v) >>> 0); h2 ^= (h2 << 13) >>> 0; h2 = (h2 >>> 17) ^ (h2 << 5); h2 = h2 >>> 0; }
         return (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36) + '.' + n.toString(36);
     }
+    /* v4065 (Main 00:10, item ٢): the same function, run in a worker. The bytes are copied (not transferred) because the
+       reader still needs them; a 12.7 MB copy is a few ms against the 86 ms the hash cost the main thread. */
+    function _dhashAsync(ab) {
+        return new Promise(function (res) {
+            let w = null;
+            const done = function (v) { try { if (w) w.terminate(); } catch (_) { } w = null; res(v); };
+            const timer = setTimeout(function () { done(''); }, 4000);
+            try {
+                w = new Worker(new URL('js/hashworker.js', document.baseURI).href, { type: 'module' });
+                w.onmessage = function (ev) { clearTimeout(timer); done(String((ev.data && ev.data.hash) || '')); };
+                w.onerror = function () { clearTimeout(timer); done(''); };
+                w.postMessage({ ab: ab.slice(0) });
+            } catch (_) { clearTimeout(timer); done(''); }
+        });
+    }
     function _dget(k) { const v = _dc.m.get(k); if (!v) return null; _dc.m.delete(k); _dc.m.set(k, v); return v; } // touch = most recently used
     function _dmark(k, rbcr) { try { const v = _dc.m.get(k); if (v) v.rbcr = rbcr; } catch (_) { } }
     function _dput(k, db, rbcr) {
@@ -3373,7 +3388,9 @@ window.SC_acadText = function (t) {
                 const _dwgVer0 = (() => { try { const h = new TextDecoder('latin1').decode(new Uint8Array(ab.slice(0, 6))); return /^AC\d{4}$/.test(h) ? h : ''; } catch (_) { return ''; } })();
                 /* v3501: the same file, opened again, is not read again */
                 let _ck = '', _hit = null;
-                try { if (ab.byteLength <= _dc.maxBytes) { _ck = (window.SC_VERSION || 'v0') + '|' + _dhash(ab); _hit = _dget(_ck); } } catch (_) { _hit = null; }
+                /* v4065: the fingerprint is computed in a worker now, so the main thread is free while it runs; if the
+                   worker cannot run the same function runs here and the key is identical either way. */
+                try { if (ab.byteLength <= _dc.maxBytes) { const _h = (await _dhashAsync(ab)) || _dhash(ab); _ck = (window.SC_VERSION || 'v0') + '|' + _h; _hit = _dget(_ck); } } catch (_) { _hit = null; }
                 let db, _hitRbcr = null, _rbP = null;
                 if (_hit) _hitRbcr = _hit.rbcr || null;
                 if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGetRead(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
@@ -3412,7 +3429,7 @@ window.SC_acadText = function (t) {
                         }
                         window.__scRbPre = _rbPre;
                     }
-                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
+                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { const _go = () => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }; try { if (window.requestIdleCallback) requestIdleCallback(_go, { timeout: 8000 }); else _go(); } catch (_) { _go(); } }, 4000); /* v4065 (Main 00:10, item ٢): the device write waits for an idle moment after the drawing is on screen - same record, same data */ }
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
