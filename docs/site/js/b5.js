@@ -2,7 +2,18 @@
    is not written again. Invalidated whenever cssText is assigned. Same values, same final state. */
 (function () { try {
   var D = CSSStyleDeclaration.prototype, sp = D.setProperty;
-  D.setProperty = function (k, v, p) { var c = this.__scC || (this.__scC = {}), key = k + '|' + (p || ''); if (c[key] === v) return; c[key] = v; return sp.call(this, k, v, p); };
+  D.setProperty = function (k, v, p) {
+    /* v4041 (Main 12:28, measured): the cache below keys on the last value this declaration wrote, so it misses a write
+       that repeats a value some other writer put back, and it is dropped whenever cssText is assigned. A still screen was
+       still paying 26 redundant writes in 10 s (z-index, measured with the selection tool and the quick row open) and the
+       reviewer saw the same with transform. The declaration's OWN current value is compared first now: an identical value
+       with an identical priority is a no-op, whoever wrote it last. The value on screen cannot change from this - the write
+       that would have happened would have set exactly what is already there. */
+    var cur = '';
+    try { cur = this.getPropertyValue(k); } catch (e) { cur = ''; }
+    if (cur === v && (this.getPropertyPriority(k) || '') === (p || '')) return;
+    var c = this.__scC || (this.__scC = {}), key = k + '|' + (p || ''); if (c[key] === v) return; c[key] = v; return sp.call(this, k, v, p);
+  };
   var d = Object.getOwnPropertyDescriptor(D, 'cssText');
   if (d && d.set) Object.defineProperty(D, 'cssText', { get: d.get, set: function (t) { this.__scC = null; d.set.call(this, t); }, configurable: true });
  } catch (e) { } })();
@@ -1771,7 +1782,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4035';
+window.SC_VERSION = 'v4043';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4051,7 +4062,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
                 } catch (_) { }
             }
             [['top', 'auto'], ['bottom', bot + 'px'], ['left', L + 'px'], ['right', R + 'px']].forEach(x => { if (b.style.getPropertyValue(x[0]) !== x[1]) b.style.setProperty(x[0], x[1], 'important'); });
-            b.style.setProperty('z-index', '70', 'important');
+            /* v4041 (Main 12:28, measured): this ran every 150 ms and wrote z-index 70 whether or not it was already there
+               (26 writes in 10 s on a still screen with the selection tool and the quick row open). The four box properties
+               above were already guarded; this one now is too, with the same test. The value is unchanged. */
+            if (b.style.getPropertyValue('z-index') !== '70' || b.style.getPropertyPriority('z-index') !== 'important') b.style.setProperty('z-index', '70', 'important');
         } catch (_) { }
     }
     setInterval(pos, 150);
@@ -4429,6 +4443,21 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         const inDlg0 = !!(el.closest && el.closest('#universalModal,.sc-hm-dlg,.sc-hm-plus'));
         nsBtn.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
         const ic = Array.prototype.slice.call(el.querySelectorAll('svg,img')).map(n => { const r = n.getBoundingClientRect(); if (n.dataset.fitIw === undefined) { n.dataset.fitIw = n.style.width; n.dataset.fitIh = n.style.height; } return [n, r.width, r.height]; });
+        /* v4042 (Main 12:42, measured): this fitter re-measured and re-wrote the label on every pass, and two passes that
+           start from slightly different boxes settle on two different sizes (measured 9 px <-> 11.5 px on the property
+           buttons, which moves the word 2 px and re-rasterises it - the shake the owner sees on an empty board). A fit is
+           now remembered on the element with the three things it depends on - the box, the parent width + viewport, and the
+           text length - and the pass returns without touching anything while all three are unchanged AND the label still
+           carries the size this fitter gave it. Any change to any of them, or a size another writer put back, re-fits
+           exactly as before. The value that ends up on screen is the first fit's, which is what the screen showed anyway. */
+        {
+          var _boxSig = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + String(text || '').length;
+          var _parSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + String(text || '').length;
+          if (el.dataset.fitW === _boxSig && el.dataset.fitSig === _parSig && el.dataset.fitFs) {
+            var _nowFs = parseFloat(getComputedStyle(nsBtn[0]).fontSize);
+            if (Math.abs(_nowFs - parseFloat(el.dataset.fitFs)) < 0.05) return;
+          }
+        }
         let k = 1;
         let kMin = (el.id === 'coordDisplay') ? Math.min(1, Math.max(0.4, 8 / Math.max(8, base[0] || 8))) : 0.4;
         // v286 (Main 04:00): a button inside a dialog never goes below 10 px. With the phone's font size at 130 % the base
@@ -4450,6 +4479,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
             el.style.setProperty('min-width', 'min(100%,max-content)', 'important');
         }
         if (inDlg && over(el)) ns.forEach(n => n.style.setProperty('overflow-wrap', 'anywhere', 'important'));
+        try { el.dataset.fitFs = String(parseFloat(getComputedStyle(nsBtn[0]).fontSize)); } catch (e) { }
         el.dataset.fitK = k.toFixed(2); el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
         el.dataset.fitSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + text.length;
         el.dataset.fitDone = _done;
@@ -5109,8 +5139,16 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
             var t = (l.textContent || '').trim();
             if (!/[\u0621-\u064A]/.test(t)) continue;   /* Arabic label only - never an icon glyph */
             if (Math.abs(parseFloat(getComputedStyle(l).fontSize) - fs) > 0.05) l.style.setProperty('font-size', fs + 'px', 'important');
-            l.style.setProperty('line-height', '1.05', 'important');
-            l.style.setProperty('text-align', 'center', 'important');
+            /* v4041 (Main 11:57, measured): this line wrote line-height 1.05 (9.45 px at 9 px) with no condition at all, while
+               the proportion pass wrote 16 px on the same label and the dock fitter wrote 12.15 px - three values alternating
+               on one element, 53 + 48 + 6 writes on a still screen. A label the proportion pass owns (data-fit-n) keeps its
+               line box; every other label keeps the value this line always gave it, written once. Same units for the label:
+               px, so 1.05 becomes the px it always resolved to. */
+            if (!(l.dataset && l.dataset.fitN === '1')) {
+              var _lhNow = parseFloat(l.style.getPropertyValue('line-height'));
+              if (!isFinite(_lhNow) || Math.abs(_lhNow - parseFloat(getComputedStyle(l).fontSize) * 1.05) > 0.05) l.style.setProperty('line-height', '1.05', 'important');
+            }
+            if (l.style.getPropertyValue('text-align') !== 'center' || l.style.getPropertyPriority('text-align') !== 'important') l.style.setProperty('text-align', 'center', 'important');
           }
         }
       } catch (err) { }
@@ -5445,7 +5483,24 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     return n;
   }
   function _same(el, k, v) { var cur = el.style.getPropertyValue(k); if (cur === '') return false; return cur === v || cur === _norm(k, v); }
-  function set(el, o) { if (!el) return; for (var k in o) { var v = o[k]; if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } }
+  function set(el, o) {
+    if (!el) return;
+    for (var k in o) {
+      var v = o[k];
+      /* v4041 (Main 11:36, measured): v3975Fit claims a label it owns with data-fit-n and writes its own margin-top
+         (2 px) after this pass writes 8 px, so the two alternated on every tick - 40 writes each in 10 s on a still
+         screen and a 6 px jump (the 3.8 / 3.2 px shake). The label the fitter owns keeps the fitter's gap; every other
+         label, and every other property here, is written exactly as before. The value on screen is the one that was
+         there before this change: the fitter's. */
+      if (k === 'margin-top' && el.dataset && el.dataset.fitN === '1') continue;
+      /* v4041: while the quick row is collapsed the ribbon's box belongs to the collapse routine (0 px, with the stylesheet's
+         own !important rule behind it). This pass wrote the bar's full height back on the same tick, so the two alternated
+         105 px <-> 0 and the bar repainted twice a frame. The collapsed bar keeps the collapse's value. */
+      if ((k === 'height' || k === 'min-height' || k === 'max-height') && el.classList && el.classList.contains('top-ribbon')
+          && document.documentElement.classList.contains('sc-qt-off')) continue;
+      if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important');
+    }
+  }
   function pin(el, x, y, w, h) {
     if (!el) return;
     /* the bar is re-rendered: an older copy of the same button can still be in the page. Pin every copy to the same place. */
@@ -5653,7 +5708,17 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
   /* v3577 (owner 21 Dec, order 9; Main 14:06): an Arabic label's line box must hold its own ink. With line-height 1 the box
      is exactly the font size, so the tail of ي / ر / ج painted below the box and read as cut (measured 320: font 9 px, box
      8.5 px on تحديد and تحريك). Arabic gets 1.35, Latin keeps 1 - no size, order or wording changes. */
-  function __lbLh(t) { return /[\u0600-\u06FF]/.test(String(t == null ? '' : t)) ? '1.35' : '1'; }
+  /* v4043 (Main 12:47, measured): the GPS fab label is pinned by its own writer to line-height 1 (9 px) and this pass wrote
+     1.35 (12.15 px) over it, so the label's box flipped between 9 and 12.15 px - 3.16 px of movement on a still screen, the
+     shake the owner sees. The fab owns that label (its own comment says so); when the element is inside #scFabGps this returns
+     the line-height already on the element, so the write below becomes a no-op instead of a fight. Every other label keeps
+     exactly the value it had. */
+  function __lbLh(t, el) {
+    try {
+      if (el && el.closest && el.closest('#scFabGps')) { var _cur = el.style.getPropertyValue('line-height'); return _cur || '1'; }
+    } catch (e) { }
+    return /[\u0600-\u06FF]/.test(String(t == null ? '' : t)) ? '1.35' : '1';
+  }
   function fitLabels(els) {
     /* v3891 (Main 25/12): this pass reads layout for every label (getComputedStyle, getBoundingClientRect) and ran on
        every mutation, so a command that only adds a line to the board changed none of its inputs and still paid the
@@ -5811,10 +5876,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           sv(c, 'transform', 'none', 'important');
           if (_mm.lines === 1) {
             sv(c, 'white-space', 'nowrap', 'important'); sv(c, 'word-break', 'normal', 'important');
-            sv(c, 'overflow-wrap', 'normal', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t), 'important');
+            sv(c, 'overflow-wrap', 'normal', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t, c), 'important');
           } else {
             sv(c, 'white-space', 'normal', 'important'); sv(c, 'word-break', 'break-word', 'important');
-            sv(c, 'overflow-wrap', 'anywhere', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t), 'important');
+            sv(c, 'overflow-wrap', 'anywhere', 'important'); if (!_lbOwned) sv(c, 'line-height', __lbLh(t, c), 'important');
           }
           sv(c, 'font-size', _mm.fs, 'important');
           /* v3576 (Main 13:18): a size whose line box is one pixel taller than the label's own box reads as clipped on the
@@ -5828,7 +5893,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
               _fs2 = Math.max(9, Math.round((_fs2 - 0.5) * 10) / 10); sv(c, 'font-size', _fs2 + 'px', 'important'); _gd++; }
             if (_fs2 + 'px' !== _mm.fs) { _mm.fs = _fs2 + 'px'; _mm.ovf = 1; }
           } } catch (e) {}
-          c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t), ovf: _mm.ovf ? 1 : 0 }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
+          c.__scFit = { k: _ck, fs: _mm.fs, lh: __lbLh(t, c), ovf: _mm.ovf ? 1 : 0 }; /* v3577: the stored fit carries the Arabic line box, not a stale 1 */
           c.dataset.fitLb = '1';
           if (_mm.best < minUsed) minUsed = _mm.best;
           return;
@@ -5859,7 +5924,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           sv(c, 'white-space', 'nowrap', 'important');
           sv(c, 'word-break', 'normal', 'important');
           sv(c, 'overflow-wrap', 'normal', 'important');
-          sv(c, 'line-height', __lbLh(t), 'important');
+          sv(c, 'line-height', __lbLh(t, c), 'important');
           /* v3420: the size is decided from the canvas measurement only, never from the DOM this pass just wrote,
              so the same inputs always give the same value and the label cannot oscillate between two sizes */
           for (var g2 = 0; g2 < 10 && best > 7 && textW(t, best, cs) > lim - 2; g2++) { best -= 0.5; }
@@ -5923,7 +5988,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           sv(c, 'white-space', 'normal', 'important');
           sv(c, 'word-break', 'break-word', 'important');
           sv(c, 'overflow-wrap', 'anywhere', 'important');
-          sv(c, 'line-height', __lbLh(t), 'important');
+          sv(c, 'line-height', __lbLh(t, c), 'important');
           sv(c, 'font-size', best + 'px', 'important');
         }
         /* v3577 (Main 13:59): a row label was fitted down to 6.5 px in English while the same row read 11 px in Arabic. The
@@ -5931,9 +5996,9 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
            9 px is shortened, not shrunk. */
         try { if (c.closest && c.closest('.sc-st-lb') && best < 9) { best = 9; sv(c, 'font-size', '9px', 'important'); } } catch (e) {}
         if (best < minUsed) minUsed = best;
-        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t)) };
+        c.__scFit = { k: _ck, fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t, c)) };
         c.dataset.fitLb = '1'; /* v3429: fitLabels owns this label's size; the bar pass skips it */
-        if (_pinned) __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t)), lines: lines, best: best };
+        if (_pinned) __fitMem[_ck] = { fs: best + 'px', lh: (lines === 1 ? '1' : __lbLh(t, c)), lines: lines, best: best };
       });
     });
     if (minUsed < 99) window.__scFmtFont = minUsed;
@@ -6208,7 +6273,20 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         var _gpsBtn = document.querySelector('#scDock .sc-dk[data-i="6"]');
         /* v3520 (owner 20 Dec, speed): this ran on every format pass and wrote the same two values every time (80 of the
            226 style writes in a 10 s idle, measured). Same final values, written only when they are not already there. */
-        var _pinLb = function (el, k, v) { try { if (el.style.getPropertyValue(k) !== v || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important'); } catch (_) { } };
+        /* v4041 (Main 11:36, measured): this guard could never hold for `zoom`. Chrome stores zoom:1.0000 as "1", so
+           getPropertyValue('zoom') never equals '1.0000' and the pass wrote zoom:1.0000!important on every tick - 40
+           writes in 10 s on a still screen, each one invalidating style and layout (the 3.8 px / 3.2 px shake). The
+           comparison is now numeric for that value, and any value that is already there with !important is left alone. */
+        var _pinLb = function (el, k, v) {
+          try {
+            var _cur = el.style.getPropertyValue(k);
+            if (_cur !== '' && el.style.getPropertyPriority(k) === 'important') {
+              if (_cur === v) return;
+              if (k === 'zoom' && parseFloat(_cur) === parseFloat(v)) return;
+            }
+            el.style.setProperty(k, v, 'important');
+          } catch (_) { }
+        };
         var _unpinLb = function (el, k) { try { if (el.style.getPropertyValue(k) !== '') el.style.removeProperty(k); } catch (_) { } };
         /* top, not transform: fitLabels writes transform:none on every label child, so a transform here is undone. */
         if (_gpsBtn) { var _gl = _gpsBtn.querySelector('.sc-dk-lb') || _gpsBtn.querySelector('.lb'); if (_gl) { if (_gl.getAttribute('data-sc-ar-only') === '1') { _unpinLb(_gl, 'top'); _unpinLb(_gl, 'position'); } else { _pinLb(_gl, 'position', 'relative'); _pinLb(_gl, 'top', '-8px'); }
@@ -7000,10 +7078,12 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       if (document.documentElement.classList.contains('sc-qt-off')) {
         /* v3645: remember the height the bar had before it collapsed, so it can go straight back to it */
         if (!rb.dataset.scH0) { var _h0 = Math.round(rb.getBoundingClientRect().height); if (_h0 > 1) rb.dataset.scH0 = _h0 + 'px'; }
-        rb.style.setProperty('height', '0', 'important');
-        rb.style.setProperty('min-height', '0', 'important');
-        rb.style.setProperty('max-height', '0', 'important');
-        rb.style.setProperty('overflow', 'hidden', 'important');
+        /* v4041 (Main 11:54, measured): this branch wrote the same four values on every tick - 34 writes in 8 s on a still
+           screen, and the box pass wrote the bar's own height back on the same tick, so the two alternated 105 px <-> 0
+           and the bar repainted under a sub-pixel offset. Each value is written only when it is not already there; the
+           values themselves are the ones this branch always wrote. */
+        var _w = function (k, v) { try { if (rb.style.getPropertyValue(k) !== v || rb.style.getPropertyPriority(k) !== 'important') rb.style.setProperty(k, v, 'important'); } catch (_) { } };
+        _w('height', '0'); _w('min-height', '0'); _w('max-height', '0'); _w('overflow', 'hidden');
       } else {
         /* v3645 (measured: pressing #scFmtBotBtn painted the bar at 108 -> 1 -> 108 in one frame): removing the
            height left the bar with no height of its own, and a paint landed before the format pass wrote 108 px back.
@@ -7467,7 +7547,26 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
   function v3975Fit() {
     try {
       var IC = 12, GAP = 2, LH = 16, FS = 12;
-      var setIf = function (el, k, v) { try { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); } catch (e) { } };
+      /* v4041 (Main 11:54, measured): this ran 4 times a second for the life of the page and wrote line-height on labels
+         whose computed value was ALREADY the value it was writing - 80 writes in 10 s on a still screen, each one
+         invalidating style and layout and re-rasterising the text at a different sub-pixel offset (the 1 px shimmer).
+         The comparison is now numeric against the computed value for the properties that carry a length, so a write only
+         happens when the value on screen is really different. Values written are unchanged. */
+      var _numProps = { 'line-height': 1, 'font-size': 1, 'margin-top': 1, 'margin-bottom': 1, 'width': 1, 'height': 1, 'max-width': 1, 'max-height': 1 };
+      var setIf = function (el, k, v) {
+        try {
+          if (!el) return;
+          var cur = el.style.getPropertyValue(k);
+          if (cur === v && el.style.getPropertyPriority(k) === 'important') return;
+          if (_numProps[k]) {
+            var want = parseFloat(v); if (isFinite(want)) {
+              var now = parseFloat(cur !== '' ? cur : (window.getComputedStyle ? getComputedStyle(el)[k] : ''));
+              if (isFinite(now) && Math.abs(now - want) < 0.05) return;
+            }
+          }
+          el.style.setProperty(k, v, 'important');
+        } catch (e) { }
+      };
       var targets = [].slice.call(document.querySelectorAll('.fab-btn, .sc-dk, #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile'));
       for (var i = 0; i < targets.length; i++) {
         var b = targets[i];
@@ -7513,7 +7612,12 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           /* v3991 (Main 23:58): a label the unification pass owns (data-sc-unif) keeps ITS line box - this pass wrote
              16 px over its 12.15 px on every tick and the two alternated. The label's own size, place and wording are
              untouched; only this second writer on the line box stops. */
-          setIf(lb, 'line-height', LH + 'px'); setIf(lb, 'margin-top', GAP + 'px');
+          /* v4041 (Main 12:09, measured): for «إعادة رسم» this wrote 16 px and the branch below wrote 11 px on the SAME
+             label in the same pass, twice per tick - 30 writes in 15 s on a still screen and the label's line box flipping
+             16 <-> 11 (a 5 px jump). The label that gets the 11 px line keeps it; every other label is written as before. */
+          var _isRedraw = (b.textContent || '').replace(/\s+/g, ' ').trim() === 'إعادة رسم';
+          if (!_isRedraw) setIf(lb, 'line-height', LH + 'px');
+          setIf(lb, 'margin-top', GAP + 'px');
           /* the word goes to 12 wherever the button's inner box takes it; where it does not (measured, not guessed)
              the word keeps its own size and the case is recorded in data-v75nf for the report. */
           try {
@@ -7523,7 +7627,8 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
                1 px every tick - that is what jittered in this run, and why the write stays with the tiles only. */
             if (isTile) setIf(lb, 'font-size', FS + 'px');
             /* the line box and the gap are re-asserted after the size write so the other fitters cannot leave them short */
-            setIf(lb, 'line-height', LH + 'px'); setIf(lb, 'margin-top', GAP + 'px');
+            if (!_isRedraw) setIf(lb, 'line-height', LH + 'px');
+            setIf(lb, 'margin-top', GAP + 'px');
             /* v3975 (Main 12:47): «إعادة رسم» is the one label that does not fit on the 16 px line inside a 34 px button -
                measured on v3974 it wrapped/overlapped and read as «إعادة» alone. The word is 31 px at 9 px inside a 32 px
                inner box, so it does fit on ONE line; only the line box was too tall. This button gets a single nowrap line
@@ -7543,7 +7648,27 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       }
     } catch (e) { }
   }
-  try { window.SC_v3975Fit = v3975Fit; setInterval(v3975Fit, 250);
+  /* v4041 (Main 11:54): the pass ran every 250 ms whether or not anything it depends on had changed. It now runs only when
+     one of its inputs changed - the viewport, the layout mode classes, the entity count, the active tool, the language, or
+     the set of buttons/labels it can touch. An unchanged signature means an identical result, so the pass returns. */
+  var _v3975Sig = null;
+  var _v3975Guard = function () {
+    try {
+      var n = 0; try { n = document.querySelectorAll('.fab-btn, .sc-dk, #scTopbar .sc-tb, #scBtnSize, #scBtnColor, #scBtnText, #scHome button[data-n], #scHome .sc-home-tile').length; } catch (e) { }
+      var sig = innerWidth + 'x' + innerHeight + '|' + (document.body ? document.body.className : '') + '|' + (document.documentElement ? document.documentElement.className : '')
+        + '|' + ((typeof entities !== 'undefined' && entities) ? entities.length : -1) + '|' + (typeof activeTool !== 'undefined' ? activeTool : '')
+        + '|' + ((document.documentElement && document.documentElement.getAttribute('data-sc-lang')) || '') + '|' + n;
+      if (sig === _v3975Sig) return;
+      _v3975Sig = sig;
+    } catch (e) { }
+    v3975Fit();
+  };
+  try { window.SC_v3975Fit = _v3975Guard; setInterval(_v3975Guard, 250);
+    /* v4041: the older fitters finish on their own schedule (prop at 300/900/1600/2600/4000/6000 ms). The proportion pass
+       used to run every 250 ms and therefore re-asserted itself after them; with the signature guard it would stop before
+       they do and the settled look would differ. These two one-shot runs put it back where it always was - after the last
+       older fitter - so the settled screen is the one v4035 settled on. */
+    setTimeout(v3975Fit, 6500); setTimeout(v3975Fit, 9500);
     /* v3975 (measured 27 Dec 12:38): the 400 ms and 600 ms fitters (fitIconDown, row2Format, the dock fitter) write the old
        14.84 px icon back between this pass's timer ticks, so a 250 ms tick alone loses the race on the board and the icon
        flips 14.84 <-> 12. A frame callback runs after those timer callbacks and before the frame is painted, so the painted
@@ -7662,7 +7787,11 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
            pass here, so the picture on screen is exactly what it was - only the repeated write stops. The label's own
            size (9 px) is still written here, and the ladder that resizes it now leaves a label this pass owns alone. */
         var _inFit = !!(el.closest && (el.closest('.sc-dk') || el.closest('.sc-tb')));   /* the fab's own label pass keeps its line box here, exactly as before */
-        if (!_inFit) put(el, 'line-height', inRibbon ? '0px' : '12.15px');
+        /* v4043 (Main 12:47, measured): the GPS fab label is not a dock/ribbon label - its own pass (railOneLine) pins it to
+           line-height 1 (9 px). This line wrote 12.15 px over it, so the label's box flipped 9 -> 12.15 px, 3.16 px of
+           movement on a still board: the shake the owner sees. The fab's label keeps its own line box; nothing else changes. */
+        var _inFab = !!(el.closest && el.closest('#scFabGps'));
+        if (!_inFit && !_inFab) put(el, 'line-height', inRibbon ? '0px' : '12.15px');
       }
     } catch (e) { }
   }
@@ -7683,7 +7812,8 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           if (el.style.getPropertyValue('font-size') === '9px' && el.style.getPropertyPriority('font-size') === 'important') continue;
           if (!el.matches || !el.matches(SEL)) continue;
           put(el, 'font-size', '9px');
-          put(el, 'line-height', el.closest && el.closest('.top-ribbon') ? '0px' : '12.15px');
+          /* v4043: same rule here - the fab's own label pass owns that label's line box (line-height 1, 9 px). */
+          if (!(el.closest && el.closest('#scFabGps'))) put(el, 'line-height', el.closest && el.closest('.top-ribbon') ? '0px' : '12.15px');
         }
       });
       ['scDock', 'scTopbar'].forEach(function (id) { var n = document.getElementById(id); if (n) mo.observe(n, { attributes: true, attributeFilter: ['style'], subtree: true }); });
