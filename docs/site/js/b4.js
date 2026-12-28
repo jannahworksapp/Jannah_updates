@@ -1934,7 +1934,16 @@ window.SC_acadText = function (t) {
         /* v3889 (owner 25/12): a file rejected before anything was read leaves the board untouched, so the expensive
            restore is skipped - the message is unchanged, because the previous drawing really is still there. */
         const _bad = !!window.__scBadDwg; if (_bad) window.__scBadDwg = false;
-        const back = _bad ? true : (window.SC_restorePreImport() || !!alreadyKept);
+        /* v4061: the "kept" clause is only true when there really is a drawing left on the board. A refused file now
+           leaves nothing behind, so the line must not promise a drawing that is not there. */
+        const back = (_bad ? true : (window.SC_restorePreImport() || !!alreadyKept)) && (typeof entities === 'undefined' || entities.length > 0);
+        /* v4061 (Main 20:56): whatever refused the file, its name does not stay on a tab. Every failed import ends
+           here, so the open set is cleaned in this one place. */
+        try {
+            if (window.SC_forgetOpen && fileName) {
+                [fileName, String(fileName).replace(/\.dwg$/i, '')].forEach(function (x) { try { window.SC_forgetOpen(x); } catch (_) { } });
+            }
+        } catch (_) { }
         const m = SC_isAr()
             ? 'تعذّر استيراد الملف: لم يُقرأ أي عنصر.' + (back ? ' تم الاحتفاظ برسمتك السابقة.' : '')
             : 'The file could not be imported: no items were read.' + (back ? ' Your previous drawing was kept.' : '');
@@ -3109,7 +3118,39 @@ window.SC_acadText = function (t) {
             _dwgMark('worker:post');
             timer = setTimeout(() => { _dwgMark('worker:timeout'); bad(new Error('timed out after ' + (LIMIT / 1000) + ' s. This phone could not finish reading this file (size ' + Math.round(ab.byteLength / 1024) + ' KB). Use AutoCAD SAVEAS DXF, or send the DXF')); }, LIMIT);
             try { w = new Worker(new URL('js/dwgworker.js', document.baseURI).href, { type: 'module' }); } catch (e) { return bad(new Error('this phone browser cannot run the reader in the background (' + e.message + ')')); }
-            w.onmessage = ev => { const d = ev.data || {}; _dwgMark('worker:' + (d.stage || '?')); if (d.stage === 'done') ok(d.db); else if (d.stage === 'error') bad(new Error(d.msg)); else ui.stage(stageMsg(d.msg), d.stage); };
+            /* v4059 (Main 20:13): the result arrives in parts (see dwgworker.js). The board is opened only when EVERY part
+               is here and the counts add up; a missing part is asked for again once, and if it still does not arrive the
+               open fails with the app's own message - a board is never opened with half a drawing. */
+            let _dbAcc = null, _dbRetry = 0;
+            const _dbTry = function () {
+                if (!_dbAcc) return;
+                const A = _dbAcc;
+                let okAll = A.got === A.n;
+                for (let i = 0; i < A.n; i++) if (!A.parts[i]) okAll = false;
+                if (!okAll) {
+                    if (_dbRetry < 1) { _dbRetry++; try { w.postMessage({ resend: true }); } catch (_) { } _dwgMark('worker:resend'); return; }
+                    _dbAcc = null;
+                    bad(new Error('the reader could not hand the drawing over in one piece'));
+                    return;
+                }
+                const all = [];
+                for (let i = 0; i < A.n; i++) { const p = A.parts[i]; for (let k = 0; k < p.length; k++) all.push(p[k]); }
+                if (all.length !== A.total) { _dbAcc = null; bad(new Error('the reader returned ' + all.length + ' of ' + A.total + ' items')); return; }
+                const db = { tables: A.tables || {}, entities: all }; if (A.meta) db.meta = A.meta;
+                _dbAcc = null;
+                _dwgMark('worker:db:' + all.length);
+                ok(db);
+            };
+            w.onmessage = ev => {
+                const d = ev.data || {};
+                _dwgMark('worker:' + (d.stage || '?'));
+                if (d.stage === 'db0') { _dbAcc = { n: d.n, total: d.total, tables: d.tables, meta: d.meta, parts: new Array(d.n), got: 0 }; _dbRetry = 0; try { setTimeout(function () { if (_dbAcc) _dbTry(); }, 6000); } catch (_) { } return; }
+                if (d.stage === 'dbChunk') { if (_dbAcc && d.i >= 0 && d.i < _dbAcc.n && !_dbAcc.parts[d.i]) { _dbAcc.parts[d.i] = d.ents; _dbAcc.got++; } return; }
+                if (d.stage === 'dbEnd') { _dbTry(); return; }
+                if (d.stage === 'done') { const _dd = d.db || {}; const _n = (_dd.entities || []).length; if (d.total !== undefined && _n !== d.total) { bad(new Error('the reader returned ' + _n + ' of ' + d.total + ' items')); return; } ok(_dd); }
+                else if (d.stage === 'error') bad(new Error(d.msg));
+                else ui.stage(stageMsg(d.msg), d.stage);
+            };
             w.onerror = ev => bad(new Error('the reader stopped: ' + (ev && ev.message || 'worker error')));
             ui.stage(SC_isAr() ? 'جارٍ تجهيز القارئ' : 'Starting the reader', 'load');
             w.postMessage(Object.assign({ base: base, ab: ab }, xtra || {}), [ab]);
@@ -3267,6 +3308,45 @@ window.SC_acadText = function (t) {
                colour and place are untouched. */
             try { if (window.SC_msgStrip) window.SC_msgStrip((SC_isAr() ? '\u062c\u0627\u0631\u064d \u0641\u062a\u062d ' : 'OPENING: ') + (file && file.name ? file.name : '')); } catch (_) { }
             const ui = progressUI(nm);
+                /* v4061 (Main 20:56, the injected defect came back on v4060: the rebar pass failed, the base pass had
+                   already been added, and the board stayed open with 35,702 of 51,807 items plus the failure line):
+                   the rebar pass is now read BEFORE anything is added, and if it does not complete, nothing is added
+                   at all - no importDb, no items, no tab with the file's name, and the canvas is cleared. */
+                const _refuseIncomplete = function (_why) {
+                    try { window.__scRefused = String(_why || '') + '|' + (typeof window.SC_forgetOpen); } catch (_) { }
+                    _dwgMark('dwg:refuse:incomplete:' + _why);
+                    try { window.SC_dwgChunk = null; } catch (_) { }
+                    try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { }
+                    try { window.__scDwgFailCard = 1; } catch (_) { }
+                    try { window.__scRbPre = null; } catch (_) { }
+                    try { entities = []; if (typeof idTags !== 'undefined') idTags = []; if (typeof selectedIndices !== 'undefined') selectedIndices.clear(); } catch (_) { }
+                    try { window.__scPreImport = null; } catch (_) { }
+                    try { render(); } catch (_) { }
+                    /* the tab: the file's name comes out of the open set (both keys the strip reads) and out of the
+                       store, so the strip drops it on its own next tick - no tab carrying a drawing that is not here. */
+                    try {
+                        const _nm = nm || (file && file.name) || '';
+                        const _cand = [_nm, (file && file.name) || '', String(_nm).replace(/\.dwg$/i, '')].filter(Boolean);
+                        ['sc_open_dwgs', 'sc_open_tabs'].forEach(function (k) {
+                            try {
+                                const a = JSON.parse(localStorage.getItem(k) || '[]');
+                                const b2 = a.filter(function (x) { return _cand.indexOf(x) < 0; });
+                                if (b2.length !== a.length) localStorage.setItem(k, JSON.stringify(b2));
+                            } catch (_) { }
+                        });
+                        const _s = st();
+                        if (_s && _s.list) {
+                            _cand.forEach(function (x) { if (x && _s.list[x]) delete _s.list[x]; });
+                            if (_cand.indexOf(_s.current) >= 0) { const rest = Object.keys(_s.list); _s.current = rest.length ? rest[rest.length - 1] : null; }
+                            try { dwg().saveStore(_s); } catch (_) { }
+                        }
+                    } catch (_) { }
+                    try { if (window.SC_forgetOpen) { const _f = (file && file.name) || nm || ''; [ _f, String(_f).replace(/\.dwg$/i, '') ].filter(Boolean).forEach(function (x) { try { window.SC_forgetOpen(x); } catch (_) { } }); } } catch (_) { }
+                    try { if (window.SC_failedImport) window.SC_failedImport(file && file.name, false, true); } catch (_) { }
+                    try { ui.done('FAILED', 'The file could not be imported: no items were read. Your previous drawing was kept.', 'تعذّر استيراد الملف: لم يُقرأ أي عنصر. تم الاحتفاظ برسمتك السابقة.'); } catch (_) { }
+                    try { window.__scStampT = Date.now(); } catch (_) { }
+                };
+
             try {
                 const ab = await file.arrayBuffer(); _dwgMark('dwg:bytes:' + ab.byteLength);
                 /* v3889 (owner 25/12): a .dwg whose first bytes are not a real DWG header used to be handed to the reader
@@ -3297,7 +3377,7 @@ window.SC_acadText = function (t) {
                    Measured (env A, 3 interleaved pairs): the window after the last chunk 2943 -> 927 ms (-69%), full open
                    5423 -> 5419 ms (-0.1%, one core: the work moved, it did not shrink), file reads 4 -> 3. */
                 if (!_badHdr && !(_hit && _hitRbcr && _hitRbcr.length)) {
-                    try { _rbP = readInWorker(ab.slice(0), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function () { return null; }); } catch (_) { _rbP = null; }
+                    try { _rbP = readInWorker(ab.slice(0), { onCancel: null, stage: function () { }, done: function () { } }, { rbcrOnly: true }).catch(function (e) { return { __err: String((e && e.message) || e) }; }); } catch (_) { _rbP = null; }
                 }
                 if (_hit) { ui.stage('This file was read before - using the saved read', 'import'); db = _hit.db || _hit; }
                 else if (_badHdr) { db = { entities: [], tables: {} }; try { window.__scBadDwg = true; window.SC_importPending = false; } catch (_) { } }
@@ -3314,6 +3394,16 @@ window.SC_acadText = function (t) {
                     /* v3808: the rebar conversion is already running (started above, on the bytes we already had); _needRb
                        now only decides whether the report waits for it. */
                     if (!_needRb) { _rbP = null; }
+                    /* v4061: complete or refuse, and refuse BEFORE the board is touched. The two reads still overlap -
+                       the rebar read started with the bytes, and only its result is awaited here. */
+                    if (_needRb) {
+                        let _rbPre = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : (_rbP ? await _rbP : null);
+                        if (!_rbPre || _rbPre.__err || !(_rbPre.entities && _rbPre.entities.length)) {
+                            _refuseIncomplete((_rbPre && _rbPre.__err) || 'rebar pass returned nothing');
+                            return;
+                        }
+                        window.__scRbPre = _rbPre;
+                    }
                     if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { try { const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }, 4000); }
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
@@ -3345,12 +3435,23 @@ window.SC_acadText = function (t) {
                 const _noObjs = !((db && db.entities) || []).length;
                 // v191: rebar objects (RBCR_*) draw from graphics stored inside them. Second, separate pass: if it fails the rest of the drawing is already here and the report says so.
                 const rbKeys = Object.keys(rep.skipped).filter(k => /^UNK_RBCR/.test(k));
+                /* v4060 (Main 20:29, injected defect: a cut in the second pass opened a 35,702-item board out of 51,807
+                   with no resend and a skip count in the report): EVERY pass now completes 100% or the file is not
+                   opened at all. A missing part of the rebar pass is asked for again by readInWorker (one resend per
+                   part, then it rejects), and any rejection here ends in the app's own refusal line with the previous
+                   drawing restored - never in a board with part of the drawing missing. */
                 if (rbKeys.length) {
                     try {
                         ui.stage('Reading the rebar drawing stored in the file', 'convert');
                         /* v3505: the rebar graphics are a SECOND full read of the same file (2.7 s on the 12.7 MB board). They are kept
                            with the read, so opening the same file again does not read it a third time. */
-                        const rdb = (_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : ((_rbP && (await _rbP)) || await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true }));
+                        let rdb = window.__scRbPre || ((_hitRbcr && _hitRbcr.length) ? { entities: _hitRbcr } : ((_rbP && (await _rbP)) || await readInWorker(await file.arrayBuffer(), ui, { rbcrOnly: true })));
+                        window.__scRbPre = null;
+                        if (!rdb || rdb.__err || !(rdb.entities && rdb.entities.length)) {
+                            const _why = (rdb && rdb.__err) || 'the rebar pass returned nothing';
+                            _dwgMark('dwg:rebar:incomplete:' + _why);
+                            throw new Error('__incomplete:' + _why);
+                        }
                         if (!_hitRbcr && rdb && rdb.entities && rdb.entities.length) { _hitRbcr = rdb.entities; if (_ck) _dmark(_ck, _hitRbcr); try { _idbPut(_ck, db, file.size, (db.entities || []).length, _hitRbcr); } catch (_) { } }
                         /* v3810: the narrow reader hands back the layer HANDLE (the same id cadkit gives every layer), so the
                            name is resolved here from the layer table the first pass already read. Nothing else changes. */
@@ -3372,7 +3473,14 @@ window.SC_acadText = function (t) {
                             rep.notes.rbcrObjs = rdb.meta && rdb.meta.rbcr ? rdb.meta.rbcr.proxyEntities : rbKeys.length;
                             { const rm = rdb.meta && rdb.meta.rbcr; if (rm) { if (rm.bad) rep.notes.rbcrBad = rm.bad; if (rm.skip && Object.keys(rm.skip).length) rep.notes.rbcrSkip = rm.skip; if ((rm.bad || (rm.skip && Object.keys(rm.skip).length)) && window.SC_toast) { try { SC_toast('Some rebar graphics could not be drawn (' + (rm.bad || 0) + ' damaged, ' + Object.keys(rm.skip || {}).map(k => rm.skip[k] + ' ' + k).join(', ') + '). See the import report.', 9000); } catch (_) { } } } }
                         }
-                    } catch (e) { rep.notes.rbcrFail = String((e && e.message) || e); }
+                    } catch (e) {
+                        const _m = String((e && e.message) || e);
+                        if (/^__incomplete:/.test(_m)) {
+                            _refuseIncomplete(_m);
+                            return;
+                        }
+                        rep.notes.rbcrFail = _m;
+                    }
                 }
                 let added = entities.length - before;
                 /* v3405: the duplicate guard removes repeated items after the import, so the number the report prints must be
@@ -3754,6 +3862,21 @@ window.SC_acadText = function (t) {
     }
     function putOpen(a) { const u = (a || []).filter((n, i) => n && a.indexOf(n) === i); [LSO, TSO].forEach(k => { try { localStorage.setItem(k, JSON.stringify(u)); } catch (_) {} }); }
     function addOpen(n) { if (!n) return; const a = openList(); if (!a.includes(n)) { a.push(n); putOpen(a); } }
+    /* v4061 (Main 20:56): a drawing that was refused must not leave a tab behind. Same open set, same store, same
+       putOpen/saveStore the strip reads, so the strip drops the name on its own next tick. */
+    window.SC_forgetOpen = function (n) {
+        if (!n) return false;
+        try {
+            const a = openList().filter(function (x) { return x !== n; });
+            putOpen(a);
+            const s = D().store();
+            if (s && s.list && s.list[n]) delete s.list[n];
+            if (s && s.current === n) s.current = a.length ? a[a.length - 1] : null;
+            try { D().saveStore(s); } catch (_) { }
+            const t = document.getElementById('scDwgTabs'); if (t) t.__sig = '';
+            return true;
+        } catch (_) { return false; }
+    };
     function prune() { const s = D().store(); const a = openList().filter(n => s.list[n]); const c = s.current; if (c && s.list[c] && !a.includes(c)) a.push(c); putOpen(a); return a; }
     const say = t => { try { cmdPrompt.innerText = t; } catch (_) {} };
     const toast = (t, ms) => { if (window.SC_toast) window.SC_toast(t, ms || 4000); };

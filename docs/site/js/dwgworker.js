@@ -1,8 +1,30 @@
 // SurveyCAD Pro - DWG reader worker (v93). Runs libredwg (WebAssembly) OFF the main thread so the screen never freezes,
 // reports stages, and can be cancelled / timed out (the page terminates this worker).
 let lib = null, ck = null;
+/* v4059 (Main 20:13): the reader's result used to travel as ONE message - 51,807 entities, 10.5 MB of objects, and the
+   main thread paid ~680 ms to deserialize it inside a single 724 ms task (measured: the handler itself is 41.8 ms). It now
+   travels in 8 messages. Same objects, same fields, same order: the main thread concatenates the parts and only then calls
+   the import. A part that does not arrive is asked for again, and an incomplete set never opens a board. */
+let _lastDb = null;
+function postDb(db) {
+    _lastDb = db;
+    const list = (db && db.entities) || [];
+    const total = list.length;
+    const N = Math.max(1, Math.min(8, Math.ceil(total / 2000)));
+    self.postMessage({ stage: 'db0', n: N, total: total, tables: (db && db.tables) || {}, meta: (db && db.meta) || null });
+    let i = 0;
+    const step = function () {
+        if (i >= N) { self.postMessage({ stage: 'dbEnd', n: N, total: total }); return; }
+        const a = Math.floor(total * i / N), b = Math.floor(total * (i + 1) / N);
+        self.postMessage({ stage: 'dbChunk', i: i, n: N, a: a, b: b, ents: list.slice(a, b) });
+        i++;
+        setTimeout(step, 0);
+    };
+    step();
+}
 self.onmessage = async ev => {
     const d = ev.data || {};
+    if (d && d.resend) { try { if (_lastDb) postDb(_lastDb); } catch (_) { } return; }
     try {
         // v191: rebar (RBCR_*) drawing pass. Runs alone, AFTER the main drawing is already on the board, so a phone that runs out of memory here loses nothing.
         if (d.rbcrOnly) {
@@ -45,7 +67,7 @@ self.onmessage = async ev => {
                         const rb = await import(new URL('rbcr.js', self.location.href).href);
                         const rr = rb.rbcrFromRecords(recs, ad.aciHex);
                         try { lib.L.dwg_free(dw); } catch (_) { }
-                        self.postMessage({ stage: 'done', db: { tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: rr.entities, meta: { rbcr: { proxyEntities: rr.proxyEntities, prims: rr.prims, drawn: rr.entities.length, bad: rr.stats && rr.stats.bad, skip: rr.stats && rr.stats.skip, layerByHandle: 1 } } } });
+                        postDb({ tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: rr.entities, meta: { rbcr: { proxyEntities: rr.proxyEntities, prims: rr.prims, drawn: rr.entities.length, bad: rr.stats && rr.stats.bad, skip: rr.stats && rr.stats.skip, layerByHandle: 1 } } });
                         return;
                     }
                     try { lib.L.dwg_free(dw); } catch (_) { }
@@ -61,7 +83,7 @@ self.onmessage = async ev => {
             try { if (typeof self.SC_tol === 'undefined') self.SC_tol = { below: function (a, b) { return a < b; }, above: function (a, b) { return a > b; }, M: { TINY: 1e-12 } }; } catch (_) { }
             const rb = await import(new URL('rbcr.js', self.location.href).href);
             const r = rb.rbcrFromDxfBytes(dxf, ad.aciHex);
-            self.postMessage({ stage: 'done', db: { tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: r.entities, meta: { rbcr: { proxyEntities: r.proxyEntities, prims: r.prims, drawn: r.entities.length, bad: r.stats && r.stats.bad, skip: r.stats && r.stats.skip } } } });
+            postDb({ tables: { LAYER: { entries: [] }, BLOCK_RECORD: { entries: [] } }, entities: r.entities, meta: { rbcr: { proxyEntities: r.proxyEntities, prims: r.prims, drawn: r.entities.length, bad: r.stats && r.stats.bad, skip: r.stats && r.stats.skip } } });
             return;
         }
         // v155: primary reader = cadkit (MIT OR Apache-2.0). libredwg stays only as a fallback until removed.
@@ -107,7 +129,7 @@ self.onmessage = async ev => {
                     }
                 } catch (_) { }
                 const db = ck.toDb(j, extra);
-                if (db.entities.length || db.tables.BLOCK_RECORD.entries.length) { self.postMessage({ stage: 'done', db: db }); return; }
+                if (db.entities.length || db.tables.BLOCK_RECORD.entries.length) { postDb(db); return; }
             } catch (e) { if (!ck) ck = false; self.postMessage({ stage: 'load', msg: 'Using the backup DWG reader' }); }
         }
         if (!lib) {
@@ -122,6 +144,6 @@ self.onmessage = async ev => {
         if (!dw) throw new Error('the reader could not parse this DWG');
         self.postMessage({ stage: 'convert', msg: 'Converting drawing data' });
         const db = lib.L.convert(dw); try { lib.L.dwg_free(dw); } catch (_) {}
-        self.postMessage({ stage: 'done', db: db });
+        postDb(db);
     } catch (e) { self.postMessage({ stage: 'error', msg: String((e && e.message) || e) }); }
 };
