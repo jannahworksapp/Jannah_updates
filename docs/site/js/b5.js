@@ -1782,7 +1782,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4043';
+window.SC_VERSION = 'v4044';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4451,7 +4451,16 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
            carries the size this fitter gave it. Any change to any of them, or a size another writer put back, re-fits
            exactly as before. The value that ends up on screen is the first fit's, which is what the screen showed anyway. */
         {
-          var _boxSig = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + String(text || '').length;
+          /* v4044 (Main 13:01, measured): the cache key left the children out, so a label that gained its icon after the
+             first fit kept the one-line size for ever (measured 1 load in 5 settled at h 12.2 with the icon hidden - the
+             "icons disappeared" the owner reports). The key now carries the child count and every child's box, so a label
+             that gains, loses or resizes a child is fitted again. */
+          var _kidSig = el.children.length + ':';
+          for (var _kc = 0; _kc < el.children.length; _kc++) {
+            var _kr = el.children[_kc].getBoundingClientRect();
+            _kidSig += Math.round(_kr.width) + 'x' + Math.round(_kr.height) + ',';
+          }
+          var _boxSig = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + String(text || '').length + '@' + _kidSig;
           var _parSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + String(text || '').length;
           if (el.dataset.fitW === _boxSig && el.dataset.fitSig === _parSig && el.dataset.fitFs) {
             var _nowFs = parseFloat(getComputedStyle(nsBtn[0]).fontSize);
@@ -4480,7 +4489,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         }
         if (inDlg && over(el)) ns.forEach(n => n.style.setProperty('overflow-wrap', 'anywhere', 'important'));
         try { el.dataset.fitFs = String(parseFloat(getComputedStyle(nsBtn[0]).fontSize)); } catch (e) { }
-        el.dataset.fitK = k.toFixed(2); el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
+        el.dataset.fitK = k.toFixed(2); el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length + '@' + _kidSig;
         el.dataset.fitSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + text.length;
         el.dataset.fitDone = _done;
     }
@@ -7786,7 +7795,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
            this pass wrote 12.15 px over it on every tick and the two alternated for ever. The line box is left to that
            pass here, so the picture on screen is exactly what it was - only the repeated write stops. The label's own
            size (9 px) is still written here, and the ladder that resizes it now leaves a label this pass owns alone. */
-        var _inFit = !!(el.closest && (el.closest('.sc-dk') || el.closest('.sc-tb')));   /* the fab's own label pass keeps its line box here, exactly as before */
+        /* v4044 (Main 13:01, measured on v4035 vs v4043): the line box of the Color/Size/Text labels belongs to v3975Fit
+           (16 px, which is what v4035 settles on in 5/5 loads); this pass wrote 12.15 px over it and v4043 settled at
+           12.15 px instead of v4035's 16 px. Those three join the dock/ribbon labels: this pass leaves their line box alone. */
+        var _inFit = !!(el.closest && (el.closest('.sc-dk') || el.closest('.sc-tb') || el.closest('#scBtnColor') || el.closest('#scBtnSize') || el.closest('#scBtnText')));
         /* v4043 (Main 12:47, measured): the GPS fab label is not a dock/ribbon label - its own pass (railOneLine) pins it to
            line-height 1 (9 px). This line wrote 12.15 px over it, so the label's box flipped 9 -> 12.15 px, 3.16 px of
            movement on a still board: the shake the owner sees. The fab's label keeps its own line box; nothing else changes. */
@@ -7813,7 +7825,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           if (!el.matches || !el.matches(SEL)) continue;
           put(el, 'font-size', '9px');
           /* v4043: same rule here - the fab's own label pass owns that label's line box (line-height 1, 9 px). */
-          if (!(el.closest && el.closest('#scFabGps'))) put(el, 'line-height', el.closest && el.closest('.top-ribbon') ? '0px' : '12.15px');
+          if (!(el.closest && el.closest('#scFabGps')) && !(el.closest && (el.closest('#scBtnColor') || el.closest('#scBtnSize') || el.closest('#scBtnText')))) put(el, 'line-height', el.closest && el.closest('.top-ribbon') ? '0px' : '12.15px');
         }
       });
       ['scDock', 'scTopbar'].forEach(function (id) { var n = document.getElementById(id); if (n) mo.observe(n, { attributes: true, attributeFilter: ['style'], subtree: true }); });
@@ -8276,4 +8288,47 @@ window.SC_snapName = function (t) {
   document.addEventListener('click', function () { clearTimeout(window.__scArT); window.__scArT = setTimeout(swap, 350); }, true);
   document.addEventListener('change', function () { clearTimeout(window.__scArT); window.__scArT = setTimeout(swap, 350); }, true);
   window.SC_arOnly57 = swap;
+})();
+
+/* ===== v4044 (Main 13:35, measured): #hmSet (the Settings icon in the home header) sat outside the screen on 412 and 393 -
+   the row's content is 429.8 px (title 205.8 + four 46 px buttons + three 4 px gaps + 24 px padding) against a 412 or 393 px
+   row, so the last icon (RTL: the leftmost) hung off the edge (left -5.8 at 412, -24.8 at 393). The four buttons keep their
+   exact size and place and the gaps are untouched: the TITLE takes the space that is left, which is the same rule the app
+   already applies at 360 (title 136, everything inside). No fixed number: the width is computed from the live box, and only
+   when the last icon really is outside; nothing is written while it fits. Runs on load, resize and a language change. */
+(function () {
+  if (window.__scHmSetFit) return; window.__scHmSetFit = 1;
+  function fitHm() {
+    try {
+      var set = document.getElementById('hmSet'); if (!set) return;
+      var row = set.parentElement; if (!row) return;
+      var t = row.querySelector('.sc-hm-title');
+      if (!t) { var ks = [].slice.call(row.children).filter(function (c) { return c !== set && !/^hm/.test(c.id || ''); }); t = ks[0]; }
+      if (!t) return;
+      if (t.dataset.hmClamp) { t.style.removeProperty('max-width'); t.style.removeProperty('height'); delete t.dataset.hmClamp; }
+      var left = set.getBoundingClientRect().left;
+      if (left >= 0) return;
+      var tr = t.getBoundingClientRect(), tw = tr.width, th = tr.height;
+      /* the header row keeps the height it had: narrowing the title re-flows it into a shorter block and the row went
+         88 -> 68, which moves the whole home screen under it. The row's own height is held, so only the title's width
+         changes and the four icons stay exactly where they are (measured y 22 at 412). */
+      var rr = row.getBoundingClientRect();
+      row.style.setProperty('min-height', Math.round(rr.height) + 'px', 'important');
+      /* the title's own height is kept: narrowing it re-flowed its lines and the whole header row got shorter
+         (measured 88 -> 66 at 412), which moves everything under it. Only the width is given up, and the rest is clipped. */
+      t.style.setProperty('height', Math.round(th) + 'px', 'important');
+      t.style.setProperty('min-width', '0', 'important');
+      t.style.setProperty('flex', '0 1 auto', 'important');
+      t.style.setProperty('overflow', 'hidden', 'important');
+      t.style.setProperty('max-width', Math.max(0, Math.floor(tw - Math.ceil(-left) - 1)) + 'px', 'important');
+      t.dataset.hmClamp = '1';
+      var l2 = set.getBoundingClientRect().left;
+      if (l2 < 0) t.style.setProperty('max-width', Math.max(0, Math.floor(tw - Math.ceil(-left) - Math.ceil(-l2) - 2)) + 'px', 'important');
+    } catch (e) { }
+  }
+  window.SC_hmSetFit = fitHm;
+  setTimeout(fitHm, 300);
+  window.addEventListener('load', function () { setTimeout(fitHm, 200); setTimeout(fitHm, 1200); setTimeout(fitHm, 3500); });
+  window.addEventListener('resize', function () { setTimeout(fitHm, 60); });
+  try { new MutationObserver(function () { setTimeout(fitHm, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'class'] }); } catch (e) { }
 })();

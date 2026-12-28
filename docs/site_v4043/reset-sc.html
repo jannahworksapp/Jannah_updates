@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إصلاح نسخة JannahCAD / JannahCAD reset</title>
+<style>
+ html,body{margin:0;height:100%;background:#0a0e14;color:#e6edf3;font:16px/1.7 system-ui,sans-serif}
+ .box{max-width:520px;margin:0 auto;padding:28px 20px}
+ h1{font-size:20px;margin:0 0 12px;color:#ffd54f}
+ p{margin:0 0 10px}
+ .en{direction:ltr;text-align:left;color:#8b949e;font-size:14px}
+ .st{color:#3fb950;font-weight:bold}
+ #go{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:10px;background:#238636;color:#fff;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>إصلاح نسخة JannahCAD</h1>
+  <p>الصفحة دي بتشيل نسخة التطبيق القديمة المحفوظة على الجهاز وبتفتح أحدث نسخة من الشبكة. <b>رسوماتك المحفوظة مش بتتمس</b>.</p>
+  <p class="en">This page removes the old cached copy of JannahCAD on this device and opens the newest version from the network. <b>Your saved drawings are not touched.</b></p>
+  <p class="st" id="st">جارٍ التنظيف… / Cleaning…</p>
+  <a id="go" href="./index.html?u=" style="display:none">افتح التطبيق / Open the app</a>
+</div>
+<script>
+/* v3817 (Mando 24 Dec 14:08, via Main): a NARROW reset. It only touches this app:
+   - unregisters service workers whose scope is under /Jannah_updates/
+   - deletes only caches whose name starts with "sc-" (JannahCAD's own caches)
+   Anything else on jannahworksapp.github.io - other apps, their workers, their caches - is left exactly as it is.
+   Then it opens the app on a fresh URL so the browser goes to the network. */
+(function () {
+  var st = document.getElementById('st');
+  var say = function (t) { try { st.textContent = t; } catch (e) { } };
+  var go = function () {
+    var u = './index.html?u=' + Date.now();
+    try { document.getElementById('go').href = u; document.getElementById('go').style.display = 'inline-block'; } catch (e) { }
+    setTimeout(function () { try { location.replace(u); } catch (e) { } }, 900);
+  };
+  (async function () {
+    var killed = 0, cachesKilled = 0;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        for (var i = 0; i < regs.length; i++) {
+          var scope = (regs[i] && regs[i].scope) || '';
+          if (scope.indexOf('/Jannah_updates/') !== -1) { try { await regs[i].unregister(); killed++; } catch (e) { } }
+        }
+      }
+    } catch (e) { }
+    try {
+      if (window.caches && caches.keys) {
+        var keys = await caches.keys();
+        for (var k = 0; k < keys.length; k++) {
+          if (String(keys[k]).indexOf('sc-') === 0) { try { await caches.delete(keys[k]); cachesKilled++; } catch (e) { } }
+        }
+      }
+    } catch (e) { }
+    say('تم: ' + killed + ' خدمة قديمة اتشالت، ' + cachesKilled + ' كاش. جارٍ الفتح… / Done: ' + killed + ' worker(s), ' + cachesKilled + ' cache(s). Opening…');
+    go();
+  })();
+})();
+</script>
+</body>
+</html>
