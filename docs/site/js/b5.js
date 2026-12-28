@@ -1771,7 +1771,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4013';
+window.SC_VERSION = 'v4020';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -4393,12 +4393,38 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
         if (el.dataset.fitK && el.dataset.fitK !== '1.00' && ow === nw && !over(el)) { kids(el).forEach(n => { if (n.dataset && n.dataset.fitO !== undefined) { n.style.removeProperty('white-space'); n.style.removeProperty('letter-spacing'); n.style.removeProperty('font-size'); if (n.dataset.fitO) n.style.fontSize = n.dataset.fitO; delete n.dataset.fitO; } }); el.style.removeProperty('gap'); delete el.dataset.fitK; return; }
         // restore, then measure
         if (el.dataset.fitK) { kids(el).forEach(n => { if (n.dataset && n.dataset.fitO !== undefined) { n.style.removeProperty('white-space'); n.style.removeProperty('letter-spacing'); n.style.removeProperty('font-size'); if (n.dataset.fitO) n.style.fontSize = n.dataset.fitO; delete n.dataset.fitO; } }); el.querySelectorAll('svg,img').forEach(n => { if (n.dataset.fitIw !== undefined) { n.style.removeProperty('width'); n.style.removeProperty('height'); if (n.dataset.fitIw) n.style.width = n.dataset.fitIw; if (n.dataset.fitIh) n.style.height = n.dataset.fitIh; delete n.dataset.fitIw; delete n.dataset.fitIh; } }); delete el.dataset.fitK; }
+        /* v4019 (Main 04:47): the three property buttons are sized by CSS only (the media query in index.html). This pass must
+           not write any font-size on them at all - the shrink loop below writes an INLINE !important value, which beats a
+           stylesheet rule and produced a mixed row at 390/393 (12.1 / 8.1 / 12.1 measured). No write here means the CSS
+           value always wins, on every screen and on every load. */
+        if (el.id === 'scBtnColor' || el.id === 'scBtnSize' || el.id === 'scBtnText') {
+          el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
+          el.dataset.fitDone = _done;
+          return;
+        }
         if (!over(el)) { if (el.dataset.fitW !== nw) el.dataset.fitW = nw; return; }
         const ns = kids(el).filter(n => n.nodeType === 1 && (n === el || (n.childNodes.length && Array.prototype.some.call(n.childNodes, c => c.nodeType === 3 && c.textContent.trim()))));
         /* v3420: on the four right-column buttons the button's own font-size belongs to CSS (7.5 px, b5.js:605). The shrink loop
            wrote 3 px on it while the format pass wrote 7.5 px, so the button's line box flipped every 250 ms and the b inside it
            jumped 2.47 px. The b keeps its shrink (5.2 px, what the screen shows today); only the button itself is left to CSS. */
         const nsBtn = (el.closest && el.closest('#scRight')) ? ns.filter(n => n !== el) : ns;
+        /* v4014 (Main 04:25): the three property buttons take their size from ONE deterministic rule keyed on the button's
+           own box width - a layout constant (39 px on a 411 screen, 34 px on a 360 one) - never from a live text measurement.
+           The old path ran the shrink loop whenever over() happened to be true at the instant it measured, so the same
+           screen produced 12.1 px on some loads and 8.1 / 9 / 10.65 px on others (measured: 12.1 x3 + 10.65 x1 at 360).
+           Fixed mapping: box >= 38 px -> 12.1 px (the 411 design), box < 38 px -> 8.1 px (the 360 design). No loop, no
+           re-measure, no per-load variation. Box, place, order, colour and content are untouched. */
+        if (el.id === 'scBtnColor' || el.id === 'scBtnSize' || el.id === 'scBtnText') {
+          var _bw = Math.round(el.getBoundingClientRect().width);
+          var _narrow = (innerWidth <= 375) || (_bw < 38);
+          var _fx = _narrow ? 8.1 : 12.1;
+          nsBtn.forEach(function (n) { n.style.setProperty('font-size', _fx + 'px', 'important'); });
+          el.dataset.fitK = (_fx / 12.1).toFixed(2);
+          el.dataset.fitW = Math.round(el.clientWidth) + 'x' + Math.round(el.clientHeight) + '@' + text.length;
+          el.dataset.fitSig = ((el.parentElement && el.parentElement.clientWidth) || 0) + 'x' + innerWidth + '@' + text.length;
+          el.dataset.fitDone = _done;
+          return;
+        }
         const base = nsBtn.map(n => { const f = parseFloat(getComputedStyle(n).fontSize) || 12; if (n.dataset.fitO === undefined) n.dataset.fitO = n.style.fontSize || ''; return f; });
         const inDlg0 = !!(el.closest && el.closest('#universalModal,.sc-hm-dlg,.sc-hm-plus'));
         nsBtn.forEach(n => { if (n.dataset.fitN === undefined) n.dataset.fitN = '1'; n.style.setProperty('white-space', inDlg0 ? 'normal' : 'nowrap', 'important'); }); // v286 (Main 04:00): a dialog button wraps to two lines before anything shrinks
@@ -4473,7 +4499,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
                     var box = document.getElementById('scPropBtns');
                     if (box && box.style.getPropertyValue('width') !== W + 'px') {
                         box.style.setProperty('width', W + 'px', 'important'); box.style.setProperty('max-width', W + 'px', 'important');
-                        document.querySelectorAll('#scPropBtns > button').forEach(function (b) { b.style.setProperty('width', W + 'px', 'important'); b.style.setProperty('max-width', W + 'px', 'important'); });
+                        /* v4020 (Main 28/12 04:56): the three property buttons are no longer given an inline width/height. Measured 0 px difference: CSS/tabs.js already give 37 px at 390 and 39 px at 411, and this write's 50 px floor was the only source of the 50x37 box anomaly. The column box itself (#scPropBtns) keeps its width. */
                     }
                     /* v3424 (owner's rule: the majority value wins): the label size of a column button belongs to the v283 fit
                        (b5.js:3712/3718), which is what is on screen 65% of the time (8.1 px against this pass's 10 px). Writing
@@ -6672,7 +6698,11 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
    lines inside the same 40x40 tile and «DIST» stays one line, both inside the same button.
    ============================================================================ */
 (function () {
-  var SEL = '.fab-container .fab-btn .lb,#scBtnSize,#scBtnColor,#scBtnText';
+  /* v4015 (Main 04:29): the three property buttons are NOT clamped here any more. Their size is decided once by the
+     deterministic rule in fit() (12.1 px on a wide screen, 8.1 px on a narrow one); this pass raised anything under 9 px
+     back to 9 px and that second write is what made the same screen show 12.1 / 10.65 / 9 px on different loads
+     (traced: b5.js:6699 wrote 9px after fit() had written 8.1px). The LABELS inside them keep their 9 px floor. */
+  var SEL = '.fab-container .fab-btn .lb';
   function lab9() {
     try {
       var els = document.querySelectorAll(SEL);
