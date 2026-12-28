@@ -612,7 +612,10 @@
     const UF = { 1: [0.0254, 'inches'], 2: [0.3048, 'feet'], 3: [1609.344, 'miles'], 4: [0.001, 'millimetres'], 5: [0.01, 'centimetres'], 6: [1, 'metres'], 7: [1000, 'kilometres'], 10: [0.9144, 'yards'], 14: [0.1, 'decimetres'], 21: [1200 / 3937, 'US survey feet'] };
     window.SC_unitFactors = UF;
     const KEYS = { e: 1, n: 1, z: 1, radius: 1, h: 1 };
-    function sc(o, f) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => sc(x, f)); return; } Object.keys(o).forEach(k => { const v = o[k]; if (KEYS[k] && typeof v === 'number') o[k] = v * f; else if ((k === 'p1' || k === 'p2' || k === 'center' || k === 'pts') && v && typeof v === 'object') sc(v, f); }); }
+    /* v4062 (Main 22:09, item أ): the unit walk built an Object.keys() array for every object it visited - 51,854 of
+       them on the 12.7 MB board (measured 6,309 KB of garbage, and it is the 3rd biggest allocation site in the open).
+       for..in walks the same keys in the same order with no array. The multiplication and the values are untouched. */
+    function sc(o, f) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => sc(x, f)); return; } for (const k in o) { const v = o[k]; if (KEYS[k] && typeof v === 'number') o[k] = v * f; else if ((k === 'p1' || k === 'p2' || k === 'center' || k === 'pts') && v && typeof v === 'object') sc(v, f); } }
     window.SC_scaleEntitiesToMetres = function (list, f) { list.forEach(e => sc(e, f)); };
     const inner = window.parseDXF; if (typeof inner !== 'function') return;
     window.parseDXF = function (raw) {
@@ -1782,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4061';
+window.SC_VERSION = 'v4062';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
