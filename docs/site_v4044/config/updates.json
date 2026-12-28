@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v4044",
+  "releaseNotes": "إصلاح رسالة التراجع/الإعادة: نقطة التقاط معلّقة من غير أمر شغّال كانت بتمنع كتابة الرسالة في كل التراجعات والإعادات، وبقت بتتكتب زي العادي مع بقاء حماية الأمر الشغّال.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v4044"
+}

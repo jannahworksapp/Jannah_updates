@@ -3996,11 +3996,51 @@ window.SC_acadText = function (t) {
             }
         });
     };
+    /* v4051 (Main 16:26): a view change from a command (fit, wheel) is previewed INSIDE the canvas: the cached frame
+       __scOffCv - the same picture the pan gesture blits - is copied scaled and moved to the new view, so the canvas itself
+       shows the change on the next frame and the compositor is never asked to scale anything. The real frame is built once,
+       delayMs after the last movement, from the same code as before, and replaces the preview: the final picture is
+       identical. Returns false - and the caller renders immediately as it always did - when there is no cached frame that
+       matches the view being left. */
+    let _zblT = null;
+    window.SC_zoomBlit = function (oldS, oldOX, oldOY, delayMs) {
+        try {
+            if (!(oldS > 0) || !(scale > 0) || scale === oldS) return false;
+            const o = window.__scOffCv;
+            if (!o || !o.width) return false;
+            let pv = window.__scPrev;
+            const _same = !!(pv && pv.cv === o && window.__scOffS === pv.s && window.__scOffX === pv.ox && window.__scOffY === pv.oy);
+            if (!_same) {
+                if (Math.abs((window.__scOffS || 0) - oldS) > 1e-9 * Math.max(1, oldS)
+                    || Math.abs((window.__scOffX || 0) - oldOX) > 0.01 || Math.abs((window.__scOffY || 0) - oldOY) > 0.01) return false;
+                pv = window.__scPrev = { cv: o, s: oldS, ox: oldOX, oy: oldOY };
+            }
+            const d = window.SC_dpr || 1, k = scale / pv.s;
+            const dx = (offsetX - pv.ox * k) * d, dy = (offsetY - pv.oy * k) * d;
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(o, dx, dy, o.width * k, o.height * k);
+            ctx.restore();
+            window.__zoomVis = (window.__zoomVis || 0) + 1;
+            if (_zblT) clearTimeout(_zblT);
+            _zblT = setTimeout(function () {
+                _zblT = null;
+                window.__scPrev = null;
+                /* v4051: this frame is the SETTLED one. Without this the frame would be drawn at the coarse motion LOD and
+                   b1's 400 ms settle hook would arm a second full frame 430 ms later - two long tasks for one wheel step.
+                   The motion window is closed here and any armed settle frame is dropped, so exactly one frame runs. */
+                try { window.__scMotionAt = 0; if (window.__scSettleTimer) { clearTimeout(window.__scSettleTimer); window.__scSettleTimer = 0; } } catch (_) { }
+                try { window.SC_renderNow ? window.SC_renderNow() : base(); } catch (_) { }
+            }, (delayMs > 0 ? delayMs : 100));
+            return true;
+        } catch (_) { return false; }
+    };
     /* v3493: pinch-zoom preview. The mapping from the old view to the new one is an affine scale about the canvas centre
        plus a translation, which is exactly what a CSS transform does, so the compositor shows the zoom immediately.
        A real frame is rebuilt 200 ms after the last move. */
     let _zoomT = null;
-    window.SC_zoomVisual = function (oldS, oldOX, oldOY) {
+    window.SC_zoomVisual = function (oldS, oldOX, oldOY, delayMs) {
         try {
             if (!(oldS > 0) || !(scale > 0) || scale === oldS) return false;
             const dpr = window.SC_dpr || 1;
@@ -4017,7 +4057,7 @@ window.SC_acadText = function (t) {
                 _zoomT = null;
                 canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined;
                 try { window.SC_renderNow ? window.SC_renderNow() : base(); } catch (_) { }
-            }, 200);
+            }, (delayMs > 0 ? delayMs : 200));
             return true;
         } catch (_) { return false; }
     };

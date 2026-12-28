@@ -2258,10 +2258,15 @@ canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const wBefore = screenToWorld(e.clientX, e.clientY);
     const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const _ws0 = scale, _wox0 = offsetX, _woy0 = offsetY;
     scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * factor));
     const sAfter = worldToScreen(wBefore.e, wBefore.n);
     offsetX += (e.clientX - sAfter.x);
     offsetY += (e.clientY - sAfter.y);
+    /* v4051 (Main 16:26): the wheel shows the picture that is already drawn, scaled by the compositor, on the same step - and
+       the real frame lands once, 100 ms after the last step, from the same code. Zoom factor, view numbers and final frame
+       unchanged. */
+    try { if (window.SC_zoomBlit && window.SC_zoomBlit(_ws0, _wox0, _woy0, 100)) return; } catch (_) { }
     render();
 }, { passive: false });
 
@@ -2552,6 +2557,23 @@ function SC_drawHatch(ent, col) {
     ctx.restore();
 }
 function zoomExtents() {
+    const _zs0 = scale, _zox0 = offsetX, _zoy0 = offsetY; // v4051: the view the picture on screen was drawn at
+    /* v4051 (Main 16:34, measured): a repeat Zoom Extents still walked all 51,807 entities to rebuild the box array that
+       was already cached - 56 ms of the click before anything could be shown. The whole answer (scale + the two offsets)
+       is cached for the document, the canvas size and the visible band it was fitted into, and a hit returns it without
+       touching the entities. Same numbers, same fit: the pass and the fit box are untouched on a miss. */
+    const _visTop = (function () { try { const r = document.querySelector('.top-ribbon'); if (r) { const b = r.getBoundingClientRect(); if (b.bottom > 40 && b.bottom < height) return Math.round(b.bottom); } } catch (_) {} return T; })();
+    const _visBot = (function () { try { const tb = document.getElementById('scDwgTabs'); if (tb) { const r = tb.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } const ad = document.getElementById('scAdSlot'); if (ad) { const r = ad.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } } catch (_) {} return B; })();
+    const _fitKey = entities.length + ':' + (window.__entRev || 0) + ':' + width + ':' + height + ':' + _visTop + ':' + _visBot;
+    try {
+        const _fr = window.__fitRes;
+        if (_fr && _fr.k === _fitKey) {
+            scale = _fr.s; offsetX = _fr.ox; offsetY = _fr.oy;
+            if (window.SC_zoomBlit && window.SC_zoomBlit(_zs0, _zox0, _zoy0, 100)) return;
+            render(); return;
+        }
+    } catch (_) { }
+
     // v77: AutoCAD ZOOM Extents: every entity (points, lines, polylines, rects, circles, arcs, text, leaders) and ID tags,
     // fitted into the free drawing area (between the left column, the right dock and the top bar) with a small margin.
     let minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, hasData = false;
@@ -2658,10 +2680,14 @@ function zoomExtents() {
        of the top ribbon to the top of the drawing-tabs row - centre 411.5. On the owner's file the bounds centre sat at
        456.2, i.e. 44.7 px below the visible centre. Both edges are now MEASURED from the live elements (the same rule
        _ribBand() uses), never a fixed number. The scale, the fit box and the margins are untouched. */
-    const _visTop = (function () { try { const r = document.querySelector('.top-ribbon'); if (r) { const b = r.getBoundingClientRect(); if (b.bottom > 40 && b.bottom < height) return Math.round(b.bottom); } } catch (_) {} return T; })();
-    const _visBot = (function () { try { const tb = document.getElementById('scDwgTabs'); if (tb) { const r = tb.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } const ad = document.getElementById('scAdSlot'); if (ad) { const r = ad.getBoundingClientRect(); if (r.top > _visTop + 50 && r.top <= height) return Math.round(r.top); } } catch (_) {} return B; })();
     offsetX = width / 2 - ((minE + maxE) / 2) * scale;
     offsetY = (_visTop + _visBot) / 2 + ((minN + maxN) / 2) * scale;
+    try { window.__fitRes = { k: _fitKey, s: scale, ox: offsetX, oy: offsetY }; } catch (_) { }
+    /* v4051 (Main 16:26): the picture changes on screen IMMEDIATELY - the frame that is already drawn is scaled and
+       moved by the compositor to the new fit (the same preview the pinch has used since v3493) - and the real frame is built
+       once, 100 ms later, by the same code. The final picture is identical: the preview is the same canvas at the new view,
+       the real frame replaces it. Falls back to the old immediate render when there is nothing to preview. */
+    try { if (window.SC_zoomBlit && window.SC_zoomBlit(_zs0, _zox0, _zoy0, 100)) return; } catch (_) { }
     render();
 }
 
