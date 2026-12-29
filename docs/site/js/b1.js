@@ -547,7 +547,8 @@ function copyCoords() {
 }
 
 function saveHistory() {
-    try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) {} // v3757: the cached fit box is keyed on this
+    try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) {}
+    try { window.__scDirtySinceOpen = 1; } catch (_) { }   /* v4117: the device cache is only written after a real edit */ // v3757: the cached fit box is keyed on this
     /* v4083 (Main 08:09: the new line was recorded and never drawn, and «إعادة رسم» showed the same frame as before the
        drawing). The command-blit cache (js/b1.js v3922) is a copy of the CANVAS stamped with the item count at the time
        the copy is taken, not at the time the frame was drawn - so a recache that lands after a commit stamped the OLD
