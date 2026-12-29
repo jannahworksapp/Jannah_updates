@@ -57,8 +57,12 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 cmdPrompt.innerText = 'DIST 3D = ' + sd.toFixed(p) + ' ' + UL() + ' | dZ ' + fz(dz, 3) + ' | slope ' + fz(sl, 2) + '%. Pick 1st point for the next, or FINISH';
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
-                if (!putMark(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)')) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
-                cmdPrompt.innerText = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
+                if (!putMark(a, b, hd.toFixed(p) + ' ' + UL())) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL(), 'MEASURE-3D', '#ffd54f'); }
+                /* v4096: same removal as b4.js (the live copy of this file). Nothing new is written - the notice and the
+                   command line both show the plan-distance part of the same sentence. */
+                const _full = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
+                const _k = _full.indexOf('Plan distance');
+                cmdPrompt.innerText = _k >= 0 ? _full.slice(_k) : _full;
             }
             try { if (window.SC_toast) SC_toast(cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
             try { render(); } catch (_) {}

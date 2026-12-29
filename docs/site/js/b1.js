@@ -548,6 +548,12 @@ function copyCoords() {
 
 function saveHistory() {
     try { window.__entRev = (window.__entRev || 0) + 1; } catch (_) {} // v3757: the cached fit box is keyed on this
+    /* v4083 (Main 08:09: the new line was recorded and never drawn, and «إعادة رسم» showed the same frame as before the
+       drawing). The command-blit cache (js/b1.js v3922) is a copy of the CANVAS stamped with the item count at the time
+       the copy is taken, not at the time the frame was drawn - so a recache that lands after a commit stamped the OLD
+       picture with the NEW count, and every later frame blitted that stale picture back. Any edit invalidates the stamp:
+       the next command frame then draws the board instead of blitting. Nothing about the picture changes otherwise. */
+    try { window.__scCmdBlit = null; } catch (_) { }
     /* v3491: a snapshot no longer serialises the whole board. It keeps the entity LIST (a 25k-element array copy costs
        0.3 ms instead of 733 ms of JSON) and the objects are copied only when one is actually modified (SC_cow) or when
        the snapshot is restored. Same undo behaviour, a fraction of the cost. */
@@ -599,6 +605,16 @@ function SC_capHist(st) {
 function restoreSnap(s) {
     // v3491: a shallow snapshot is deep-copied on restore, so the restored objects are never shared with a later step
     const o = (typeof s === 'string') ? JSON.parse(s) : s;
+    /* v4070 (Main 07:23, measured: after REDO the count was 51807 and the canvas still showed the empty board - canvas
+       checksum identical to the blank frame). An undo/redo replaces the whole list, but the frame shortcuts in b4.js
+       still held the damage list of the PREVIOUS undo (__scDmgRestore, up to 2000 rects) and the append snapshot
+       (__scSnapEnts) of the frame before it, so redo was drawn as a clipped repair of a few rectangles instead of a
+       frame. A restore now drops both and bumps the entity revision, so the next frame is a normal full render - the
+       same path "الكل" / "إعادة رسم" take. Nothing about the drawing changes. */
+    try {
+        window.__scDmgRestore = null; window.__scSnapEnts = null; window.__scDmg = null;
+        window.__entRev = (window.__entRev || 0) + 1;
+    } catch (_) { }
     /* v3495: an undo/redo is a small change to a few entities, so the entities that differ between the current list and
        the restored one are recorded here; the damage-rect path repairs only their rectangles instead of the whole board. */
     try {
@@ -615,19 +631,27 @@ function restoreSnap(s) {
 }
 
 function undo() {
+    /* v4078 (Main 08:00, measured: an undo press in the first moments of a file opening could undo the import itself and
+       leave 0 items). While a file is opening the board is being replaced, so there is no step to undo - the press does
+       nothing and says so. The history is reset when the open finishes (js/b4.js), so nothing is lost. */
+    if (window.__scOpening) { window.__scHistNoop = 1; return; }
     if (undoStack.length === 0) return;
     redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
+    /* v4072 (Main 07:32): the frame must come back in this same press - see the forced-full-frame branch in js/b4.js. */
+    try { window.__scForceFull = 1; } catch (_) { }
     render();
 }
 
 function redo() {
+    if (window.__scOpening) { window.__scHistNoop = 1; return; }
     if (redoStack.length === 0) { /* v3745: nothing to redo must say so in Arabic, never the English command name */
         try { if (typeof cmdPrompt !== 'undefined' && cmdPrompt) cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0637\u0648\u0629 \u0644\u0644\u0625\u0639\u0627\u062f\u0629' : 'Nothing to redo'; } catch (e) { }
         return;
     }
     undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
+    try { window.__scForceFull = 1; } catch (_) { }
     render();
 }
 
@@ -1537,7 +1561,12 @@ function render() {
        cached picture plus that overlay - the same blit + scOverlayAfterBlit the gesture path already uses (v3901). Any
        difference at all - a committed entity, another tool, another selection, a moved view - falls through to the full
        frame exactly as before. No drawing code is new and nothing about the picture changes. */
-    if (!window.__scGesture && !window.__scSlicing) {
+    /* v4076 (Main 07:58, measured): with a command armed (one point picked) a redraw returned the CACHED picture plus the
+       overlay instead of drawing the board - 271,268 lit bytes against 386,290, stable across two redraws, and back to
+       386,290 the moment the command was cancelled. The same number came from SC_renderNow() (a direct base() call), which
+       is how the culprit was found: these two shortcuts live INSIDE base(). A caller that asks for a real frame now sets
+       __scNoBlit, and both shortcuts step aside for that frame - the picture is then drawn item by item as any full frame. */
+    if (!window.__scGesture && !window.__scSlicing && !window.__scNoBlit) {
         const _isCmd = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn);
         const _c = window.__scCmdBlit;
         const _o = window.__scOffCv;
@@ -1580,7 +1609,10 @@ function render() {
        on the 51,807-item board (measured). SC_paintSliced already paints a full frame as 8 bands on a hidden canvas and
        shows it in one copy (v3825, used by the import): same items, same order, same pixels, longest task divided by 8.
        Only frames inside a command burst (1.5 s after a command frame) take this path; everything else is unchanged. */
-    if (!window.__scGesture && !window.__scSlicing && window.SC_paintSliced && window.SC_isBig && window.SC_isBig()
+    /* v4088 (reproduced with a REAL tap): the frame after the first point of the line tool held 627-762 lit pixels instead
+       of 2,207 - a fraction of the board, i.e. some of the 8 bands of this sliced paint landed and the rest did not. A
+       command frame is now drawn as one full frame; the sliced painter stays for the import path that was built around it. */
+    if (false && !window.__scGesture && !window.__scSlicing && !window.__scNoBlit && window.SC_paintSliced && window.SC_isBig && window.SC_isBig()
         && window.__scCmdAt && (((window.performance && performance.now) ? performance.now() : Date.now()) - window.__scCmdAt) < 1500) {
         window.__scCmdAt = 0;
         try { window.SC_paintSliced(8); return; } catch (_) { }
@@ -2184,6 +2216,12 @@ window.__scScheduleSettle = function () {
     }, { passive: true, capture: true });
 });
 canvas.addEventListener('touchend', () => {
+/* v4090 (Main 08:31, D3 measured: after the FIRST tap the canvas stopped updating - the hash stayed 8a702936 through
+   ERASE, undo, Escape, «إعادة رسم» and a direct SC_renderNow, while entities went 51,807 -> 51,806 -> 51,807). Cause:
+   touchstart sets __scGesture = 1 ("nothing is drawn inside a gesture except the blit"), and only the settle path that
+   follows a MOVE clears it. A tap never moves, so the flag stayed 1 for the rest of the session and every later frame
+   took the gesture path. A tap ends the gesture here, so the next frame draws. */
+try { if (!window.__scGestureMove) window.__scGesture = 0; } catch (_) { }
 /* v3705 (Main 01:18, the owner's answer): a tap that does not complete ID POINT used to say nothing at all - the bar kept
    whatever the previous command had written there. The message is written only when ID POINT is the command running and the
    tap produced no mark; a normal pan, select or move never reaches it. */
@@ -2208,7 +2246,18 @@ function scIdPointNoMark() {
             idTags.push({ label: lbl, e: cursorWorld.e, n: cursorWorld.n, z: cursorWorld.z });
             cmdPrompt.innerText = 'ID PINNED (Use EDIT -> Delete to remove)'; }
         } else if (toolHandlers.has(activeTool)) {
+            /* v4080 (Main 07:58, D5 measured): a tap that commits an item must leave a frame that shows it. The frame that
+               followed the commit drew the board as it was before it (measured twice: count 51,808, picture 5eca5e75, and
+               «إعادة رسم» then drew a04b3d9e), because the command-frame shortcuts inside base() were still armed by the
+               running command. A tap that changes the item count asks for a real full frame. */
+            const _n0 = (typeof entities !== 'undefined') ? entities.length : -1;
             toolHandlers.get(activeTool)(cursorWorld);
+            /* v4081 (Main 07:58, D5): the frame that showed a committed line also carried the rubber band of the step that
+               had just ended - measured 391,415 lit bytes against 387,012 for the same board on the next frame, i.e. the
+               preview line and its distance label drawn one more time. The preview starts again from the new state on the
+               next move, so it is cleared with the step. */
+            try { window.__scPrevFrom = null; } catch (_) { }
+            try { if ((typeof entities !== 'undefined') && entities.length !== _n0) { window.__scForceFull = 1; window.__scNoBlit = 1; } } catch (_) { }
         }
         showCrosshair = false;
         activeSnap = null;

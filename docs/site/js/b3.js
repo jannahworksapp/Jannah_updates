@@ -3128,19 +3128,26 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         ['tbUndo', '↩️', 'Undo', 'تراجع', () => undo()],
         ['tbRedo', '↪️', 'Redo', 'إعادة', () => redo()],
         ['tbFit', '⤢', 'Zoom All', 'الكل', () => zoomExtents()],
-        ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { render(); say((function(){try{var l=(localStorage.getItem('sc_lang')||document.documentElement.getAttribute('data-sc-lang')||'');return /^ar/i.test(l)||document.documentElement.lang==='ar';}catch(e){return false;}})() ? 'تمت إعادة الرسم' : 'REDRAWN'); }]
+        ['tbRedraw', '🔄', 'Redraw', 'إعادة رسم', () => { /* v4073 (Main 07:45: «إعادة رسم» must always bring the drawing back): the redraw button takes the full-frame path, never a shortcut repair - measured: it returned 62e1c1d where the true full frame of the same board was 17ee5948. */ try { window.__scForceFull = 1; } catch (_) { } render(); say((function(){try{var l=(localStorage.getItem('sc_lang')||document.documentElement.getAttribute('data-sc-lang')||'');return /^ar/i.test(l)||document.documentElement.lang==='ar';}catch(e){return false;}})() ? 'تمت إعادة الرسم' : 'REDRAWN'); }]
     ];
     function sync() {
         const on = enabled(), rib = document.querySelector('.top-ribbon');
         if (!rib) return;
-        if (on && !bar) {
+        /* v4071 (Main 07:29, decision أ; Mando reported the row-2 icons missing): the six buttons in BTN are the whole of
+           #scTopbar and they ARE row 2 of the quick row - the format engine places them there (js/b5.js row-2 list). The bar
+           was built only when the "Top icon row" preference was on, so with that preference off the six buttons never
+           existed in the page at all and row 2 was laid out with the four that live elsewhere (GPS / colour / size / text) -
+           measured on 412: present = 4, the six absent from the DOM. The bar is now built and shown in both states, so the
+           same six buttons, in the same places, at the same size, in the same order, are there either way. The preference
+           still drives the body class below; nothing about the row itself changes. */
+        if (!bar) {
             bar = document.createElement('div'); bar.id = 'scTopbar';
             bar.innerHTML = BTN.map(b => '<button class="sc-tb" id="' + b[0] + '"><span class="sc-tb-ic">' + (window.SC_ic ? SC_ic(b[1], b[2]) : b[1]) + '</span><span class="sc-tb-lb">' + b[2] + ' ' + b[3] + '</span></button>').join('');
             rib.appendChild(bar);
             BTN.forEach(b => { document.getElementById(b[0]).onclick = b[4]; });
         }
         const spb0 = document.getElementById('scSaveProj'); if (spb0) spb0.remove();
-        if (bar) bar.style.display = on ? 'flex' : 'none';
+        if (bar) bar.style.display = 'flex';
         document.body.classList.toggle('sc-topbar', on);
         document.documentElement.style.setProperty('--sc-top', (rib.offsetHeight + (document.body.classList.contains('sc-dock') ? 48 : 0) + (window.SC_dy || 0)) + 'px');
     }

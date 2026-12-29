@@ -2701,6 +2701,10 @@ window.SC_acadText = function (t) {
         const rollbackHist = () => { try { while (typeof undoStack !== 'undefined' && undoStack && undoStack.length > u0) undoStack.pop(); window.SC_dirty = d0; } catch (_) {} };
         try { window.__scImportStarted = true; window.__scPickedAt = 0; } catch (_) { }
         say('OPENING: ' + file.name);
+        /* v4078 (Main 08:00): the import pushes a snapshot of the board as it was before the file, so an undo press in the
+           seconds between the start of the open and the reset at the OPENED line undid the import itself (measured: 51,807
+           -> 0). Undo/redo do nothing until the open reaches a terminal state. */
+        try { window.__scOpening = 1; } catch (_) { }
         const opT0 = Date.now(), opIv = setInterval(() => { try { const s = Math.floor((Date.now() - opT0) / 1000); if (s >= 2 && /^(OPENING:|جارٍ الفتح:)/.test(cmdPrompt.innerText)) cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && window.SC_lang() === 'ar')) ? 'جارٍ الفتح: ' : 'OPENING: ') + file.name + ' (' + s + 's)'; } catch (_) {} }, 1000);
         let how = 'handleFileImport';
         let ord0 = isText ? (o.order === 'auto' ? (detectOrder(txt, o.delim) || {}).order : ORD[o.order]) : null;
@@ -2812,6 +2816,12 @@ window.SC_acadText = function (t) {
             const _skNums = bi1.real.slice(0, 5).join(', ') + (bi1.real.length > 5 ? ' ...' : '');
             const tailSay = (badLines && bi1.names) ? String(tail).split(bi1.names).join(_skNums) : String(tail);
             window.__scPreImport = null;
+            /* v4070 (Main 07:23, measured: on a freshly opened 51807-item file one press of Undo took the board to 0 items
+               and the canvas went blank). The open path pushes a snapshot of the board as it was BEFORE the file, so that
+               pre-import state sat on the undo stack as if it were an edit. A successful open is the board's first state,
+               not an undoable step: the history starts empty, exactly as New Drawing and Restore already do. */
+            try { if (typeof undoStack !== 'undefined') undoStack = new Array(); if (typeof redoStack !== 'undefined') redoStack = new Array(); if (typeof refreshUndoChipGlobal === 'function') refreshUndoChipGlobal(); } catch (_) { }
+            try { window.__scOpening = 0; } catch (_) { }
             say(window.SC_isAr() ? ((String(L).split('\n').filter(function (x) { return /^\u062a\u0645 \u0627\u0644\u0641\u062a\u062d:/.test(x); })[0] || String(L).split('\n')[0]) + String(tailSay || '').replace(/ \| (\d+) duplicate line\(s\) skipped/g, function (m, x) { return ' | \u062a\u0645 \u062a\u062e\u0637\u064a ' + x + ' \u0633\u0637\u0631\u064b\u0627 \u0645\u0643\u0631\u0631\u064b\u0627'; })) : ('OPENED ' + nm + ((/\.[A-Za-z0-9]{1,6}$/.exec(file.name || '') || [''])[0]) + ': ' + (entities.length - before) + ((entities.length - before) === 1 ? ' item' : ' items') + (_uo ? ' (' + _uo + ')' : '') + tailSay));
             { const isAr2 = document.documentElement.getAttribute('data-sc-lang') === 'ar' || (window.SC_lang && SC_lang() === 'ar');
               window.SC_toast(isAr2 && lastReportAr ? lastReportAr : L, 7000, isAr2 ? undefined : (lastReportAr || undefined)); }
@@ -3336,6 +3346,7 @@ window.SC_acadText = function (t) {
                    the rebar pass is now read BEFORE anything is added, and if it does not complete, nothing is added
                    at all - no importDb, no items, no tab with the file's name, and the canvas is cleared. */
                 const _refuseIncomplete = function (_why) {
+                    try { window.__scOpening = 0; } catch (_) { }   /* v4078: a refused open is a terminal state - undo works again */
                     try { window.__scRefused = String(_why || '') + '|' + (typeof window.SC_forgetOpen); } catch (_) { }
                     _dwgMark('dwg:refuse:incomplete:' + _why);
                     try { window.SC_dwgChunk = null; } catch (_) { }
@@ -3434,12 +3445,20 @@ window.SC_acadText = function (t) {
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
                 _dwgMark('dwg:import:start:' + ((db && db.entities) || []).length + ' tables=' + (db && db.tables ? Object.keys(db.tables).join('/') : 'none'));
-                saveHistory(); const before = entities.length; let rep;
+                /* v4082 (Main 08:04, the reviewer read it in the code): the open pushed a snapshot of the board as it was
+                   before the file, so the OPEN itself sat on the undo stack as a step whose item count was 0 - one press
+                   then reported «تم التراجع: 0 عنصر» while it wiped 51,807 items. An open is not an undoable edit: the
+                   stack is left untouched (only the redo side is dropped, because a new file invalidates it) and the
+                   history is reset at the OPENED line. A failed import rolls back with entities.splice(before) and
+                   rollbackHist(), neither of which needs that snapshot. */
+                try { window.__entRev = (window.__entRev || 0) + 1; if (typeof redoStack !== 'undefined') redoStack = new Array(); } catch (_) { }
+                const before = entities.length; let rep;
                 try { rep = await importDb(db, nm); }
                 catch (_ie) {
                     /* (Main 27 Dec 05:06) whatever the reader hands back, a failure inside the build must end in the app's
                        own refusal line and a normal interface - never in a card that stays open. */
                     _dwgMark('dwg:import:throw:' + (_ie && _ie.message));
+                    try { window.__scOpening = 0; } catch (_) { }
                     try { window.SC_dwgChunk = null; } catch (_) { }
                     try { if (window.SC_msgStripHide) window.SC_msgStripHide(); } catch (_) { }
                     try { if (window.SC_goPan) window.SC_goPan(); } catch (_) { }
@@ -4077,7 +4096,9 @@ window.SC_acadText = function (t) {
     const base = window.render;
     if (typeof base !== 'function') return;
     let pending = false, inside = false;
-    window.SC_renderNow = function () { pending = false; inside = true; try { return base.apply(this, arguments); } finally { inside = false; } };
+    /* v4076: a caller asking for a real frame must get one - the command blit and the sliced paint inside base() step
+       aside (see js/b1.js). Without this «إعادة رسم» returned the cached picture while a command was armed. */
+    window.SC_renderNow = function () { pending = false; inside = true; window.__scNoBlit = 1; try { return base.apply(this, arguments); } finally { inside = false; window.__scNoBlit = 0; } };
     /* v3491: a pan only translates the picture. The frame that was drawn last is kept, and a render that changes nothing
        but the view offsets is that frame moved by one drawImage, instead of drawing every entity again. Anything else
        (a crosshair, a step point, a grip drag, a new or changed entity) changes the signature and gets a full frame.
@@ -4230,6 +4251,14 @@ window.SC_acadText = function (t) {
     const _scrRect = (bb) => { if (!bb) return null; const a = worldToScreen(bb.x0, bb.y0), b = worldToScreen(bb.x1, bb.y1);
         return { x0: Math.min(a.x, b.x) - 20, y0: Math.min(a.y, b.y) - 20, x1: Math.max(a.x, b.x) + 20, y1: Math.max(a.y, b.y) + 20 }; };
     const _smallDiff = function () {
+        /* v4075 (Main 07:53, D6 measured with the app's own move tool on 51,807 items): the rectangle repair does not
+           reproduce a full frame. After a real move the repaired frame held 356,424 lit bytes against 387,013 for the
+           same board after «إعادة رسم»; with the repair rect corrected to world coordinates the count matched but the
+           pixels still differed (1fd336ea vs 3d3dc4a4), because a stroke that crosses the clip edge is only redrawn
+           inside it. A frame the user sees after an edit must be the same picture a redraw gives, so an edit now draws a
+           full frame. The append path (new items drawn over a frame that is already correct) and the pan/zoom transform
+           paths are untouched - the real line tool measured identical before and after this change (a04b3d9e both). */
+        return null;
         try { const rr = window.__scDmgRestore; if (rr && rr.length) { window.__scDmgRestore = null; return rr; } } catch (_) { }
         const prev = window.__scSnapEnts;
         if (!prev || !prev.length) return null;
@@ -4240,9 +4269,11 @@ window.SC_acadText = function (t) {
             return out;
         }
         if (entities.length < prev.length) {
-            const set = new Set(entities);
-            for (let i = 0; i < prev.length; i++) if (!set.has(prev[i])) { out.push([prev[i], null]); if (out.length > 2000) return null; }
-            return out.length ? out : null;
+            /* v4073 (Main 07:45, measured): a delete was repaired inside the removed item's own rectangle, and the frame
+               that came out was not the board - 373,951 lit bytes against 386,290 for the same 51,806 items, and the true
+               full frame of that state was 386,290 (3f955262). A frame that adds or removes items changes the whole
+               composition, so it is drawn in full; the rectangle repair stays for in-place edits of one or two items. */
+            return null;
         }
         return null;
     };
@@ -4260,7 +4291,16 @@ window.SC_acadText = function (t) {
             ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
             const _r0 = x0 - 20, _n0 = y0 - 20, _r1 = x1 + 20, _n1 = y1 + 20;
             const _sx = worldToScreen(_r0, _n1), _sx2 = worldToScreen(_r1, _n0);
-            window.__scClipRect = { x0: Math.min(_sx.x, _sx2.x), y0: Math.min(_sx.y, _sx2.y), x1: Math.max(_sx.x, _sx2.x), y1: Math.max(_sx.y, _sx2.y) };
+            /* v4074 (Main 07:53, D6 measured with the app's own move tool): the repair rect was built by feeding SCREEN
+               coordinates into worldToScreen and the draw loop compares __scClipRect against each entity's WORLD box
+               (js/b1.js bbOf), so the rect it produced did not describe the cleared area and items inside it were skipped -
+               measured after a real move: the instant frame held 356,424 lit bytes against 387,013 for the same board after
+               «إعادة رسم». The rect is now the world rectangle of the cleared screen area, from screenToWorld. */
+            let _wr0, _wr1;
+            try { _wr0 = screenToWorld(x0, y0); _wr1 = screenToWorld(x1, y1); } catch (_) { _wr0 = null; }
+            window.__scClipRect = _wr0
+                ? { x0: Math.min(_wr0.e, _wr1.e), y0: Math.min(_wr0.n, _wr1.n), x1: Math.max(_wr0.e, _wr1.e), y1: Math.max(_wr0.n, _wr1.n) }
+                : { x0: Math.min(_sx.x, _sx2.x), y0: Math.min(_sx.y, _sx2.y), x1: Math.max(_sx.x, _sx2.x), y1: Math.max(_sx.y, _sx2.y) };
             try { base(); } finally { window.__scClipRect = null; }
             ctx.restore();
             window.__clipN = (window.__clipN || 0) + 1;
@@ -4268,13 +4308,48 @@ window.SC_acadText = function (t) {
             return true;
         } catch (_) { try { ctx.restore(); } catch (_) { } return false; }
     };
+    /* v4089 (Main 08:25, D3 measured: a selected item's blue grip stayed on the canvas through ERASE, undo, «إعادة رسم» and
+       a direct full render). render() draws the new frame OVER the canvas without clearing it (js/b1.js v3827 says so), and
+       the grip overlay is drawn on top of base() - so anything drawn by an overlay outlives the frame that drew it. A real
+       full frame now clears first, which is what "full frame" has to mean: the picture is exactly the board plus the
+       overlays of this frame. */
+    const _clearCanvas = function () {
+        try { const _g = window.__scGesture; window.__scGesture = 0; try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } finally { window.__scGesture = _g; } } catch (_) { }
+    };
     const wrapped = function () {
         /* v4056 (Main 18:24): while a file is being built, nothing on the board can be seen except the last frame the build
            will draw, so no frame is drawn at all - not by the chunk hook, not by a timer, not by a UI tick. The flag is set
            and cleared around the build in importDb. */
         if (window.__scBuilding) return;
-        if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) return base.apply(this, arguments);
-        if (pending) return;
+        /* v4072 (Main 07:32, defect 3, measured): undo/redo after a delete restored the count but the item was not on the
+           screen - the undo frame measured 350,694 ink bytes against 386,290 for the same board, and only «إعادة رسم» put
+           it back. An undo/redo changes the whole list, so it must repaint the whole frame in the same press: the append,
+           clipped-repair and translated-snapshot shortcuts are skipped for that one frame and the frame is drawn exactly as
+           the else-branch below draws it, with the same snapshot bookkeeping so the next frame is still correct. */
+        if (window.__scForceFull) {
+            window.__scForceFull = 0;
+            inside = true;
+            try {
+                if (canvas.style.transform) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; }
+                window.__scNoBlit = 1;
+                _clearCanvas();
+                try { base(); } finally { window.__scNoBlit = 0; }
+                try { window.__scSnapEnts = entities.slice(); } catch (_) { }
+                _lastFullSig = _sig();
+                if (_snapTimer) clearTimeout(_snapTimer);
+                _snapTimer = setTimeout(function () { _snapTimer = null; _takeSnap(); }, 0);
+            } catch (e) { try { console.error(e); } catch (_) { } } finally { inside = false; }
+            return;
+        }
+        if (inside || !(typeof entities !== 'undefined' && entities.length > 3000)) {
+            /* v4084: a commit frame must not be served by a cached picture either - see js/b1.js (the tap sets __scNoBlit). */
+            try { return base.apply(this, arguments); } finally { window.__scNoBlit = 0; }
+        }
+        /* v4079 (Main 07:58, D5 measured): a frame requested while one was already queued was DROPPED, so the frame that
+           showed a just-committed line never ran - the count was 51,808 and the picture was still the one from before the
+           commit (5eca5e75 both runs), until «إعادة رسم» drew it (a04b3d9e). The request is now remembered and the queued
+           frame draws once more when it is done, so a change can never be left unpainted. */
+        if (pending) { window.__scRenderAgain = 1; return; }
         pending = true;
         requestAnimationFrame(() => {
             if (!pending) return; pending = false; inside = true;
@@ -4314,6 +4389,7 @@ window.SC_acadText = function (t) {
                 } else {
                     if (canvas.style.transform) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; }
                     window.__fullN = (window.__fullN || 0) + 1;
+                    _clearCanvas();   /* v4089: a full frame is a full frame - no overlay from an earlier frame can survive it */
                     window.__fullWhy = !_snapSig ? 'nosnap' : (sg !== _snapSig ? 'sig' : (_snapS !== scale ? 'scale' : 'off'));
                     if (sg && _snapSig && sg !== _snapSig) { window.__sigA = sg; window.__sigB = _snapSig; }
                     base();
@@ -4332,7 +4408,8 @@ window.SC_acadText = function (t) {
                     if (_snapTimer) clearTimeout(_snapTimer);
                     _snapTimer = setTimeout(function () { _snapTimer = null; _takeSnap(); }, _sameSig ? 0 : 450);
                 }
-            } catch (e) { console.error(e); } finally { inside = false; }
+            } catch (e) { console.error(e); } finally { inside = false; window.__scNoBlit = 0; }
+            if (window.__scRenderAgain) { window.__scRenderAgain = 0; try { wrapped(); } catch (_) { } }
         });
     };
     try { render = wrapped; } catch (_) {}
@@ -5130,9 +5207,18 @@ window.SC_acadText = function (t) {
                    still keeps its own message, exactly as before. */
                 const picking = (typeof stepPoints !== 'undefined' && stepPoints.length > 0)
                     && !(typeof activeTool === 'undefined' || activeTool === 'select' || activeTool === 'pan');
+                /* v4070 (Main 07:23): with nothing on the stack undo/redo change nothing, so the state line ("0 items")
+                   was a second, wrong answer. The press says there is no step instead. */
+                let _n0 = (name === 'undo') ? ((typeof undoStack !== 'undefined' && undoStack) ? undoStack.length : 0)
+                                              : ((typeof redoStack !== 'undefined' && redoStack) ? redoStack.length : 0);
+                if (window.__scOpening) _n0 = 0;   /* v4078: a file is opening - the press is a no-op and says so */
                 const r = o.apply(this, arguments);
                 try {
-                    if (!picking) {
+                    if (!picking && _n0 === 0) {
+                        const _ar0 = !!(window.SC_lang && SC_lang() === 'ar');
+                        cmdPrompt.innerText = _ar0 ? (name === 'undo' ? 'لا توجد خطوة للتراجع' : 'لا توجد خطوة للإعادة')
+                                                   : (name === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
+                    } else if (!picking) {
                         const n = entities.length, pts = entities.filter(e => e.type === 'point').length, ar = !!(window.SC_lang && SC_lang() === 'ar');
                         cmdPrompt.innerText = ar ? ((name === 'undo' ? 'تم التراجع' : 'تمت الإعادة') + ': ' + n + ' عنصر (' + pts + ' نقطة)')
                             : ((name === 'undo' ? 'UNDO' : 'REDO') + ': ' + n + (n === 1 ? ' item' : ' items') + ' (' + pts + (pts === 1 ? ' point' : ' points') + ')');
@@ -5190,6 +5276,7 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
             return bd <= tol ? bz : undefined;
         };
         return function (pt) {
+            try { window.__scD3Toast = ''; } catch (_) { }   /* v4095: the shortened notice belongs to one measurement only */
             stepPoints.push({ e: pt.e, n: pt.n, z: zAt(pt) });
             const T = kind === '2d' ? 'DIST 2D' : 'DIST 3D (SLOPE)';
             if (stepPoints.length === 1) { cmdPrompt.innerText = T + ' [2/2]: Pick 2nd point'; return; }
@@ -5206,19 +5293,36 @@ const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' }
                 cmdPrompt.innerText = 'DIST 3D = ' + sd.toFixed(p) + ' ' + UL() + ' | dZ ' + fz(dz, 3) + ' | slope ' + fz(sl, 2) + '%. Pick 1st point for the next, or FINISH';
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
-                if (!putMark(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)')) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL() + '  (Z missing)', 'MEASURE-3D', '#ffd54f'); }
+                try { window.__scD3Toast = ''; } catch (_) { }
+                if (!putMark(a, b, hd.toFixed(p) + ' ' + UL())) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL(), 'MEASURE-3D', '#ffd54f'); }
                 /* v3952 (Main 27 Dec 02:48): the Arabic branch was written by hand here, so the two words it builds
                    around the numbers - the point that has no Z, and the unit - stayed English ("... غير موجود عند
                    the 2nd point ... المسافة الأفقية 258.227 m"). The sentence is now built once, in English, and the
                    Arabic comes from the same rule table 2D already goes through (the DIST 3D Z-missing rule in this
                    file: 'both points' -> النقطتين, 'm' -> م). No new wording: if the table has no answer the previous
                    Arabic sentence is used exactly as it was. English mode is untouched. */
+                /* v4095 (owner order via Main 09:09, "شيلها"): the sentence that says a point has no Z is removed from the
+                   notice the user sees above the command bar. The number and its unit stay exactly as they were - the text
+                   kept is the plan-distance part of the same sentence, cut out of it (no new wording), and the command
+                   line itself is untouched. */
                 const _d3en = 'DIST 3D: Z is missing at ' + which + '. Slope distance, dZ and slope % not computed. Plan distance ' + hd.toFixed(p) + ' ' + UL();
                 let _d3ar = ''; try { _d3ar = (window.SC_arPromptB4 ? window.SC_arPromptB4(_d3en) : '') || ''; } catch (_) { }
                 if (!_d3ar) _d3ar = 'مسافة مائلة: المنسوب Z غير موجود عند ' + which + '. المسافة المائلة وفرق المنسوب والنسبة لم تُحسب. المسافة الأفقية ' + hd.toFixed(p) + ' ' + UL();
-                cmdPrompt.innerText = window.SC_one(_d3ar, _d3en);
+                /* v4096 (Main 09:13, owner order 07:19 "احذف جملة Z missing خالص" = from every place): the command line
+                   now shows exactly the same words the notice shows - the plan-distance part cut out of the same sentence,
+                   no new wording, number and unit untouched. The language is picked by the same SC_one() the app already
+                   uses, so both surfaces can never disagree. */
+                const _shown = window.SC_one(_d3ar, _d3en);
+                let _short = _shown;
+                try {
+                    let _k = _shown.indexOf('\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0623\u0641\u0642\u064a\u0629');
+                    if (_k < 0) _k = _shown.indexOf('Plan distance');
+                    if (_k >= 0) _short = _shown.slice(_k);
+                } catch (_) { }
+                window.__scD3Toast = _short;
+                cmdPrompt.innerText = _short;
             }
-            try { if (window.SC_toast) SC_toast(cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
+            try { if (window.SC_toast) SC_toast(window.__scD3Toast || cmdPrompt.innerText.replace(/\. Pick 1st point.*$/, ''), 7000); } catch (_) {}
             try { render(); } catch (_) {}
         };
     }
