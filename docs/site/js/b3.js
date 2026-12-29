@@ -4093,6 +4093,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     render = function () { baseRenderTS(); drawSelOverlay(); };
     /* blit the cached base frame and repaint only the overlay; false when there is no usable cache */
     window.SC_selRectBlit = function () {
+        if (window.__scOffStale && window._scRecache) { try { window._scRecache(); } catch (_) { } }   /* v4127: refresh first */
         const o = window.__scOffCv;
         /* the cached frame is only usable at the view it was taken at: same scale AND same offset, otherwise the blit
            would show a picture shifted by the difference (measured: 34,795 pixels of a 411x937 canvas). */

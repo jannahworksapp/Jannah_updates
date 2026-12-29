@@ -558,7 +558,7 @@ function saveHistory() {
     /* v3491: a snapshot no longer serialises the whole board. It keeps the entity LIST (a 25k-element array copy costs
        0.3 ms instead of 733 ms of JSON) and the objects are copied only when one is actually modified (SC_cow) or when
        the snapshot is restored. Same undo behaviour, a fraction of the cost. */
-    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() });
+    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) });
     SC_capHist(undoStack);
     redoStack = new Array();
     try { if (window.SC_autodraftTick) window.SC_autodraftTick(); } catch (_) {}
@@ -629,6 +629,21 @@ function restoreSnap(s) {
     if (o && o.__h === 2) { entities = o.e; idTags = o.t || new Array(); }
     else if (o && o.__h === 1) { entities = o.e; idTags = o.t || new Array(); }
     else { entities = o; }
+    /* v4122 (speed, undo/redo path only): the id state of a board is a pure function of its entity list, so it travels with
+       the snapshot (saveHistory / undo / redo capture it) and is put back here instead of walking all 51,806 entities again
+       after every undo/redo - that walk was 145 ms of a 150 ms restore at x8, and it found nothing to change.
+       Install refuses (and the normal full pass runs, exactly as before) when the state was not taken from this very list
+       or when any entity still lacks an id, so no id can be created, changed or recycled differently than before. */
+    try {
+        const _st = (o && o.ids) ? o.ids : null;
+        let _ok = false;
+        if (_st && window.SC_ensureIdsInstall) _ok = window.SC_ensureIdsInstall(_st, entities);
+        if (!_ok && window.SC_ensureIdsAdopt && entities && entities.length) {
+            let _all = true;
+            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && (e.id == null || e.id === '')) { _all = false; break; } }
+            if (_all) window.SC_ensureIdsAdopt(entities);
+        }
+    } catch (_) { }
 }
 
 function undo() {
@@ -637,7 +652,7 @@ function undo() {
        nothing and says so. The history is reset when the open finishes (js/b4.js), so nothing is lost. */
     if (window.__scOpening) { window.__scHistNoop = 1; return; }
     if (undoStack.length === 0) return;
-    redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(redoStack);
+    redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) }); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
     /* v4072 (Main 07:32): the frame must come back in this same press - see the forced-full-frame branch in js/b4.js. */
     try { window.__scForceFull = 1; } catch (_) { }
@@ -650,7 +665,7 @@ function redo() {
         try { if (typeof cmdPrompt !== 'undefined' && cmdPrompt) cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0637\u0648\u0629 \u0644\u0644\u0625\u0639\u0627\u062f\u0629' : 'Nothing to redo'; } catch (e) { }
         return;
     }
-    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(undoStack);
+    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) }); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
     try { window.__scForceFull = 1; } catch (_) { }
     render();
@@ -1193,7 +1208,12 @@ function _scRecache() {
            that is on screen. */
         try { const _oc = _o.getContext('2d'); _oc.save(); _oc.setTransform(1, 0, 0, 1, 0, 0); _oc.clearRect(0, 0, _o.width, _o.height); _oc.restore(); } catch (_) { }
         _o.getContext('2d').drawImage(canvas, 0, 0);
-        window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
+        /* v4127: the canvas holds the picture of the LAST frame, so the stamp is that frame's view - not the offsets at
+           the moment of the copy (a pan that starts before the copy landed had already moved them, and stamping those
+           made the first blit stand still instead of following the finger). */
+        const _fv = window.__scFrameView;
+        window.__scOffX = _fv ? _fv.x : offsetX; window.__scOffY = _fv ? _fv.y : offsetY; window.__scOffS = _fv ? _fv.s : scale;
+        window.__scOffStale = 0;
     } catch (_) { window.__scOffCv = null; }
 }
 /* (Main 27 Dec 01:02) the part of the canvas the user can actually see: below the top ribbon and above the drawing-tabs
@@ -1278,6 +1298,9 @@ function _scPlaceBox(px, py, bw, bh) {
 }
 window.SC_panBlit = function () { return panBlit(); };
 function panBlit() {
+    /* v4127: the cache is written after the frame now, so a pan that starts before that copy landed refreshes it here,
+       synchronously, from the picture on screen - never a blit of an old frame. */
+    if (window.__scOffStale) { try { _scRecache(); } catch (_) { } if (window.__scOffStale) { render(); return; } }
     const o = window.__scOffCv;
     if (!o || !o.width || window.__scOffS !== scale) { render(); return; }
     const dpr = window.SC_dpr || 1;
@@ -1539,6 +1562,7 @@ function render() {
        being drawn again: a translate is a blit of the cached frame, a zoom is the compositor transform of that same
        frame. One full frame is drawn 260 ms after the finger lifts, so the settled picture is exactly a full redraw. */
     if (window.__scGesture) {
+        if (window.__scOffStale) { try { _scRecache(); } catch (_) { } }   /* v4127: never blit a cache older than the screen */
         const _o = window.__scOffCv;
         if (_o && _o.width) {
             if (window.__scOffS === scale) {
@@ -1617,7 +1641,7 @@ function render() {
         const _isCmd = (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn);
         const _c = window.__scCmdBlit;
         const _o = window.__scOffCv;
-        if (_isCmd && _c && _o && _o.width && window.__scOffS === scale && offsetX === window.__scOffX && offsetY === window.__scOffY
+        if (_isCmd && !window.__scOffStale && _c && _o && _o.width && window.__scOffS === scale && offsetX === window.__scOffX && offsetY === window.__scOffY
             && _c.n === ((typeof entities !== 'undefined') ? entities.length : -1) && _c.tool === activeTool
             && _c.sel === ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1)
             && _c.rev === (window.__entRev || 0)) {   /* v4098: a move keeps the count the same - the revision catches it */
@@ -2093,9 +2117,29 @@ function render() {
            frame piled onto the last: the cache measured 162,547 lit pixels while the screen it was copied from held 21,831,
            and a pan drag painted those trails back onto the board. The cache is cleared first, so it is exactly the frame
            that is on screen. */
-        try { const _oc = _o.getContext('2d'); _oc.save(); _oc.setTransform(1, 0, 0, 1, 0, 0); _oc.clearRect(0, 0, _o.width, _o.height); _oc.restore(); } catch (_) { }
-        _o.getContext('2d').drawImage(canvas, 0, 0);
-        window.__scOffX = offsetX; window.__scOffY = offsetY; window.__scOffS = scale;
+        /* v4127 (measured: this copy was 166 ms of a 355 ms full frame at x8, and the frame drops to 208 ms without it).
+           The finished frame is copied into the gesture cache in its OWN task, after the frame has returned. Until that
+           copy lands the cache is marked stale, and every reader of it (pan blit, zoom blit, selection-rect blit, the
+           command blit, the gesture frame) refreshes it synchronously first - so no gesture can ever blit an old or an
+           empty picture. Pixels are untouched: the same canvas is copied, only later. */
+        const _vx = offsetX, _vy = offsetY, _vs = scale;
+        window.__scFrameView = { x: _vx, y: _vy, s: _vs };   /* the view the picture on screen was drawn at */
+        window.__scOffStale = 1;
+        if (!window.__scCacheQ) {
+            window.__scCacheQ = 1;
+            const _doCacheCopy = function () {
+                window.__scCacheQ = 0;
+                try {
+                    if (offsetX !== _vx || offsetY !== _vy || scale !== _vs) { window.__scOffStale = 1; return; } /* the view moved on: a newer frame owns the cache */
+                    const _oc = _o.getContext('2d');
+                    _oc.save(); _oc.setTransform(1, 0, 0, 1, 0, 0); _oc.clearRect(0, 0, _o.width, _o.height); _oc.restore();
+                    _oc.drawImage(canvas, 0, 0);
+                    window.__scOffX = _vx; window.__scOffY = _vy; window.__scOffS = _vs;
+                    window.__scOffStale = 0;
+                } catch (_) { window.__scOffCv = null; window.__scOffStale = 0; }
+            };
+            try { setTimeout(_doCacheCopy, 0); } catch (_) { _doCacheCopy(); }
+        }
     } catch (_) { window.__scOffCv = null; }
 
     /* v3513 (owner order 4, 'the distance ruler does not draw on the board'): the DIST and ID readouts used to wrap

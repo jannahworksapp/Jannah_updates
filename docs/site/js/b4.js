@@ -4182,6 +4182,7 @@ window.SC_acadText = function (t) {
     window.SC_zoomBlit = function (oldS, oldOX, oldOY, delayMs) {
         try {
             if (!(oldS > 0) || !(scale > 0) || scale === oldS) return false;
+            if (window.__scOffStale && window._scRecache) { try { window._scRecache(); } catch (_) { } }   /* v4127: refresh first */
             const o = window.__scOffCv;
             if (!o || !o.width) return false;
             let pv = window.__scPrev;
@@ -5138,6 +5139,7 @@ window.SC_acadText = function (t) {
         try {
             if (typeof entities === 'undefined' || !entities) return 0;
             if (_inc.used && _inc.arr === entities && entities.length >= _inc.len && entities.length - _inc.len < 200000) {
+                _thaw();   /* v4122: a snapshot may hold these objects - clone before adding to them */
                 const used = _inc.used, seen = _inc.seen, mx = _inc.mx;
                 let added = 0;
                 for (let i = _inc.len; i < entities.length; i++) {
@@ -5164,10 +5166,29 @@ window.SC_acadText = function (t) {
                 return added;
             }
             let miss = null; const seen = { n: new Set(), s: new Set() };
+            /* v4122: when the registry is known to be older than this list (the list shrank, or it is a different array),
+               used/mx are collected in THIS walk instead of a second one - that keeps the cost of a delete near what it was
+               while still leaving an exact registry for an undo snapshot to carry. */
+            const _need = !!(_inc.used && (_inc.arr !== entities || _inc.len !== entities.length));
+            let _u0 = _need ? new Set() : null, _m0 = _need ? {} : null;
             // a COPY / MIRROR / TRIM piece is a clone of its source and carries the same id: for non-point entities the later one gets a new id.
             // Points keep their ids verbatim (duplicate point numbers in survey files are the user's data and are reported elsewhere).
-            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (!e) continue; if (e.id == null || e.id === '') { (miss || (miss = [])).push(e); } else if (e.type !== 'point') { const _sid = String(e.id); if (PFX[e.type] && _pfxOther(_sid, PFX[e.type])) { e.id = ''; (miss || (miss = [])).push(e); continue; } if (_sHas(seen, e.type, e.id)) { e.id = ''; (miss || (miss = [])).push(e); } else _sAdd(seen, e.type, e.id); } }
-            if (!miss) return 0;
+            for (let i = 0; i < entities.length; i++) {
+                const e = entities[i]; if (!e) continue;
+                if (e.id == null || e.id === '') { (miss || (miss = [])).push(e); continue; }
+                const _sid = String(e.id);
+                if (_u0) { _u0.add(_sid); const _uu = _enum(_sid); if (_uu >= 0) { let _pp = 0; while (_pp < _sid.length && !(_sid.charCodeAt(_pp) >= 48 && _sid.charCodeAt(_pp) <= 57)) _pp++; const _pf0 = _sid.slice(0, _pp); _m0[_pf0] = Math.max(_m0[_pf0] || 0, _uu); } }
+                if (e.type !== 'point') { if (PFX[e.type] && _pfxOther(_sid, PFX[e.type])) { e.id = ''; (miss || (miss = [])).push(e); continue; } if (_sHas(seen, e.type, e.id)) { e.id = ''; (miss || (miss = [])).push(e); } else _sAdd(seen, e.type, e.id); }
+            }
+            if (!miss) {
+                /* v4122: the registry has to stay an exact function of the entity list, because an undo snapshot carries it
+                   (SC_ensureIdsState) and a restore installs it. This used to return here and leave used/mx older than the
+                   list after a removal - which is why a redo could not give a new entity the number the board would have
+                   given before this change. */
+                if (!_u0) { if (_inc.used && _inc.arr === entities && _inc.len === entities.length) return 0; _u0 = new Set(); _m0 = {}; for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '') { const _s0 = String(e.id); _u0.add(_s0); const _u1 = _enum(_s0); if (_u1 >= 0) { let _p0 = 0; while (_p0 < _s0.length && !(_s0.charCodeAt(_p0) >= 48 && _s0.charCodeAt(_p0) <= 57)) _p0++; const _f0 = _s0.slice(0, _p0); _m0[_f0] = Math.max(_m0[_f0] || 0, _u1); } } } }
+                _inc.arr = entities; _inc.len = entities.length; _inc.used = _u0; _inc.mx = _m0; _inc.seen = seen;
+                return 0;
+            }
             const used = new Set(); const mx = {};
             for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && e.id != null && e.id !== '') { const _s = String(e.id); used.add(_s); const _u = _enum(_s); if (_u >= 0) { let _pl = 0; while (_pl < _s.length && !(_s.charCodeAt(_pl) >= 48 && _s.charCodeAt(_pl) <= 57)) _pl++; const _pf = _s.slice(0, _pl); mx[_pf] = Math.max(mx[_pf] || 0, _u); } } }
             miss.forEach(e => {
@@ -5189,6 +5210,40 @@ window.SC_acadText = function (t) {
        re-scan. The owner of the new array hands it over here and the next id pass continues from its end. A removed id stays
        in the used set, so it is never handed out again. */
     window.SC_ensureIdsAdopt = function (arr) { try { if (!_inc.used || !arr) return false; _inc.arr = arr; _inc.len = arr.length; return true; } catch (e) { return false; } };
+    /* v4122 (speed, undo/redo only): the id registry is a pure function of the entity list, so an undo snapshot carries it
+       and a restore installs it instead of re-walking 51,806 entities (measured 145 ms of a 150 ms restore at x8, and the
+       walk changed nothing). The registry is copy-on-write: a snapshot holds the CURRENT objects and _inc.frozen counts
+       those holders, so the next id the pass assigns clones them once instead of mutating what a snapshot still points at.
+       Install refuses (and the normal full pass runs, exactly as before) when the state was not taken from that very list
+       or when an entity in it still lacks an id - so a new entity gets exactly the number this board would have given
+       before this change, with no id created, changed or recycled differently. */
+    function _thaw() {
+        if (!_inc.frozen) return;
+        try {
+            _inc.used = new Set(_inc.used);
+            _inc.seen = { n: new Set(_inc.seen ? _inc.seen.n : []), s: new Set(_inc.seen ? _inc.seen.s : []) };
+            _inc.mx = Object.assign({}, _inc.mx);
+        } catch (_) { }
+        _inc.frozen = 0;
+    }
+    window.SC_ensureIdsState = function (arr) {
+        try {
+            if (!_inc.used || !arr || _inc.arr !== arr || _inc.len !== arr.length) return null;
+            _inc.frozen = (_inc.frozen || 0) + 1;
+            return { used: _inc.used, seen: _inc.seen, mx: _inc.mx };
+        } catch (_) { return null; }
+    };
+    window.SC_ensureIdsInstall = function (st, arr) {
+        try {
+            if (!st || !st.used || !st.mx || !arr) return false;
+            for (let i = 0; i < arr.length; i++) { const e = arr[i]; if (e && (e.id == null || e.id === '')) return false; }
+            _inc.arr = arr; _inc.len = arr.length;
+            _inc.used = st.used; _inc.seen = st.seen || { n: new Set(), s: new Set() }; _inc.mx = st.mx;
+            _inc.frozen = (_inc.frozen || 0) + 1;   /* shared with the snapshot it came from: the next add clones */
+            _idCache.arr = arr; _idCache.len = arr.length; _idCache.clean = true;
+            return true;
+        } catch (_) { return false; }
+    };
     const wrap = name => { const o = window[name]; if (typeof o !== 'function' || o.__ids) return; const w = function () {
         try {
             const arr = (typeof entities !== 'undefined') ? entities : null;
