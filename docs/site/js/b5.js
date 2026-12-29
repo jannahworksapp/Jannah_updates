@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4131';
+window.SC_VERSION = 'v4132';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5550,7 +5550,11 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
      FRAME-SCOPED - it is dropped after 100 ms or as soon as anything outside this engine touches the element's style,
      class list or the page layout - so a value written by any other path can never be answered from here. */
   var __sameM = new WeakMap(), __sameT = 0;
-  function _sameClear() { __sameM = new WeakMap(); __sameT = (window.performance && performance.now) ? performance.now() : Date.now(); }
+  /* v4132: the style pass used to invalidate its own memory on every write it made (setProperty is patched below), so the
+     cache never survived a pass and every property re-read the DOM. While the engine's own set() is running, its writes are
+     known - the memory is kept. Any write from another module, a resize, a theme change, an added/removed element still
+     clears it exactly as before. */
+  function _sameClear() { if (window.__scSameSelf) return; __sameM = new WeakMap(); __sameT = (window.performance && performance.now) ? performance.now() : Date.now(); }
   function _sameTouch(el) { try { __sameM.delete(el); } catch (e) { } }
   try {
     var _now = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
@@ -5580,6 +5584,8 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
   }
   function set(el, o) {
     if (!el) return;
+    var _prevSelf = window.__scSameSelf; window.__scSameSelf = 1;
+    try {
     for (var k in o) {
       var v = o[k];
       /* v4041 (Main 11:36, measured): v3975Fit claims a label it owns with data-fit-n and writes its own margin-top
@@ -5595,6 +5601,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
           && document.documentElement.classList.contains('sc-qt-off')) continue;
       if (!_same(el, k, v) || el.style.getPropertyPriority(k) !== 'important') el.style.setProperty(k, v, 'important');
     }
+    } finally { window.__scSameSelf = _prevSelf; }
   }
   function pin(el, x, y, w, h) {
     if (!el) return;

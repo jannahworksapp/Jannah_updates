@@ -2148,6 +2148,17 @@ function render() {
        mode: cyan pixels 792 before and 792 after the measurement, while the plain mode measured 792 -> 1494). The base
        frame calls these hooks itself now, so the readouts paint on every render whoever owns render. */
     window.__scLastBlit = false;   /* v4098: the frame on screen is now a full draw - a cache may be taken from it */
+    /* v4132 (measured: the entity grid - 51,807 boxes + the 200x200 cell map - was built inside the FIRST PICK after the
+       board changed, which on a pinch is the first touch: 160 ms inside the gesture's opening task, and that task is what
+       the 272 ms blank sits in). It is built here instead, in idle time after the frame, once per entity-list version.
+       Nothing about the grid, the picks or the picture changes - only WHEN it is built. A pick that arrives before idle
+       ran still builds it synchronously, exactly as before. */
+    try {
+        if (!window.__scGesture && !window.__scGridQ && window.requestIdleCallback) {
+            window.__scGridQ = 1;
+            requestIdleCallback(function () { window.__scGridQ = 0; try { if (!window.__scGesture && typeof _scEntGridSync === 'function') _scEntGridSync(); } catch (_) { } }, { timeout: 1500 });
+        }
+    } catch (_) { }
     try { const _h = window.SC_afterRender; if (_h && _h.length) for (let _i = 0; _i < _h.length; _i++) { try { _h[_i](); } catch (_) {} } } catch (_) {}
 }
 // =========================================================================
