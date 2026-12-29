@@ -1554,7 +1554,10 @@ function render() {
                    still lands on release through the settle hook, which is unchanged. */
                 /* v3900-H: in stretch mode (pinch started below 1.5 px per unit) the last drawn frame is what the
                    compositor shows - the same rule the live build follows - so the frame is not redrawn here. */
-                if (window.__scPinchStretch) return;
+                if (window.__scPinchStretch) {
+                    /* v4111: the last drawn frame stays on screen; a new one lands at most every 120 ms. Never blank. */
+                    window.__scPinchDrawAt = (window.performance && performance.now) ? performance.now() : Date.now();
+                }
                 window.__scPinchDraw = 1;
                 window.__scMotionAt = performance.now();
             }
@@ -1867,18 +1870,22 @@ function render() {
             drawPointSymbol(s.x, s.y, col); _resetStyle();
             if (showLabels) ptLabelQueue.push({ ent: ent, lines: window.SC_ptLabelLines ? window.SC_ptLabelLines(ent) : [{ t: String(ent.id || ''), col }], x: s.x + 7, y: s.y });
         } else if (ent.type === 'line') {
-            const s1 = { x: _sx(ent.p1.e), y: _sy(ent.p1.n) };
-            const s2 = { x: _sx(ent.p2.e), y: _sy(ent.p2.n) };
-            ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+            /* v4114: the same two points, computed with the same arithmetic as _sx/_sy, without a closure call and
+               without an object per point - 23,798 lines x 2 points of garbage per frame. Pixels are unchanged. */
+            ctx.beginPath();
+            ctx.moveTo(_w2 + (ent.p1.e - _vcE) * _sc, _h2 - (ent.p1.n - _vcN) * _sc);
+            ctx.lineTo(_w2 + (ent.p2.e - _vcE) * _sc, _h2 - (ent.p2.n - _vcN) * _sc);
+            ctx.stroke();
         } else if (ent.type === 'pline' || ent.type === 'rect') {
             if (ent.pts.length > 1) {
                 if (ent.hatch) { try { SC_drawHatch(ent, col); } catch (_) { } _resetStyle(); } // before the outline path: the hatch stripes must not be re-stroked unclipped
                 ctx.beginPath();
-                ent.pts.forEach((p, i) => {
-                    const s = { x: _sx(p.e), y: _sy(p.n) };
-                    if (i === 0) ctx.moveTo(s.x, s.y);
-                    else ctx.lineTo(s.x, s.y);
-                });
+                /* v4114: same arithmetic as _sx/_sy inlined, plain for loop, no object per vertex (283,781 vertices on the
+                   big board). Identical coordinates, identical picture - the canvas gate hashes are the proof. */
+                { const _pts = ent.pts, _pn2 = _pts.length;
+                  for (let _i2 = 0; _i2 < _pn2; _i2++) { const _p2 = _pts[_i2];
+                    const _px2 = _w2 + (_p2.e - _vcE) * _sc, _py2 = _h2 - (_p2.n - _vcN) * _sc;
+                    if (_i2 === 0) ctx.moveTo(_px2, _py2); else ctx.lineTo(_px2, _py2); } }
                 if (ent.closed) ctx.closePath();
                 if (ent.w) { ctx.save(); ctx.lineWidth = Math.max(ctx.lineWidth, Math.min(40, ent.w * scale)); ctx.stroke(); ctx.restore(); } else ctx.stroke();
             }
@@ -2172,8 +2179,12 @@ canvas.addEventListener('touchmove', e => {
            stretched and moved, exactly as the live build does, and the full frame lands on settle. At 1.5 and above the
            frame is drawn and follows the finger as v3897 does (p95 18.5 ms measured at 6). */
         if (window.__scPinchStretch === undefined) window.__scPinchStretch = (scale < 1.5);
-        if (window.__scPinchStretch && window.SC_zoomVisual && window.SC_zoomVisual(_s0, _ox0, _oy0)) { /* stretched, live behaviour */ }
-        else render();
+        /* v4111 (Main 10:46, measured on the video and in the lab): handing the pinch to the compositor left the drawing area
+           nearly empty while the fingers were down - lit pixels fell 40,121 -> 19,355 -> 4,224 and the canvas bitmap itself
+           went to zero for ~70 frames. The picture now stays on the canvas at every scale: the frame is drawn (coarse LOD,
+           at most one every 120 ms so the cost is bounded) and no compositor stretch is applied. */
+        if (window.__scPinchStretch) { try { if (window.__scOrigTf !== undefined) { canvas.style.transform = window.__scOrigTf || ''; window.__scOrigTf = undefined; } } catch (_) { } }
+        render();
     }
 });
 

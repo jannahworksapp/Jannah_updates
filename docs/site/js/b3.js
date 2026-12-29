@@ -261,7 +261,7 @@
         const save0 = () => { T = { E: $('c2E').value, N: $('c2N').value, back: $('c2Back').value, mode: $('c2Mode').value, text: $('c2Txt').value, closed: T.closed, method: $('c2Meth').value, dec: $('c2Dec').value }; };
         $('c2PasteB').onclick = () => pasteInto($('c2Txt'), () => {}); $('c2ImpB').onclick = () => importInto($('c2Txt'));
         $('c2Pick').onclick = () => { save0(); if (typeof window.SC_fmPickPoint === 'function') window.SC_fmPickPoint(ent => { openTraverse(); if (ent) { T.E = String(ent.e); T.N = String(ent.n); openTraverse(); } }); else { cmdPrompt.innerText = 'Pick is not available here'; } };
-        $('c2Next').onclick = () => { if (T.closed !== true && T.closed !== false) { const m = $('c2Msg'); if (m) m.textContent = B('Choose ON or OFF for the closed loop first'); return; } save0(); review(); };
+        $('c2Next').onclick = () => { if (T.closed !== true && T.closed !== false) { const m = $('c2Msg'); if (m) m.textContent = String(B('Choose ON or OFF for the closed loop first')).replace(/<[^>]*>/g, '');   /* v4102 (Main 10:14, screenshot): B() returns a <span> for the Arabic pass and this line put it in with textContent, so the tags showed on screen. Same sentence, same place, same colour - only the tags are gone. The Arabic of this sentence is not added (waiting on the owner). */ return; } save0(); review(); };
     }
     function trav() { const N = window.SC_normDigits || (x => x); const E0 = window.SC_num(N(T.E)), N0 = window.SC_num(N(T.N)); const rows = parseLines(N(T.text)).map(t => ({ len: t.length > 1 ? t[0] : '', val: t.length > 1 ? t.slice(1).join(' ') : t[0] })); return { E0, N0, parsed: C().legsFromLines(rows, T.mode, C().parseAngle(N(T.back))) }; }
     function review() {

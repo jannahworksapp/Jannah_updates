@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4100';
+window.SC_VERSION = 'v4114';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5196,7 +5196,12 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
             if (l.children.length) continue;
             var t = (l.textContent || '').trim();
             if (!/[\u0621-\u064A]/.test(t)) continue;   /* Arabic label only - never an icon glyph */
-            if (Math.abs(parseFloat(getComputedStyle(l).fontSize) - fs) > 0.05) l.style.setProperty('font-size', fs + 'px', 'important');
+            /* v4108 (Main 10:42, measured: the Color/Text labels alternated 11px <-> 9px on every touch - the fit pass wrote
+               11 and the label-unification pass wrote 9, each with its own "I own it" flag). A label the unification pass owns
+               (data-sc-unif, the same marker that already stops the line-height fight below) keeps its one size. Same final size
+               the row settles on, one writer, no alternating write. */
+            var _scUnifOwned = !!(l.dataset && l.dataset.scUnif === '1');
+            if (!_scUnifOwned && Math.abs(parseFloat(getComputedStyle(l).fontSize) - fs) > 0.05) l.style.setProperty('font-size', fs + 'px', 'important');
             /* v4041 (Main 11:57, measured): this line wrote line-height 1.05 (9.45 px at 9 px) with no condition at all, while
                the proportion pass wrote 16 px on the same label and the dock fitter wrote 12.15 px - three values alternating
                on one element, 53 + 48 + 6 writes on a still screen. A label the proportion pass owns (data-fit-n) keeps its
@@ -5642,6 +5647,13 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
      re-runs style invalidation and costs time. This writes only when the value or the priority really differs (pin() already did this). */
   function sv(el, k, v, pr) {
     if (!el || !el.style) return;
+    /* v4109 (Main 10:42, measured: Color/Text alternated 9px <-> 11px every touch): a label the label-unification pass owns
+       keeps its one size. Same final size the row settles on, one writer. */
+    try { if (k === 'font-size' && el.dataset && el.dataset.scUnif === '1') return; } catch (_) { }
+    /* v4110 (Main 10:46, measured: this pass wrote transform:none on Color/Size/Text every tick while the nudge below wrote
+       translateY(-2px) - 11 writes each way in one session, and the label moved 2 px up and down). A label the nudge owns
+       keeps its offset. */
+    try { if (k === 'transform' && el.dataset && el.dataset.scNudge === '1') return; } catch (_) { }
     pr = pr || '';
     if (_same(el, k, v) && el.style.getPropertyPriority(k) === pr) return;
     el.style.setProperty(k, v, pr);
@@ -6367,6 +6379,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
       ['scBtnColor', 'scBtnSize', 'scBtnText'].forEach(function (bid) {
         var be = document.getElementById(bid); if (!be) return;
         var bl = be.querySelector('span, div, b, i, em'); if (!bl || !(bl.innerText || '').trim()) return;
+        try { bl.dataset.scNudge = '1'; } catch (_) { }
         if (bl.style.getPropertyValue('transform') !== 'translateY(-2px)' || bl.style.getPropertyPriority('transform') !== 'important') bl.style.setProperty('transform', 'translateY(-2px)', 'important');
       });
     } catch (e) {}

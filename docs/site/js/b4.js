@@ -4314,6 +4314,11 @@ window.SC_acadText = function (t) {
        full frame now clears first, which is what "full frame" has to mean: the picture is exactly the board plus the
        overlays of this frame. */
     const _clearCanvas = function () {
+        /* v4111 (Main 10:46, measured): during a live pinch this clear ran in a task of its own and the frame that was
+           meant to follow it landed on the next one - the canvas read back empty on 16 of 110 sampled frames. base()
+           already clears through drawGrid(), so the extra clear is skipped while a pinch is live; the settled frame
+           still clears exactly as before. */
+        if (window.__scPinchStretch) return;
         try { const _g = window.__scGesture; window.__scGesture = 0; try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } finally { window.__scGesture = _g; } } catch (_) { }
     };
     const wrapped = function () {
