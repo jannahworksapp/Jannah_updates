@@ -558,7 +558,7 @@ function saveHistory() {
     /* v3491: a snapshot no longer serialises the whole board. It keeps the entity LIST (a 25k-element array copy costs
        0.3 ms instead of 733 ms of JSON) and the objects are copied only when one is actually modified (SC_cow) or when
        the snapshot is restored. Same undo behaviour, a fraction of the cost. */
-    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) });
+    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() });
     SC_capHist(undoStack);
     redoStack = new Array();
     try { if (window.SC_autodraftTick) window.SC_autodraftTick(); } catch (_) {}
@@ -629,21 +629,6 @@ function restoreSnap(s) {
     if (o && o.__h === 2) { entities = o.e; idTags = o.t || new Array(); }
     else if (o && o.__h === 1) { entities = o.e; idTags = o.t || new Array(); }
     else { entities = o; }
-    /* v4122 (speed, undo/redo path only): the id state of a board is a pure function of its entity list, so it travels with
-       the snapshot (saveHistory / undo / redo capture it) and is put back here instead of walking all 51,806 entities again
-       after every undo/redo - that walk was 145 ms of a 150 ms restore at x8, and it found nothing to change.
-       Install refuses (and the normal full pass runs, exactly as before) when the state was not taken from this very list
-       or when any entity still lacks an id, so no id can be created, changed or recycled differently than before. */
-    try {
-        const _st = (o && o.ids) ? o.ids : null;
-        let _ok = false;
-        if (_st && window.SC_ensureIdsInstall) _ok = window.SC_ensureIdsInstall(_st, entities);
-        if (!_ok && window.SC_ensureIdsAdopt && entities && entities.length) {
-            let _all = true;
-            for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (e && (e.id == null || e.id === '')) { _all = false; break; } }
-            if (_all) window.SC_ensureIdsAdopt(entities);
-        }
-    } catch (_) { }
 }
 
 function undo() {
@@ -652,7 +637,7 @@ function undo() {
        nothing and says so. The history is reset when the open finishes (js/b4.js), so nothing is lost. */
     if (window.__scOpening) { window.__scHistNoop = 1; return; }
     if (undoStack.length === 0) return;
-    redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) }); SC_capHist(redoStack);
+    redoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(redoStack);
     restoreSnap(undoStack.pop());
     /* v4072 (Main 07:32): the frame must come back in this same press - see the forced-full-frame branch in js/b4.js. */
     try { window.__scForceFull = 1; } catch (_) { }
@@ -665,7 +650,7 @@ function redo() {
         try { if (typeof cmdPrompt !== 'undefined' && cmdPrompt) cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0637\u0648\u0629 \u0644\u0644\u0625\u0639\u0627\u062f\u0629' : 'Nothing to redo'; } catch (e) { }
         return;
     }
-    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice(), ids: (window.SC_ensureIdsState ? window.SC_ensureIdsState(entities) : null) }); SC_capHist(undoStack);
+    undoStack.push({ __h: 2, e: entities.slice(), t: idTags.slice() }); SC_capHist(undoStack);
     restoreSnap(redoStack.pop());
     try { window.__scForceFull = 1; } catch (_) { }
     render();
@@ -1523,6 +1508,19 @@ function _scPrevShape(ctx, tool, pf, cw) {
         ctx.restore();
     } catch (_) { }
 }
+/* v4124: one full-quality copy of the canvas per gesture, taken on the first gesture frame. */
+function _scGestureSnapshot(cx, cy) {
+    try {
+        let b = window.__scGSBuf;
+        if (!b) b = window.__scGSBuf = document.createElement('canvas');
+        if (b.width !== canvas.width || b.height !== canvas.height) { b.width = canvas.width; b.height = canvas.height; }
+        const bc = b.getContext('2d');
+        bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, b.width, b.height); bc.drawImage(canvas, 0, 0);
+        window.__scGS = { buf: b, s: scale, ox: offsetX, oy: offsetY, cx: cx, cy: cy };
+        return true;
+    } catch (_) { window.__scGS = null; return false; }
+}
+window.SC_gestureSnapshot = _scGestureSnapshot;
 function render() {
     /* v4056 (Main 18:24): no frame at all while a file is being built - the flag is set and cleared around the build in
        importDb (b4.js). Every render path ends here, so this is the one place that has to know. */
@@ -1546,7 +1544,9 @@ function render() {
             if (window.__scOffS === scale) {
                 const _d = window.SC_dpr || 1;
                 const _dx = (offsetX - window.__scOffX) * _d, _dy = (offsetY - window.__scOffY) * _d;
-                if (Math.abs(_dx) < 900 && Math.abs(_dy) < 900) {
+                /* v4124 (Main 19:22): no fallback to a full frame inside a gesture - it locked the thread and left the board
+                   blank. The blit always runs; the settle frame draws the real picture. */
+                if (true) {
                     try {
                         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
                         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1563,6 +1563,28 @@ function render() {
                 }
             }
             else {
+                /* v4124 (Main 19:22): the blit source is a FIXED copy of the canvas taken at gesture start (window.__scGSBuf),
+                   never the previous move's output - so nothing degrades and nothing accumulates. Every move draws that one
+                   buffer with the cumulative transform from the gesture-start view to the current view. */
+                try {
+                    const _gs = window.__scGS;
+                    if (_gs && _gs.buf && _gs.buf.width) {
+                        const _d = window.SC_dpr || 1;
+                        const _k = scale / _gs.s;
+                        if (isFinite(_k) && _k > 0.05 && _k < 20) {
+                            /* v4125 (Main 19:23): the difference transform, not a hand-computed rectangle:
+                               s_new = k*s_old + (ox1 - ox0*k). In device pixels that is
+                               setTransform(k, 0, 0, k, dpr*(ox1 - ox0*k), dpr*(oy1 - oy0*k)) - so every point that was on
+                               screen at T0 stays on screen at T1, with no image leaving the canvas and no bare ground. */
+                            const _ax = _d * (offsetX - _gs.ox * _k), _ay = _d * (offsetY - _gs.oy * _k);
+                            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+                            ctx.setTransform(_k, 0, 0, _k, _ax, _ay); ctx.drawImage(_gs.buf, 0, 0); ctx.restore();
+                            if (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn) { scOverlayAfterBlit(); }
+                            window.__scLastBlit = true; window.__scPinchBlitN = (window.__scPinchBlitN || 0) + 1;
+                            return;
+                        }
+                    }
+                } catch (_) { }
                 /* v3891 (owner 25/12, "the drawing must follow his finger at all times"): a pinch used to hand the scale to
                    the compositor and draw nothing, so the screen showed the old bitmap stretched until the fingers lifted -
                    1,780 ms before the drawing changed at all. The frame now falls through and is drawn here, at the coarse
@@ -2108,6 +2130,8 @@ canvas.addEventListener('touchstart', e => {
        first touch of every gesture, so a drag always moves exactly the picture the user is looking at. */
     try { _scRecache(); } catch (_) { }
     window.__scGesture = 1; window.__scGestureMove = 0;
+    /* v4124: one full-quality copy of the picture at the start of the gesture - every move is drawn from it. */
+    try { const _t0 = (e.touches && e.touches.length) ? e.touches.item(0) : null; window.__scGS = null; _scGestureSnapshot(); } catch (_) { }
     lastTouchTime = Date.now();
     closeDropdowns();
     if (e.touches.length === 1) {
