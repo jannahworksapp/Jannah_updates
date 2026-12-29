@@ -1177,6 +1177,11 @@ let __scSettleT = null;
 function _scRecache() {
     try {
         if (window.__scSlicing) return;
+        /* v4098 (Main 09:27, D6 root cause measured): after a move the picture on screen came from the command blit with
+           the command overlay painted on top, and copying THAT as the cache baked the overlay into the cache - the frame
+           then differed from a fresh full draw by 86 px along one marker's 1 px border (box 295,968-323,995 device).
+           The cache may only be taken from a genuine full draw; a blit frame invalidates it instead. */
+        if (window.__scLastBlit) { window.__scCmdBlit = null; return; }
         if (!window.__scOffCv) window.__scOffCv = document.createElement('canvas');
         const _o = window.__scOffCv;
         if (_o.width !== canvas.width || _o.height !== canvas.height) { _o.width = canvas.width; _o.height = canvas.height; }
@@ -1536,6 +1541,7 @@ function render() {
                         /* v3901: the board stays the cached picture; only the running command's own overlay is painted
                            on top, so the line follows the finger without a geometry pass. */
                         if (typeof activeTool !== 'undefined' && activeTool && activeTool !== 'pan' && activeTool !== 'select' && !window.SC_panOn) { scOverlayAfterBlit(); }
+                        window.__scLastBlit = true;   /* v4098: this frame is the cached picture plus an overlay, not a full draw */
                         return;
                     } catch (_) { }
                 }
@@ -1572,7 +1578,8 @@ function render() {
         const _o = window.__scOffCv;
         if (_isCmd && _c && _o && _o.width && window.__scOffS === scale && offsetX === window.__scOffX && offsetY === window.__scOffY
             && _c.n === ((typeof entities !== 'undefined') ? entities.length : -1) && _c.tool === activeTool
-            && _c.sel === ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1)) {
+            && _c.sel === ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1)
+            && _c.rev === (window.__entRev || 0)) {   /* v4098: a move keeps the count the same - the revision catches it */
             try {
                 ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1580,6 +1587,7 @@ function render() {
                 ctx.restore();
                 scOverlayAfterBlit();
                 window.__scCmdBlitHits = (window.__scCmdBlitHits || 0) + 1;
+                window.__scLastBlit = true;   /* v4098: cached picture + overlay, not a full draw */
                 return;
             } catch (_) { }
         }
@@ -1597,7 +1605,7 @@ function render() {
                         window.__scRecacheQ = 0;
                         if (window.__scGesture || window.__scSlicing) return;
                         _scRecache();
-                        window.__scCmdBlit = { n: ((typeof entities !== 'undefined') ? entities.length : -1), tool: activeTool, sel: ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1) };
+                        window.__scCmdBlit = { n: ((typeof entities !== 'undefined') ? entities.length : -1), tool: activeTool, sel: ((typeof selectedIndices !== 'undefined') ? selectedIndices.size : -1), rev: (window.__entRev || 0) };
                     } catch (_) { window.__scRecacheQ = 0; }
                 };
                 requestAnimationFrame(function () { _doRecache(12); });
@@ -2050,6 +2058,7 @@ function render() {
        finished DIST put its number in the toast and drew NOTHING on the board (measured on board-3 at 412x880 in dock
        mode: cyan pixels 792 before and 792 after the measurement, while the plain mode measured 792 -> 1494). The base
        frame calls these hooks itself now, so the readouts paint on every render whoever owns render. */
+    window.__scLastBlit = false;   /* v4098: the frame on screen is now a full draw - a cache may be taken from it */
     try { const _h = window.SC_afterRender; if (_h && _h.length) for (let _i = 0; _i < _h.length; _i++) { try { _h[_i](); } catch (_) {} } } catch (_) {}
 }
 // =========================================================================

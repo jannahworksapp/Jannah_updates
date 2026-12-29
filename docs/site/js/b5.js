@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4097';
+window.SC_VERSION = 'v4100';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3311,7 +3311,14 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             const r0 = shoelace(pts), r = { a: r0.a * UF() * UF(), p: r0.p * UF() }; const warn = ((read.bad && read.bad.length) ? 'Not understood and skipped: ' + read.bad.slice(0, 3).map(esc).join(' | ') + '<br>' : '') + (r.a < 1e-9 ? '<b>Area is 0: the corners are in a straight line or repeated. Check the numbers.</b><br>' : ''); const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
             d.remove();
             if (draw) { saveHistory(); entities.push({ type: 'pline', pts: pts, closed: true, layer: 'AREA' }); try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {} render(); }
-            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
+            /* v4099 (Main 09:45, reviewer: the title and the two result lines were fixed English inside an Arabic dialog).
+               The Arabic is the app's own wording - the title is the same phrase the app dictionary uses for this dialog
+               ('Area by Coordinates' -> 'المساحة بالإحداثيات'), and the two result words are the ones this file already
+               prints for a total (line ~244: 'الإجمالي: ... م² | المحيط ... م'). English is kept for English mode through
+               the same SC_one() this file already uses, so nothing regresses there. Numbers, units and layout unchanged. */
+            showCalcOutput(window.SC_one('المساحة بالإحداثيات (' + pts.length + ')', 'Area by Coordinates (' + pts.length + ')'),
+                warn + window.SC_one('المساحة: <b>' + fm(r.a) + ' م²</b><br>المحيط ' + fm(r.p) + ' م', 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m')
+                + '<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
         };
         d.querySelector('#acGo').onclick = () => go(false); d.querySelector('#acDraw').onclick = () => go(true); d.querySelector('#acX').onclick = () => { d.remove(); if (typeof setPanMode === 'function') setPanMode(); };
     };
@@ -8077,10 +8084,18 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
             if (typeof f !== 'function' || f.__arTitle) return;
             var w = function (title, body) {
                 try {
-                    var t = String(title == null ? '' : title), num = '', m = /^(.*?)\s*\((\d+)\)\s*$/.exec(t);
+                    var full = String(title == null ? '' : title);
+                    var t = full, num = '', m = /^(.*?)\s*\((\d+)\)\s*$/.exec(t);
                     if (m) { t = m[1]; num = ' (' + m[2] + ')'; }
                     var ar = TITLES[t];
-                    if (ar) return f.call(this, ar + num, body);
+                    /* v4100 (Main 09:51, measured: in English mode this pass turned the title Arabic while the rest of the
+                       dialog was English). The Arabic title now goes through the same SC_one() the app uses everywhere, so
+                       the title follows the interface language like the rest of the dialog; English mode keeps the title it
+                       was given. Same words, same size, same place. */
+                    if (ar) {
+                        var out = (typeof window.SC_one === 'function') ? window.SC_one(ar + num, full) : (ar + num);
+                        return f.call(this, out, body);
+                    }
                 } catch (_) { }
                 return f.apply(this, arguments);
             };

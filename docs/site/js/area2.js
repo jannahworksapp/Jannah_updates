@@ -364,7 +364,14 @@
             const r0 = shoelace(pts), r = { a: r0.a * UF() * UF(), p: r0.p * UF() }; const warn = ((read.bad && read.bad.length) ? 'Not understood and skipped: ' + read.bad.slice(0, 3).map(esc).join(' | ') + '<br>' : '') + (r.a < 1e-9 ? '<b>Area is 0: the corners are in a straight line or repeated. Check the numbers.</b><br>' : ''); const H = (isFinite(window.SC_areaH) && window.SC_areaH != null && window.SC_areaH !== 0) ? window.SC_areaH : 0;
             d.remove();
             if (draw) { saveHistory(); entities.push({ type: 'pline', pts: pts, closed: true, layer: 'AREA' }); try { if (typeof ensureLayer === 'function') ensureLayer('AREA'); } catch (e) {} render(); }
-            showCalcOutput('Area by Coordinates (' + pts.length + ' corners)', warn + 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
+            /* v4099 (Main 09:45, reviewer: the title and the two result lines were fixed English inside an Arabic dialog).
+               The Arabic is the app's own wording - the title is the same phrase the app dictionary uses for this dialog
+               ('Area by Coordinates' -> 'المساحة بالإحداثيات'), and the two result words are the ones this file already
+               prints for a total (line ~244: 'الإجمالي: ... م² | المحيط ... م'). English is kept for English mode through
+               the same SC_one() this file already uses, so nothing regresses there. Numbers, units and layout unchanged. */
+            showCalcOutput(window.SC_one('المساحة بالإحداثيات (' + pts.length + ')', 'Area by Coordinates (' + pts.length + ')'),
+                warn + window.SC_one('المساحة: <b>' + fm(r.a) + ' م²</b><br>المحيط ' + fm(r.p) + ' م', 'Area: <b>' + fm(r.a) + ' m²</b><br>Perimeter: ' + fm(r.p) + ' m')
+                + '<br>' + units(r.a) + (H ? '<br>Height / Depth ' + H + ' m<br><b>Volume: ' + fm(r.a * H) + ' m³</b>' : ''));
         };
         d.querySelector('#acGo').onclick = () => go(false); d.querySelector('#acDraw').onclick = () => go(true); d.querySelector('#acX').onclick = () => { d.remove(); if (typeof setPanMode === 'function') setPanMode(); };
     };
