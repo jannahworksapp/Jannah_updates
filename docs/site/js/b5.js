@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4143';
+window.SC_VERSION = 'v4147';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5589,6 +5589,10 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
        laid out from the state the pass leaves behind). Only the floating button bar keeps being styled while an import
        runs - every element inside .fab-container - and everything else waits for the one full pass that runs when the
        board is built, before it is announced ready. */
+    /* v4147 (measured: the style pass costs 226-291 ms of the pan gesture and 160-188 ms of the pinch - and nothing in the
+       interface changes while a finger is dragging the board). During a gesture the pass is skipped and one FULL pass runs
+       when the gesture settles, before the settled frame is drawn. */
+    if (window.__scGesture && !window.__scPassForce) return;
     if (window.SC_importBusy && !window.__scPassForce) {
       var _fc = false;
       try { _fc = !!(el.closest && el.closest('.fab-container')); } catch (_e) { _fc = false; }

@@ -1334,6 +1334,7 @@ function panBlit() {
          is switched off for this one frame, so the settle is a real full redraw of the current view. */
       const _g = window.__scGesture; window.__scGesture = 0;
       try { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore(); } catch (_) { }
+      try { if (window.SC_stylePassNow) window.SC_stylePassNow(); } catch (_) { }   /* v4147: the one full style pass for this gesture, at rest */
       try { render(); } catch (_) { }
       window.__scGesture = _g; }, 200);
 }
