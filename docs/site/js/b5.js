@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4155';
+window.SC_VERSION = 'v4157';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2812,10 +2812,16 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         if (psame(cur, x, F)) return true;
         seen.set(h, [cur, x]); return false;
     };
+    /* v4156 (Main 30 Dec, measured): the layer name was re-hashed character by character for every entity on every guard
+       pass - 112 ms of the 280 ms the guard spent on the 12.7 MB board. A layer name hashes to the same number every time,
+       so the hash of the FNV offset basis over that name is kept per name; the rest of the chain is unchanged, which makes
+       the final hash of every entity identical by construction (proved over all 54,175 entities: zero differences). */
+    const _layH = new Map();
+    const layHash = (L) => { let h = _layH.get(L); if (h === undefined) { h = hstr(0x811c9dc5, L); _layH.set(L, h); } return h; };
     const ghash = (x, F) => { // the same fields gsig carried, as a number
         if (!x) return -1;
         const f = F || 1, q = v => Math.round(v * f * 1000);
-        let h = 0x811c9dc5; h = hstr(h, String(x.layer == null ? '' : x.layer)); h = h32(h, x.closed ? 1 : 0);
+        let h = layHash(String(x.layer == null ? '' : x.layer)); h = h32(h, x.closed ? 1 : 0);
         if (x.type === 'line') { h = hstr(h, 'L'); h = h32(h, q(x.p1.e)); h = h32(h, q(x.p1.n)); h = h32(h, q(x.p2.e)); h = h32(h, q(x.p2.n)); return h; }
         if (x.type === 'pline') { const a = x.pts || [], n = a.length; h = hstr(h, 'P'); h = h32(h, n);
             if (n) { h = h32(h, q(a[0].e)); h = h32(h, q(a[0].n)); h = h32(h, q(a[n - 1].e)); h = h32(h, q(a[n - 1].n)); }
@@ -2865,20 +2871,36 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             if (!seen) seedIndex();
             lastMove = Date.now();
             let i = base, rm = 0; const F = U(); // v3500: the unit factor pending for the items this pass reads
+            /* v4156 (Main 30 Dec, measured): every duplicate was removed with its own entities.splice(i, 1) - 2,368 removals
+               from a 51,807-item array on the 12.7 MB board, each one shifting the tail: 158 ms of the guard's 280 ms. The
+               indices are collected here and the array is rebuilt once at the end of the pass. The order of the survivors
+               and the set of removed entities are identical: the same test, in the same order, with the same index state
+               (a removed entity was never added to the index, and the old loop's continue-then-recheck of the shifted slot
+               examined every remaining entity exactly once, which is what a pass over a static array does too). */
+            const _dead = [];
             while (i < entities.length) {
                 const x = entities[i];
-                if (x.type === 'point') { if (seenPoint(x, F)) { entities.splice(i, 1); skipped++; rm++; continue; } }
+                if (x.type === 'point') { if (seenPoint(x, F)) { _dead.push(i); skipped++; rm++; } }
                 else {
                     const g = ghash(x, F);
                     if (g >= 0) {
                         const cand = seenL.get(g) || [];
                         let dup = -1;
                         for (let c = 0; c < cand.length; c++) if (sameGeom(cand[c], x, F)) { dup = c; break; }
-                        if (dup >= 0) { entities.splice(i, 1); lskip++; rm++; continue; }
-                        cand.push(x); seenL.set(g, cand);
+                        if (dup >= 0) { _dead.push(i); lskip++; rm++; }
+                        else { cand.push(x); seenL.set(g, cand); }
                     }
                 }
                 i++;
+            }
+            if (_dead.length) {
+                let w = 0, d = 0;
+                for (let r = 0; r < entities.length; r++) {
+                    if (d < _dead.length && _dead[d] === r) { d++; continue; }
+                    if (w !== r) entities[w] = entities[r];
+                    w++;
+                }
+                entities.length = w;
             }
             if (rm) { try { selectedIndices.clear(); } catch (_) {} }
             base = entities.length;

@@ -809,9 +809,19 @@
     };
     setInterval(tick, 15000);
     // next launch: offer the recovery copy
-    window.addEventListener('load', () => setTimeout(async () => {
+    window.addEventListener('load', () => {
+        /* v4157 (Main 30 Dec, measured): the offer was one attempt at load+3 s. If the big-board database handle was not
+           ready at that instant the block returned silently and the record stayed on disk with nothing offering it for the
+           rest of the session (measured: handle ready at 5,750 ms -> no dialog in 11 s; handle ready at 54 ms -> dialog at
+           2,750 ms). The same body now runs on a bounded retry: at most 30 tries, 500 ms apart, so it can wait up to 15 s
+           for the database. Nothing else changes - no record means no retry, and the dialog is still built once. */
+        let _rt = 0;
+        const _tryOffer = async () => {
+        _rt++;
         try {
-            if (!D()) return; const r = await D().get(RK);
+            if (document.getElementById('scRecDlg')) return;
+            if (!D()) { if (_rt < 30) setTimeout(_tryOffer, 500); return; }
+            const r = await D().get(RK);
             /* v3921 (data safety): a big board has no localStorage slot and no full snapshot until it has been still for
                6 s, so an edit followed by a close used to leave the journal on disk with nothing offering it. When the
                snapshot is missing but the synchronous marker says the journal has ops, offer the journal alone. */
@@ -877,8 +887,10 @@
             mk(window.SC_one('استرجاع النسخة', 'Restore recovery'), () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
             mk(window.SC_one('فتح آخر حفظ', 'Open last save'), () => { D().del(RK); });
             box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
-        } catch (_) {}
-    }, 3000));
+        } catch (_) { if (_rt < 30) setTimeout(_tryOffer, 500); }
+        };
+        setTimeout(_tryOffer, 3000);
+    });
 })();
 // ---- v173+: AutoCAD Enter / right-click while a command is active: finish it (or leave it when nothing is pending); idle: repeat the last command ----
 (function () {
