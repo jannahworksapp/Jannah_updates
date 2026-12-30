@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4147';
+window.SC_VERSION = 'v4150';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5549,37 +5549,39 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
      this pass wrote last is remembered per element+property and the DOM is only read when it is not known. The memory is
      FRAME-SCOPED - it is dropped after 100 ms or as soon as anything outside this engine touches the element's style,
      class list or the page layout - so a value written by any other path can never be answered from here. */
-  var __sameM = new WeakMap(), __sameT = 0;
+  var __sameM = null, __sameT = 0;
   /* v4132: the style pass used to invalidate its own memory on every write it made (setProperty is patched below), so the
      cache never survived a pass and every property re-read the DOM. While the engine's own set() is running, its writes are
      known - the memory is kept. Any write from another module, a resize, a theme change, an added/removed element still
      clears it exactly as before. */
-  function _sameClear() { if (window.__scSameSelf) return; __sameM = new WeakMap(); __sameT = (window.performance && performance.now) ? performance.now() : Date.now(); }
-  function _sameTouch(el) { try { __sameM.delete(el); } catch (e) { } }
+  /* v4150 (measured: this cache never worked. The eight callers below - setProperty, removeProperty, classList.add/remove/
+     toggle, resize, the mutation observer and _same itself - all spelled the name __sameClear, while the function is
+     _sameClear. So inside _same the TTL branch threw ReferenceError on EVERY call (__sameT was never updated), and the
+     function's own catch fell through to a live el.style.getPropertyValue(k) - 2,945 calls in one render window, 5,169 in
+     two, over 57 distinct elements, 0 hits. The cache stored nothing; every call paid a thrown+caught exception.
+     This removes the dead cache instead of reviving it: the body is now exactly what every call already executed through
+     the catch path, so every value written is identical to the live build - only the exception is gone. Reviving the cache
+     was measured too and rejected: it needs setAttribute('style') / className / direct property writes to invalidate it,
+     and a same-task write through those paths returned a stale value in this harness. */
+  function _sameClear() { if (window.__scSameSelf) return; __sameT = (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function _sameTouch(el) { }
   try {
     var _now = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
     var _sp = CSSStyleDeclaration.prototype.setProperty, _rp = CSSStyleDeclaration.prototype.removeProperty;
-    CSSStyleDeclaration.prototype.setProperty = function () { try { __sameClear(); } catch (e) { } return _sp.apply(this, arguments); };
-    CSSStyleDeclaration.prototype.removeProperty = function () { try { __sameClear(); } catch (e) { } return _rp.apply(this, arguments); };
+    CSSStyleDeclaration.prototype.setProperty = function () { try { _sameClear(); } catch (e) { } return _sp.apply(this, arguments); };
+    CSSStyleDeclaration.prototype.removeProperty = function () { try { _sameClear(); } catch (e) { } return _rp.apply(this, arguments); };
     var _cl = DOMTokenList.prototype.add, _cr = DOMTokenList.prototype.remove, _ct = DOMTokenList.prototype.toggle;
-    DOMTokenList.prototype.add = function () { try { __sameClear(); } catch (e) { } return _cl.apply(this, arguments); };
-    DOMTokenList.prototype.remove = function () { try { __sameClear(); } catch (e) { } return _cr.apply(this, arguments); };
-    DOMTokenList.prototype.toggle = function () { try { __sameClear(); } catch (e) { } return _ct.apply(this, arguments); };
-    window.addEventListener('resize', function () { try { __sameClear(); } catch (e) { } }, true);
-    try { new MutationObserver(function () { try { __sameClear(); } catch (e) { } }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); } catch (e) { }
+    DOMTokenList.prototype.add = function () { try { _sameClear(); } catch (e) { } return _cl.apply(this, arguments); };
+    DOMTokenList.prototype.remove = function () { try { _sameClear(); } catch (e) { } return _cr.apply(this, arguments); };
+    DOMTokenList.prototype.toggle = function () { try { _sameClear(); } catch (e) { } return _ct.apply(this, arguments); };
+    window.addEventListener('resize', function () { try { _sameClear(); } catch (e) { } }, true);
+    try { new MutationObserver(function () { try { _sameClear(); } catch (e) { } }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); } catch (e) { }
   } catch (e) { }
   function _same(el, k, v) {
     try {
-      var t = (window.performance && performance.now) ? performance.now() : Date.now();
-      if (t - __sameT > 100) __sameClear();
-      var m = __sameM.get(el);
-      if (m) { var c = m.get(k); if (c !== undefined) return c === v; }
       var cur = el.style.getPropertyValue(k);
       if (cur === '') return false;
-      var res = (cur === v || cur === _norm(k, v));
-      if (!m) { m = new Map(); __sameM.set(el, m); }
-      m.set(k, v);
-      return res;
+      return (cur === v || cur === _norm(k, v));
     } catch (e) { var _c = el.style.getPropertyValue(k); return _c === '' ? false : (_c === v || _c === _norm(k, v)); }
   }
   function set(el, o) {
