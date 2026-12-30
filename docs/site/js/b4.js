@@ -2887,15 +2887,21 @@ window.SC_acadText = function (t) {
         for (let i = 0; i <= n; i++) { const a = ccw ? a0 + d * i / n : a0 - d * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
         return out;
     }
+    /* v4152 (measured: bulgePts + the map in pl() allocated 13.2 MB and 11 MB in one open - an array of three-element
+       arrays for every vertex, then one object per vertex. The triples are consumed immediately by pl() and never kept, so
+       the same triples are reused from a pool; the values written are the same numbers. */
+    const _bpPool = [], _bpOut = [];
     function bulgePts(vs, closed) {
-        const out = [], n = vs.length;
+        const out = _bpOut; out.length = 0; let _bi = 0;
+        const _tri = (x, y, z) => { let t = _bpPool[_bi]; if (!t) { t = _bpPool[_bi] = [0, 0, 0]; } _bi++; t[0] = x; t[1] = y; t[2] = z; return t; };
+        const n = vs.length;
         for (let i = 0; i < n; i++) {
-            const v = vs[i], w = vs[(i + 1) % n]; out.push([num(v.x), num(v.y), num(v.z)]);
+            const v = vs[i], w = vs[(i + 1) % n]; out.push(_tri(num(v.x), num(v.y), num(v.z)));
             if (!(i < n - 1 || closed)) continue; const b = num(v.bulge); if (!b) continue;
             const x0 = num(v.x), y0 = num(v.y), x1 = num(w.x), y1 = num(w.y), th = 4 * Math.atan(b), c = Math.hypot(x1 - x0, y1 - y0); if (SC_tol.below(c, SC_tol.M.TINY)) continue;
             const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, d = (c / 2) * (1 - b * b) / (2 * b), ccx = mx + (-(y1 - y0) / c) * d, ccy = my + ((x1 - x0) / c) * d, rr = Math.hypot(x0 - ccx, y0 - ccy);
             const a0 = Math.atan2(y0 - ccy, x0 - ccx), steps = Math.min(2000, Math.max(2, Math.ceil(Math.abs(th) / (2 * Math.acos(Math.max(0, 1 - 0.0002 / Math.max(rr, 0.0003))) || 0.0001)))); // B13: sagitta <= 0.2 mm, at most 2000 segments
-            for (let k = 1; k < steps; k++) { const a = a0 + th * k / steps; out.push([ccx + rr * Math.cos(a), ccy + rr * Math.sin(a), 0]); }
+            for (let k = 1; k < steps; k++) { const a = a0 + th * k / steps; out.push(_tri(ccx + rr * Math.cos(a), ccy + rr * Math.sin(a), 0)); }
         }
         return out;
     }
@@ -2908,6 +2914,12 @@ window.SC_acadText = function (t) {
         const _before = entities.length, _UC = { inch: 1, foot: 2, millimeter: 4, centimeter: 5 }; let _conv = null, _rawUnk = '';
         if (convForce) { _conv = convForce; } // v4142: the rebar pass carries the first pass's unit factor; it has no meta of its own, so without this its items stayed in the file's own unit (x1000 too big)
         else if (db.meta) { const _u = db.meta.unit || ''; if (_UC[_u] && window.SC_unitFactors && window.SC_unitFactors[_UC[_u]]) { _conv = window.SC_unitFactors[_UC[_u]]; window.SC_dwgUnit = 'meter'; } else { window.SC_dwgUnit = ''; const _r = db.meta.units && typeof db.meta.units.unit === 'string' ? db.meta.units.unit : ''; if (_r && !/^(meter|metre|m|unitless|undefined|none|unknown)$/i.test(_r)) _rawUnk = _r; } } // v274 (Main 15:10): the same factor table as DXF (SC_unitFactors); the four units the reader passes are converted to metres, any other declared unit is left as stored and said so. UNVERIFIED end to end: no real DWG in a non-metre unit was available if (db.meta && db.meta.pdmode != null && !isNaN(+db.meta.pdmode)) { const pm = +db.meta.pdmode, ps = +db.meta.pdsize || 0; window.SC_dwgPd = { mode: pm, size: ps }; }
+        /* v4152 (measured: the unit conversion was a SECOND full walk of all 51,807 imported items - 316-447 ms at x6,
+           104 ms of it GC - through a generic for..in visitor that recursed into p1/p2/center/pts). The same numbers are
+           now multiplied once, in add(), at the moment the item is pushed: after every mutation add() makes (including the
+           o.h * 1.4 of the title case), so each value is the product of exactly the same two numbers in the same order as
+           before. The post-pass is skipped when the factor was applied here. */
+        const _impF = (_conv && _conv[0] !== 1) ? _conv[0] : 1;
         const rep = { read: {}, got: {}, skipped: {}, notes: {}, layers: 0 };
         // v257 (21): paper-space layouts are dropped on purpose (model space only), but never silently: the count goes in the report.
         if (db.layouts && db.layouts.n) rep.notes.layouts = db.layouts;
@@ -2919,7 +2931,8 @@ window.SC_acadText = function (t) {
         const _T = (db && db.tables) || {};
         ((_T.LAYER && _T.LAYER.entries) || []).forEach(l => { const k = String(l.name).toUpperCase(); (window.SC_layerCase = window.SC_layerCase || {})[k] = String(l.name); lcol[k] = (l.color && l.color > 0) ? hex(l.color) : '#8b949e'; lhid[k] = !!(l.off || l.frozen || k === 'PNTDESC' || k === 'PNTATTRS'); if ((k === 'PNTDESC' || k === 'PNTATTRS') && !(l.off || l.frozen)) rep.pntdescOff = true; }); // point-description layer (pntdesc) starts hidden, Layers turns it back on
         const blocks = {}; ((_T.BLOCK_RECORD && _T.BLOCK_RECORD.entries) || []).forEach(b => { blocks[b.name] = b; });
-        let curE = null, curBC = null, curIL = null; let seq = 0, curG = '', gseq = 0; const gbase = 'g' + Date.now().toString(36) + '.'; const add = (o, lay) => { if (o && o.type === 'text') { o.thin = o.bold ? 0 : 1; if (curE && curE.sty && !o.sty) o.sty = String(curE.sty); } if (o && o.type === 'text' && /^0[1-4]$/.test(String(o.text)) && String(lay || '').toUpperCase() === '-STR-TEXT TITLE') { o.angle = 0; o.ha = 'center'; o.va = 'middle'; o.sty = 'ROMANS'; o.h = o.h * 1.4; o.wf = 0.75; } const L = String(lay || '0').toUpperCase(); { const LC = (window.SC_layerCase = window.SC_layerCase || {}); if (lay && !LC[L]) LC[L] = String(lay); } if (o) o.dw = 1; if (!layers.has(L)) { layers.set(L, { color: lcol[L] || '#8b949e', visible: !lhid[L] && L !== 'DEFPOINTS', locked: false }); rep.layers++; } o.layer = L; if (o.type === 'pline' && o.color === '#208000' && /DESCRIPTION OF BAR SHAPE/.test(L)) o.color = '#00ff00'; if (curG) o.grp = curG; { const ce = curE; if (ce) { if (ce.ecol != null) o.color = hex(ce.ecol); else if (ce.eblk && curBC) o.color = curBC; else if (curIL && L === '0' && !ce.eblk) o.color = curIL; }  if (ce.lt && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lt = ce.lt; if (ce.lw && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lw = ce.lw; } if (o.type === 'text' && L === 'S-BEAM-IDEN') { o.bold = 1; o.thin = 0; } entities.push(o); rep.got[o.type] = (rep.got[o.type] || 0) + 1; rep.gl = rep.gl || {}; rep.gl[L] = (rep.gl[L] || 0) + 1; };
+        let curE = null, curBC = null, curIL = null; let seq = 0, curG = '', gseq = 0; const gbase = 'g' + Date.now().toString(36) + '.'; const add = (o, lay) => { if (o && o.type === 'text') { o.thin = o.bold ? 0 : 1; if (curE && curE.sty && !o.sty) o.sty = String(curE.sty); } if (o && o.type === 'text' && /^0[1-4]$/.test(String(o.text)) && String(lay || '').toUpperCase() === '-STR-TEXT TITLE') { o.angle = 0; o.ha = 'center'; o.va = 'middle'; o.sty = 'ROMANS'; o.h = o.h * 1.4; o.wf = 0.75; } const L = String(lay || '0').toUpperCase(); { const LC = (window.SC_layerCase = window.SC_layerCase || {}); if (lay && !LC[L]) LC[L] = String(lay); } if (o) o.dw = 1; if (!layers.has(L)) { layers.set(L, { color: lcol[L] || '#8b949e', visible: !lhid[L] && L !== 'DEFPOINTS', locked: false }); rep.layers++; } o.layer = L; if (o.type === 'pline' && o.color === '#208000' && /DESCRIPTION OF BAR SHAPE/.test(L)) o.color = '#00ff00'; if (curG) o.grp = curG; { const ce = curE; if (ce) { if (ce.ecol != null) o.color = hex(ce.ecol); else if (ce.eblk && curBC) o.color = curBC; else if (curIL && L === '0' && !ce.eblk) o.color = curIL; }  if (ce.lt && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lt = ce.lt; if (ce.lw && (o.type === 'line' || o.type === 'pline' || o.type === 'circle' || o.type === 'arc')) o.lw = ce.lw; } if (o.type === 'text' && L === 'S-BEAM-IDEN') { o.bold = 1; o.thin = 0; } if (_impF !== 1) { const f = _impF; if (typeof o.e === 'number') o.e *= f; if (typeof o.n === 'number') o.n *= f; if (typeof o.z === 'number') o.z *= f; if (typeof o.radius === 'number') o.radius *= f; if (typeof o.h === 'number') o.h *= f; const _p = o.p1, _q = o.p2, _c = o.center; if (_p) { _p.e *= f; _p.n *= f; if (typeof _p.z === 'number') _p.z *= f; } if (_q) { _q.e *= f; _q.n *= f; if (typeof _q.z === 'number') _q.z *= f; } if (_c) { _c.e *= f; _c.n *= f; if (typeof _c.z === 'number') _c.z *= f; } const _pts = o.pts; if (_pts) { for (let _i3 = 0; _i3 < _pts.length; _i3++) { const _pt = _pts[_i3]; _pt.e *= f; _pt.n *= f; if (typeof _pt.z === 'number') _pt.z *= f; } } }
+                entities.push(o); rep.got[o.type] = (rep.got[o.type] || 0) + 1; rep.gl = rep.gl || {}; rep.gl[L] = (rep.gl[L] || 0) + 1; };
         // v284 (Main): a skipped item must be identifiable in the report, not just counted: the layer each one sits on
         // goes with the count (3 multileaders in this file are unreadable, and their layer is the only name they have).
         const skip = (t, why, lay) => { const s = rep.skipped[t] = rep.skipped[t] || { n: 0, why: why, lay: {} }; s.n++; if (lay) s.lay[lay] = (s.lay[lay] || 0) + 1; };
@@ -2944,7 +2957,7 @@ window.SC_acadText = function (t) {
             /* v4062 (Main 22:09, item ب): fill a fresh point object in place - no intermediate {e,n} per vertex.
                Key order, values and rounding are exactly what they were. */
             const _fill = (o, x, y) => { if (M.g) { M.g(x, y, o); } else { const q = M.f(x, y); o.e = q.e; o.n = q.n; } return o; };
-            const pl = (pts, closed, pw) => { if (pts.length < 2) return; add({ type: 'pline', w: pw > 0 ? pw * M.s : undefined, pts: pts.map(p => _fill({ e: 0, n: 0, z: p[2] || 0 }, p[0], p[1])), closed: !!closed }, e.layer); };
+            const pl = (pts, closed, pw) => { if (pts.length < 2) return; const _pa = new Array(pts.length); for (let _k = 0; _k < pts.length; _k++) { const _pp = pts[_k]; _pa[_k] = _fill({ e: 0, n: 0, z: _pp[2] || 0 }, _pp[0], _pp[1]); } add({ type: 'pline', w: pw > 0 ? pw * M.s : undefined, pts: _pa, closed: !!closed }, e.layer); };
             switch (e.type) {
                 case 'LINE': { const a = T(e.startPoint.x, e.startPoint.y), b = T(e.endPoint.x, e.endPoint.y); add({ type: 'line', p1: { e: a.e, n: a.n, z: num(e.startPoint.z) }, p2: { e: b.e, n: b.n, z: num(e.endPoint.z) } }, e.layer); break; }
                 case 'LWPOLYLINE': pl(bulgePts(e.vertices || [], e.flag & 1), e.flag & 1, e.pw);
@@ -2993,7 +3006,7 @@ window.SC_acadText = function (t) {
         const ID = { ident: true, s: 1, r: 0, f: (x, y) => ({ e: x, n: y }), g: (x, y, o) => { o.e = x; o.n = y; return o; } };
         { // v3499 (owner): build in chunks and paint while building; the duplicate guard runs on each chunk before it is painted.
           const _list = (db.entities || []), _tot = _list.length, _hook = window.SC_dwgChunk; const CH = 1000;
-          window.SC_dwgPre = _conv ? _conv[0] : 1; // v3500: tell the duplicate guard the factor these items will be multiplied by
+          window.SC_dwgPre = (_impF !== 1) ? 1 : (_conv ? _conv[0] : 1); // v3500: tell the duplicate guard the factor these items will be multiplied by
           for (let _i = 0; _i < _tot; _i++) {
             try { ent(_list[_i], ID, 0); } catch (err) { skip(_list[_i].type, 'error: ' + err.message); }
             if (_hook && ((_i + 1) % CH === 0)) { try { await _hook(_i + 1, _tot); } catch (_) { } }
@@ -3001,7 +3014,7 @@ window.SC_acadText = function (t) {
           if (_hook && _tot % CH) { try { await _hook(_tot, _tot); } catch (_) { } }
         }
         try {
-            if (_conv && _conv[0] !== 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); if (!convForce) { const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { const _isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar'; if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _isAr && window.SC_unitAr ? window.SC_unitAr(_conv[1]) : _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); } }
+            if (_conv && _conv[0] !== 1 && _impF === 1 && window.SC_scaleEntitiesToMetres) { window.SC_scaleEntitiesToMetres(entities.slice(_before), _conv[0]); if (!convForce) { const fs_ = String(+_conv[0].toPrecision(10)); setTimeout(function () { try { const _isAr = document.documentElement.getAttribute('data-sc-lang') === 'ar'; if (window.SC_toast) window.SC_toast(window.SC_tv('This file was in {unit}. It was converted to metres (every number multiplied by {f}). Nothing else changed.', { unit: _isAr && window.SC_unitAr ? window.SC_unitAr(_conv[1]) : _conv[1], f: fs_ }), 9000); } catch (_) { } }, 1500); } }
             else if (_rawUnk) setTimeout(function () { try { if (window.SC_toast) window.SC_toast(window.SC_tv('This file declares the unit {unit}, which JannahCAD cannot convert. The numbers were used exactly as stored (nothing was scaled).', { unit: _rawUnk }), 9000); } catch (_) { } }, 1500);
         } catch (_) { }
         window.SC_dwgPre = 1; // v3500: the conversion is done, the guard compares the drawing as it now stands
