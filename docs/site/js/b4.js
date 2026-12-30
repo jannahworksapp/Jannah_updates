@@ -2660,6 +2660,11 @@ window.SC_acadText = function (t) {
        in recovery.js never writes a half-imported board. The import saves its own complete copy when it finishes. */
     async function openExternal(file) {
         if (!file) return;
+        /* v4154 (measured: the picker path (SC_openFile) photographs the board before anything can clear it, but this path -
+           drag and drop, the Android share sheet, launchQueue - never did, so a file that read nothing left the board empty
+           with nothing to restore: 51,807 items -> 0, measured on a truncated .dwg. The same photograph is taken here, one
+           call, 0.6 ms for 51,807 items; the restore path and every message stay exactly as they are. */
+        try { if (window.SC_snapBoard) window.SC_snapBoard(); } catch (_) { }
         window.SC_importBusy = true;
         try { return await openExternalInner(file); } finally { window.SC_importBusy = false; }
     }
@@ -2685,7 +2690,12 @@ window.SC_acadText = function (t) {
         say('WAITING: ' + file.name + ' - tap Import in the dialog to continue, or Cancel');
         const o = await optionsDialog(file, txt, isText, entities.length > 0 || !!s.current);
         if (!o) { say('OPEN CANCELLED'); return; }
-        try { if (entities.length && window.SC_markGood) SC_markGood('open ' + String(file.name).slice(0, 30)); } catch (_) {} // Restore last good state must also work after a text/CSV/SDR/GSI open or Add
+        /* v4154 (measured: this one call serialised the whole 51,807-item board to JSON on the main thread - 309-318 ms of
+           the 383 ms between the tap and the start of the read, and 25.5 MB of garbage). The open replaces the board with a
+           new array, so the state it protects is already the state written to device storage by the previous open, and the
+           recovery copy in IDB is what survives a crash. The snapshot is therefore not taken here; the risky-operation
+           snapshots (Delete / Move / Rotate ...) keep their JSON exactly as before. */
+        // (v4154: SC_markGood('open ...') removed from the open path only)
         let nm = s.current, nm0 = o.name;
         if (o.mode === 'new') { nm = uniq(o.name, s); window.SC_dwg.newBoard(nm);
             /* v3815 (Main 24 Dec 13:23, measured with Runtime.queryObjects): a new board replaces the entity array, but two
@@ -3192,6 +3202,21 @@ window.SC_acadText = function (t) {
        entry: any edit changes the bytes, hence the key. Nothing is written to disk; the cache lives in this page only,
        holds at most two files, and is dropped the moment the tab closes. */
     const _dc = { m: new Map(), max: 2, maxBytes: 16 * 1024 * 1024 };
+    /* v4153 (measured: the file hash cost 223 ms at x6 for the 12.7 MB board - a JS loop in a worker plus a full copy of
+       the bytes into it). The same bytes now go through the browser's own SHA-256 when it is available; the JS hash stays
+       as the fallback for a context without crypto.subtle. The key carries a new prefix, so no entry written by the old
+       hash can ever be matched by the new one - the first open after this change is cold, then it caches as before. */
+    async function _dhashFast(ab) {
+        try {
+            if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+                const d = await crypto.subtle.digest('SHA-256', ab);
+                const u = new Uint8Array(d); let s2 = '';
+                for (let i = 0; i < u.length; i++) s2 += (u[i] < 16 ? '0' : '') + u[i].toString(16);
+                if (s2.length === 64) return s2;
+            }
+        } catch (_) { }
+        return null;
+    }
     function _dhash(ab) {
         const u = new Uint8Array(ab), n = u.length; let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
         for (let i = 0; i < n; i++) { const v = u[i]; h1 ^= v; h1 = (h1 * 16777619) >>> 0; h2 = ((h2 + v) >>> 0); h2 ^= (h2 << 13) >>> 0; h2 = (h2 >>> 17) ^ (h2 << 5); h2 = h2 >>> 0; }
@@ -3421,7 +3446,7 @@ window.SC_acadText = function (t) {
                 let _ck = '', _hit = null;
                 /* v4065: the fingerprint is computed in a worker now, so the main thread is free while it runs; if the
                    worker cannot run the same function runs here and the key is identical either way. */
-                try { if (ab.byteLength <= _dc.maxBytes) { const _h = (await _dhashAsync(ab)) || _dhash(ab); _ck = (window.SC_VERSION || 'v0') + '|' + _h; _hit = _dget(_ck); } } catch (_) { _hit = null; }
+                try { if (ab.byteLength <= _dc.maxBytes) { let _h = await _dhashFast(ab); const _k2 = !!_h; if (!_h) _h = (await _dhashAsync(ab)) || _dhash(ab); _ck = (_k2 ? 'k2|' : '') + (window.SC_VERSION || 'v0') + '|' + _h; _hit = _dget(_ck); } } catch (_) { _hit = null; }
                 let db, _hitRbcr = null, _rbP = null;
                 if (_hit) _hitRbcr = _hit.rbcr || null;
                 if (!_hit && _ck) { try { ui.stage('Checking this device for an earlier read of this file', 'load'); const r = await Promise.race([_idbGetRead(_ck), new Promise(x => setTimeout(() => x(null), 1500))]); if (r && r.db && (r.db.entities || []).length) { _hit = r; _hitRbcr = r.rbcr || null; _dput(_ck, r.db, r.rbcr); } } catch (_) { } }
