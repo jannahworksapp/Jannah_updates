@@ -2951,22 +2951,27 @@ window.SC_acadText = function (t) {
             curE = e; curBC = M.bc || null; curIL = M.il || null;
             rep.read[e.type] = (rep.read[e.type] || 0) + 1;
             { const LK = String(e.layer || '0').toUpperCase(); rep.rl = rep.rl || {}; rep.rl[LK] = (rep.rl[LK] || 0) + 1; }
-            const id = !M.ident; const T = (x, y) => M.f(num(x), num(y));
-            /* v3402: a circle stays a circle and an arc stays an arc under a uniform scale (and, for a circle, a mirror too).
-               Only a rotation-free uniform scale keeps the arc's own angles untouched; every other transform is tessellated
-               exactly as before, so nothing that used to be drawn correctly can change. */
-            const _LF = M.L || [1, 0, 0, 1]; // (x,y) -> (LF[0]*x + LF[2]*y, LF[1]*x + LF[3]*y)
-            const _ux = Math.hypot(_LF[0], _LF[1]), _uy = Math.hypot(_LF[2], _LF[3]), _dot = _LF[0] * _LF[2] + _LF[1] * _LF[3];
-            const _det = _LF[0] * _LF[3] - _LF[1] * _LF[2];
-            const _uni = Math.abs(_ux - _uy) <= 1e-9 * Math.max(1, _ux) && Math.abs(_dot) <= 1e-9 * Math.max(1, _ux * _uy); // no shear, equal scale on both axes
-            const _sc = M.L ? _ux : (M.s || 1); // the scale a radius is multiplied by
-            const _rot = Math.atan2(_LF[1], _LF[0]); // the transform's own rotation of the +x axis
-            const LL = M.L || [Math.cos(M.r || 0), Math.sin(M.r || 0), -Math.sin(M.r || 0), Math.cos(M.r || 0)];
-            const TA = th => M.L ? Math.atan2(LL[1] * Math.cos(th) + LL[3] * Math.sin(th), LL[0] * Math.cos(th) + LL[2] * Math.sin(th)) : th + (M.r || 0);
-            const MIR = M.L ? (LL[0] * LL[3] - LL[1] * LL[2] < 0) : false;
-            /* v4062 (Main 22:09, item ب): fill a fresh point object in place - no intermediate {e,n} per vertex.
-               Key order, values and rounding are exactly what they were. */
-            const _fill = (o, x, y) => { if (M.g) { M.g(x, y, o); } else { const q = M.f(x, y); o.e = q.e; o.n = q.n; } return o; };
+            /* v4158 (Main 30 Dec, measured): every value in this block is a function of M alone, and ent() recomputed it
+               for every entity - 45,466 block children over only 6,801 distinct M objects. They are now computed once per
+               M and read back. Same expressions, same order, same names and the same values; nothing below changes. pl is
+               NOT cached because it closes over the current entity's layer (e.layer). */
+            let _F = M.__f;
+            if (!_F) {
+                const _id0 = !M.ident, _T0 = (x, y) => M.f(num(x), num(y));
+                const _LF0 = M.L || [1, 0, 0, 1];
+                const _ux0 = Math.hypot(_LF0[0], _LF0[1]), _uy0 = Math.hypot(_LF0[2], _LF0[3]), _dot0 = _LF0[0] * _LF0[2] + _LF0[1] * _LF0[3];
+                const _det0 = _LF0[0] * _LF0[3] - _LF0[1] * _LF0[2];
+                const _uni0 = Math.abs(_ux0 - _uy0) <= 1e-9 * Math.max(1, _ux0) && Math.abs(_dot0) <= 1e-9 * Math.max(1, _ux0 * _uy0);
+                const _sc0 = M.L ? _ux0 : (M.s || 1);
+                const _rot0 = Math.atan2(_LF0[1], _LF0[0]);
+                const LL0 = M.L || [Math.cos(M.r || 0), Math.sin(M.r || 0), -Math.sin(M.r || 0), Math.cos(M.r || 0)];
+                const _TA0 = th => M.L ? Math.atan2(LL0[1] * Math.cos(th) + LL0[3] * Math.sin(th), LL0[0] * Math.cos(th) + LL0[2] * Math.sin(th)) : th + (M.r || 0);
+                const _mir0 = M.L ? (LL0[0] * LL0[3] - LL0[1] * LL0[2] < 0) : false;
+                const _fill0 = (o, x, y) => { if (M.g) { M.g(x, y, o); } else { const q = M.f(x, y); o.e = q.e; o.n = q.n; } return o; };
+                _F = M.__f = { id: _id0, T: _T0, _LF: _LF0, _ux: _ux0, _uy: _uy0, _dot: _dot0, _det: _det0, _uni: _uni0, _sc: _sc0, _rot: _rot0, LL: LL0, TA: _TA0, MIR: _mir0, _fill: _fill0 };
+            }
+            const id = _F.id, T = _F.T, _LF = _F._LF, _ux = _F._ux, _uy = _F._uy, _dot = _F._dot, _det = _F._det,
+                  _uni = _F._uni, _sc = _F._sc, _rot = _F._rot, LL = _F.LL, TA = _F.TA, MIR = _F.MIR, _fill = _F._fill;
             const pl = (pts, closed, pw) => { if (pts.length < 2) return; const _pa = new Array(pts.length); for (let _k = 0; _k < pts.length; _k++) { const _pp = pts[_k]; _pa[_k] = _fill({ e: 0, n: 0, z: _pp[2] || 0 }, _pp[0], _pp[1]); } add({ type: 'pline', w: pw > 0 ? pw * M.s : undefined, pts: _pa, closed: !!closed }, e.layer); };
             switch (e.type) {
                 case 'LINE': { const a = T(e.startPoint.x, e.startPoint.y), b = T(e.endPoint.x, e.endPoint.y); add({ type: 'line', p1: { e: a.e, n: a.n, z: num(e.startPoint.z) }, p2: { e: b.e, n: b.n, z: num(e.endPoint.z) } }, e.layer); break; }
