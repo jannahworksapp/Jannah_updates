@@ -17,17 +17,17 @@ setTimeout(function(){try{localStorage.setItem('sc_boot','0')}catch(e){}},7000);
 window.SC_verText=function(){var n=Date.now();if(window.__scVerP&&n-(window.__scVerT||0)<2000)return window.__scVerP;window.__scVerT=n;window.__scVerP=fetch('js/version.js?_='+n,{cache:'no-store'}).then(function(r){return r.text();}).catch(function(){return '';});return window.__scVerP;};
 window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__scCfgP=fetch('config/settings.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return window.__scCfgP;};
 </script>
-<script src="js/b1.js?v=v4139" defer></script>
+<script src="js/b1.js?v=v4143" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>JanH CAD &amp; GPS | Survey</title>
-    <link rel="manifest" href="manifest.json?v=v4139">
+    <link rel="manifest" href="manifest.json?v=v4143">
     <meta name="theme-color" content="#0c1f2b">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="JanH CAD &amp; GPS">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=v4139">
-    <link rel="apple-touch-icon" href="icons/icon-192.png?v=v4139">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=v4143">
+    <link rel="apple-touch-icon" href="icons/icon-192.png?v=v4143">
     <style>
         /* ==========================================
            SECTION 1: VISUAL THEME & LAYOUT
@@ -89,7 +89,7 @@ window.SC_cfgJson=function(){if(window.__scCfgP)return window.__scCfgP;window.__
         table.data-tbl th, table.data-tbl td { border: 1px solid #30363d; padding: 5px; text-align: left; }
         table.data-tbl th { background: #21262d; color: #58a6ff; }
     </style>
-    <link rel="stylesheet" href="css/theme.css?v=v4139">
+    <link rel="stylesheet" href="css/theme.css?v=v4143">
 <style id="scPropBtnSize">
 /* v4020 (Main 04:43): the three property buttons take their size from CSS ONLY - a media query on the real screen width,
    with !important, so no script write can override it and nothing depends on when a pass ran.
@@ -355,7 +355,7 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b2.js?v=v4139" defer></script>
+<script src="js/b2.js?v=v4143" defer></script>
 
 
 
@@ -366,25 +366,7 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b3.js?v=v4139" defer></script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<script src="js/b4.js?v=v4139" defer></script>
+<script src="js/b3.js?v=v4143" defer></script>
 
 
 
@@ -402,6 +384,7 @@ if ('serviceWorker' in navigator) {
 
 
 
+<script src="js/b4.js?v=v4143" defer></script>
 
 
 
@@ -410,7 +393,24 @@ if ('serviceWorker' in navigator) {
 
 
 
-<script src="js/b5.js?v=v4139" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="js/b5.js?v=v4143" defer></script>
 
 
 

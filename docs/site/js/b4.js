@@ -3479,6 +3479,8 @@ window.SC_acadText = function (t) {
                     return;
                 }
                 window.SC_dwgChunk = null; _dwgMark('dwg:import:end:' + entities.length);
+                /* v4143: the one full style pass for this import, before the board is announced ready. */
+                try { if (window.SC_stylePassNow) window.SC_stylePassNow(); } catch (_sp) { }
                 try { if (window.SC_msgStripHide) SC_msgStripHide(); } catch (_) { } /* v3699: also drops the busy mark */
                 /* v3691: the loading line leaves the screen the moment the import ends, whether or not the final message is written */
                 /* v3403: a file the reader cannot open must say so and name its DWG version, never "Imported: nothing" */

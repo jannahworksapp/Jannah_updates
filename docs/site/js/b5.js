@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4139';
+window.SC_VERSION = 'v4143';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5584,6 +5584,16 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
   }
   function set(el, o) {
     if (!el) return;
+    /* v4143 (measured: the style pass allocated 18-19 MB during the import and is part of its GC; a first attempt that
+       skipped the whole pass during an import moved one label in the floating button bar by 1.1 px, because that bar is
+       laid out from the state the pass leaves behind). Only the floating button bar keeps being styled while an import
+       runs - every element inside .fab-container - and everything else waits for the one full pass that runs when the
+       board is built, before it is announced ready. */
+    if (window.SC_importBusy && !window.__scPassForce) {
+      var _fc = false;
+      try { _fc = !!(el.closest && el.closest('.fab-container')); } catch (_e) { _fc = false; }
+      if (!_fc) return;
+    }
     var _prevSelf = window.__scSameSelf; window.__scSameSelf = 1;
     try {
     for (var k in o) {
@@ -6821,6 +6831,7 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
      pass is already back to 0 when the observer runs and the pass re-armed itself for ever. takeRecords() throws the
      pass's own records away before they are ever delivered: the loop can no longer feed itself. */
   function __pass() { window.__scBusy = 1; try { rst(); apply(); } finally { try { if (mo && mo.takeRecords) mo.takeRecords(); } catch (e) {} window.__scBusy = 0; } }
+  window.SC_stylePassNow = function () { try { window.__scPassPending = 0; var _p = window.__scPassForce; window.__scPassForce = 1; try { if (typeof __pass === 'function') __pass(); } finally { window.__scPassForce = _p; } } catch (e) { } };
   function kick() { __dirty = true; armLoop(); if (__burst) return; __burst = 1;
     /* v3477: one kick scheduled six full format passes (0/100/250/500/900/1500 ms) and every one of them ran even when
        nothing had changed since the previous one - measured at ~40 ms per pass. The burst now runs a pass only when the
