@@ -3630,14 +3630,38 @@ window.SC_acadText = function (t) {
                     const vis = entities.slice(before).filter(e => { const l = layers.get(String(e.layer || '0').toUpperCase()); return !l || l.visible !== false; }).length;
                     if (vis === 0) { entities.slice(before).forEach(e => { const l = layers.get(String(e.layer || '0').toUpperCase()); if (l) l.visible = true; }); note = '\nAll layers were OFF/frozen in the file; they were turned ON so you can see the drawing.'; }
                     try {
-                        const xs = [], ys = [], P = p => { if (p && isFinite(p.e) && isFinite(p.n)) { xs.push(p.e); ys.push(p.n); } };
+                        /* v4160 (Main 30 Dec, measured): two full sorts of 43,870 values each cost 79-81 ms, and the code reads
+                           exactly six numbers from them (min, max and the 1%/99% quantiles of each array). Quickselect returns
+                           the element at the same rank Math.floor(n*k) of the sorted array, so every number is identical - the
+                           arrays are only partially ordered instead of sorted. The P closure is also gone: the same six pushes
+                           in the same order are written inline. */
+                        const xs = [], ys = [];
                         const step = Math.max(1, Math.floor((entities.length - before) / 20000));
-                        for (let i = before; i < entities.length; i += step) { const e = entities[i]; P(e); P(e.p1); P(e.p2); P(e.center); if (e.pts) { P(e.pts[0]); P(e.pts[e.pts.length - 1]); } }
-                        xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-                        const q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];
+                        for (let i = before; i < entities.length; i += step) { const e = entities[i];
+                            if (e && isFinite(e.e) && isFinite(e.n)) { xs.push(e.e); ys.push(e.n); }
+                            const _p1 = e && e.p1; if (_p1 && isFinite(_p1.e) && isFinite(_p1.n)) { xs.push(_p1.e); ys.push(_p1.n); }
+                            const _p2 = e && e.p2; if (_p2 && isFinite(_p2.e) && isFinite(_p2.n)) { xs.push(_p2.e); ys.push(_p2.n); }
+                            const _pc = e && e.center; if (_pc && isFinite(_pc.e) && isFinite(_pc.n)) { xs.push(_pc.e); ys.push(_pc.n); }
+                            const _ps = e && e.pts; if (_ps) { const _a0 = _ps[0], _a1 = _ps[_ps.length - 1];
+                                if (_a0 && isFinite(_a0.e) && isFinite(_a0.n)) { xs.push(_a0.e); ys.push(_a0.n); }
+                                if (_a1 && isFinite(_a1.e) && isFinite(_a1.n)) { xs.push(_a1.e); ys.push(_a1.n); } }
+                        }
+                        const qsel = (a, k) => {
+                            const idx = Math.min(a.length - 1, Math.floor(a.length * k));
+                            if (!(idx >= 0)) return undefined;
+                            let lo = 0, hi = a.length - 1;
+                            while (lo < hi) {
+                                const pivot = a[(lo + hi) >> 1];
+                                let i = lo, j = hi;
+                                while (i <= j) { while (a[i] < pivot) i++; while (a[j] > pivot) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+                                if (idx <= j) hi = j; else if (idx >= i) lo = i; else break;
+                            }
+                            return a[idx];
+                        };
                         if (xs.length > 50) {
-                            const r = { minE: q(xs, .01), maxE: q(xs, .99), minN: q(ys, .01), maxN: q(ys, .99) };
-                            const fullS = Math.max(xs[xs.length - 1] - xs[0], ys[ys.length - 1] - ys[0]), robS = Math.max(r.maxE - r.minE, r.maxN - r.minN, 1);
+                            const _xMin = qsel(xs, 0), _xMax = qsel(xs, 1), _yMin = qsel(ys, 0), _yMax = qsel(ys, 1);
+                            const r = { minE: qsel(xs, .01), maxE: qsel(xs, .99), minN: qsel(ys, .01), maxN: qsel(ys, .99) };
+                            const fullS = Math.max(_xMax - _xMin, _yMax - _yMin), robS = Math.max(r.maxE - r.minE, r.maxN - r.minN, 1);
                             if (fullS > 3 * robS) { const m = robS * 0.08; r.minE -= m; r.maxE += m; r.minN -= m; r.maxN += m; r.until = Date.now() + 15000; window.SC_zoomClip = r; note += '\nSome items lie far from the main drawing, so the first view shows the main part. Tap Zoom All to see everything.'; }
                         }
                     } catch (_) {}
