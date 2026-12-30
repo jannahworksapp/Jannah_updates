@@ -3499,16 +3499,32 @@ function _scEntBox4(e, o) {
 const _scBoxTmp = [0, 0, 0, 0];
 function _scEntGridBuild() {
     const E = entities, n = E.length;
+    /* v4133 (measured: 51,807 boxes were computed a second time for the pick grid although the frame had already computed
+       exactly the same boxes for the same entity list). When the render grid is valid for this list and this revision, its
+       box array and extent are reused - the boxes are a function of the geometry, not of the view, so a zoom or a pan can
+       never change them. The array is copied because the pick grid moves single boxes in place. */
+    let _reuse = null;
+    try {
+        const G = window.__scGrid;
+        if (G && G.bx && G.key === entities && G.len === n && G.rev === (window.__entRev || 0)) _reuse = G;
+    } catch (_) { }
     let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
-    for (let i = 0; i < n; i++) { if (!_scEntBox4(E[i], _scBoxTmp)) continue;
+    for (let i = 0; i < n && !_reuse; i++) { if (!_scEntBox4(E[i], _scBoxTmp)) continue;
         if (_scBoxTmp[0] < X0) X0 = _scBoxTmp[0]; if (_scBoxTmp[2] > X1) X1 = _scBoxTmp[2];
         if (_scBoxTmp[1] < Y0) Y0 = _scBoxTmp[1]; if (_scBoxTmp[3] > Y1) Y1 = _scBoxTmp[3]; }
+    if (_reuse) { X0 = _reuse.x0; Y0 = _reuse.y0; const _sx = (_reuse.cw * _reuse.NX); const _sy = (_reuse.ch * _reuse.NY); X1 = X0 + _sx; Y1 = Y0 + _sy; }
     if (!isFinite(X0)) { X0 = 0; X1 = 1; Y0 = 0; Y1 = 1; }
     const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9);
-    const cells = new Map(), big = [], boxes = new Float64Array(n * 4);
+    const cells = new Map(), big = [];
+    const boxes = _reuse ? _reuse.bx.slice() : new Float64Array(n * 4);
     for (let i = 0; i < n; i++) {
-        if (!_scEntBox4(E[i], _scBoxTmp)) { boxes[i * 4] = NaN; continue; }
-        boxes[i * 4] = _scBoxTmp[0]; boxes[i * 4 + 1] = _scBoxTmp[1]; boxes[i * 4 + 2] = _scBoxTmp[2]; boxes[i * 4 + 3] = _scBoxTmp[3];
+        if (!_reuse) {
+            if (!_scEntBox4(E[i], _scBoxTmp)) { boxes[i * 4] = NaN; continue; }
+            boxes[i * 4] = _scBoxTmp[0]; boxes[i * 4 + 1] = _scBoxTmp[1]; boxes[i * 4 + 2] = _scBoxTmp[2]; boxes[i * 4 + 3] = _scBoxTmp[3];
+        } else {
+            if (boxes[i * 4] !== boxes[i * 4]) continue;              /* NaN: no box, exactly as the full path stores it */
+            _scBoxTmp[0] = boxes[i * 4]; _scBoxTmp[1] = boxes[i * 4 + 1]; _scBoxTmp[2] = boxes[i * 4 + 2]; _scBoxTmp[3] = boxes[i * 4 + 3];
+        }
         const a0 = Math.floor((_scBoxTmp[0] - X0) / cw), a1 = Math.floor((_scBoxTmp[2] - X0) / cw);
         const b0 = Math.floor((_scBoxTmp[1] - Y0) / ch), b1 = Math.floor((_scBoxTmp[3] - Y0) / ch);
         if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { big.push(i); continue; }
