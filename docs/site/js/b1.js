@@ -1835,7 +1835,14 @@ function render() {
             big.sort((u, v) => v.d - u.d);
             c = window._scLOD = { ents: entities, len: entities.length, sg: sg, t: Date.now(), arr: big.map(x => x.e), d: big.map(x => x.d), keep: keep };
         }
-        const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? (window.__scPinchTh || 1.5) : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
+        /* v4151 (Main 09:16, measured): while a finger was on the board the list was built with a coarser level-of-detail
+           threshold (1.5) than at rest (0.7), inside a 400 ms window after the last move - and the first frame after the
+           finger lifts still falls inside that window. A gesture therefore ended on a list of 16,371 items and the next
+           frame redrew 17,886: 1,515 items appeared at once, which is the hiding the owner reports. With 0.7 the
+           mid-gesture list equals the settled one exactly (17,886 = 17,886, zero pixels of ink difference) and the
+           post-gesture pop-in is zero. It costs nothing: no full frame is drawn while a finger is down (the gesture frame
+           is the cached picture, blitted), so this value only ever shaped the one settle frame. */
+        const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? (window.__scPinchTh || 0.7) : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
         return c.arr.slice(0, lo).concat(c.keep);
     };
     /* v3491: the view transform is constant for the whole frame, so it is read once and the projection is inlined.
