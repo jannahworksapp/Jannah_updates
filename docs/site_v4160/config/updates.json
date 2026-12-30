@@ -1,0 +1,13 @@
+{
+  "latestVersion": "v4160",
+  "releaseNotes": "تسريع فتح الملف: تُقرأ نسب توزيع العناصر بالاختيار المباشر بدل فرز القائمة كاملة، وتُجمع القيم في نفس الحلقة بدون استدعاء دالة لكل نقطة. انخفض زمن تجهيز العرض الأول بنحو خمسين جزءًا من الثانية، والحدود المحسوبة للعرض لم تتغير.",
+  "force": false,
+  "downloadUrl": "",
+  "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
+  "versionCode": 40,
+  "apkVersionName": "1.25",
+  "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
+  "apkBytes": 8385354,
+  "updateBytes": 17900391,
+  "version": "v4160"
+}

@@ -809,7 +809,14 @@
     };
     setInterval(tick, 15000);
     // next launch: offer the recovery copy
-    window.addEventListener('load', () => {
+    /* v4161 (Main 30 Dec, measured): the offer has to appear on every launch that has a record, whatever the board load
+       speed. v4157 retried only while the database handle was missing, and v4159 stopped every retry the moment one
+       build threw - so one transient failure left the record on disk with nothing offering it for the rest of the
+       session (measured by the independent tester: record 43,941 present, read once in 594 ms, no dialog in 20 s).
+       The offer is now driven by a watchdog: it keeps trying for 120 s, records every failed step in __recOfferFail
+       (step + attempt number) and window.__recOfferLog, and stops only when the dialog is on screen. The dialog
+       itself is unchanged - same id, same text, same buttons, same order. */
+    const _startOffer = () => {
         /* v4157 (Main 30 Dec, measured): the offer was one attempt at load+3 s. If the big-board database handle was not
            ready at that instant the block returned silently and the record stayed on disk with nothing offering it for the
            rest of the session (measured: handle ready at 5,750 ms -> no dialog in 11 s; handle ready at 54 ms -> dialog at
@@ -819,16 +826,45 @@
            reads that snapshot. sc() wraps saveCurrent and deletes the stored record at +1.5 s, before the offer at +3 s,
            so a boot-time automatic save could remove the only copy before anyone was offered it. A snapshot cannot be
            deleted by that path. */
-        let _snap = null, _snapDone = false;
-        const _readOnce = async () => {
-            try { if (!D()) return false; _snap = await D().get(RK); } catch (_) { _snap = null; }
-            _snapDone = true; return true;
-        };
+        let _snap = null, _snapDone = false, _offered = false, _readP = null;
         const _t0 = Date.now();
+        window.__recOfferLog = { tries: 0, built: 0, last: null, snapMs: null };
+        const _recFail = (e, where) => {
+            try {
+                const L = window.__recOfferLog; L.tries = (L.tries || 0) + 1;
+                const msg = String((e && (e.stack || e.message)) || e).slice(0, 240);
+                L.last = where + ': ' + msg;
+                window.__recOfferFail = '[' + where + ' #' + L.tries + '] ' + msg;
+            } catch (_) { }
+        };
+        const _one = (ar, en) => { try { return (typeof window.SC_one === 'function') ? window.SC_one(ar, en) : en; } catch (_) { return en; } };
+        /* one shared read: the early call and the watchdog can never start two reads of the same record */
+        const _readOnce = () => {
+            if (_readP) return _readP;
+            if (!D()) return Promise.resolve(false);
+            _readP = (async () => {
+                try {
+                    const _t = Date.now();
+                    _snap = await D().get(RK);
+                    try { window.__recOfferLog.snapMs = Date.now() - _t; } catch (_) { }
+                } catch (e) { _snap = null; _readP = null; _recFail(e, 'read'); return false; }
+                _snapDone = true;
+                return !!_snap;
+            })();
+            return _readP;
+        };
+        const _earlyRead = () => { if (_snapDone) return; if (!D()) { if (Date.now() - _t0 < 120000) setTimeout(_earlyRead, 250); return; } _readOnce(); };
+        const _schedule = () => { if (_offered || Date.now() - _t0 > 120000) return; setTimeout(_tryOffer, 1500); };
         const _tryOffer = async () => {
+        if (_offered) return;
+        if (document.getElementById('scRecDlg') || document.getElementById('scRecJDlg')) { _offered = true; return; }
         try {
-            if (document.getElementById('scRecDlg')) return;
-            if (!_snapDone) { const _ok = await _readOnce(); if (!_ok) { if (Date.now() - _t0 < 15000) setTimeout(_tryOffer, 500); return; } }
+            if (!_snapDone) {
+                const _ok = await _readOnce();
+                /* v4161: a read that failed is retried by the watchdog; a read that completed with no record ends the
+                   offer for this launch (a record can only be written while the app is running). */
+                if (!_ok) { if (!_snapDone) _schedule(); return; }
+            }
             const r = _snap;
             /* v3921 (data safety): a big board has no localStorage slot and no full snapshot until it has been still for
                6 s, so an edit followed by a close used to leave the journal on disk with nothing offering it. When the
@@ -860,25 +896,26 @@
                 };
                 const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecJDlg';
                 const box = document.createElement('div'); box.className = 'sc-hm-dbox';
-                const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_one('توجد تعديلات غير محفوظة', 'Unsaved edits found');
+                const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = _one('توجد تعديلات غير محفوظة', 'Unsaved edits found');
                 const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
-                m.textContent = window.SC_one('البرنامج أُغلق قبل حفظ اللوحة. آخر تعديلات (' + jj.ops.length + ' عملية) محفوظة على الجهاز ولم تُفقد. استرجاعها الآن؟',
+                m.textContent = _one('البرنامج أُغلق قبل حفظ اللوحة. آخر تعديلات (' + jj.ops.length + ' عملية) محفوظة على الجهاز ولم تُفقد. استرجاعها الآن؟',
                     'The app closed before this board was saved. The last edits (' + jj.ops.length + ' change(s)) are on this device and were not lost. Restore them now?');
                 const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
                 const mk2 = (txt, id, fn) => { const b2 = document.createElement('button'); b2.className = 'sc-hm-btn'; b2.id = id; b2.textContent = txt; b2.style.width = '100%'; b2.style.margin = '3px 0'; b2.onclick = () => { d.remove(); fn(); }; bar.appendChild(b2); };
-                mk2(window.SC_one('استرجاع التعديلات', 'Restore the edits'), 'scRecJYes', () => {
+                mk2(_one('استرجاع التعديلات', 'Restore the edits'), 'scRecJYes', () => {
                     try {
                         const res = applyOps(entities, jj.ops);
                         if (window.SC_journalClear) SC_journalClear();
                         selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory();
                         try { window.SC_hideHome && SC_hideHome(); } catch (_) { }
                         render(); window.SC_dirty = true;
-                        cmdPrompt.innerText = window.SC_one('تمت استعادة ' + (res.added + res.changed + res.removed) + ' تعديل غير محفوظ - احفظ اللوحة عندما تجهز',
+                        cmdPrompt.innerText = _one('تمت استعادة ' + (res.added + res.changed + res.removed) + ' تعديل غير محفوظ - احفظ اللوحة عندما تجهز',
                             'RESTORED ' + (res.added + res.changed + res.removed) + ' unsaved edit(s) - save the board when ready');
                     } catch (_) { }
                 });
-                mk2(window.SC_one('تجاهل', 'Discard'), 'scRecJNo', () => { try { localStorage.removeItem('SC_RecJ'); if (window.SC_journalClear) SC_journalClear(); } catch (_) { } });
+                mk2(_one('تجاهل', 'Discard'), 'scRecJNo', () => { try { localStorage.removeItem('SC_RecJ'); if (window.SC_journalClear) SC_journalClear(); } catch (_) { } });
                 box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
+                _offered = true; try { window.__recOfferLog.built = Date.now() - _t0; } catch (_) { }
                 return;
             }
             /* v3547: the snapshot is the base and the journal holds every edit made after it - replay by entity id
@@ -886,25 +923,31 @@
             try { const j = await D().get('__recj'); if (j && j.ops && j.ops.length) { const list = r.entities, idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); } for (let n = 0; n < j.ops.length; n++) { const op = j.ops[n]; if (!op) continue; if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); } else list[i] = op.e; } else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } } } else if (op.o === 'n' && op.e) { const sg = JSON.stringify(op.e); let h2 = -1; for (let q = Math.max(0, list.length - 2000); q < list.length; q++) { if (JSON.stringify(list[q]) === sg) { h2 = q; break; } } if (h2 >= 0) list[h2] = op.e; else list.push(op.e); } else if (op.o === 't' && op.e) { const i3 = (op.idx >= 0 && list[op.idx] && list[op.idx].type === op.e.type) ? op.idx : -1; if (i3 >= 0) list[i3] = op.e; else list.push(op.e); } } window.SC_journalReplayed = j.ops.length; } } catch (_) { }
             const d = document.createElement('div'); d.className = 'sc-hm-dlg'; d.style.zIndex = 100003; d.id = 'scRecDlg';
             const box = document.createElement('div'); box.className = 'sc-hm-dbox';
-            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_one('وُجدت نسخة استرجاع', 'Recovery copy found');
+            const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = _one('وُجدت نسخة استرجاع', 'Recovery copy found');
             const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
             { const _x = new Date(r.ts), _q = v => String(v).padStart(2, '0'), _d = _x.getFullYear() + '-' + _q(_x.getMonth() + 1) + '-' + _q(_x.getDate()) + ' ' + _q(_x.getHours()) + ':' + _q(_x.getMinutes());
-              m.textContent = window.SC_one(r.entities.length + ' عنصر · ' + _d + '. آخر حفظ لم يتغير.', r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + _d + '. Your last saved drawing was not changed.'); }
+              m.textContent = _one(r.entities.length + ' عنصر · ' + _d + '. آخر حفظ لم يتغير.', r.entities.length + (r.entities.length === 1 ? ' item' : ' items') + ', ' + _d + '. Your last saved drawing was not changed.'); }
             const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
             const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; bar.appendChild(b); };
-            mk(window.SC_one('استرجاع النسخة', 'Restore recovery'), () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
-            mk(window.SC_one('فتح آخر حفظ', 'Open last save'), () => { D().del(RK); });
+            mk(_one('استرجاع النسخة', 'Restore recovery'), () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
+            mk(_one('فتح آخر حفظ', 'Open last save'), () => { D().del(RK); });
             box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
+            _offered = true; try { window.__recOfferLog.built = Date.now() - _t0; } catch (_) { }
         } catch (e) {
-            /* v4159: a failure while building the offer used to be swallowed and retried in the dark. It is recorded now
-               and the attempts stop, so this can never be a silent loss of the recovery offer. */
-            try { window.__recOfferFail = String((e && (e.stack || e.message)) || e).slice(0, 300); } catch (_) {}
+            /* v4161: a failed step is recorded AND the watchdog keeps trying. v4159 recorded it and stopped, so a single
+               transient failure ended the offer for the whole session. */
+            _recFail(e, 'offer');
+            _schedule();
             return;
         }
+        if (!_offered) _schedule();
         };
-        _readOnce();
+        _earlyRead();
         setTimeout(_tryOffer, 3000);
-    });
+    };
+    /* v4161: the offer no longer depends on the load event alone - if this module ever runs after load (a restored
+       page, a late script) that listener would never fire and no dialog would ever be offered. */
+    if (document.readyState === 'complete') _startOffer(); else window.addEventListener('load', _startOffer);
 })();
 // ---- v173+: AutoCAD Enter / right-click while a command is active: finish it (or leave it when nothing is pending); idle: repeat the last command ----
 (function () {
