@@ -777,7 +777,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.SC_dirty && hardest()) writeRecovery('app hidden'); });
     window.addEventListener('pagehide', () => { if (window.SC_dirty && hardest()) writeRecovery('app closing'); });
     // delete the recovery copy whenever the user saves manually
-    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
+    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const _wasDirty = (window.SC_dirty === true); const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v4159: only a save that followed real edits (the user's save) clears the recovery record; a boot-time automatic save with nothing unsaved must not delete the only copy of an unsaved board. */ if (_wasDirty) SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
     setTimeout(sc, 1500);
     let down = false, lastTouch = 0;
     ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { down = true; lastTouch = Date.now(); }, true));
@@ -815,13 +815,21 @@
            rest of the session (measured: handle ready at 5,750 ms -> no dialog in 11 s; handle ready at 54 ms -> dialog at
            2,750 ms). The same body now runs on a bounded retry: at most 30 tries, 500 ms apart, so it can wait up to 15 s
            for the database. Nothing else changes - no record means no retry, and the dialog is still built once. */
-        let _rt = 0;
+        /* v4159 (Main 30 Dec): the record is read ONCE, as early as the load event allows, and kept in memory; the offer
+           reads that snapshot. sc() wraps saveCurrent and deletes the stored record at +1.5 s, before the offer at +3 s,
+           so a boot-time automatic save could remove the only copy before anyone was offered it. A snapshot cannot be
+           deleted by that path. */
+        let _snap = null, _snapDone = false;
+        const _readOnce = async () => {
+            try { if (!D()) return false; _snap = await D().get(RK); } catch (_) { _snap = null; }
+            _snapDone = true; return true;
+        };
+        const _t0 = Date.now();
         const _tryOffer = async () => {
-        _rt++;
         try {
             if (document.getElementById('scRecDlg')) return;
-            if (!D()) { if (_rt < 30) setTimeout(_tryOffer, 500); return; }
-            const r = await D().get(RK);
+            if (!_snapDone) { const _ok = await _readOnce(); if (!_ok) { if (Date.now() - _t0 < 15000) setTimeout(_tryOffer, 500); return; } }
+            const r = _snap;
             /* v3921 (data safety): a big board has no localStorage slot and no full snapshot until it has been still for
                6 s, so an edit followed by a close used to leave the journal on disk with nothing offering it. When the
                snapshot is missing but the synchronous marker says the journal has ops, offer the journal alone. */
@@ -887,8 +895,14 @@
             mk(window.SC_one('استرجاع النسخة', 'Restore recovery'), () => { try { SC_hideHome && SC_hideHome(); } catch (_) {} entities = r.entities; idTags = r.idTags || []; if (r.sys && window.COORD_SYSTEMS && COORD_SYSTEMS.has(r.sys)) activeCoordSys = r.sys; try { SC_restoreLayers(r.layers); } catch (_) {} selectedIndices.clear(); if (window.SC_resetHistory) SC_resetHistory(); zoomExtents(); render(); window.SC_dirty = true; cmdPrompt.innerText = 'RECOVERY RESTORED (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ') - not saved yet, tap Save'; });
             mk(window.SC_one('فتح آخر حفظ', 'Open last save'), () => { D().del(RK); });
             box.appendChild(t); box.appendChild(m); box.appendChild(bar); d.appendChild(box); document.body.appendChild(d);
-        } catch (_) { if (_rt < 30) setTimeout(_tryOffer, 500); }
+        } catch (e) {
+            /* v4159: a failure while building the offer used to be swallowed and retried in the dark. It is recorded now
+               and the attempts stop, so this can never be a silent loss of the recovery offer. */
+            try { window.__recOfferFail = String((e && (e.stack || e.message)) || e).slice(0, 300); } catch (_) {}
+            return;
+        }
         };
+        _readOnce();
         setTimeout(_tryOffer, 3000);
     });
 })();
