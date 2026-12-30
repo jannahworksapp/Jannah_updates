@@ -3515,7 +3515,10 @@ function _scEntGridBuild() {
     if (_reuse) { X0 = _reuse.x0; Y0 = _reuse.y0; const _sx = (_reuse.cw * _reuse.NX); const _sy = (_reuse.ch * _reuse.NY); X1 = X0 + _sx; Y1 = Y0 + _sy; }
     if (!isFinite(X0)) { X0 = 0; X1 = 1; Y0 = 0; Y1 = 1; }
     const G = 200, cw = Math.max((X1 - X0) / G, 1e-9), ch = Math.max((Y1 - Y0) / G, 1e-9);
-    const cells = new Map(), big = [];
+    /* v4134: the cell map was a Map with ~40,000 numeric keys - every insert and every lookup hashed the key, and the
+       build pushed ~50,000 entries through it. It is now a plain sparse array over a 202x202 lattice (the +1 offset keeps
+       the -1 and 200 edge cells the build can produce). Same cells, same contents, indexed instead of hashed. */
+    const cells = new Array(202 * 202), big = [];
     const boxes = _reuse ? _reuse.bx.slice() : new Float64Array(n * 4);
     for (let i = 0; i < n; i++) {
         if (!_reuse) {
@@ -3528,7 +3531,7 @@ function _scEntGridBuild() {
         const a0 = Math.floor((_scBoxTmp[0] - X0) / cw), a1 = Math.floor((_scBoxTmp[2] - X0) / cw);
         const b0 = Math.floor((_scBoxTmp[1] - Y0) / ch), b1 = Math.floor((_scBoxTmp[3] - Y0) / ch);
         if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { big.push(i); continue; }
-        for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = x * 1000 + y; const arr = cells.get(k); if (arr) arr.push(i); else cells.set(k, [i]); }
+        for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = (x + 1) * 202 + (y + 1); const arr = cells[k]; if (arr) arr.push(i); else cells[k] = [i]; }
     }
     return { X0: X0, Y0: Y0, cw: cw, ch: ch, cells: cells, big: big, boxes: boxes, len: n, ents: E };
 }
@@ -3542,7 +3545,7 @@ function _scEntGridMove(g, i) {
         const b0 = Math.floor((o[1] - g.Y0) / g.ch), b1 = Math.floor((o[3] - g.Y0) / g.ch);
         if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 400) {
             for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) {
-                const k = x * 1000 + y, arr = g.cells.get(k); if (!arr) continue;
+                const k = (x + 1) * 202 + (y + 1), arr = g.cells[k]; if (!arr) continue;
                 const j = arr.indexOf(i); if (j >= 0) arr.splice(j, 1);
             }
         } else { const j = g.big.indexOf(i); if (j >= 0) g.big.splice(j, 1); }
@@ -3553,7 +3556,7 @@ function _scEntGridMove(g, i) {
     const b0 = Math.floor((o[1] - g.Y0) / g.ch), b1 = Math.floor((o[3] - g.Y0) / g.ch);
     if (a0 < -1 || b0 < -1 || a1 > 201 || b1 > 201) return false;      /* outside the cached extent: ask for a full build */
     if ((a1 - a0 + 1) * (b1 - b0 + 1) > 400) { if (g.big.indexOf(i) < 0) g.big.push(i); return true; }
-    for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = x * 1000 + y; const arr = g.cells.get(k); if (arr) { if (arr.indexOf(i) < 0) arr.push(i); } else g.cells.set(k, [i]); }
+    for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) { const k = (x + 1) * 202 + (y + 1); const arr = g.cells[k]; if (arr) { if (arr.indexOf(i) < 0) arr.push(i); } else g.cells[k] = [i]; }
     return true;
 }
 /* bring the cached grid up to date; returns the grid (never null unless the build itself failed) */
@@ -3593,7 +3596,7 @@ function findEntityAt(pt) {
         const _a0 = Math.floor((pt.e - tol - g.X0) / g.cw), _a1 = Math.floor((pt.e + tol - g.X0) / g.cw);
         const _b0 = Math.floor((pt.n - tol - g.Y0) / g.ch), _b1 = Math.floor((pt.n + tol - g.Y0) / g.ch);
         const _seen = new Set();
-        for (let x = _a0; x <= _a1; x++) for (let y = _b0; y <= _b1; y++) { const arr = g.cells.get(x * 1000 + y); if (arr) for (let k = 0; k < arr.length; k++) _seen.add(arr[k]); }
+        for (let x = _a0; x <= _a1; x++) { if (x < -1 || x > 200) continue; for (let y = _b0; y <= _b1; y++) { if (y < -1 || y > 200) continue; const arr = g.cells[(x + 1) * 202 + (y + 1)]; if (arr) for (let k = 0; k < arr.length; k++) _seen.add(arr[k]); } }
         for (let k = 0; k < g.big.length; k++) _seen.add(g.big[k]);
         _cand = Array.from(_seen); _cand.sort((u, v) => v - u);
     } catch (_) { _cand = null; }
