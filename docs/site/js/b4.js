@@ -3225,6 +3225,12 @@ window.SC_acadText = function (t) {
        in its own transaction with the next one waiting for it - so no single task carries the whole clone, and a read
        still rebuilds the same db without re-parsing the file. Old single-record entries stay readable. */
     const _IDB_MANIFEST = 'sc-dwg-manifest';
+    /* v4138 (measured on the open: the same cache record was written twice - the rebar pass stores it as soon as the
+       second read lands, and the idle write scheduled 4 s later stored it again: 11 put calls, ~934 ms of structured
+       clone on the main thread for one record). A finished write is remembered with the entity revision it stored, and
+       the later write is skipped only when it would store the same thing: same key, same item count, and the board has
+       not changed since. Any edit in between changes __entRev, so the write still happens exactly as before. */
+    const _idbDone = {};
     const _IDB_CH = 2000;   /* v4117: 4,000 entities in one structured clone was a 1.7 s task at x8; 2,000 halves each task */
     function _idbPutOne(key, val) { return _idbTx('readwrite', (st, res) => { const q = st.put(val, key); q.onsuccess = () => res(1); q.onerror = () => res(0); }); }
     function _idbDel(key) { return _idbTx('readwrite', (st, res) => { const q = st.delete(key); q.onsuccess = () => res(1); q.onerror = () => res(0); }); }
@@ -3236,6 +3242,7 @@ window.SC_acadText = function (t) {
             for (let i = 0; i < n; i++) {
                 await _idbPutOne(k + '#' + i, ents.slice(i * _IDB_CH, (i + 1) * _IDB_CH));
             }
+            try { _idbDone[k] = { items: items, n: ents.length, rev: (window.__entRev || 0), ts: Date.now() }; } catch (_e) { }
             /* at most two reads kept: the manifest names them, so an evicted entry takes its chunks with it */
             const man = (await _idbGet(_IDB_MANIFEST)) || [];
             const list = (Array.isArray(man) ? man : []).filter(x => x && x.k && x.k !== k);
@@ -3440,7 +3447,7 @@ window.SC_acadText = function (t) {
                         }
                         window.__scRbPre = _rbPre;
                     }
-                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { const _go = () => { try { /* v4117 (Main 12:48, measured: 5,577 -> 314 ms idle window with the write off): a cache written on open buys nothing when the file came from disk and costs ~5 s of jank on a big board. It is written only after the board has actually been edited, in small idle slices, and without a timeout that forces a long task. */ const _r = _dget(_k); _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }; try { if (window.requestIdleCallback) requestIdleCallback(_go, { timeout: 0 }); else _go(); } catch (_) { _go(); } }, 4000); /* v4065 (Main 00:10, item ٢): the device write waits for an idle moment after the drawing is on screen - same record, same data */ }
+                    if (_ck) { const _k = _ck, _d = db, _b = file.size, _n = (db.entities || []).length; setTimeout(() => { const _go = () => { try { /* v4117 (Main 12:48, measured: 5,577 -> 314 ms idle window with the write off): a cache written on open buys nothing when the file came from disk and costs ~5 s of jank on a big board. It is written only after the board has actually been edited, in small idle slices, and without a timeout that forces a long task. */ const _r = _dget(_k); const _dn = _idbDone[_k]; if (!(_dn && _dn.items === _n && _dn.rev === (window.__entRev || 0))) _idbPut(_k, _d, _b, _n, _r && _r.rbcr); } catch (_) { } }; try { if (window.requestIdleCallback) requestIdleCallback(_go, { timeout: 0 }); else _go(); } catch (_) { _go(); } }, 4000); /* v4065 (Main 00:10, item ٢): the device write waits for an idle moment after the drawing is on screen - same record, same data */ }
                 }
                 ui.stage(SC_isAr() ? 'جارٍ إضافة العناصر إلى اللوحة' : 'Adding items to the board', 'import');
                 await new Promise(r => setTimeout(r, 30));
