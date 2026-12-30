@@ -1843,7 +1843,11 @@ function render() {
            post-gesture pop-in is zero. It costs nothing: no full frame is drawn while a finger is down (the gesture frame
            is the cached picture, blitted), so this value only ever shaped the one settle frame. */
         const th = (window.__scMotionAt && performance.now() - window.__scMotionAt < 400 ? (window.__scPinchTh || 0.7) : 0.7) / scale; let lo = 0, hi = c.d.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.d[m] >= th) lo = m + 1; else hi = m; }
-        return c.arr.slice(0, lo).concat(c.keep);
+        /* v4155 (Main 30 Dec, measured): slice+concat allocated a fresh list of 51,807 entries on every frame, so the draw
+           list had a new identity every frame and nothing downstream could key a cache on it (the drawable index missed on
+           every frame and rebuilt). The same array is reused until the zoom threshold or the LOD cache itself changes. */
+        if (c.slLo !== lo || !c.sl) { c.sl = c.arr.slice(0, lo).concat(c.keep); c.slLo = lo; }
+        return c.sl;
     };
     /* v3491: the view transform is constant for the whole frame, so it is read once and the projection is inlined.
        The arithmetic is the same expression in the same order as worldToScreen(), so every pixel is unchanged. */
@@ -1915,25 +1919,77 @@ function render() {
             _vis = mask;
         } catch (_) { _vis = null; }
     }
-    _dl.forEach((ent, _di) => {
-        if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) return;
-        if (_vis !== null) { const _gi = ent.__gi; if (_gi !== undefined && !_vis[_gi]) return; }
+    /* v4155 (Main 30 Dec, measured): the size test in this loop drops 38,401 of the 51,807 entities at fit zoom, yet the
+       walk still paid the band, mask, layer and box work on every one of them. The drawable set is now an index list over
+       _dl, built with the identical predicate in the identical order and rebuilt only when the board revision or the zoom
+       changes - a pan reuses it, because the position test stays in the walk (it depends on the view, not the scale). An
+       entity with no box is kept, exactly as the old test kept it. Order is the order of _dl, so overlapping items paint
+       in the same sequence. */
+    let _dlIdx = null;
+    if (!_band && BIGR) {
+        try {
+            const _rev5 = (window.__entRev || 0), _c5 = window.__scDlIdx;
+            /* v4155c (Main 30 Dec): the cache key is the board revision and the zoom, the same rule the grid uses - NOT the
+               draw-list identity, which changes whenever lodList builds a new array. With this key the index is built once
+               per revision/zoom and reused for every frame in between; the length check is the safety net for a draw list
+               that shrank without a revision change. */
+            if (_c5 && _c5.rev === _rev5 && _c5.scale === scale && _c5.len === _dl.length) _dlIdx = _c5;
+            else {
+                const _tb5 = performance.now();
+                const _n5 = _dl.length, _a5 = new Uint32Array(_n5);
+                let _k5 = 0;
+                for (let _j5 = 0; _j5 < _n5; _j5++) {
+                    const _e5 = _dl[_j5], _b5 = bbOf(_e5);
+                    if (_b5 && _e5.type !== 'point' && _e5.type !== 'text' && Math.max(_b5.x1 - _b5.x0, _b5.y1 - _b5.y0) * scale < 0.7) continue;
+                    _a5[_k5++] = _j5;
+                }
+                _dlIdx = window.__scDlIdx = { len: _n5, rev: _rev5, scale: scale, list: _a5.subarray(0, _k5), count: _k5 };
+                window.__scDlIdxBuilds = (window.__scDlIdxBuilds || 0) + 1;
+                window.__scDlIdxMs = +(performance.now() - _tb5).toFixed(2);
+            }
+        } catch (_) { _dlIdx = null; }
+    }
+    /* v4155: three values that were recomputed for every entity on every frame and are constant for the frame. */
+    const _lw0 = SC_LW(0.5);
+    let _fMap = null, _fArr = null;
+    const _scLines = (e) => {
+        const r = (window.__entRev || 0);
+        let L = e.__ln;
+        if (!L || e.__lnRev !== r || e.__lnSrc !== e.text) { L = String(e.text == null ? '' : e.text).split('\n'); e.__ln = L; e.__lnRev = r; e.__lnSrc = e.text; }
+        return L;
+    };
+    const _walkN = _dlIdx ? _dlIdx.count : _dl.length;
+    for (let _w5 = 0; _w5 < _walkN; _w5++) {
+        const _di = _dlIdx ? _dlIdx.list[_w5] : _w5;
+        const ent = _dl[_di];
+        if (_band && ((((_di * _band.n) / _dl.length) | 0) !== _band.k)) continue;
+        if (_vis !== null) { const _gi = ent.__gi; if (_gi !== undefined && !_vis[_gi]) continue; }
         window.__scCur = ent;
         const lay = layers.get(ent.layer) || { color: '#58a6ff', visible: true };
-        if (!lay.visible) return;
+        if (!lay.visible) continue;
         /* v3494: during a damage-rect redraw the canvas is clipped to that rectangle, so an entity whose box misses it
            needs no canvas calls at all. Same test, same order, only the skip is earlier. */
-        if (window.__scClipRect) { const _r = window.__scClipRect; const _b = bbOf(ent); if (_b && (_b.x1 < _r.x0 || _b.x0 > _r.x1 || _b.y1 < _r.y0 || _b.y0 > _r.y1)) return; }
-        if (BIGR) { const bb = bbOf(ent); if (bb) { if (bb.x1 < vx0 || bb.x0 > vx1 || bb.y1 < vy0 || bb.y0 > vy1) return; if (ent.type !== 'point' && ent.type !== 'text' && Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) * scale < 0.7) return; } }
+        if (window.__scClipRect) { const _r = window.__scClipRect; const _b = bbOf(ent); if (_b && (_b.x1 < _r.x0 || _b.x0 > _r.x1 || _b.y1 < _r.y0 || _b.y0 > _r.y1)) continue; }
+        if (BIGR) { const bb = bbOf(ent); if (bb) { if (bb.x1 < vx0 || bb.x0 > vx1 || bb.y1 < vy0 || bb.y0 > vy1) continue; if (ent.type !== 'point' && ent.type !== 'text' && Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) * scale < 0.7) continue; } }
         const col = ent.color || lay.color;
         /* v3532 (owner 20 Dec: 'the drawing lines, the distance and the point are far too thick'): one hairline on the
            screen - 0.5 CSS px is exactly one device pixel at the 2x cap. Colour, dashes, layer and geometry unchanged;
            the PDF and DXF writers never read this value (proved byte for byte). */
-        let _lwv = SC_LW(0.5);
+        let _lwv = _lw0;
         if (window.SC_lwt) _lwv = Math.min(8, Math.max(1, (ent.lw || 0.25) * 4)); // default lineweight 0.25 mm when LWT is on
         if (_lCol !== col) { ctx.strokeStyle = col; ctx.fillStyle = col; _lCol = col; }
         if (_lLW !== _lwv) { ctx.lineWidth = _lwv; _lLW = _lwv; }
-        if (ent.lt) { let per = 0; const dl = ent.lt.map(v => { per += Math.abs(v); return Math.max(Math.abs(v) * scale, v === 0 ? 1 : 0.5); }); if (per * scale >= 4) { ctx.setLineDash(dl.length % 2 ? dl.concat(dl) : dl); window.__scDash = 1; } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; } } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
+        if (ent.lt) {
+            /* v4155: the dash array was rebuilt for every dashed entity on every frame (4,870 entities, 4.2 ms measured).
+               It depends only on the pattern and the zoom, so it is kept on the entity and dropped when either changes. */
+            const _r5 = (window.__entRev || 0);
+            let _dc = ent.__dash;
+            if (!_dc || _dc.scale !== scale || _dc.lt !== ent.lt || _dc.rev !== _r5) {
+                let per = 0; const dl = ent.lt.map(v => { per += Math.abs(v); return Math.max(Math.abs(v) * scale, v === 0 ? 1 : 0.5); });
+                _dc = ent.__dash = { scale: scale, lt: ent.lt, rev: _r5, per: per, dl: dl, pad: dl.length % 2 ? dl.concat(dl) : dl };
+            }
+            if (_dc.per * scale >= 4) { ctx.setLineDash(_dc.pad); window.__scDash = 1; } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
+        } else if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
 
         if (ent.type === 'point') {
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
@@ -1971,7 +2027,14 @@ function render() {
             ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); const _ll = txtMode === 'auto' ? Math.max(3, txtHeightM * scale * 2.3) : 28; ctx.lineTo(s2.x + _ll, s2.y); ctx.stroke();
             drawLabel(ent.text, s2.x + _ll + 4, s2.y + 4, lblPx(11), col, 0); _resetStyle();
         } else if (ent.type === 'text') {
-            const _sf = window.SC_fontFamily; if (ent.font && window.SC_textFonts) { const _f = window.SC_textFonts.find(f => f[0] === ent.font); if (_f) window.SC_fontFamily = _f[2]; }
+            const _sf = window.SC_fontFamily;
+            if (ent.font && window.SC_textFonts) {
+                /* v4155: a linear find over the font table for every text entity, every frame (7,431 x 8, 1.7 ms measured);
+                   the same table in a Map is built once and looked up by name. */
+                const _fs5 = window.SC_textFonts;
+                if (_fArr !== _fs5) { _fArr = _fs5; _fMap = new Map(); for (let _q = 0; _q < _fs5.length; _q++) _fMap.set(_fs5[_q][0], _fs5[_q]); }
+                const _f = _fMap.get(ent.font); if (_f) window.SC_fontFamily = _f[2];
+            }
             const s = { x: _sx(ent.e), y: _sy(ent.n) };
             /* v3575 (owner 21 Dec, item 11): a dimension label is sized in DRAWING units, so it grows and shrinks with the
                zoom's own ratio, held inside the readable band 9-16 screen px (owner 21 Dec, final): the label grows with the zoom
@@ -1992,12 +2055,12 @@ function render() {
             // measured, times the width factor). It used to be applied here too, at Arial metrics, so a right text moved two widths and a
             // centre text moved one width too far. The export was already right and is unchanged.
             { const _tm = txtMode; if (ent.idLabel) txtMode = 'auto'; // ID labels are normal drawing text: always drawing scale
-              const _tp = ent.idLabel && ent.h ? ent.h * scale : tpx, _ln = String(ent.text == null ? '' : ent.text).split('\n');
+              const _tp = ent.idLabel && ent.h ? ent.h * scale : tpx, _ln = _scLines(ent); /* v4155: the split was rebuilt every frame for 7,431 labels (2.8 ms) */
               _ln.forEach((t, i) => { const a = ent.angle || 0, d = i * _tp * 1.25; drawLabel(t, tx + Math.sin(a) * d, ty + Math.cos(a) * d, _tp, col, a); });
               txtMode = _tm; }
             window.SC_fontFamily = _sf;
         }
-    });
+    }
     if (window.__scDash) { ctx.setLineDash([]); window.__scDash = 0; }
     // Lowest priority: point name labels (drawn last, first to declutter)
     const _tm2 = txtMode; // point name labels follow the text mode: Auto = world size (height x zoom), Fixed Pixels = the Size (px) typed in Label Fields
