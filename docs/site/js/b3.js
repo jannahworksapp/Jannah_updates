@@ -2566,7 +2566,12 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     function build() {
         if (dock) return;
         dock = document.createElement('div'); dock.id = 'scDock';
-        dock.innerHTML = TABS.map((t, i) => t.id === 'Files' ? '' : '<button class="sc-dk" data-i="' + i + '"><span class="sc-dk-ic">' + SC_ic(t.ic, t.en) + '</span><span class="sc-dk-lb">' + t.en + '</span><span class="sc-dk-ar">' + t.ar + '</span></button>').join('');
+        /* v4166 (owner's order): a locked Layers feature means the Layers tab is not in the dock at all - in Arabic and in
+           English alike. It is decided by the tab's own id, never by its label text. */
+        /* v4169 (tester): the lock lives in config/flags.json, which reaches the page as SC_FLAGS.features / SC_feature().
+           The dock reads that function first; SC_features stays only as a fallback for a page that has neither. */
+        const _noLay = (typeof window.SC_feature === 'function') ? !window.SC_feature('layers') : !!(window.SC_features && window.SC_features.layers === false);
+        dock.innerHTML = TABS.map((t, i) => (t.id === 'Files' || (t.id === 'Layers' && _noLay)) ? '' : '<button class="sc-dk" data-tab="' + t.id + '" data-i="' + i + '"><span class="sc-dk-ic">' + SC_ic(t.ic, t.en) + '</span><span class="sc-dk-lb">' + t.en + '</span><span class="sc-dk-ar">' + t.ar + '</span></button>').join('');
         document.body.appendChild(dock);
         strip = document.createElement('div'); strip.id = 'scStrip'; strip.style.display = 'none';
         document.body.appendChild(strip);
