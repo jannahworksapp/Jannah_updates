@@ -1,8 +1,8 @@
 {
-  "versionCode": 71,
-  "versionName": "1.25",
-  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/cad/JanH-DWG-Viewer-1.25-vc71.apk",
-  "sha256": "580823bec1ea59cc04396d41310bd1b8c9a74116593e3b50931e57b50566375c",
-  "apkBytes": 8356672,
+  "versionCode": 73,
+  "versionName": "1.27",
+  "apkUrl": "https://raw.githubusercontent.com/jannahworksapp/Jannah_updates/main/cad/JanH-CAD-GPS-1.27-vc73.apk",
+  "sha256": "54e56cb92f9d625e0d522025cec85fc6d67ccacb02e6290dc7b4cc410600c36e",
+  "apkBytes": 8356682,
   "package": "com.surveycad.pro2"
 }
