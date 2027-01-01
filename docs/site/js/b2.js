@@ -3124,17 +3124,49 @@ window.addEventListener('load', () => {
             if (typeof populateSnapMenu === 'function') populateSnapMenu();
         }
         const f = s.features || {};
+        window.SC_features = f; /* v4166: the dock reads this when it is built, and the hide below covers a dock that already exists */
         if (f.importExport === false) {
             document.querySelectorAll('.sys-btn').forEach(b => {
                 const oc = b.getAttribute('onclick') || '';
                 if (oc.includes("'import'") || oc.includes("'export'")) b.style.display = 'none';
             });
         }
-        if (f.layers === false) {
-            document.querySelectorAll('.sys-btn').forEach(b => {
-                if (b.innerText.trim() === 'LAYERS') b.style.display = 'none';
-            });
-        }
+        /* v4169 (tester, 18:28): the lock the owner sets lives in config/flags.json. That file reaches the page as
+           window.SC_FLAGS.features / SC_feature('layers'), which is what the rest of the app reads. The dock used to read
+           a second, unrelated copy (SC_features, filled from config/settings.json), so a lock set in config/flags.json
+           never reached it: the tile stayed. Now SC_features is derived from the official flags, the dock asks
+           SC_feature('layers') itself, and the tile is taken out of the page when the official flag says off - in Arabic
+           and in English alike, because the tile is found by its own id, never by its label text. */
+        const _laySync = () => {
+            try {
+                const off = (typeof window.SC_feature === 'function')
+                    ? !window.SC_feature('layers')
+                    : !!(window.SC_features && window.SC_features.layers === false);
+                if (off) {
+                    document.querySelectorAll('#scDock [data-tab="Layers"]').forEach(b => { try { b.remove(); } catch (e) { } });
+                }
+                return off;
+            } catch (e) { return false; }
+        };
+        const _layStart = () => {
+            /* SC_features is the app's other view of the same switches; it is kept in step with the official flags so
+               nothing that reads it can disagree with config/flags.json. */
+            try {
+                window.SC_features = Object.assign({}, window.SC_features || {}, (window.SC_FLAGS && window.SC_FLAGS.features) || {});
+            } catch (e) { }
+            _laySync();
+            /* the flags file is fetched on every start and can land after the dock is built, and the dock can be rebuilt
+               after that: one event from the flags reader, one observer on the dock, no timers. */
+            try { window.addEventListener('sc:flags', _laySync); } catch (e) { }
+            try {
+                const _dk = document.getElementById('scDock');
+                if (_dk && !window.__scLayObs) {
+                    window.__scLayObs = new MutationObserver(_laySync);
+                    window.__scLayObs.observe(_dk, { childList: true, subtree: false });
+                }
+            } catch (e) { }
+        };
+        _layStart();
         if (f.cogo === false || f.stakeout === false) {
             document.querySelectorAll('#gridCogo .drop-btn').forEach(b => {
                 if (f.cogo === false || b.innerText.trim().startsWith('Stakeout')) b.style.display = 'none';
@@ -4373,9 +4405,14 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
                 if (!canPicker) return viaDownload() + ' - note: folder picker not supported on this browser';
                 return await settle(viaPicker());
             }
-            if (where === 'share' || (where === 'auto' && !canPicker && canShare)) {
+            /* v4164 (QA, measured on the packaged build): on a phone the share sheet was tried first for a plain Save As.
+               A share sheet that is dismissed, hangs, or has no file destination produces no file at all, which is what the
+               owner reported ("Save As does not produce a file on my phone"). Save As now writes the file straight to the
+               device download folder - the one path that always ends with a file on disk - and the share sheet is used only
+               when the caller asks for it by name. */
+            if (where === 'share') {
                 if (!canShare) return viaDownload() + ' - note: share sheet not supported on this browser';
-                return await settle(viaShare());
+                return await settle(viaShare(), 8000);
             }
             return viaDownload();
         } catch (e) {

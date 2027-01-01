@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4171';
+window.SC_VERSION = 'v4172';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -5651,12 +5651,44 @@ function SC_licAr(en, ar) { try { return (window.SC_lang && window.SC_lang() ===
     /* the ring is added once: every copy of it is dropped from the existing list, so the shadow never grows */
     /* owner's order (14 Dec, 08:44): the ring on the nine ribbon buttons is too white on the dark board - #E6EDF3 becomes
        #C9D1D9 on those buttons only. Every other pinned control keeps #E6EDF3. No size, position, text or global variable. */
-    var _ringC = (el.classList && el.classList.contains('sc-dk')) ? '#C9D1D9' : '#E6EDF3';
+    /* v4167 (owner's order: "لون الاطار ... خلفية الأيقونة غامقة", all icons except Home): the ring was a light grey
+       (#C9D1D9 / #E6EDF3) on a dark board. Every pinned control except the Home tile now takes a dark ring (#3D444D) and a
+       dark inner fill (#0B0F14), so the icon sits on its own dark plate instead of a bright frame. Home keeps exactly the
+       colours it had. No size, position, label or order changes. */
+    /* v4167 (owner's order: frame colour + dark icon background, icons only): scoped to the ICON buttons - the row-2 tiles,
+       the floating column and the right column. The dock tabs (Home, البيانات, طبقات, الموقع, ميداني ...) are tabs, not icons:
+       they keep exactly the ring and the fill they had. Home is a dock tab and is unchanged with them. */
+    var _isDockTab = !!(el.classList && el.classList.contains('sc-dk'));
+    var _ringC = _isDockTab ? '#C9D1D9' : '#3D444D';
+    if (!_isDockTab) {
+        try {
+            /* some icon buttons carried dark ink on a light plate (the colour / size / text buttons). On the dark plate that ink
+               would disappear, so any ink that is darker than mid-grey is lifted to the app's light ink. Light ink is left as it
+               is, and a colour that carries a state (the selected button) is not touched because it is already light. */
+            const _cs = getComputedStyle(el);
+            const _m = String(_cs.color || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            const _lum = _m ? (0.2126 * (+_m[1]) + 0.7152 * (+_m[2]) + 0.0722 * (+_m[3])) / 255 : 1;
+            if (_lum < 0.5 && el.style.getPropertyValue('color') !== '#E6EDF3') el.style.setProperty('color', '#E6EDF3', 'important');
+            if (el.style.getPropertyValue('background') !== '#0B0F14') el.style.setProperty('background', '#0B0F14', 'important');
+        } catch (e) { }
+    }
     var _layers = (el.style.getPropertyValue('box-shadow') || '').split(/,(?![^(]*\))/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'none' && !(/inset/.test(x) && /(230,\s*237,\s*243|201,\s*209,\s*217)/.test(x)); });
     var _shadow = 'inset 0 0 0 2px ' + _ringC + (_layers.length ? ', ' + _layers.join(', ') : '');
     if (!_same(el, 'box-shadow', _shadow) || el.style.getPropertyPriority('box-shadow') !== 'important') el.style.setProperty('box-shadow', _shadow, 'important');
     if (el.style.getPropertyValue('outline') !== 'none') el.style.setProperty('outline', 'none', 'important');
     if (el.style.getPropertyValue('border-radius') !== '8px') el.style.setProperty('border-radius', '8px', 'important');
+    /* the plate is darker than the old one, so the ink is raised one step on those buttons only: the label and the icon glyph
+       are lifted, the frame colour is not touched, and no colour that carries a state (selected / hot) is overwritten. */
+    if (!_isDockTab) {
+        try {
+            if (!window.__scInkCss) {
+                const st = document.createElement('style'); st.id = 'scInkCss';
+                st.textContent = '#scTopbar .sc-tb .sc-tb-ic,#scTopbar .sc-tb .sc-tb-lb,#scRight .sc-tb .sc-tb-ic,#scRight .sc-tb .sc-tb-lb,' +
+                    '.fab-container .fab-btn .ic,.fab-container .fab-btn svg,.fab-container .fab-btn .lb{filter:brightness(1.45) contrast(1.08) !important}';
+                document.head.appendChild(st); window.__scInkCss = st;
+            }
+        } catch (e) { }
+    }
     set(el, { inset: T + ' auto auto ' + L, position: 'fixed', left: L, top: T, right: 'auto', bottom: 'auto',
       width: WW, 'min-width': WW, 'max-width': WW, height: HH, 'min-height': HH, 'max-height': HH, margin: '0' });
     /* v3423: z-index is a default here, not an owner. Writing 90 on every pass made the row-2 and column buttons
