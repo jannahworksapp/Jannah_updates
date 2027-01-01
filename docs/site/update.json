@@ -1,5 +1,5 @@
 {
-  "version": "v4180",
+  "version": "v4181",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "تعريب التقاطع العكسي بنقطتين في الحالتين، وعناوين صفوف الإعدادات بقت تفتح وتقفل مفتاحها، وأمر ZOOM مقبول (ZOOM 2X)، وحوار الارتفاع/العمق بقى عربي بالكامل."
+  "releaseNotes": "إصلاح: أي أمر مكتوب من علامات ترقيم فقط (؟ أو ? أو . ) كان بينفّذ أول أمر في القائمة (الارتفاع / العمق) - بقى يرد «أمر غير معروف». وحوار الارتفاع/العمق بقى عربي بالكامل."
 }
