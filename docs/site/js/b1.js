@@ -4400,6 +4400,24 @@ initDrawAndEditMenus();
         } catch (_) { return false; }
     };
     function runTyped(v) {
+        /* v4179 (owner 1 Jan 19:07): ZOOM 2X is a normal CAD way to type a zoom. It is read here, before the command
+           table, and zooms about the middle of the drawing area. ZOOM, ZOOM 2X, ZOOM 2, ZOOM 0.5X all work. */
+        try {
+            const _mz = /^\s*zoom\s*([0-9]*\.?[0-9]+)?\s*x?\s*$/i.exec(String(v));
+            if (_mz) {
+                const _f = _mz[1] ? parseFloat(_mz[1]) : 2;
+                if (_f > 0 && isFinite(_f)) {
+                    const _cw = width, _ch = height;
+                    const _w0 = screenToWorld(_cw / 2, _ch / 2);
+                    scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * _f));
+                    const _sA = worldToScreen(_w0.e, _w0.n);
+                    offsetX += (_cw / 2 - _sA.x); offsetY += (_ch / 2 - _sA.y);
+                    render();
+                    cmdPrompt.innerText = window.SC_one('التكبير ×' + _f, 'ZOOM x' + _f);
+                    return;
+                }
+            }
+        } catch (_) { }
         /* v3671 (reviewer: "Leveling" and "Paste" answered Unknown command: ميزانية / لصق): the Arabic word IS the app's own
            name for the command - it is the value in window.SC_AR, keyed by the English name. The word is translated back to
            its English command before anything is matched, so every Arabic name in that map runs its command. */
@@ -5397,10 +5415,10 @@ function openResectionModal() {
 function runResection() {
     let e1 = parseFloat(document.getElementById('rsE1').value), n1 = parseFloat(document.getElementById('rsN1').value), d1 = parseFloat(document.getElementById('rsD1').value);
     let e2 = parseFloat(document.getElementById('rsE2').value), n2 = parseFloat(document.getElementById('rsN2').value), d2 = parseFloat(document.getElementById('rsD2').value);
-    if (isNaN(e1) || isNaN(n1) || isNaN(d1) || isNaN(e2) || isNaN(n2) || isNaN(d2)) { soMsg('Resection: fill all six numbers'); return; }
+    if (isNaN(e1) || isNaN(n1) || isNaN(d1) || isNaN(e2) || isNaN(n2) || isNaN(d2)) { soMsg(window.SC_one('التقاطع العكسي: املأ الأرقام الستة كلها', 'Resection: fill all six numbers')); return; }
     d1 = d1 / scF2(); d2 = d2 / scF2(); // distances are typed in metres
     const dist = Math.hypot(e2 - e1, n2 - n1);
-    if (dist > d1 + d2 || dist < Math.abs(d1 - d2) || dist === 0) { alert('Invalid distances (No circle intersection).'); return; }
+    if (dist > d1 + d2 || dist < Math.abs(d1 - d2) || dist === 0) { alert(window.SC_one('مسافات غير صالحة: لا تتقاطع الدائرتان. راجع المسافتين.', 'Invalid distances (No circle intersection).')); return; }
     const a = (d1 * d1 - d2 * d2 + dist * dist) / (2 * dist);
     const h = Math.sqrt(Math.max(0, d1 * d1 - a * a));
     const xm = e1 + a * (e2 - e1) / dist, ym = n1 + a * (n2 - n1) / dist;
@@ -5408,15 +5426,19 @@ function runResection() {
     const s1 = { e: xm + rx, n: ym + ry }, s2 = { e: xm - rx, n: ym - ry };
     if (2 * h < 0.0005) { /* v274: tangent circles: both solutions are the same point (closer than 0.5 mm): one station */
         const idT = plotCogoPoint(xm, ym, 0, 'STN');
-        showCalcOutput('2-Point Resection Solution',
-            `Single solution, the two circles touch (${idT}): E=${xm.toFixed(PRECISION)}, N=${ym.toFixed(PRECISION)}`);
+        /* v4179 (owner 1 Jan 19:07): the result explanation was English under an Arabic title. Arabic only, symbols kept. */
+        showCalcOutput(window.SC_one('حل التقاطع العكسي بنقطتين', '2-Point Resection Solution'),
+            window.SC_one('حل واحد فقط: الدائرتان متلامستان (' + idT + ')، والنقطة هي: E=' + xm.toFixed(PRECISION) + '، N=' + ym.toFixed(PRECISION),
+                'Single solution, the two circles touch (' + idT + '): E=' + xm.toFixed(PRECISION) + ', N=' + ym.toFixed(PRECISION)));
         return;
     }
     const id1 = plotCogoPoint(s1.e, s1.n, 0, 'STN_A');
     const id2 = plotCogoPoint(s2.e, s2.n, 0, 'STN_B');
-    showCalcOutput('2-Point Resection Solutions',
-        `Option A (${id1}): E=${s1.e.toFixed(PRECISION)}, N=${s1.n.toFixed(PRECISION)}<br>` +
-        `Option B (${id2}): E=${s2.e.toFixed(PRECISION)}, N=${s2.n.toFixed(PRECISION)}`
+    showCalcOutput(window.SC_one('حلول التقاطع العكسي بنقطتين', '2-Point Resection Solutions'),
+        window.SC_one('الخيار أ (' + id1 + '): E=' + s1.e.toFixed(PRECISION) + '، N=' + s1.n.toFixed(PRECISION) + '<br>' +
+            'الخيار ب (' + id2 + '): E=' + s2.e.toFixed(PRECISION) + '، N=' + s2.n.toFixed(PRECISION),
+            'Option A (' + id1 + '): E=' + s1.e.toFixed(PRECISION) + ', N=' + s1.n.toFixed(PRECISION) + '<br>' +
+            'Option B (' + id2 + '): E=' + s2.e.toFixed(PRECISION) + ', N=' + s2.n.toFixed(PRECISION))
     );
 }
 

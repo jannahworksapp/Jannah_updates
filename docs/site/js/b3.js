@@ -3054,7 +3054,9 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     function openSettingsPage() {
         let pg = document.getElementById('scSetPage'); if (pg) pg.remove();
         pg = document.createElement('div'); pg.id = 'scSetPage';
-        const row = (id, label, on) => '<div class="sc-sp-row"><span>' + label + '</span><button class="sc-sw' + (on ? ' on' : '') + '" data-sw="' + id + '" role="switch" aria-checked="' + !!on + '"><i></i></button></div>';
+        /* v4179 (owner 1 Jan 19:07): tapping the row's own title now flips its switch. The title looked like a button
+           and did nothing; the switch stays exactly where it was and keeps working the same way. */
+        const row = (id, label, on) => '<div class="sc-sp-row"><span data-swlab="' + id + '" style="cursor:pointer;">' + label + '</span><button class="sc-sw' + (on ? ' on' : '') + '" data-sw="' + id + '" role="switch" aria-checked="' + !!on + '"><i></i></button></div>';
         const grp = (t, inner) => '<div class="sc-sp-grp"><div class="sc-sp-gt">' + t + '</div>' + inner + '</div>';
         const p = prefs();
         let h = '<div class="sc-sp-top"><button class="sc-hm-ic" id="spBack">◀</button><div class="sc-hm-title">Settings</div></div><div class="sc-sp-body">';
@@ -3083,6 +3085,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             else if (id.startsWith('snap:')) snapSet(id.slice(5), on);
             b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
         });
+        /* v4179: the row title flips its own switch (same handler the switch uses). */
+        pg.querySelectorAll('[data-swlab]').forEach(sp => sp.onclick = () => { const b = pg.querySelector('.sc-sw[data-sw="' + sp.dataset.swlab + '"]'); if (b) b.onclick(); });
         pg.querySelectorAll('.sc-sp-sg').forEach(b => b.onclick = () => {
             PRECISION = parseInt(b.dataset.pr, 10); setPref('precision', PRECISION);
             const bt = document.getElementById('btnPrec'); if (bt) bt.innerText = (0).toFixed(PRECISION) + 'm';
