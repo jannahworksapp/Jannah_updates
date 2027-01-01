@@ -1871,7 +1871,7 @@ function finishCycle() {
         ]));
         T.push((() => {
             const hd = cmd('⬚', (document.documentElement.getAttribute('data-sc-lang')==='ar') ? ('الارتفاع / العمق: ' + (window.SC_areaH ? window.SC_areaH + ' م' : 'مُعطّل')) : ('Height / Depth: ' + (window.SC_areaH ? window.SC_areaH + ' m' : 'OFF')), 'Optional: adds Volume = Area x Height to area results', () => {
-                window.SC_askNum('الارتفاع / العمق (m), negative = cut, 0 = off / الارتفاع أو العمق', String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
+                window.SC_askNum(window.SC_one('الارتفاع / العمق (م): السالب حفر، والصفر إيقاف', 'Height / Depth (m): negative = cut, 0 = off'), String(window.SC_areaH || 0), { min: -100000, max: 100000 }).then(v => { if (v != null) { window.SC_areaH = (isFinite(+v) && +v !== 0) ? +v : null; if (window.SC_dockRefresh) window.SC_dockRefresh(); } });
             });
             hd.keep = true;
             return folder('⬠', 'Area & Volume', 'Areas, parcels, volumes and quantities', [

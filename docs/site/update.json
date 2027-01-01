@@ -1,5 +1,5 @@
 {
-  "version": "v4179",
+  "version": "v4180",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "التقاطع العكسي بنقطتين: شرح النتيجة بالعربي في الحالتين (حل واحد عند التلامس / حلان) ورسالة المسافات غير الصالحة عربية. عنوان أي صف في الإعدادات بقى بيفتح/يقفل مفتاحه بالضغط. وأمر ZOOM صار مقبولًا: ZOOM 2X و ZOOM 0.5X و ZOOM."
+  "releaseNotes": "تعريب التقاطع العكسي بنقطتين في الحالتين، وعناوين صفوف الإعدادات بقت تفتح وتقفل مفتاحها، وأمر ZOOM مقبول (ZOOM 2X)، وحوار الارتفاع/العمق بقى عربي بالكامل."
 }
