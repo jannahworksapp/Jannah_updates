@@ -5509,7 +5509,7 @@ const UL = () => { const u = ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', 
         return function (pt) {
             try { window.__scD3Toast = ''; } catch (_) { }   /* v4095: the shortened notice belongs to one measurement only */
             stepPoints.push({ e: pt.e, n: pt.n, z: zAt(pt) });
-            const T = kind === '2d' ? 'DIST 2D' : 'DIST 3D (SLOPE)';
+            const T = (function(){ var a=false; try{ a=document.documentElement.getAttribute('data-sc-lang')==='ar'; }catch(e){} return a ? (kind === '2d' ? 'مسافة أفقية' : 'مسافة مائلة') : (kind === '2d' ? 'DIST 2D' : 'DIST 3D (SLOPE)'); })();
             if (stepPoints.length === 1) { cmdPrompt.innerText = window.SC_one(T + ' [٢/٢]: اختر النقطة الثانية', T + ' [2/2]: Pick 2nd point'); return; }
             const a = stepPoints[0], b = stepPoints[1]; stepPoints = new Array();
             const de = b.e - a.e, dn = b.n - a.n, hd = Math.hypot(de, dn), p = Pr();

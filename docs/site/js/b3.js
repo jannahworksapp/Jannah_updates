@@ -1863,8 +1863,8 @@ function finishCycle() {
             ])
         ]));
         T.push(folder('📐', 'Measure', 'Distances, angles', [
-            cmd('📏', '2D Dist & Azimuth', 'Flat distance + direction', () => activateTool('dist2d', '2D DIST [1/2]: Pick 1st Point')),
-            cmd('📏', '3D Slope Dist & %', 'With height difference', () => activateTool('dist3d', '3D DIST [1/2]: Pick 1st Point')),
+            cmd('📏', '2D Dist & Azimuth', 'Flat distance + direction', () => activateTool('dist2d', window.SC_one('مسافة أفقية [١/٢]: اختر النقطة الأولى','2D DIST [1/2]: Pick 1st Point'))),
+            cmd('📏', '3D Slope Dist & %', 'With height difference', () => activateTool('dist3d', window.SC_one('مسافة مائلة [١/٢]: اختر النقطة الأولى','3D DIST [1/2]: Pick 1st Point'))),
             cmd('⛓️', 'سلسلة مسافات (Chainage)', 'Running distance along points', () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH')),
             cmd('∠', 'زاوية بثلاث نقاط (Angle 3-Pts DMS)', 'Point - corner - point', () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point')),
             cmd('⊥', 'Perp Dist to Line', 'Point to line distance', () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start'))

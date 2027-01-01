@@ -4849,8 +4849,8 @@ function initMeasureAndCogoMenus() {
     if (gridMeas) {
         gridMeas.innerHTML = '';
         const measTools = new Array(
-            { label: '2D Dist & Azimuth', fn: () => activateTool('dist2d', '2D DIST [1/2]: Pick 1st Point') },
-            { label: '3D Slope Dist & %', fn: () => activateTool('dist3d', '3D DIST [1/2]: Pick 1st Point') },
+            { label: '2D Dist & Azimuth', fn: () => activateTool('dist2d', window.SC_one('مسافة أفقية [١/٢]: اختر النقطة الأولى','2D DIST [1/2]: Pick 1st Point')) },
+            { label: '3D Slope Dist & %', fn: () => activateTool('dist3d', window.SC_one('مسافة مائلة [١/٢]: اختر النقطة الأولى','3D DIST [1/2]: Pick 1st Point')) },
             { label: 'سلسلة مسافات (Chainage)', fn: () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH') },
             { label: 'زاوية بثلاث نقاط (Angle 3-Pts DMS)', fn: () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point') },
             { label: 'Area (Pick Points)', fn: () => activateTool('areaPts', 'AREA: Pick corners then tap FINISH') },
@@ -5000,7 +5000,7 @@ const handleDist = pt => {
             `dZ: ${dz.toFixed(3)} m | Slope: ${slope.toFixed(2)}%`
         );
         stepPoints = new Array();
-        cmdPrompt.innerText = 'DIST [1/2]: Pick 1st Point';
+        cmdPrompt.innerText = window.SC_one('مسافة [١/٢]: اختر النقطة الأولى','DIST [1/2]: Pick 1st Point');
     }
 };
 toolHandlers.set('dist2d', handleDist);
