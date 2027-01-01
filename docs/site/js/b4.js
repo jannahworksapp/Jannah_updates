@@ -72,6 +72,8 @@ window.SC_isAr = function () { try { return document.documentElement.getAttribut
     // #366: dual adjective agreement + DXF skipped-type names with ARN plurals
     const arDup = n => (+n === 2) ? 'نقطتين مكررتين' : ARN(n, 'نقطة', 'نقطتان', 'نقاط') + ' مكررة';
     window.SC_arn = ARN;
+    /* v4173 (owner 1 Jan 17:36): one counter wording for every card and prompt: 0 عنصر، 1 عنصر، عنصران، 4 عناصر، 11 عنصرًا. */
+    window.SC_nItems = function (n) { n = +n || 0; var ar = false; try { ar = !!(window.SC_isAr && window.SC_isAr()); } catch (e) { } return ar ? (n === 1 ? '1 \u0639\u0646\u0635\u0631' : n === 2 ? '\u0639\u0646\u0635\u0631\u0627\u0646' : (n === 0 ? '0 \u0639\u0646\u0635\u0631' : (n >= 3 && n <= 10 ? n + ' \u0639\u0646\u0627\u0635\u0631' : n + ' \u0639\u0646\u0635\u0631\u064b\u0627'))) : (n + (n === 1 ? ' item' : ' items')); };
     window.SC_arDup = arDup;
     const AR_DXF = { SPLINE: ['سبلاين', 'سبلاينان', 'سبلاينات'], ELLIPSE: ['قطع ناقص', 'قطعان ناقصان', 'أقطاع ناقصة'], HATCH: ['تهشير', 'تهشيران', 'تهشيرات'], DIMENSION: ['بعد', 'بعدان', 'أبعاد'], LEADER: ['خط إرشاد', 'خطا إرشاد', 'خطوط إرشاد'], MULTILEADER: ['إرشاد متعدد', 'إرشادان متعددان', 'إرشادات متعددة'], INSERT: ['كتلة', 'كتلتان', 'كتل'], BLOCK: ['كتلة', 'كتلتان', 'كتل'], '3DFACE': ['وجه ثلاثي', 'وجهان ثلاثيان', 'أوجه ثلاثية'], SOLID: ['مصمت', 'مصمتان', 'مصمتات'], RAY: ['شعاع', 'شعاعان', 'أشعة'], XLINE: ['خط لا نهائي', 'خطان لا نهائيان', 'خطوط لا نهائية'], MLINE: ['خط متوازٍ', 'خطان متوازيان', 'خطوط متوازية'], IMAGE: ['صورة', 'صورتان', 'صور'], TABLE: ['جدول', 'جدولان', 'جداول'], ATTDEF: ['خاصية', 'خاصيتان', 'خصائص'], ATTRIB: ['خاصية', 'خاصيتان', 'خصائص'], VIEWPORT: ['منفذ عرض', 'منفذا عرض', 'منافذ عرض'], TOLERANCE: ['تفاوت', 'تفاوتان', 'تفاوتات'], REGION: ['منطقة', 'منطقتان', 'مناطق'], BODY: ['جسم', 'جسمان', 'أجسام'] };
     const AR_Q = { 'no points': 'بدون نقاط', 'no boundary': 'بدون حدود', 'no axis': 'بدون محور', 'as polyline': 'كخط متعدد', 'boundary only, no fill': 'الحدود فقط، بدون تعبئة أو نمط', 'polyline flag but edge data': 'علامة متعدد لكن البيانات حواف', 'all corners the same': 'كل الأركان نفس النقطة' };
@@ -1115,7 +1117,7 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     // export finished (any anchor download)
     const origClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-        if (this.download) show('Export ready', this.download + ' downloaded', 'ok');
+        if (this.download) { var _arDL = false; try { _arDL = !!window.SC_isAr(); } catch (e) { } show(_arDL ? '\u062c\u0627\u0647\u0632 \u0644\u0644\u062d\u0641\u0638' : 'Export ready', _arDL ? ('\u062a\u0645 \u062a\u0646\u0632\u064a\u0644 ' + this.download) : (this.download + ' downloaded'), 'ok'); }
         return origClick.call(this);
     };
 
@@ -2871,7 +2873,7 @@ window.SC_acadText = function (t) {
         window.SC_dwg.saveCurrent(old); const r = await window.SC_dwg.rename(old, nn);
         if (!r.ok) { window.SC_toast(r.err, 6000); return; }
         try { render(); } catch (_) {}
-        say('RENAMED: ' + old + ' -> ' + nn);
+        say(window.SC_one('\u062a\u0645\u062a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u062a\u0633\u0645\u064a\u0629: \u0645\u0646 ' + old + ' \u0625\u0644\u0649 ' + nn, 'RENAMED: ' + old + ' -> ' + nn));
     };
 })();
 
@@ -4137,9 +4139,9 @@ window.SC_acadText = function (t) {
     window.SC_openDrawingDlg = function () {
         hook();
         const s = D().store(), names = Object.keys(s.list).sort((a, b) => (s.list[b].updatedAt || 0) - (s.list[a].updatedAt || 0));
-        const rows = names.length ? names.map(n => { const e = s.list[n], c = (n === s.current) ? (entities.length) : (e.big ? e.items : (e.entities || []).length), t = e.updatedAt ? new Date(e.updatedAt).toISOString().slice(0, 16).replace('T', ' ') : ''; return '<button class="scOdRow" data-n="' + esc(n) + '" style="display:block;width:100%;text-align:left;min-height:50px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;padding:6px 10px;">' + (n === s.current ? '\u25CF ' : '') + esc(n) + '<br><span style="font-size:11px;color:#8b949e;">' + c + (c === 1 ? ' item' : ' items') + ' - ' + t + '</span></button>'; }).join('') : '<div style="color:#8b949e;margin-top:8px;">No saved drawings yet.</div>';
+        const rows = names.length ? names.map(n => { const e = s.list[n], c = (n === s.current) ? (entities.length) : (e.big ? e.items : (e.entities || []).length), t = e.updatedAt ? new Date(e.updatedAt).toISOString().slice(0, 16).replace('T', ' ') : ''; return '<button class="scOdRow" data-n="' + esc(n) + '" style="display:block;width:100%;text-align:left;min-height:50px;margin-top:6px;border-radius:10px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-size:14px;padding:6px 10px;">' + (n === s.current ? '\u25CF ' : '') + esc(n) + '<br><span style="font-size:11px;color:#8b949e;">' + window.SC_nItems(c) + ' - ' + t + '</span></button>'; }).join('') : '<div style="color:#8b949e;margin-top:8px;">' + window.SC_one('\u0644\u0627 \u062a\u0648\u062c\u062f \u0631\u0633\u0648\u0645\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629 \u0628\u0639\u062f.', 'No saved drawings yet.') + '</div>';
         const d = overlay('scOpenDwg', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('OPEN', 'فتح') + '</div><div style="font-size:12px;color:#8b949e;margin-top:6px;">' + BI('Recent drawings', 'الرسومات الأخيرة') + '</div>' + rows + BTN('scOdDev', BI('From device', 'من الجهاز'), '#1f6feb') + BTN('scOdNo', BI('Cancel', 'إلغاء'), '#21262d'));
-        d.querySelectorAll('.scOdRow').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) { toast('Already open: ' + n, 2500); return; } if (cur() && entities.length) D().saveCurrent(cur()); D().openDrawing(n); addOpen(n); try { SC_hideHome && SC_hideHome(); } catch (_) {} toast('OPENED: ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')', 3000); });
+        d.querySelectorAll('.scOdRow').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) { toast(window.SC_one('\u0645\u0641\u062a\u0648\u062d \u0628\u0627\u0644\u0641\u0639\u0644: ' + n, 'Already open: ' + n), 2500); return; } if (cur() && entities.length) D().saveCurrent(cur()); D().openDrawing(n); addOpen(n); try { SC_hideHome && SC_hideHome(); } catch (_) {} toast(window.SC_one('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + n + ' (' + window.SC_nItems(entities.length) + ')', 'OPENED: ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'), 3000); });
         document.getElementById('scOdNo').onclick = () => d.remove();
         document.getElementById('scOdDev').onclick = () => { try { if (window.SC_openFile) window.SC_openFile(); else { cmdPrompt.innerText = window.SC_one('فشل الفتح: منتقي الملفات غير متاح', 'OPEN FAILED: the file picker is not available'); } } catch (e) { try { cmdPrompt.innerText = 'OPEN FAILED: ' + ((e && e.message) || e); } catch (_) {} } d.remove(); }; // v3498: picker first, dialog second, and a failure is never silent
     };
@@ -4147,17 +4149,29 @@ window.SC_acadText = function (t) {
     window.SC_drawingsList = function () {
         hook();
         const a = prune(), s = D().store();
-        const rows = a.map(n => '<div style="display:flex;gap:6px;margin-top:6px;"><button class="scDwSw" data-n="' + esc(n) + '" style="flex:1;text-align:left;min-height:48px;border-radius:10px;border:1px solid ' + (n === s.current ? '#238636' : '#30363d') + ';background:#21262d;color:#e6edf3;font-size:14px;padding:4px 10px;">' + (n === s.current ? '\u25CF ' : '') + esc(n) + '<br><span style="font-size:11px;color:#8b949e;">' + (n === s.current && entities.length ? entities.length : ((s.list[n] || {}).big ? (s.list[n].items || 0) : ((s.list[n] || {}).entities || []).length)) + ' items / عنصر</span></button><button class="scDwCl" data-n="' + esc(n) + '" style="width:48px;border-radius:10px;border:1px solid #b62324;background:#21262d;color:#f85149;font-size:18px;">\u2715</button></div>').join('');
-        const d = overlay('scDwList', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('DRAWINGS (' + a.length + ')', 'الرسومات (' + a.length + ')') + '</div><div style="font-size:12px;color:#8b949e;margin-top:6px;">' + BI('Tap to switch. \u2715 saves and closes that drawing.', 'اضغط للتبديل. \u2715 يحفظ ويغلق الرسم.') + '</div>' + (rows || '<div style="color:#8b949e;margin-top:8px;">None open.</div>') + BTN('scDwNew', BI('New', 'جديد'), '#238636') + BTN('scDwOpen', BI('Open', 'فتح'), '#1f6feb') + BTN('scDwX', BI('Close list', 'إغلاق'), '#21262d'));
-        d.querySelectorAll('.scDwSw').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) return; D().openDrawing(n); toast('SWITCHED to ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')', 3000); });
+        const rows = a.map(n => '<div style="display:flex;gap:6px;margin-top:6px;"><button class="scDwSw" data-n="' + esc(n) + '" style="flex:1;text-align:left;min-height:48px;border-radius:10px;border:1px solid ' + (n === s.current ? '#238636' : '#30363d') + ';background:#21262d;color:#e6edf3;font-size:14px;padding:4px 10px;">' + (n === s.current ? '\u25CF ' : '') + esc(n) + '<br><span style="font-size:11px;color:#8b949e;">' + window.SC_nItems(n === s.current && entities.length ? entities.length : ((s.list[n] || {}).big ? (s.list[n].items || 0) : ((s.list[n] || {}).entities || []).length)) + '</span></button><button class="scDwCl" data-n="' + esc(n) + '" style="width:48px;border-radius:10px;border:1px solid #b62324;background:#21262d;color:#f85149;font-size:18px;">\u2715</button></div>').join('');
+        const d = overlay('scDwList', '<div style="font-size:16px;font-weight:bold;color:#58a6ff;">' + BI('DRAWINGS (' + a.length + ')', 'الرسومات (' + a.length + ')') + '</div><div style="font-size:12px;color:#8b949e;margin-top:6px;">' + BI('Tap to switch. \u2715 saves and closes that drawing.', 'اضغط للتبديل. \u2715 يحفظ ويغلق الرسم.') + '</div>' + (rows || '<div style="color:#8b949e;margin-top:8px;">' + window.SC_one('\u0644\u0627 \u0634\u064a\u0621 \u0645\u0641\u062a\u0648\u062d.', 'None open.') + '</div>') + BTN('scDwNew', BI('New', 'جديد'), '#238636') + BTN('scDwOpen', BI('Open', 'فتح'), '#1f6feb') + BTN('scDwX', BI('Close list', 'إغلاق'), '#21262d'));
+        d.querySelectorAll('.scDwSw').forEach(b => b.onclick = () => { const n = b.getAttribute('data-n'); d.remove(); if (n === cur()) return; D().openDrawing(n); toast(window.SC_one('\u062a\u0645 \u0627\u0644\u062a\u0628\u062f\u064a\u0644 \u0625\u0644\u0649 ' + n + ' (' + window.SC_nItems(entities.length) + ')', 'SWITCHED to ' + n + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')'), 3000); });
         d.querySelectorAll('.scDwCl').forEach(b => b.onclick = () => {
             const n = b.getAttribute('data-n'), isCur = n === cur();
-            
+            /* v4173 (owner 1 Jan 17:36): the window's own line says "\u2715 saves and closes that drawing". Closing the
+               current drawing with unsaved work used to drop the work: the card went to 0 items and the line never came
+               back. The work is written into that named drawing first; if the write does not land, nothing closes. */
+            if (isCur && window.SC_dirty) {
+                let _okSave = false;
+                try { D().saveCurrent(n); _okSave = (window.SC_saveOK !== false); } catch (e) { _okSave = false; }
+                let _cnt = -1;
+                try { const _st0 = D().store(), _rc = _st0 && _st0.list && _st0.list[n]; _cnt = _rc ? (_rc.big ? (_rc.items || 0) : ((_rc.entities || []).length)) : -1; } catch (e) { }
+                if (!_okSave || _cnt !== entities.length) {
+                    if (window.SC_toast) window.SC_toast(window.SC_one('\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638: ' + n + ' - \u0627\u0644\u0631\u0633\u0645 \u0645\u0627 \u0632\u0627\u0644 \u0645\u0641\u062a\u0648\u062d\u064b\u0627. \u0648\u0641\u0651\u0631 \u0645\u0633\u0627\u062d\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0623\u0648 \u0627\u0633\u062a\u062e\u062f\u0645 \u062d\u0641\u0638 \u0628\u0627\u0633\u0645.', 'Not saved: ' + n + ' - the drawing stays open. Free device space or use Save As.'), 9000);
+                    return;
+                }
+            }
             putOpen(openList().filter(x => x !== n));
             const rest = openList().filter(x => D().store().list[x]);
             d.remove();
-            if (isCur) { if (rest.length) { D().openDrawing(rest[rest.length - 1]); toast('CLOSED ' + n + ' (saved). Now: ' + rest[rest.length - 1], 3500); } else { const s2 = D().store(); s2.current = null; D().saveStore(s2); entities = []; idTags = []; selectedIndices.clear(); try { render(); } catch (_) {} try { SC_showHome && SC_showHome(); } catch (_) {} } }
-            else toast('CLOSED ' + n + ' (it stays saved in Open > recent)', 3500);
+            if (isCur) { if (rest.length) { D().openDrawing(rest[rest.length - 1]); toast(window.SC_one('\u062a\u0645 \u0625\u063a\u0644\u0627\u0642 ' + n + ' (\u0645\u062d\u0641\u0648\u0638). \u0627\u0644\u0622\u0646: ' + rest[rest.length - 1], 'CLOSED ' + n + ' (saved). Now: ' + rest[rest.length - 1]), 3500); } else { const s2 = D().store(); s2.current = null; D().saveStore(s2); entities = []; idTags = []; selectedIndices.clear(); try { render(); } catch (_) {} try { SC_showHome && SC_showHome(); } catch (_) {} } }
+            else toast(window.SC_one('\u062a\u0645 \u0625\u063a\u0644\u0627\u0642 ' + n + ' (\u064a\u0628\u0642\u0649 \u0645\u062d\u0641\u0648\u0638\u064b\u0627 \u0641\u064a \u0641\u062a\u062d > \u0627\u0644\u0631\u0633\u0648\u0645\u0627\u062a \u0627\u0644\u0623\u062e\u064a\u0631\u0629)', 'CLOSED ' + n + ' (it stays saved in Open > recent)'), 3500);
             if (rest.length || !isCur) setTimeout(window.SC_drawingsList, 50);
         });
         document.getElementById('scDwNew').onclick = () => { d.remove(); window.SC_newDrawing(); };

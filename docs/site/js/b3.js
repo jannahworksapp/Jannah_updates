@@ -721,13 +721,13 @@
     } catch (_) {}
     window.SC_askSave = function (proceed, cancel) {
         const d = document.createElement('div'); d.className = 'sc-hm-dlg sc-noar'; d.style.zIndex = 100002;
-        const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = 'Unsaved work'; t.style.paddingLeft = '30px';
+        const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = window.SC_one('عمل غير محفوظ', 'Unsaved work'); t.style.paddingLeft = '30px';
         const box = document.createElement('div'); box.className = 'sc-hm-dbox'; box.style.position = 'relative';
         const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap'; bar.style.display = 'flex'; bar.style.flexDirection = 'column';
         const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn'; b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn(); }; return b; };
-        const bc = mk('Cancel', () => { cancel && cancel(); });
-        const bn = mk("Don't save", () => { window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} proceed && proceed(); });
-        const bs = mk('Save', () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { (function(){ var st=D.store(); if (st && st.current && st.list && st.list[st.current]) D.saveCurrent(st.current); })(); } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} return; } window.SC_dirty = false; proceed && proceed(); });
+        const bc = mk(window.SC_one('إلغاء', 'Cancel'), () => { cancel && cancel(); });
+        const bn = mk(window.SC_one('لا تحفظ', "Don't save"), () => { window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {} proceed && proceed(); });
+        const bs = mk(window.SC_one('حفظ', 'Save'), () => { try { const D = window.SC_dwg; window.SC_bigNow = true; try { (function(){ var st=D.store(); if (st && st.current && st.list && st.list[st.current]) D.saveCurrent(st.current); })(); } finally { window.SC_bigNow = false; } } catch (_) { window.SC_saveOK = false; } if (window.SC_saveOK === false) { try { window.SC_toast(window.SC_t('✖ NOT SAVED\nThe board is still open and unsaved. Free device space or use Save As to a file.'), 9000); } catch (_) {} return; } window.SC_dirty = false; proceed && proceed(); });
         bs.style.order = 1; bn.style.order = 2; bc.style.order = 3;
         bar.append(bc, bn, bs);
         const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border:0;background:transparent;color:#c9d1d9;font-size:16px;line-height:1;padding:0;cursor:pointer;'; x.onclick = () => { d.remove(); cancel && cancel(); };
@@ -3027,7 +3027,11 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_saveToDevice = function () { openSave(); };
     function boardInfo() {
         const pts = entities.filter(e => e.type === 'point').length;
-        dlg((function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar'||(window.SC_lang&&SC_lang()==='ar'))?'\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0644\u0648\u062d\u0629':'Board info';}catch(e){return 'Board info';}})(), '<div class="sc-note" style="line-height:1.9">Name / الاسم: <b>' + esc(curName() || '(unsaved)') + '</b><br>Points / نقاط: <b>' + pts + '</b><br>Items / عناصر: <b>' + entities.length + '</b><br>Zone / نطاق: <b>' + esc(String(activeCoordSys)) + '</b></div>', [{ t: 'Close / إغلاق' }]);
+        const _biAr = (function(){try{return (document.documentElement.getAttribute('data-sc-lang')==='ar'||(window.SC_lang&&SC_lang()==='ar'));}catch(e){return false;}})();
+        /* v4173 (owner 1 Jan 17:36): Arabic mode shows the Arabic label only, never "Name / الاسم". */
+        const _bi = _biAr ? { n: 'الاسم', p: 'النقاط', i: 'العناصر', z: 'النطاق', u: '(غير محفوظة)', t: 'معلومات اللوحة', c: 'إغلاق' }
+            : { n: 'Name', p: 'Points', i: 'Items', z: 'Zone', u: '(unsaved)', t: 'Board info', c: 'Close' };
+        dlg(_bi.t, '<div class="sc-note" style="line-height:1.9">' + _bi.n + ': <b>' + esc(curName() || _bi.u) + '</b><br>' + _bi.p + ': <b>' + pts + '</b><br>' + _bi.i + ': <b>' + entities.length + '</b><br>' + _bi.z + ': <b>' + esc(String(activeCoordSys)) + '</b></div>', [{ t: _bi.c }]);
     }
 
     // ---------------- SETTINGS PAGE (grouped dark toggles) ----------------
@@ -3437,15 +3441,16 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     }
     // v121: Layer / Color of the selection (AutoCAD Properties: same entities, new layer or color)
     function selPropDialog(kind) {
-        if (!selectedIndices.size) { cmdPrompt.innerText = 'Select something first'; return; }
-        let h = '<div style="font-size:12px;color:#8b949e;margin-bottom:8px;">' + selectedIndices.size + ' selected</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+        if (!selectedIndices.size) { cmdPrompt.innerText = window.SC_one('اختر عنصرًا أولًا', 'Select something first'); return; }
+        const _selN = window.SC_one('محدد: ' + selectedIndices.size, selectedIndices.size + ' selected');
+        let h = '<div style="font-size:12px;color:#8b949e;margin-bottom:8px;">' + _selN + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
         if (kind === 'layer') {
             Array.from(layers.keys()).forEach(n => { h += '<button class="m-btn blue scSelProp" data-v="' + String(n).replace(/"/g, '&quot;') + '" style="flex:1 1 40%;">' + String(n).replace(/[<>&]/g, '') + '</button>'; });
         } else {
-            h = '<div style="font-size:12px;color:#8b949e;margin-bottom:8px;">' + selectedIndices.size + ' selected</div>' + (window.SC_paletteHtml ? window.SC_paletteHtml({}) : '');
+            h = '<div style="font-size:12px;color:#8b949e;margin-bottom:8px;">' + _selN + '</div>' + (window.SC_paletteHtml ? window.SC_paletteHtml({}) : '');
         }
         h += '</div>';
-        showModal(kind === 'layer' ? 'Layer of selection' : 'Color of selection', h);
+        showModal(kind === 'layer' ? window.SC_one('طبقة العناصر المحددة', 'Layer of selection') : window.SC_one('لون العناصر المحددة', 'Color of selection'), h);
         { // A19: a tap on the drawing closes this dialog (it cleared the selection, so a later pick would colour nothing)
             const cl = () => { try { canvas.removeEventListener('mousedown', cl, true); canvas.removeEventListener('touchstart', cl, true); } catch (_) {} try { const m = document.getElementById('universalModal'); if (m && m.style.display === 'block') closeModal(); } catch (_) {} };
             canvas.addEventListener('mousedown', cl, true); canvas.addEventListener('touchstart', cl, true);
@@ -3455,7 +3460,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             let hid = 0;
             saveHistory();
             selectedIndices.forEach(i => { const e = entities[i]; if (!e) return; if (!window.SC_entVisible(e)) { hid++; return; } if (window.SC_cow) window.SC_cow(i); if (kind === 'layer') e.layer = v; else if (v) e.color = v; else delete e.color; }); // v3556: copy-on-write, so Undo restores the old layer / colour
-            closeModal(); render(); cmdPrompt.innerText = (selectedIndices.size - hid) + ' item(s): ' + (kind === 'layer' ? 'layer = ' + v : 'color = ' + (v || 'ByLayer')) + (hid ? ' (' + hid + ' hidden skipped)' : '');
+            closeModal(); render(); { const _n2 = selectedIndices.size - hid; cmdPrompt.innerText = window.SC_one(window.SC_nItems(_n2) + ': ' + (kind === 'layer' ? 'الطبقة = ' + v : 'اللون = ' + (v || 'ByLayer')) + (hid ? ' (' + hid + ' مخفي تم تخطيه)' : ''), _n2 + ' item(s): ' + (kind === 'layer' ? 'layer = ' + v : 'color = ' + (v || 'ByLayer')) + (hid ? ' (' + hid + ' hidden skipped)' : '')); }
         };
         document.querySelectorAll('.scSelProp').forEach(b => b.onclick = () => apply(b.dataset.v));
         if (kind !== 'layer' && window.SC_paletteBind) window.SC_paletteBind(document.getElementById('modalBody'), apply);

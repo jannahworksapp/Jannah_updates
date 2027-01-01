@@ -4549,7 +4549,7 @@ initDrawAndEditMenus();
         const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'sc-hm-btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.style.width = '100%'; b.style.margin = '3px 0'; b.onclick = () => { d.remove(); fn && fn(); }; return b; };
         // Cancel stays FIRST in the DOM: the Back button clicks the first button of a dialog
         bar.style.display = 'flex'; bar.style.flexDirection = 'column';
-        const bc = mk('Cancel', '', null), bn = mk("Don't save", '', () => closeTab(n, true)), bs = mk('Save', '', () => closeTab(n, false));
+        const bc = mk(window.SC_one('إلغاء', 'Cancel'), '', null), bn = mk(window.SC_one('لا تحفظ', "Don't save"), '', () => closeTab(n, true)), bs = mk(window.SC_one('حفظ', 'Save'), '', () => closeTab(n, false));
         bs.style.order = 1; bn.style.order = 2; bc.style.order = 3;
         bar.append(bc, bn, bs);
         const x = document.createElement('button'); x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;left:6px;top:6px;width:28px;height:28px;border:0;background:transparent;color:#c9d1d9;font-size:16px;line-height:1;padding:0;cursor:pointer;'; x.onclick = () => d.remove();

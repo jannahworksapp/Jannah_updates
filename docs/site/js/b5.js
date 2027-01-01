@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4172';
+window.SC_VERSION = 'v4173';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -2288,7 +2288,7 @@ window.SC_cfgJson = window.SC_cfgJson || (function () {
     function drawingInfo(d) {
         const n = d.big ? d.items : (d.entities || []).length;
         const kb = Math.max(1, Math.round(JSON.stringify(d).length / 1024));
-        if (_scIsAr()) return _scNum(n) + (n === 1 ? ' عنصر' : ' عنصر') + ' - ' + _scNum(kb) + ' ك.ب';
+        if (_scIsAr()) return _scNum(n) + ' ' + String(window.SC_nItems(n)).replace(/^\d+\s*/, '') + ' - ' + _scNum(kb) + ' ك.ب';
         return n + (n === 1 ? ' item' : ' items') + ' - ' + kb + ' KB';
     }
     function drawingWhen(ts) {
@@ -2446,7 +2446,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
                     scale = dd.view.s; offsetX = dd.view.x; offsetY = dd.view.y; render();
                 } else { zoomExtents(); render(); }
             } catch (e) { zoomExtents(); render(); }
-            cmdPrompt.innerText = 'OPENED:' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')';
+            cmdPrompt.innerText = window.SC_one('\u062a\u0645 \u0627\u0644\u0641\u062a\u062d: ' + name + ' (' + window.SC_nItems(entities.length) + ')', 'OPENED:' + name + ' (' + entities.length + (entities.length === 1 ? ' item' : ' items') + ')');
         };
         const chk = dd => warnCount(name, d.items, dd);
         if (d.big) {
@@ -2493,7 +2493,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             window.SC_dwgUnit = ''; entities = new Array(); idTags = new Array(); selectedIndices.clear(); resetLayers(); RLT(null); if (window.SC_resetHistory) SC_resetHistory(); window.SC_dirty = false; try { window.SC_autodraftClear && window.SC_autodraftClear(); } catch (_) {}
             const s2 = store(); s2.current = nm; s2.list[nm] = snapshot(); saveStore(s2); bigTrim(nm);
             zoomExtents(); render();
-            cmdPrompt.innerText = 'NEW DRAWING: ' + nm;
+            cmdPrompt.innerText = window.SC_one('\u0631\u0633\u0645 \u062c\u062f\u064a\u062f: ' + nm, 'NEW DRAWING: ' + nm);
             closeModal(); openManager();
         };
         document.getElementById('scDwgSave').onclick = async () => {
@@ -2673,7 +2673,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
                Arabic label the code already has for a new board ("New board" -> "لوحة جديدة"). No new wording. */
             cmdPrompt.innerText = (nm == null || String(nm).trim() === '' || String(nm) === 'undefined')
                 ? window.SC_one('لوحة جديدة', 'NEW DRAWING')
-                : ('NEW DRAWING: ' + nm);
+                : window.SC_one('\u0631\u0633\u0645 \u062c\u062f\u064a\u062f: ' + nm, 'NEW DRAWING: ' + nm);
         }
     };
     migrate();
@@ -3358,7 +3358,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
         const html = '<div class="res-box" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th><th>Area m²</th><th>Perim. m</th>' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
             '<tr><td colspan="3"><b>TOTAL</b></td><td><b>' + fm(tot) + '</b></td><td><b>' + fm(totP) + '</b></td>' + (H ? '<td><b>' + fm(tot * H) + '</b></td>' : '') + '</tr></table></div>' +
             '<div class="m-row"><button class="m-btn ok" id="ptCsv">Save CSV</button><button class="m-btn red" onclick="closeModal()">Close</button></div>';
-        showModal('Parcel Table (' + l.length + ')', html);
+        showModal(window.SC_one('\u062c\u062f\u0648\u0644 \u0627\u0644\u0642\u0637\u0639 (' + l.length + ')', 'Parcel Table (' + l.length + ')'), html);
         document.getElementById('ptCsv').onclick = () => { window.SC_saveFile(csv, 'ParcelTable.csv', 'text/csv', 'auto').then(r => { cmdPrompt.innerText = r; }); };
     };
     window.SC_endAreaVol = function () {
