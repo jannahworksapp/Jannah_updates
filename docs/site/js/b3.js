@@ -1859,7 +1859,7 @@ function finishCycle() {
                 cmd('↪️', 'Redo', 'Step forward', () => redo())
             ]),
             folder('🧲', 'Snap', 'What the crosshair jumps to', [
-                { kind: 'snap' }
+                { kind: 'snap', title: 'Snap Modes / أوضاع الالتقاط', run: null }
             ])
         ]));
         T.push(folder('📐', 'Measure', 'Distances, angles', [
@@ -1909,7 +1909,7 @@ function finishCycle() {
             cmd('🌐', 'Coord Converter', 'Lat/Lon <-> UTM, AUTO zone, Earth link', () => SC_openCoordConv())
         ]));
         T.push(folder('🛰️', 'GPS & Location', 'Zone, live GPS, record, options', [
-            { kind: 'gps' }
+            { kind: 'gps', title: 'GPS Options / خيارات GPS', run: null }
         ]));
         T.push(folder('📂', 'Import / Export', 'All formats in and out', [
             cmd('📂', 'Open File / فتح ملف', 'Pick a DXF, CSV, TXT, SDR, PNT, project', () => { if (window.SC_openFile) window.SC_openFile(); }),
