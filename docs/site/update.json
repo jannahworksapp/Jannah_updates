@@ -1,5 +1,5 @@
 {
-  "version": "v4175",
+  "version": "v4176",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "خط النسخ في كل نصوص كاد: أسماء الأوامر والأزرار والقوائم والحوارات ورسائل الشريط السفلي وعناوين الأقسام، والنص المرسوم على اللوحة بأمر «نص». الخط مستضاف داخل المستودع (Noto Naskh Arabic woff2) — مفيش تحميل من أي نطاق خارجي وقت التشغيل."
+  "releaseNotes": "خط النسخ في كل نصوص كاد (أسماء الأوامر والأزرار والقوائم والحوارات ورسائل الشريط السفلي وعناوين الأقسام) وفي النص المرسوم على اللوحة. الخط Noto Naskh Arabic مستضاف داخل المستودع — مفيش أي تحميل من نطاق خارجي وقت التشغيل."
 }

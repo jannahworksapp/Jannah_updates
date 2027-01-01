@@ -1370,12 +1370,12 @@ window.SC_acadText = function (t) {
 (function () {
     const css = document.createElement('style');
     css.textContent =
-        "@font-face{font-family:'SC Naskh';src:local('Noto Naskh Arabic'),local('Droid Naskh Arabic'),local('Droid Arabic Naskh'),local('Traditional Arabic'),local('Geeza Pro'),local('Damascus'),local('Arial');font-weight:bold;}" +
+        "@font-face{font-family:'SC Naskh';src:url(fonts/NotoNaskhArabic-700-arabic.woff2) format('woff2'),url(fonts/NotoNaskhArabic-700-latin.woff2) format('woff2'),local('Noto Naskh Arabic'),local('Droid Arabic Naskh'),local('Traditional Arabic'),local('Geeza Pro'),local('Arial');font-weight:bold;}" +
         "@font-face{font-family:'SC Kufi';src:local('Noto Kufi Arabic'),local('Droid Arabic Kufi'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:bold;}" +
         "@font-face{font-family:'SC SansAr';src:local('Noto Sans Arabic'),local('Roboto'),local('Tahoma'),local('Geeza Pro'),local('Arial');font-weight:bold;}";
     document.head.appendChild(css);
     const FONTS = {
-        auto:  { t: 'Auto (Arial + Arabic)', f: "Arial, 'SC Naskh', sans-serif", m: "monospace, 'SC Naskh'" },
+        auto:  { t: 'Auto (Naskh + Latin)', f: "'SC Naskh', Arial, sans-serif", m: "'SC Naskh', monospace" },
         naskh: { t: 'Naskh (Arabic classic)', f: "'SC Naskh', Arial, serif", m: "'SC Naskh', monospace" },
         kufi:  { t: 'Kufi (Arabic modern)', f: "'SC Kufi', Arial, sans-serif", m: "'SC Kufi', monospace" },
         sansar:{ t: 'Sans Arabic (clean)', f: "'SC SansAr', Arial, sans-serif", m: "'SC SansAr', monospace" },

@@ -777,7 +777,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.SC_dirty && hardest()) writeRecovery('app hidden'); });
     window.addEventListener('pagehide', () => { if (window.SC_dirty && hardest()) writeRecovery('app closing'); });
     // delete the recovery copy whenever the user saves manually
-    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const _wasDirty = (window.SC_dirty === true); const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v4159: only a save that followed real edits (the user's save) clears the recovery record; a boot-time automatic save with nothing unsaved must not delete the only copy of an unsaved board. */ if (_wasDirty) SC_dwgBig.del(RK); } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
+    const sc = () => { try { const D0 = window.SC_dwg; if (D0 && !D0.__recWrap) { const o = D0.saveCurrent; D0.saveCurrent = function () { const _wasDirty = (window.SC_dirty === true); const r = o.apply(this, arguments); try { if (window.SC_saveOK !== false) { window.SC_dirty = false; /* v4159: only a save that followed real edits (the user's save) clears the recovery record; a boot-time automatic save with nothing unsaved must not delete the only copy of an unsaved board. */ if (_wasDirty) { try { window.SC_journalClear && window.SC_journalClear(); } catch (_) { } SC_dwgBig.del(RK); } } } catch (_) {} return r; }; D0.__recWrap = 1; } } catch (_) {} };
     setTimeout(sc, 1500);
     let down = false, lastTouch = 0;
     ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { down = true; lastTouch = Date.now(); }, true));
@@ -874,13 +874,21 @@
                 if (!mk || !(mk.ops > 0)) return;
                 let jj = null; try { jj = await D().get('__recj'); } catch (_) { jj = null; }
                 if (!jj || !Array.isArray(jj.ops) || !jj.ops.length) return;
+                /* v4176 (owner 1 Jan 18:08): the offer appeared after a drawing had already been saved with its line
+                   inside it, and restoring added the same line a second time. The journal is replayed on a copy first;
+                   when it would change nothing, it is dropped silently and no question is asked. */
+                try {
+                    const _probe = entities.slice();
+                    const _dry = applyOps(_probe, jj.ops);
+                    if (!_dry.added && !_dry.changed && !_dry.removed) { try { localStorage.removeItem('SC_RecJ'); } catch (_) { } if (window.SC_journalClear) SC_journalClear(); return; }
+                } catch (_) { }
                 if (document.getElementById('scRecJYes')) return;
                 const applyOps = (list, ops) => {
                     const idx = new Map(); for (let i = 0; i < list.length; i++) { const id = list[i] && list[i].id; if (id) idx.set(id, i); }
                     let added = 0, changed = 0, removed = 0;
                     for (let n = 0; n < ops.length; n++) {
                         const op = ops[n]; if (!op) continue;
-                        if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { idx.set(op.e.id, list.length); list.push(op.e); added++; } else { list[i] = op.e; changed++; } }
+                        if (op.o === 'a' && op.e && op.e.id) { const i = idx.get(op.e.id); if (i === undefined) { const _sg = JSON.stringify(op.e); let _hit = -1; for (let q = Math.max(0, list.length - 2000); q < list.length; q++) { if (JSON.stringify(list[q]) === _sg) { _hit = q; break; } } if (_hit >= 0) { list[_hit] = op.e; changed++; } else { idx.set(op.e.id, list.length); list.push(op.e); added++; } } else { list[i] = op.e; changed++; } }
                         else if (op.o === 'd' && op.i) { const i = idx.get(op.i); if (i !== undefined) { list.splice(i, 1); idx.clear(); for (let q = 0; q < list.length; q++) { const id2 = list[q] && list[q].id; if (id2) idx.set(id2, q); } removed++; } }
                         else if (op.o === 'n' && op.e) {
                             const sig = JSON.stringify(op.e); let hit = -1;
@@ -3292,7 +3300,8 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_goSelect = function () { window.SC_panOn = false; enterSelectMode('SELECT: drag RIGHT = WINDOW (blue, fully inside), drag LEFT = CROSSING (green dashed, touching). Tap = pick.', { window: true }); };
     // Edit-strip entry for Copy / Rotate / Mirror / Scale: AutoCAD asks for the objects first when nothing is selected.
     window.SC_selOp = function (tool, msg, name) {
-        if (selectedIndices.size === 0) { window.SC_pendingOp = { tool: tool, msg: msg, name: name }; enterSelectMode(window.SC_one(name + ': \u0627\u062e\u062a\u0631 \u0627\u0644\u0639\u0646\u0627\u0635\u0631 (\u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0639\u0646\u0635\u0631 \u0623\u0648 \u0627\u0633\u062d\u0628 \u0625\u0637\u0627\u0631\u064b\u0627)\u061b \u062b\u0645 \u064a\u0643\u0645\u0644 \u00ab' + name + '\u00bb \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627', name + ': SELECT items (tap, or drag a window); ' + name + ' continues by itself'), { window: true }); return; }
+        if (selectedIndices.size === 0) { window.SC_pendingOp = { tool: tool, msg: msg, name: name }; const _nmAr = (function(){ try { return (window.SC_t && /[A-Za-z]/.test(name)) ? window.SC_t(name) : name; } catch (e) { return name; } })();
+        enterSelectMode(window.SC_one(_nmAr + ': \u0627\u062e\u062a\u0631 \u0627\u0644\u0639\u0646\u0627\u0635\u0631 (\u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0639\u0646\u0635\u0631 \u0623\u0648 \u0627\u0633\u062d\u0628 \u0625\u0637\u0627\u0631\u064b\u0627)\u061b \u062b\u0645 \u064a\u0643\u0645\u0644 \u00ab' + _nmAr + '\u00bb \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627', name + ': SELECT items (tap, or drag a window); ' + name + ' continues by itself'), { window: true }); return; }
         window.SC_pendingOp = null;
         armTwoTap(tool, msg);
     };
