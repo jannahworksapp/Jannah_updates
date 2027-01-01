@@ -1,5 +1,5 @@
 {
-  "version": "v4188",
+  "version": "v4189",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "سطر نتيجة القياس في الشريط بقى عربي بالكامل: «المسافة الأفقية = 70.1950 م | السمت ... | فرق شرق ... فرق شمال ... اختر النقطة الأولى للتالي، أو إنهاء»."
+  "releaseNotes": "«نص (Text)» و«سهم توضيح (Leader)» و«نص على خط (Text Along Line)» و«نمط النص (Text Style)» — عربي مع المصطلح الإنجليزي."
 }

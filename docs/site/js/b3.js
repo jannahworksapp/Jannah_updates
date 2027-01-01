@@ -1830,11 +1830,11 @@ function finishCycle() {
             cmd('◯', 'دائرة بقطر (Circle 2-Pts Dia)', 'Two diameter points', () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt')),
             cmd('◠', 'قوس بثلاث نقاط (Arc 3-Pts)', 'Start, pass point, end', () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point')),
             cmd('↔️', 'إزاحة موازية (Offset Parallel)', 'Tap near a line', () => activateTool('offset', 'OFFSET: Tap near a Line to offset')),
-            cmd('↗️', 'Leader Note', 'Arrow with text', () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point')),
+            cmd('↗️', 'سهم توضيح (Leader)', 'Arrow with text', () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point')),
             folder('🅣', 'Text', 'Arabic or English text, font, height', [
-                cmd('🅣', 'Text (Arabic / English)', 'Pick a point, type, choose language and font', () => activateTool('drawTextAr', 'TEXT: Pick position on screen')),
-                cmd('🅣', 'Text Along Line (2-Pts)', 'Text rotated to follow a line', () => activateTool('textLine', 'TEXT-LINE [1/2]: Pick start of text baseline')),
-                cmd('Aa', 'Text Style (font / height)', 'Default font and height', () => window.SC_textStyleDialog())
+                cmd('🅣', 'نص (Text)', 'Pick a point, type, choose language and font', () => activateTool('drawTextAr', 'TEXT: Pick position on screen')),
+                cmd('🅣', 'نص على خط (Text Along Line)', 'Text rotated to follow a line', () => activateTool('textLine', 'TEXT-LINE [1/2]: Pick start of text baseline')),
+                cmd('Aa', 'نمط النص (Text Style)', 'Default font and height', () => window.SC_textStyleDialog())
             ]),
             folder('📝', 'Edit', 'Move, copy, rotate, mirror, scale, modify, trim, extend, delete, undo', [
                 cmd('🖐️', 'Pan / Move View', 'Back to navigation', () => setPanMode()),
