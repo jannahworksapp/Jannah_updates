@@ -243,7 +243,7 @@
             '<label id="c2Hint"></label><textarea id="c2Txt" placeholder="100.000, 45-30-00&#10;85.250, 132-10-30"></textarea>' +
             '<div class="bar"><button class="m-btn" id="c2PasteB" style="background:#30363d;">' + B('Paste') + '</button><button class="m-btn" id="c2ImpB" style="background:#30363d;">' + B('Import file') + '</button></div>' +
             '<div class="row2"><div><label>' + B('Adjustment') + '</label><select id="c2Meth"><option value="bowditch">Bowditch (compass)</option><option value="transit">Transit</option></select></div><div><label>' + B('Decimals') + '</label><select id="c2Dec"><option>3</option><option>4</option><option>5</option></select></div></div>' +
-            '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;direction:rtl;unicode-bidi:plaintext;text-align:right;">' + B('Closed loop back to start') + ' - ON / OFF?</label>' +
+            '<div class="row2" style="align-items:center;gap:6px;"><label style="margin:0;flex:1 1 100%;direction:rtl;unicode-bidi:plaintext;text-align:right;">' + B('Closed loop back to start') + ' - ' + B('مفتوح / مقفول؟','ON / OFF?') + '</label>' +
             '<button class="m-btn" id="c2ClosedOn" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0645\u0641\u0639\u0651\u0644' : 'ON') + '</button><button class="m-btn" id="c2ClosedOff" style="flex:1;">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '\u0645\u0639\u0637\u0651\u0644' : 'OFF') + '</button></div>' +
             '<div id="c2Msg" class="kv bad"></div><div class="bar"><button class="m-btn ok" id="c2Next" style="flex:1 1 100%;">' + B('Next: review') + '</button></div></div>';
         showModal('Traverse', html); $('universalModal').classList.add('cv2');
@@ -535,11 +535,11 @@
         it(['Grid Volumes', 'cut and fill on a grid against a formation level. Its own ? explains it.'], ['Grid Volumes', 'حفر وردم على شبكة مقابل منسوب تشطيب. زر ? الخاص به يشرحه.']),
         it(['End Area Volumes', 'volume between cross-sections. Its own ? explains it.'], ['End Area Volumes', 'الحجم بين القطاعات. زر ? الخاص به يشرحه.'])]);
     D.fCogo = list('COGO: every command', 'إحداثيات: كل الأوامر', [
-        it(['Stakeout (Az & Dist)', 'dialog: base point, azimuth (decimal degrees from North), distance. Plots the point (SO_AZ).'], ['Stakeout (Az & Dist)', 'نافذة: نقطة الأساس وزاوية الاتجاه (درجات عشرية من الشمال) والمسافة. تنزّل النقطة (SO_AZ).']),
-        it(['Stakeout (Angle & Dist)', 'pick the station, pick the backsight, then type the turn angle to the right from the backsight (decimal degrees) and the horizontal distance. Plots SO_ANG.'], ['Stakeout (Angle & Dist)', 'اختر المحطة ثم النقطة الخلفية، ثم اكتب زاوية الدوران لليمين من الخلفية (درجات عشرية) والمسافة الأفقية. تنزّل SO_ANG.']),
-        it(['Stakeout (Delta dE,dN)', 'dialog: base point and east / north shifts. Plots SO_DL.'], ['Stakeout (Delta dE,dN)', 'نافذة: نقطة الأساس وفروق الشرق والشمال. تنزّل SO_DL.']),
-        it(['Stakeout (Offset 2-Pts)', 'pick P1 and P2 (the reference line), then type the distance from P1 toward P2 and the perpendicular offset (+ right, - left). Plots SO_OFF.'], ['Stakeout (Offset 2-Pts)', 'اختر P1 وP2 (خط المرجع) ثم اكتب المسافة من P1 نحو P2 والإزاحة العمودية (+ يمين، - يسار). تنزّل SO_OFF.']),
-        it(['Stakeout (Line Sta/Off)', 'tap near an existing line, then type the station along it (from the line first point) and the offset (+ right, - left). Plots STA_OFF.'], ['Stakeout (Line Sta/Off)', 'اضغط قرب خط موجود ثم اكتب المحطة عليه (من أول نقطة في الخط) والإزاحة (+ يمين، - يسار). تنزّل STA_OFF.']),
+        it(['توقيع بسمت ومسافة (Stakeout Az & Dist)', 'dialog: base point, azimuth (decimal degrees from North), distance. Plots the point (SO_AZ).'], ['توقيع بسمت ومسافة (Stakeout Az & Dist)', 'نافذة: نقطة الأساس وزاوية الاتجاه (درجات عشرية من الشمال) والمسافة. تنزّل النقطة (SO_AZ).']),
+        it(['توقيع بزاوية ومسافة (Stakeout Angle & Dist)', 'pick the station, pick the backsight, then type the turn angle to the right from the backsight (decimal degrees) and the horizontal distance. Plots SO_ANG.'], ['توقيع بزاوية ومسافة (Stakeout Angle & Dist)', 'اختر المحطة ثم النقطة الخلفية، ثم اكتب زاوية الدوران لليمين من الخلفية (درجات عشرية) والمسافة الأفقية. تنزّل SO_ANG.']),
+        it(['توقيع بالفرق (Stakeout Delta dE,dN)', 'dialog: base point and east / north shifts. Plots SO_DL.'], ['توقيع بالفرق (Stakeout Delta dE,dN)', 'نافذة: نقطة الأساس وفروق الشرق والشمال. تنزّل SO_DL.']),
+        it(['توقيع بإزاحة عن نقطتين (Stakeout Offset 2-Pts)', 'pick P1 and P2 (the reference line), then type the distance from P1 toward P2 and the perpendicular offset (+ right, - left). Plots SO_OFF.'], ['توقيع بإزاحة عن نقطتين (Stakeout Offset 2-Pts)', 'اختر P1 وP2 (خط المرجع) ثم اكتب المسافة من P1 نحو P2 والإزاحة العمودية (+ يمين، - يسار). تنزّل SO_OFF.']),
+        it(['توقيع بمحطة وإزاحة (Stakeout Line Sta/Off)', 'tap near an existing line, then type the station along it (from the line first point) and the offset (+ right, - left). Plots STA_OFF.'], ['توقيع بمحطة وإزاحة (Stakeout Line Sta/Off)', 'اضغط قرب خط موجود ثم اكتب المحطة عليه (من أول نقطة في الخط) والإزاحة (+ يمين، - يسار). تنزّل STA_OFF.']),
         it(['Offset by Interval (Sta)', 'tap near a line, type the interval (m) and the offset. Creates points every interval from the start, plus the end point (code INTV, layer POINTS).'], ['Offset by Interval (Sta)', 'اضغط قرب خط واكتب الفاصل (م) والإزاحة. ينشئ نقاطًا كل فاصل من البداية مع نقطة النهاية (الكود INTV، طبقة POINTS).']),
         it(['Offset by Target Area', 'tap a base line, type the required area (m²) and the side R or L. Draws a rectangle on that side whose width = area / line length (layer DESIGN) and plots its two far corners.'], ['Offset by Target Area', 'اضغط خط أساس واكتب المساحة المطلوبة (م²) والجهة R أو L. يرسم مستطيلًا في تلك الجهة عرضه = المساحة / طول الخط (طبقة DESIGN) وينزل ركنيه البعيدين.']),
         it(['Perp Drop Pt on Line', 'pick the line start, the line end, then the point. Plots the foot of the perpendicular (PERP) and reports the offset. The line is treated as endless.'], ['Perp Drop Pt on Line', 'اختر بداية الخط ونهايته ثم النقطة. ينزّل أسفل العمود (PERP) ويعرض الإزاحة. الخط يُعتبر ممتدًا بلا نهاية.']),
@@ -1006,7 +1006,7 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
         switch (e.type) {
             case 'point': return [A ? 'نقطة ' + (e.id || '') : 'Point ' + (e.id || ''), 'E ' + f3(e.e) + '  N ' + f3(e.n) + '  Z ' + f3(e.z)].concat(e.code ? [(A ? 'الرمز ' : 'Code ') + e.code] : [], L);
             case 'line': return [A ? 'خط' : 'Line', (A ? 'الطول ' : 'Length ') + f3(d(e.p1, e.p2)) + (A ? ' م' : ' m'), (A ? 'السمت ' : 'Azimuth ') + az(e.p1, e.p2).toFixed(4) + '\u00b0', (A ? 'البداية ' : 'Start ') + f3(e.p1.e) + ', ' + f3(e.p1.n), (A ? 'النهاية ' : 'End ') + f3(e.p2.e) + ', ' + f3(e.p2.n)].concat(L);
-            case 'pline': { const p = e.pts || []; const a = [A ? (e.closed ? 'خط متعدد مغلق' : 'خط متعدد') : (e.closed ? 'Closed polyline' : 'Polyline'), A ? (p.length + ' رأس') : (p.length + (p.length === 1 ? ' vertex' : ' vertices') + ''), (A ? 'الطول ' : 'Length ') + f3(plen(p, e.closed)) + (A ? ' م' : ' m')]; if (e.closed) a.push((A ? 'المساحة ' : 'Area ') + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
+            case 'pline': { const p = e.pts || []; const a = [A ? (e.closed ? 'خط متعدد مغلق' : 'خط متعدد') : (e.closed ? 'Closed polyline' : 'خط متعدد (Polyline)'), A ? (p.length + ' رأس') : (p.length + (p.length === 1 ? ' vertex' : ' vertices') + ''), (A ? 'الطول ' : 'Length ') + f3(plen(p, e.closed)) + (A ? ' م' : ' m')]; if (e.closed) a.push((A ? 'المساحة ' : 'Area ') + f3(area(p)) + ' m\u00b2'); return a.concat(L); }
             case 'rect': return [A ? 'مستطيل' : 'Rectangle'].concat(L);
             case 'circle': return [A ? 'دائرة' : 'Circle', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n), (A ? 'المساحة ' : 'Area ') + f3(Math.PI * e.radius * e.radius) + ' m\u00b2'].concat(L);
             case 'arc': return [A ? 'قوس' : 'Arc', (A ? 'نصف القطر ' : 'Radius ') + f3(e.radius) + (A ? ' م' : ' m'), (A ? 'المركز ' : 'Center ') + f3(e.center.e) + ', ' + f3(e.center.n)].concat(L);
@@ -1821,15 +1821,15 @@ function finishCycle() {
         const custom = (icon, title, desc, renderFn) => ({ kind: 'custom', icon, title, desc, renderFn });
 
         T.push(folder('✏️', 'Draw', 'Points, lines, shapes - Edit & Snap inside', [
-            cmd('📍', 'Point (Pick / E,N,Z)', 'By tap or by typing coordinates', () => openUnifiedPointChoice()),
-            cmd('📏', 'Line (2-Pts / Snap)', 'Tap start then end', () => activateTool('line', 'LINE [1/2]: Pick START point or Snap')),
-            cmd('〰️', 'Polyline', 'Tap points then FINISH', () => activateTool('pline', 'POLYLINE: Pick points then tap FINISH')),
-            cmd('▭', 'Rectangle (2-Pts)', 'Two opposite corners', () => activateTool('rect', 'RECT [1/2]: Pick 1st corner')),
-            cmd('◱', 'Rotated Rect (3-Pts)', 'Base line then width', () => activateTool('rotRect', 'ROT-RECT [1/3]: Pick Base Start')),
-            cmd('◯', 'Circle (Center+R)', 'Center then radius point', () => activateTool('circle', 'CIRCLE [1/2]: Pick CENTER point')),
-            cmd('◯', 'Circle (2-Pts Dia)', 'Two diameter points', () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt')),
-            cmd('◠', 'Arc (3-Pts)', 'Start, pass point, end', () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point')),
-            cmd('↔️', 'Offset (Parallel)', 'Tap near a line', () => activateTool('offset', 'OFFSET: Tap near a Line to offset')),
+            cmd('📍', 'نقطة (Point)', 'By tap or by typing coordinates', () => openUnifiedPointChoice()),
+            cmd('📏', 'خط (Line)', 'Tap start then end', () => activateTool('line', 'LINE [1/2]: Pick START point or Snap')),
+            cmd('〰️', 'خط متعدد (Polyline)', 'Tap points then FINISH', () => activateTool('pline', 'POLYLINE: Pick points then tap FINISH')),
+            cmd('▭', 'مستطيل بنقطتين (Rectangle 2-Pts)', 'Two opposite corners', () => activateTool('rect', 'RECT [1/2]: Pick 1st corner')),
+            cmd('◱', 'مستطيل مائل بثلاث نقاط (Rotated Rect 3-Pts)', 'Base line then width', () => activateTool('rotRect', 'ROT-RECT [1/3]: Pick Base Start')),
+            cmd('◯', 'دائرة بمركز ونصف قطر (Circle Center+R)', 'Center then radius point', () => activateTool('circle', 'CIRCLE [1/2]: Pick CENTER point')),
+            cmd('◯', 'دائرة بقطر (Circle 2-Pts Dia)', 'Two diameter points', () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt')),
+            cmd('◠', 'قوس بثلاث نقاط (Arc 3-Pts)', 'Start, pass point, end', () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point')),
+            cmd('↔️', 'إزاحة موازية (Offset Parallel)', 'Tap near a line', () => activateTool('offset', 'OFFSET: Tap near a Line to offset')),
             cmd('↗️', 'Leader Note', 'Arrow with text', () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point')),
             folder('🅣', 'Text', 'Arabic or English text, font, height', [
                 cmd('🅣', 'Text (Arabic / English)', 'Pick a point, type, choose language and font', () => activateTool('drawTextAr', 'TEXT: Pick position on screen')),
@@ -1845,8 +1845,8 @@ function finishCycle() {
                 cmd('⤡', 'Scale', 'Scale selected items about a base point', () => window.SC_selOp('selScale', 'SCALE [1/3]: tap BASE point', 'SCALE')),
                 cmd('✎', 'Modify Point (E,N,Z)', 'Edit coordinates of a point', () => activateTool('modPoint', 'MODIFY: Tap near a Point to edit')),
                 cmd('⛓', 'Join', 'Join lines and open polylines whose ends touch into one polyline', () => window.SC_joinCmd()),
-                cmd('✂️', 'Trim Line', 'Cut part of a line', () => activateTool('trimLine', 'TRIM: Tap line segment part to trim')),
-                cmd('⤢', 'Extend Line', 'Stretch a line end', () => activateTool('extendLine', 'EXTEND: Tap near line end to extend')),
+                cmd('✂️', 'قص خط (Trim)', 'Cut part of a line', () => activateTool('trimLine', 'TRIM: Tap line segment part to trim')),
+                cmd('⤢', 'مد خط (Extend)', 'Stretch a line end', () => activateTool('extendLine', 'EXTEND: Tap near line end to extend')),
                 cmd('🔢', 'Precision (decimals)', 'Decimals shown for E/N, distances, areas: tap to cycle 0-6 (display only)', () => { cyclePrecision();
                 /* v3939 (Main 27 Dec 00:10): only the 4-decimals line had a translation, so the second tap dropped the Arabic
                    and showed English. The Arabic line is built from the same words as the existing one; English unchanged. */
@@ -1865,8 +1865,8 @@ function finishCycle() {
         T.push(folder('📐', 'Measure', 'Distances, angles', [
             cmd('📏', '2D Dist & Azimuth', 'Flat distance + direction', () => activateTool('dist2d', '2D DIST [1/2]: Pick 1st Point')),
             cmd('📏', '3D Slope Dist & %', 'With height difference', () => activateTool('dist3d', '3D DIST [1/2]: Pick 1st Point')),
-            cmd('⛓️', 'Chainage (Cumul)', 'Running distance along points', () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH')),
-            cmd('∠', 'Angle (3-Pts DMS)', 'Point - corner - point', () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point')),
+            cmd('⛓️', 'سلسلة مسافات (Chainage)', 'Running distance along points', () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH')),
+            cmd('∠', 'زاوية بثلاث نقاط (Angle 3-Pts DMS)', 'Point - corner - point', () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point')),
             cmd('⊥', 'Perp Dist to Line', 'Point to line distance', () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start'))
         ]));
         T.push((() => {
@@ -1888,11 +1888,11 @@ function finishCycle() {
             ]);
         })());
         T.push(folder('🧭', 'COGO', 'Stakeout, offsets, intersections', [
-            cmd('🎯', 'Stakeout (Az & Dist)', 'Type azimuth and distance', () => openStakeoutAzModal()),
-            cmd('🎯', 'Stakeout (Angle & Dist)', 'From a station point', () => activateTool('soAngDist', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بالزاوية والمسافة [١/٢]: حدّد نقطة المحطة' : 'SO-ANG [1/2]: Pick Station Point'))),
-            cmd('🎯', 'Stakeout (Delta dE,dN)', 'Type coordinate shifts', () => openStakeoutDeltaModal()),
-            cmd('🎯', 'Stakeout (Offset 2-Pts)', 'Offset from a reference line', () => activateTool('soOff2Pt', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بإزاحة عن خط [١/٢]: حدّد نقطة المرجع P1' : 'SO-OFF [1/2]: Pick Reference P1'))),
-            cmd('🎯', 'Stakeout (Line Sta/Off)', 'Station & offset on a line', () => activateTool('soLineSta', 'SO-LINE: Tap near Reference Line')),
+            cmd('🎯', 'توقيع بسمت ومسافة (Stakeout Az & Dist)', 'Type azimuth and distance', () => openStakeoutAzModal()),
+            cmd('🎯', 'توقيع بزاوية ومسافة (Stakeout Angle & Dist)', 'From a station point', () => activateTool('soAngDist', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بالزاوية والمسافة [١/٢]: حدّد نقطة المحطة' : 'SO-ANG [1/2]: Pick Station Point'))),
+            cmd('🎯', 'توقيع بالفرق (Stakeout Delta dE,dN)', 'Type coordinate shifts', () => openStakeoutDeltaModal()),
+            cmd('🎯', 'توقيع بإزاحة عن نقطتين (Stakeout Offset 2-Pts)', 'Offset from a reference line', () => activateTool('soOff2Pt', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'توقيع بإزاحة عن خط [١/٢]: حدّد نقطة المرجع P1' : 'SO-OFF [1/2]: Pick Reference P1'))),
+            cmd('🎯', 'توقيع بمحطة وإزاحة (Stakeout Line Sta/Off)', 'Station & offset on a line', () => activateTool('soLineSta', 'SO-LINE: Tap near Reference Line')),
             cmd('📍', 'Offset by Interval (Sta)', 'Points every N meters', () => activateTool('offInterval', 'INTERVAL: Tap near Line to stake')),
             cmd('📍', 'Offset by Target Area', 'Split to reach an area', () => activateTool('offArea', 'AREA-OFF: Tap Base Line')),
             cmd('⊥', 'Perp Drop Pt on Line', 'Project a point on a line', () => activateTool('perpDrop', 'DROP-PT [1/3]: Pick Line Start')),

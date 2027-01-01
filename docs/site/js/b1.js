@@ -2574,9 +2574,9 @@ function populateSnapMenu() {
         { k: 'mid', t: 'Midpoint' },
         { k: 'cen', t: 'Center' },
         { k: 'int', t: 'Intersection' },
-        { k: 'quad', t: 'Quadrant (Circle)' },
+        { k: 'quad', t: 'ربع دائرة (Quadrant)' },
         { k: 'per', t: 'Perpendicular' },
-        { k: 'tan', t: 'Tangent (Circle)' },
+        { k: 'tan', t: 'مماس لدائرة (Tangent)' },
         { k: 'near', t: 'Nearest on Line' }
     );
     grid.innerHTML = '';
@@ -3128,15 +3128,15 @@ function initDrawAndEditMenus() {
     if (gridDraw) {
         gridDraw.innerHTML = '';
         const drawTools = new Array(
-            { label: 'Point (Pick / E,N,Z)', fn: openUnifiedPointChoice },
-            { label: 'Line (2-Pts / Snap)', fn: () => activateTool('line', 'LINE [1/2]: Pick START point or Snap') },
-            { label: 'Polyline', fn: () => activateTool('pline', 'POLYLINE: Pick points then tap FINISH') },
-            { label: 'Rectangle (2-Pts)', fn: () => activateTool('rect', 'RECT [1/2]: Pick 1st corner') },
-            { label: 'Rotated Rect (3-Pts)', fn: () => activateTool('rotRect', 'ROT-RECT [1/3]: Pick Base Start') },
-            { label: 'Circle (Center+R)', fn: () => activateTool('circle', 'CIRCLE [1/2]: Pick CENTER point') },
-            { label: 'Circle (2-Pts Dia)', fn: () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt') },
-            { label: 'Arc (3-Pts)', fn: () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point') },
-            { label: 'Offset (Parallel)', fn: () => activateTool('offset', 'OFFSET: Tap near a Line to offset') },
+            { label: 'نقطة (Point)', fn: openUnifiedPointChoice },
+            { label: 'خط (Line)', fn: () => activateTool('line', 'LINE [1/2]: Pick START point or Snap') },
+            { label: 'خط متعدد (Polyline)', fn: () => activateTool('pline', 'POLYLINE: Pick points then tap FINISH') },
+            { label: 'مستطيل بنقطتين (Rectangle 2-Pts)', fn: () => activateTool('rect', 'RECT [1/2]: Pick 1st corner') },
+            { label: 'مستطيل مائل بثلاث نقاط (Rotated Rect 3-Pts)', fn: () => activateTool('rotRect', 'ROT-RECT [1/3]: Pick Base Start') },
+            { label: 'دائرة بمركز ونصف قطر (Circle Center+R)', fn: () => activateTool('circle', 'CIRCLE [1/2]: Pick CENTER point') },
+            { label: 'دائرة بقطر (Circle 2-Pts Dia)', fn: () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt') },
+            { label: 'قوس بثلاث نقاط (Arc 3-Pts)', fn: () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point') },
+            { label: 'إزاحة موازية (Offset Parallel)', fn: () => activateTool('offset', 'OFFSET: Tap near a Line to offset') },
             { label: 'Leader Note', fn: () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point') },
             { label: 'Text / Note', fn: () => activateTool('drawTextAr', 'TEXT: Pick position on screen') }
         );
@@ -3156,8 +3156,8 @@ function initDrawAndEditMenus() {
             { label: 'Pan / Move View', fn: setPanMode },
             { label: 'Move Item', fn: () => activateTool('moveItem', 'MOVE [1/3]: Tap near item to move') },
             { label: 'Modify Point (E,N,Z)', fn: () => activateTool('modPoint', 'MODIFY: Tap near a Point to edit') },
-            { label: 'Trim Line', fn: () => activateTool('trimLine', 'TRIM: Tap line segment part to trim') },
-            { label: 'Extend Line', fn: () => activateTool('extendLine', 'EXTEND: Tap near line end to extend') },
+            { label: 'قص خط (Trim)', fn: () => activateTool('trimLine', 'TRIM: Tap line segment part to trim') },
+            { label: 'مد خط (Extend)', fn: () => activateTool('extendLine', 'EXTEND: Tap near line end to extend') },
             { label: 'Toggle Labels', fn: () => { closeDropdowns(); showLabels = !showLabels; try { window.SC_setPref('showLabels', showLabels); } catch (_) {} render(); } },
             { label: 'Undo', fn: () => { closeDropdowns(); undo(); } },
             { label: 'Delete Item / ID Tag', fn: () => activateTool('delete', 'DELETE: Tap near item or ID tag') },
@@ -4240,7 +4240,7 @@ initDrawAndEditMenus();
   };
   window.SC_orthoToggle = function () {
     window.SC_ortho = !window.SC_ortho; try { localStorage.sc_ortho = window.SC_ortho ? '1' : '0'; } catch (_) { }
-    try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = 'ORTHO: ' + (window.SC_ortho ? 'ON' : 'OFF'); } catch (_) { }
+    try { const p = document.getElementById('cmdPrompt'); if (p) p.innerText = (window.SC_one ? window.SC_one('تعامد (ORTHO): ','ORTHO: ') : 'ORTHO: ') + (window.SC_ortho ? (window.SC_one ? window.SC_one('مفتوح','ON') : 'ON') : (window.SC_one ? window.SC_one('مقفول','OFF') : 'OFF')); } catch (_) { }
     try { render(); } catch (_) { }
     pill();
   };
@@ -4851,8 +4851,8 @@ function initMeasureAndCogoMenus() {
         const measTools = new Array(
             { label: '2D Dist & Azimuth', fn: () => activateTool('dist2d', '2D DIST [1/2]: Pick 1st Point') },
             { label: '3D Slope Dist & %', fn: () => activateTool('dist3d', '3D DIST [1/2]: Pick 1st Point') },
-            { label: 'Chainage (Cumul)', fn: () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH') },
-            { label: 'Angle (3-Pts DMS)', fn: () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point') },
+            { label: 'سلسلة مسافات (Chainage)', fn: () => activateTool('chainage', 'CHAINAGE: Pick points then tap FINISH') },
+            { label: 'زاوية بثلاث نقاط (Angle 3-Pts DMS)', fn: () => activateTool('angle3', 'ANGLE [1/3]: Pick 1st Leg Point') },
             { label: 'Area (Pick Points)', fn: () => activateTool('areaPts', 'AREA: Pick corners then tap FINISH') },
             { label: 'Area (Boundary)', fn: () => activateTool('areaBound', 'AREA: Tap closed Polygon or Circle') },
             { label: 'Perp Dist to Line', fn: () => activateTool('perpDist', 'PERP DIST [1/3]: Pick Line Start') }
@@ -4870,11 +4870,11 @@ function initMeasureAndCogoMenus() {
     if (gridCogo) {
         gridCogo.innerHTML = '';
         const cogoTools = new Array(
-            { label: 'Stakeout (Az & Dist)', fn: openStakeoutAzModal },
-            { label: 'Stakeout (Angle & Dist)', fn: () => activateTool('soAngDist', 'SO-ANG [1/2]: Pick Station Point') },
-            { label: 'Stakeout (Delta dE,dN)', fn: openStakeoutDeltaModal },
-            { label: 'Stakeout (Offset 2-Pts)', fn: () => activateTool('soOff2Pt', 'SO-OFF [1/2]: Pick Reference P1') },
-            { label: 'Stakeout (Line Sta/Off)', fn: () => activateTool('soLineSta', 'SO-LINE: Tap near Reference Line') },
+            { label: 'توقيع بسمت ومسافة (Stakeout Az & Dist)', fn: openStakeoutAzModal },
+            { label: 'توقيع بزاوية ومسافة (Stakeout Angle & Dist)', fn: () => activateTool('soAngDist', 'SO-ANG [1/2]: Pick Station Point') },
+            { label: 'توقيع بالفرق (Stakeout Delta dE,dN)', fn: openStakeoutDeltaModal },
+            { label: 'توقيع بإزاحة عن نقطتين (Stakeout Offset 2-Pts)', fn: () => activateTool('soOff2Pt', 'SO-OFF [1/2]: Pick Reference P1') },
+            { label: 'توقيع بمحطة وإزاحة (Stakeout Line Sta/Off)', fn: () => activateTool('soLineSta', 'SO-LINE: Tap near Reference Line') },
             { label: 'Offset by Interval (Sta)', fn: () => activateTool('offInterval', 'INTERVAL: Tap near Line to stake') },
             { label: 'Offset by Target Area', fn: () => activateTool('offArea', 'AREA-OFF: Tap Base Line') },
             { label: 'Perp Drop Pt on Line', fn: () => activateTool('perpDrop', 'DROP-PT [1/3]: Pick Line Start') },

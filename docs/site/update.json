@@ -1,5 +1,5 @@
 {
-  "version": "v4184",
+  "version": "v4185",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "إصلاح: عنصرين في شجرة الأوامر كانوا بلا عنوان (كانوا يظهروا «undefined») — بقى لهم عنوان، ومش بيظهروا كأوامر."
+  "releaseNotes": "أسماء أدوات الرسم والتعديل والحساب والقياس بقت عربي أول ومصطلح إنجليزي بين قوسين، وتعليمات ON/OFF وORTHO بالعربي."
 }
