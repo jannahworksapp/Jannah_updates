@@ -1,6 +1,6 @@
 {
-  "latestVersion": "v4187",
-  "releaseNotes": "وحدة القياس على اللوحة وفي الشريط بقت عربي: «18.000 م» بدل «18.000 m» (وكذلك مم/سم/قدم/بوصة) على الشاشة العربية.",
+  "latestVersion": "v4188",
+  "releaseNotes": "سطر نتيجة القياس في الشريط بقى عربي بالكامل: «المسافة الأفقية = 70.1950 م | السمت ... | فرق شرق ... فرق شمال ... اختر النقطة الأولى للتالي، أو إنهاء».",
   "force": false,
   "downloadUrl": "",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
@@ -9,5 +9,5 @@
   "sha256": "1d63460a327bd436d5e18dfc74a28b9b68a4f5c2f1f58e246d729282f3139f8c",
   "apkBytes": 8385354,
   "updateBytes": 17900391,
-  "version": "v4187"
+  "version": "v4188"
 }

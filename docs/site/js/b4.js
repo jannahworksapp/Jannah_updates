@@ -5510,18 +5510,18 @@ const UL = () => { const u = ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', 
             try { window.__scD3Toast = ''; } catch (_) { }   /* v4095: the shortened notice belongs to one measurement only */
             stepPoints.push({ e: pt.e, n: pt.n, z: zAt(pt) });
             const T = kind === '2d' ? 'DIST 2D' : 'DIST 3D (SLOPE)';
-            if (stepPoints.length === 1) { cmdPrompt.innerText = T + ' [2/2]: Pick 2nd point'; return; }
+            if (stepPoints.length === 1) { cmdPrompt.innerText = window.SC_one(T + ' [٢/٢]: اختر النقطة الثانية', T + ' [2/2]: Pick 2nd point'); return; }
             const a = stepPoints[0], b = stepPoints[1]; stepPoints = new Array();
             const de = b.e - a.e, dn = b.n - a.n, hd = Math.hypot(de, dn), p = Pr();
-            if (SC_tol.below(hd, SC_tol.M.POINT)) { stepPoints = [a]; cmdPrompt.innerText = T + ': ZERO DISTANCE - the two points are the same. Pick the 2nd point again'; return; } // keep the 1st point armed so the completion wrapper does not wipe the message and drop to select
+            if (SC_tol.below(hd, SC_tol.M.POINT)) { stepPoints = [a]; cmdPrompt.innerText = window.SC_one(T + ': مسافة صفر — النقطتان نفس المكان. اختر النقطة الثانية مرة أخرى', T + ': ZERO DISTANCE - the two points are the same. Pick the 2nd point again'); return; } // keep the 1st point armed so the completion wrapper does not wipe the message and drop to select
             let az = ''; try { az = formatAzimuthDMS(de, dn); } catch (_) {}
             if (kind === '2d') {
                 if (!putMark(a, b, hd.toFixed(p) + ' ' + UL())) { saveHistory(); addDim(a, b, hd.toFixed(p) + ' ' + UL(), 'MEASURE-2D', '#00e5ff'); }
-                cmdPrompt.innerText = 'DIST 2D = ' + hd.toFixed(p) + ' ' + UL() + ' | Az ' + az + ' | dE ' + fz(de, p) + ' dN ' + fz(dn, p) + ' ' + UL() + '. Pick 1st point for the next, or FINISH';
+                cmdPrompt.innerText = window.SC_one('المسافة الأفقية = ' + hd.toFixed(p) + ' ' + UL() + ' | السمت ' + az + ' | فرق شرق ' + fz(de, p) + ' فرق شمال ' + fz(dn, p) + ' ' + UL() + '. اختر النقطة الأولى للتالي، أو إنهاء', 'DIST 2D = ' + hd.toFixed(p) + ' ' + UL() + ' | Az ' + az + ' | dE ' + fz(de, p) + ' dN ' + fz(dn, p) + ' ' + UL() + '. Pick 1st point for the next, or FINISH');
             } else if (hasZ(a.z) && hasZ(b.z)) {
                 const dz = b.z - a.z, sd = Math.hypot(hd, dz), sl = dz / hd * 100;
                 if (!putMark(a, b, sd.toFixed(p) + ' ' + UL() + '  dZ ' + fz(dz, 3) + '  ' + fz(sl, 2) + '%')) { saveHistory(); addDim(a, b, sd.toFixed(p) + ' ' + UL() + '  dZ ' + fz(dz, 3) + '  ' + fz(sl, 2) + '%', 'MEASURE-3D', '#ffd54f'); }
-                cmdPrompt.innerText = 'DIST 3D = ' + sd.toFixed(p) + ' ' + UL() + ' | dZ ' + fz(dz, 3) + ' | slope ' + fz(sl, 2) + '%. Pick 1st point for the next, or FINISH';
+                cmdPrompt.innerText = window.SC_one('المسافة المائلة = ' + sd.toFixed(p) + ' ' + UL() + ' | فرق المنسوب ' + fz(dz, 3) + ' | الانحدار ' + fz(sl, 2) + '%. اختر النقطة الأولى للتالي، أو إنهاء', 'DIST 3D = ' + sd.toFixed(p) + ' ' + UL() + ' | dZ ' + fz(dz, 3) + ' | slope ' + fz(sl, 2) + '%. Pick 1st point for the next, or FINISH');
             } else {
                 const which = (!hasZ(a.z) && !hasZ(b.z)) ? 'both points' : (!hasZ(a.z) ? 'the 1st point' : 'the 2nd point');
                 try { window.__scD3Toast = ''; } catch (_) { }
