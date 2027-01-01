@@ -1,5 +1,5 @@
 {
-  "version": "v4186",
+  "version": "v4187",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "وحدة القياس على اللوحة وفي الشريط بقت عربي: «18.000 م» بدل «18.000 m»، والمليمتر والسنتيمتر والقدم والبوصة بالعربي على الشاشة العربية."
+  "releaseNotes": "وحدة القياس على اللوحة وفي الشريط بقت عربي: «18.000 م» بدل «18.000 m» (وكذلك مم/سم/قدم/بوصة) على الشاشة العربية."
 }

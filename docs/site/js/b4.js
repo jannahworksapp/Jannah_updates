@@ -5088,7 +5088,9 @@ window.SC_acadText = function (t) {
 // create or save an entity. Readouts stay until cleared (Redraw or Esc).
 (function () {
     const marks = []; window.SC_tempMarks = marks;
-    const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] || 'm';
+    const UL = () => { const u = ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] || 'm';
+        let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+        return _ar ? ({ mm: 'مم', cm: 'سم', in: 'بوصة', ft: 'قدم', m: 'م' })[u] : u; };
     const f = v => { const s = (+v).toFixed(typeof PRECISION === 'number' ? PRECISION : 3); return (s.charCodeAt(0) === 45 && +s === 0) ? s.slice(1) : s; }; // a tiny negative shows 0.000, never -0.000
     function pill() { const p = document.getElementById('scTmpClear'); if (p) p.remove(); } // v118: the CLEAR pill is removed. Readouts clear with Redraw (AutoCAD REDRAW removes blips), Esc, or when the next ID/DIST starts.
     function clear() { marks.length = 0; pill(); try { render(); } catch (_) {} try { cmdPrompt.innerText = 'READOUT CLEARED'; } catch (_) {} }
@@ -5460,7 +5462,9 @@ window.SC_acadText = function (t) {
 })();
 
 // ===== js/measure2.js =====
-const UL = () => ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] || 'm';
+const UL = () => { const u = ({ millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft' })[window.SC_dwgUnit] || 'm';
+        let _ar = false; try { _ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+        return _ar ? ({ mm: 'مم', cm: 'سم', in: 'بوصة', ft: 'قدم', m: 'م' })[u] : u; };
 // MEASURE > two separate distance commands. Each result stays on the drawing as normal entities
 // (saved, exported, undo removes only the last one) until the user deletes it.
 //   dist2d: plan (horizontal) distance only.   dist3d: slope distance with dZ and slope %.
