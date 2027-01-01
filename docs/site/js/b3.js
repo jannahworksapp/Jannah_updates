@@ -1839,10 +1839,10 @@ function finishCycle() {
             folder('📝', 'Edit', 'Move, copy, rotate, mirror, scale, modify, trim, extend, delete, undo', [
                 cmd('🖐️', 'Pan / Move View', 'Back to navigation', () => setPanMode()),
                 cmd('↔️', 'Move Item', 'Drag an item to a new place', () => activateTool('moveItem', 'MOVE [1/3]: Tap near item to move')),
-                cmd('⧉', 'Copy', 'Copy selected items to a new place', () => window.SC_selOp('selCopy', 'COPY: tap BASE point', 'COPY')),
-                cmd('↻', 'Rotate', 'Rotate selected items about a base point', () => window.SC_selOp('selRotate', 'ROTATE [1/3]: tap BASE (center) point', 'ROTATE')),
-                cmd('⇆', 'Mirror', 'Mirror selected items about a line', () => window.SC_selOp('selMirror', 'MIRROR [1/2]: tap 1ST mirror-line point', 'MIRROR')),
-                cmd('⤡', 'Scale', 'Scale selected items about a base point', () => window.SC_selOp('selScale', 'SCALE [1/3]: tap BASE point', 'SCALE')),
+                cmd('⧉', 'Copy', 'Copy selected items to a new place', () => window.SC_selOp('selCopy', window.SC_one('نسخ (COPY): اضغط نقطة الأساس','COPY: tap BASE point'), window.SC_one('نسخ','COPY'))),
+                cmd('↻', 'Rotate', 'Rotate selected items about a base point', () => window.SC_selOp('selRotate', window.SC_one('تدوير (ROTATE) [١/٣]: اضغط نقطة الأساس (المركز)','ROTATE [1/3]: tap BASE (center) point'), window.SC_one('تدوير','ROTATE'))),
+                cmd('⇆', 'Mirror', 'Mirror selected items about a line', () => window.SC_selOp('selMirror', window.SC_one('انعكاس (MIRROR) [١/٢]: اضغط أول نقطة لمحور الانعكاس','MIRROR [1/2]: tap 1ST mirror-line point'), window.SC_one('انعكاس','MIRROR'))),
+                cmd('⤡', 'Scale', 'Scale selected items about a base point', () => window.SC_selOp('selScale', window.SC_one('تحجيم (SCALE) [١/٣]: اضغط نقطة الأساس','SCALE [1/3]: tap BASE point'), window.SC_one('تحجيم','SCALE'))),
                 cmd('✎', 'Modify Point (E,N,Z)', 'Edit coordinates of a point', () => activateTool('modPoint', 'MODIFY: Tap near a Point to edit')),
                 cmd('⛓', 'Join', 'Join lines and open polylines whose ends touch into one polyline', () => window.SC_joinCmd()),
                 cmd('✂️', 'قص خط (Trim)', 'Cut part of a line', () => activateTool('trimLine', 'TRIM: Tap line segment part to trim')),
@@ -3413,10 +3413,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
         qm.querySelector('[data-a="col"]').onclick = () => selPropDialog('color');
         qm.querySelector('[data-a="tsz"]').onclick = textSizeDialog;
         qm.querySelector('[data-a="del"]').onclick = doDelete;
-        qm.querySelector('[data-a="move"]').onclick = () => armTwoTap('selMove', 'MOVE: tap BASE point');
-        qm.querySelector('[data-a="copy"]').onclick = () => armTwoTap('selCopy', 'COPY: tap BASE point');
-        qm.querySelector('[data-a="rot"]').onclick = () => armTwoTap('selRotate', 'ROTATE [1/3]: tap BASE (center) point');
-        qm.querySelector('[data-a="mir"]').onclick = () => armTwoTap('selMirror', 'MIRROR [1/2]: tap 1ST mirror-line point');
+        qm.querySelector('[data-a="move"]').onclick = () => armTwoTap('selMove', window.SC_one('تحريك (MOVE): اضغط نقطة الأساس','MOVE: tap BASE point'));
+        qm.querySelector('[data-a="copy"]').onclick = () => armTwoTap('selCopy', window.SC_one('نسخ (COPY): اضغط نقطة الأساس','COPY: tap BASE point'));
+        qm.querySelector('[data-a="rot"]').onclick = () => armTwoTap('selRotate', window.SC_one('تدوير (ROTATE) [١/٣]: اضغط نقطة الأساس (المركز)','ROTATE [1/3]: tap BASE (center) point'));
+        qm.querySelector('[data-a="mir"]').onclick = () => armTwoTap('selMirror', window.SC_one('انعكاس (MIRROR) [١/٢]: اضغط أول نقطة لمحور الانعكاس','MIRROR [1/2]: tap 1ST mirror-line point'));
         qm.querySelector('[data-a="scl"]').onclick = () => armTwoTap('selScale', 'SCALE [1/3]: tap BASE point');
         qm.querySelector('[data-a="sim"]').onclick = () => { selectSimilarItems(); refreshCount(); cmdPrompt.innerText = selectedIndices.size + ' selected'; };
         qm.querySelector('[data-a="all"]').onclick = () => { entities.forEach((e, i) => { if (window.SC_entVisible(e)) selectedIndices.add(i); }); refreshCount(); cmdPrompt.innerText = selectedIndices.size + ' selected'; render(); };

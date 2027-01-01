@@ -1025,14 +1025,14 @@ window.SC_loupeOn = function () { try { const p = JSON.parse(localStorage.getIte
     function permsSectionHtml() {
         const s = state();
         const chip = v => {
-            const map = { granted: ['#166534', 'ALLOWED'], denied: ['#7f1d1d', 'BLOCKED'], skipped: ['#444c56', 'SKIPPED'], unsupported: ['#444c56', 'NOT SUPPORTED'], unavailable: ['#694a04', 'UNAVAILABLE'] };
+            const map = { granted: ['#166534', 'ALLOWED'], denied: ['#7f1d1d', 'BLOCKED'], skipped: ['#444c56', 'لم يُطلب'], unsupported: ['#444c56', 'NOT SUPPORTED'], unavailable: ['#694a04', 'UNAVAILABLE'] };
             const m = map[v] || ['#694a04', ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'غير محدد' : 'NOT SET')];
             return '<span style="background:' + m[0] + ';color:#fff;border-radius:5px;padding:1px 7px;font-size:10px;">' + m[1] + '</span>';
         };
         return '<div class="sc-set-section"><div class="sc-set-title">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الأذونات والإشعارات' : 'Permissions &amp; Notifications') + '</div>' +
             '<div class="m-row" style="justify-content:space-between;"><span>' + (window.SC_ico||(()=>''))('pin') + ' Location (GPS)</span>' + chip(s.loc) + '</div>' +
             '<div class="m-row" style="justify-content:space-between;"><span>' + (window.SC_ico||(()=>''))('bell') + ' ' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'الإشعارات' : 'Notifications') + '</span>' + chip(s.notif) + '</div>' +
-            '<label class="m-row" style="justify-content:space-between;"><span data-ar="إيقاف الموقع تلقائياً عند الثبات 15 دقيقة بدون لمس">الموقع auto-off when stationary 15 min with no touch</span><input type="checkbox" id="scGpsAutoOff"' + (localStorage.getItem('sc_gps_autooff') === '0' ? '' : ' checked') + '></label>' +
+            '<label class="m-row" style="justify-content:space-between;"><span data-ar="إيقاف الموقع تلقائياً عند الثبات 15 دقيقة بدون لمس">الموقع: إيقاف تلقائي عند الثبات 15 دقيقة بدون لمس</span><input type="checkbox" id="scGpsAutoOff"' + (localStorage.getItem('sc_gps_autooff') === '0' ? '' : ' checked') + '></label>' +
             '<div class="m-row"><button class="m-btn blue" id="scPermsAskLoc">Ask Location</button>' +
             '<button class="m-btn blue" id="scPermsAskNotif">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'طلب الإشعارات' : 'Ask Notifications') + '</button></div>' +
             '<div class="m-row"><button class="m-btn" style="background:#30363d;" id="scPermsLog">Notification Log (' + log.length + ')</button></div>' +
