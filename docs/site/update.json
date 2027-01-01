@@ -1,5 +1,5 @@
 {
-  "version": "v4192",
+  "version": "v4193",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "«نص (Text)» و«سهم توضيح (Leader)» في قائمة رسم — من نفس القائمة اللي بتبنيها الشاشة."
+  "releaseNotes": "نتيجة «زاوية بثلاث نقاط» و«المسافة العمودية» بقت عربي، والأرقام في إطار لاتيني فعلامة الثانية ما تقفزش لأول السطر."
 }

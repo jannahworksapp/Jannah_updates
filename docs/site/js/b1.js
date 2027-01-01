@@ -5044,7 +5044,14 @@ toolHandlers.set('angle3', pt => {
         const a2 = Math.atan2(p2.n - v.n, p2.e - v.e);
         let deg = Math.abs((a2 - a1) * 180 / Math.PI);
         if (deg > 180) deg = 360 - deg;
-        showCalcOutput('3-Point Angle', `Angle between legs: ${formatDegToDMS(deg)}<br>Reflex (360° minus): ${formatReflexDMS(deg)}`);
+        /* v4193 (owner 2 Jan): the result was English on an Arabic screen, and the closing double quote of the DMS value
+           jumped to the start of the line in RTL. The numbers are wrapped in dir=ltr and the words are Arabic. */
+        showCalcOutput((function () { let ar = false; try { ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+            const A = '<span dir="ltr">' + formatDegToDMS(deg) + '</span>', R = '<span dir="ltr">' + formatReflexDMS(deg) + '</span>';
+            return ar ? 'زاوية بثلاث نقاط' : '3-Point Angle'; })(),
+            (function () { let ar = false; try { ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+            const A = '<span dir="ltr">' + formatDegToDMS(deg) + '</span>', R = '<span dir="ltr">' + formatReflexDMS(deg) + '</span>';
+            return ar ? ('الزاوية بين الضلعين: ' + A + '<br>الزاوية المنعكسة: ' + R) : ('Angle between legs: ' + A + '<br>Reflex (360° minus): ' + R); })());
         stepPoints = new Array();
     }
 });
@@ -5102,7 +5109,17 @@ toolHandlers.set('perpDist', pt => {
             const off = ((p.e - a.e) * dy - (p.n - a.n) * dx) / len * scF2();
             const side = off >= 0 ? 'Right' : 'Left';
             const zf = v => { const s = v.toFixed(PRECISION); return (s.charCodeAt(0) === 45 && +s === 0) ? s.slice(1) : s; }; // a tiny negative shows 0.000, never -0.000
-            showCalcOutput('Perpendicular Distance', `Perp Offset: ${Math.abs(off).toFixed(PRECISION)} m${/^[0.]*$/.test(Math.abs(off).toFixed(PRECISION)) ? '' : ' (' + side + ')'}<br>Station:     ${zf(sta)} m`);
+            /* v4193 (owner 2 Jan): the same result was English on an Arabic screen. Arabic words, numbers wrapped in
+               dir=ltr so a trailing sign never jumps, and the side word is Arabic too. English mode is unchanged. */
+            showCalcOutput((function () { let ar = false; try { ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+                return ar ? 'المسافة العمودية' : 'Perpendicular Distance'; })(),
+                (function () { let ar = false; try { ar = document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { }
+                const offS = Math.abs(off).toFixed(PRECISION), zero = /^[0.]*$/.test(offS);
+                const sideAr = off >= 0 ? 'يمين' : 'يسار', sideEn = side;
+                const ov = '<span dir="ltr">' + offS + '</span> م', st = '<span dir="ltr">' + zf(sta) + '</span> م';
+                const ovE = '<span dir="ltr">' + offS + '</span> m', stE = '<span dir="ltr">' + zf(sta) + '</span> m';
+                return ar ? ('الإزاحة العمودية: ' + ov + (zero ? '' : ' (' + sideAr + ')') + '<br>الموقع على الخط: ' + st)
+                          : ('Perp Offset: ' + ovE + (zero ? '' : ' (' + sideEn + ')') + '<br>Station:     ' + stE); })());
         } else {
             // v274 (Main 15:21): a zero-length line said nothing at all; it now says so, like Station & Offset does
             showCalcOutput('Perpendicular Distance', 'The line has zero length (start = end), so there is no perpendicular distance.<span class="sc-ar-only"><br>الخط طوله صفر (البداية = النهاية) فلا توجد مسافة عمودية.</span><br>Pick the line start again.<span class="sc-ar-only"><br>اختر بداية الخط من جديد.</span>');
