@@ -1,5 +1,5 @@
 {
-  "version": "v4189",
+  "version": "v4190",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "«نص (Text)» و«سهم توضيح (Leader)» و«نص على خط (Text Along Line)» و«نمط النص (Text Style)» — عربي مع المصطلح الإنجليزي."
+  "releaseNotes": "«نص (Text)» و«سهم توضيح (Leader)» و«نص على خط (Text Along Line)» و«نمط النص (Text Style)» في قائمة رسم."
 }
