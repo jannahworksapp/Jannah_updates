@@ -4713,12 +4713,12 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         closeDropdowns();
         const html =
             '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع انكماش لتقليل الردم و انتفاخ لانتفاخ الحفر.</div>' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="فرق X للخلية (م)" value="10">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="فرق Y للخلية (م)" value="10">' + '</div></div>' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'dX المربع (م)' : 'Cell dX (m)') + '</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="فرق X للخلية (م)" value="10">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'dY المربع (م)' : 'Cell dY (m)') + '</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="فرق Y للخلية (م)" value="10">' + '</div></div>' +
             '<label class="sc-fm-lbl" for="fmGvGrid">Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)</label>' +
             '<textarea id="fmGvGrid" rows="3" placeholder="100 100 100\n100 100 100\n100 100 100"></textarea></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Formation</div>' +
-            '<label class="sc-fm-lbl" for="fmGvForm">Formation level (m)</label>' +
+            '<label class="sc-fm-lbl" for="fmGvForm">' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'منسوب التأسيس (م)' : 'Formation level (m)') + '</label>' +
             '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="منسوب التكوين الثابت (مثال 98.000)" value="98">' +
             '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">Shrink % (fill)</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="Shrink % (fill)" value="0">' + '</div>' +
             '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">Swell % (cut)</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="Swell % (cut)" value="0">' + '</div></div></div>' +

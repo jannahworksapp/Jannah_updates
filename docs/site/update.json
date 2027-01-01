@@ -1,5 +1,5 @@
 {
-  "version": "v4182",
+  "version": "v4183",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -140,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "الوحدات بقيت «م» في الحوارات العربية، ورأس جدول القطع «المساحة م²» و«المحيط م»، وعنوان حوار التوقيع بالدلتا «التوقيع (الفرق dE, dN)»، وترقيم الخطوات بقى عربي-هندي [١/٢] [١/٣] في كل الرسائل."
+  "releaseNotes": "حوار كميات الشبكة: الوحدات بقت «م» — «dX المربع (م)» و«dY المربع (م)» و«منسوب التأسيس (م)»."
 }
