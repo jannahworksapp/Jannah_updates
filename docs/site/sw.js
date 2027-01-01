@@ -6,7 +6,7 @@
 // fetched copy is used offline.
 // Updates: the first install activates at once; later versions wait and the
 // app asks before reloading (see js/control.js UPDATE banner).
-const CACHE_NAME = 'sc-v4174';
+const CACHE_NAME = 'sc-v4175';
 // v257 (item 2): the DWG reader files are NOT precached at install - 12.5 MB would stall the in-app update.
 // They are cached at runtime by the vendor branch on the first successful DWG import, into the persistent
 // 'sc-vendor' cache, so every import after that works offline. flags.json and cadkit_adapt.js (small) stay in APP_FILES.
@@ -30,6 +30,10 @@ const APP_FILES = [
   './icons/logo.svg',
   './fonts/AmiriQuran-Regular.woff2',
   './fonts/AmiriQuran-Regular.ttf',
+  './fonts/NotoNaskhArabic-400-arabic.woff2',
+  './fonts/NotoNaskhArabic-400-latin.woff2',
+  './fonts/NotoNaskhArabic-700-arabic.woff2',
+  './fonts/NotoNaskhArabic-700-latin.woff2',
   './js/dwgworker.js',
   './js/hashworker.js',
   './js/cadkit_adapt.js',

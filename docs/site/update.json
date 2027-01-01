@@ -1,5 +1,5 @@
 {
-  "version": "v4174",
+  "version": "v4175",
   "base": "https://jannahworksapp.github.io/Jannah_updates/site/",
   "files": [
     "CNAME",
@@ -11,6 +11,10 @@
     "css/theme.css",
     "fonts/AmiriQuran-Regular.ttf",
     "fonts/AmiriQuran-Regular.woff2",
+    "fonts/NotoNaskhArabic-400-arabic.woff2",
+    "fonts/NotoNaskhArabic-400-latin.woff2",
+    "fonts/NotoNaskhArabic-700-arabic.woff2",
+    "fonts/NotoNaskhArabic-700-latin.woff2",
     "fonts/OFL-AmiriQuran.txt",
     "get/calc-version.json",
     "get/calc.html",
@@ -136,5 +140,5 @@
     "vendor/libredwg/wasm/libredwg-web.js",
     "vendor/libredwg/wasm/libredwg-web.wasm"
   ],
-  "releaseNotes": "تعريب مسار تحديد العنصر: «اختر العناصر (اضغط على عنصر أو اسحب إطارًا)» وعناوين حوار اللون وعدّاد التحديد ورسالة النتيجة، مع إصلاح إغلاق الرسم ✕ ليحفظ داخل الرسم المسمّى قبل الإغلاق، وعدّاد العناصر بصيغة عربية صحيحة."
+  "releaseNotes": "خط النسخ في كل نصوص كاد: أسماء الأوامر والأزرار والقوائم والحوارات ورسائل الشريط السفلي وعناوين الأقسام، والنص المرسوم على اللوحة بأمر «نص». الخط مستضاف داخل المستودع (Noto Naskh Arabic woff2) — مفيش تحميل من أي نطاق خارجي وقت التشغيل."
 }

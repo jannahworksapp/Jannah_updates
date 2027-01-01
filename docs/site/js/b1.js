@@ -2086,7 +2086,7 @@ function render() {
            on a button, and no hit box for a name that is not on screen). Every other label is untouched. */
         { const _rb = _ribBand(); if (_rb > 0 && (q.y + ((cfgL && cfgL.oy) || 0) + 1) < _rb) return; }
         if (txtMode === 'auto') { if (px > 3000) return; if (px < 3) { const bw = Math.max(1, Math.max.apply(null, L.map(l => l.t.length)) * px * 0.6), bh = lh * L.length; ctx.save(); ctx.strokeStyle = L[0].col; ctx.globalAlpha = 0.8; ctx.lineWidth = 1; ctx.strokeRect(q.x, q.y + 4, bw, bh); ctx.restore(); return; } }
-        ctx.font = ((cfgL && cfgL.bold === false) ? '' : 'bold ') + px + 'px ' + (window.SC_fontFamily || 'Arial');
+        ctx.font = ((cfgL && cfgL.bold === false) ? '' : 'bold ') + px + 'px ' + (window.SC_fontFamily || "'SC Naskh','Noto Naskh Arabic',Arial");
         const qx = q.x + ((cfgL && cfgL.ox) || 0), qy = q.y + ((cfgL && cfgL.oy) || 0);
         let w = 0; L.forEach(l => { w = Math.max(w, ctx.measureText(l.t).width); });
         const top = qy + 4, r = { x0: qx - 3, y0: top - 3, x1: qx + w + 3, y1: top + lh * L.length + 3 };
