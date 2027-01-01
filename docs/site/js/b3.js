@@ -3106,9 +3106,10 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
             await new Promise(r => setTimeout(r, 2500));
             // v286 (Main 04:06): never claim "latest version" unless the live version file was actually read and matched.
             const st = window.SC_updCheck || '';
-            m.textContent = document.getElementById('scNewVerBar') ? 'A new version is ready. Tap UPDATE at the top.'
-                : (st === 'ok' ? 'You have the latest version (' + (window.SC_VERSION || '') + ').'
-                    : (st === 'busy' ? 'Checking...' : 'Could not check for updates - check your connection / تعذر فحص التحديث، تأكد من الاتصال'));
+            /* v4177 (owner 1 Jan 18:18): the update check answered in English only. Same meaning, Arabic, version kept. */
+            m.textContent = document.getElementById('scNewVerBar') ? window.SC_one('يوجد تحديث جاهز. اضغط «تحديث» في الأعلى.', 'A new version is ready. Tap UPDATE at the top.')
+                : (st === 'ok' ? window.SC_one('لديك أحدث إصدار (' + (window.SC_VERSION || '') + ').', 'You have the latest version (' + (window.SC_VERSION || '') + ').')
+                    : (st === 'busy' ? window.SC_one('جارٍ التحقق...', 'Checking...') : window.SC_one('تعذر فحص التحديث، تأكد من الاتصال', 'Could not check for updates - check your connection')));
         };
         pg.querySelectorAll('.sc-sp-ht').forEach(b => b.onclick = () => { setPref('homeTheme', b.dataset.ht); if (window.SC_applyHomeLook) SC_applyHomeLook(); pg.querySelectorAll('.sc-sp-ht').forEach(x => x.classList.toggle('on', x === b)); });
         

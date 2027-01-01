@@ -5100,7 +5100,7 @@ function openStakeoutAzModal() {
     const html =
         `<input type="text" inputmode="decimal" id="soAzE" placeholder="Base Easting (E)">` +
         `<input type="text" inputmode="decimal" id="soAzN" placeholder="Base Northing (N)">` +
-        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="Azimuth (45.5 or 45-30-00)">` +
+        `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="\u0623\u0632\u064a\u0645\u0648\u062b (45.5 \u0623\u0648 45-30-00)">` +
         `<input type="text" inputmode="decimal" id="soAzDist" placeholder="Horizontal Distance (m)">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutAz()">Plot Point</button>` +
@@ -5115,7 +5115,7 @@ function runStakeoutAz() {
     const az = soAz(document.getElementById('soAzDeg').value);
     const d = soNum(document.getElementById('soAzDist').value);
     if (isNaN(e0) || isNaN(n0)) { soMsg('Base Easting and Northing are needed (numbers)'); return; }
-    if (isNaN(az)) { soMsg("Azimuth not understood. Use 45.5, 45-30-00 or 45\u00b030'00\"" ); return; }
+    if (isNaN(az)) { soMsg(window.SC_one('\u0627\u0644\u0623\u0632\u064a\u0645\u0648\u062b \u063a\u064a\u0631 \u0645\u0641\u0647\u0648\u0645. \u0627\u0633\u062a\u062e\u062f\u0645 45.5 \u0623\u0648 45-30-00 \u0623\u0648 45\u00b030\'00"', "Azimuth not understood. Use 45.5, 45-30-00 or 45\u00b030'00\"")); return; }
     if (isNaN(d)) { soMsg('Distance is needed (a number, metres)'); return; }
     const rad = az * Math.PI / 180;
     const dd = d / soUF(); // the distance is typed in metres; the board is in drawing units
