@@ -3137,8 +3137,8 @@ function initDrawAndEditMenus() {
             { label: 'دائرة بقطر (Circle 2-Pts Dia)', fn: () => activateTool('circle2p', 'CIRCLE-DIA [1/2]: Pick 1st Diameter Pt') },
             { label: 'قوس بثلاث نقاط (Arc 3-Pts)', fn: () => activateTool('arc3p', 'ARC [1/3]: Pick Start Point') },
             { label: 'إزاحة موازية (Offset Parallel)', fn: () => activateTool('offset', 'OFFSET: Tap near a Line to offset') },
-            { label: 'Leader Note', fn: () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point') },
-            { label: 'Text / Note', fn: () => activateTool('drawTextAr', 'TEXT: Pick position on screen') }
+            { label: 'سهم توضيح (Leader)', fn: () => activateTool('leader', 'LEADER [1/2]: Pick Arrow Tip Point') },
+            { label: 'نص (Text)', fn: () => activateTool('drawTextAr', 'TEXT: Pick position on screen') }
         );
         drawTools.forEach(t => {
             const btn = document.createElement('div');
