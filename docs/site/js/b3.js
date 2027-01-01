@@ -898,8 +898,10 @@
                 const box = document.createElement('div'); box.className = 'sc-hm-dbox';
                 const t = document.createElement('div'); t.className = 'sc-hm-dt'; t.textContent = _one('توجد تعديلات غير محفوظة', 'Unsaved edits found');
                 const m = document.createElement('div'); m.style.cssText = 'font-size:13px;margin:8px 0;color:#c9d1d9;';
-                m.textContent = _one('البرنامج أُغلق قبل حفظ اللوحة. آخر تعديلات (' + jj.ops.length + ' عملية) محفوظة على الجهاز ولم تُفقد. استرجاعها الآن؟',
-                    'The app closed before this board was saved. The last edits (' + jj.ops.length + ' change(s)) are on this device and were not lost. Restore them now?');
+                /* v4170 (Mohamed's item 2, review copy): one neutral sentence, the exact words he specified, no talk of the app
+                   closing or of anything unusual happening. Buttons unchanged: «استرجاع التعديلات» and «تجاهل». */
+                m.textContent = _one('توجد تعديلات غير محفوظة، هل تريد استرجاعها؟',
+                    'There are unsaved edits. Do you want to restore them?');
                 const bar = document.createElement('div'); bar.className = 'sc-hm-db'; bar.style.flexWrap = 'wrap';
                 const mk2 = (txt, id, fn) => { const b2 = document.createElement('button'); b2.className = 'sc-hm-btn'; b2.id = id; b2.textContent = txt; b2.style.width = '100%'; b2.style.margin = '3px 0'; b2.onclick = () => { d.remove(); fn(); }; bar.appendChild(b2); };
                 mk2(_one('استرجاع التعديلات', 'Restore the edits'), 'scRecJYes', () => {
@@ -1236,6 +1238,13 @@ window.SC_SELINFO = true; /* v3697 (owner 22/12, via Main): the selection strip 
 //        (2) the right tool column uses ONE label size for every button. Nothing else moves.
 (function () {
     const KEY = 'sc_qt_off', H = document.documentElement;
+    /* v4171: 'sc_fmt_strip' is a dead key. Nothing has written it since v3545 moved this button onto 'sc_qt_off', but four
+       readers still treat '1' as "the strip is off" (b5.js:6540 and :6545 for the third ribbon row and row 2, this file's
+       tick(), and js/quickrow.js). A build from before v3545 could leave it set, and then the coordinate readout and five of
+       the ten row-2 buttons stayed hidden for ever, because no control writes that key any more and so no control could
+       clear it. It is dropped once, at load, before any reader runs. When the key is absent nothing is written and nothing
+       on screen changes. */
+    try { localStorage.removeItem('sc_fmt_strip'); } catch (_) { }
     try { if (localStorage.getItem(KEY) === '1') H.classList.add('sc-qt-off'); } catch (_) { }
     const css = document.createElement('style');
     css.textContent = 'html.sc-qt-off .sc-qt{display:none!important}' +
@@ -2566,12 +2575,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     function build() {
         if (dock) return;
         dock = document.createElement('div'); dock.id = 'scDock';
-        /* v4166 (owner's order): a locked Layers feature means the Layers tab is not in the dock at all - in Arabic and in
-           English alike. It is decided by the tab's own id, never by its label text. */
-        /* v4169 (tester): the lock lives in config/flags.json, which reaches the page as SC_FLAGS.features / SC_feature().
-           The dock reads that function first; SC_features stays only as a fallback for a page that has neither. */
-        const _noLay = (typeof window.SC_feature === 'function') ? !window.SC_feature('layers') : !!(window.SC_features && window.SC_features.layers === false);
-        dock.innerHTML = TABS.map((t, i) => (t.id === 'Files' || (t.id === 'Layers' && _noLay)) ? '' : '<button class="sc-dk" data-tab="' + t.id + '" data-i="' + i + '"><span class="sc-dk-ic">' + SC_ic(t.ic, t.en) + '</span><span class="sc-dk-lb">' + t.en + '</span><span class="sc-dk-ar">' + t.ar + '</span></button>').join('');
+        dock.innerHTML = TABS.map((t, i) => t.id === 'Files' ? '' : '<button class="sc-dk" data-i="' + i + '"><span class="sc-dk-ic">' + SC_ic(t.ic, t.en) + '</span><span class="sc-dk-lb">' + t.en + '</span><span class="sc-dk-ar">' + t.ar + '</span></button>').join('');
         document.body.appendChild(dock);
         strip = document.createElement('div'); strip.id = 'scStrip'; strip.style.display = 'none';
         document.body.appendChild(strip);

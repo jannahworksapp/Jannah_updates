@@ -3862,13 +3862,10 @@ window.SC_acadText = function (t) {
         const keep = entities;
         try {
             // snap to everything EXCEPT the entity being edited (AutoCAD does the same), so the grip can never snap to itself
-            /* v4164 (QA, measured): this used to rebuild the entities array on every move, which threw away the snap
-               segment grid (277 ms a move on 51,807 items). The edited item is now named to the snap search instead. */
-            window.__scSnapSkip = keep[selfIdx] || null;
+            entities = keep.filter((_, i) => i !== selfIdx);
             window.SC_snapAperture = 24;
             const sn = findAutoSnap(x, y, true);
-            window.__scSnapSkip = null;
-            window.SC_snapAperture = 0;
+            window.SC_snapAperture = 0; entities = keep;
             if (sn) {
                 const ss = worldToScreen(sn.e, sn.n), self = worldToScreen(selfG.e, selfG.n);
                 if (Math.hypot(ss.x - self.x, ss.y - self.y) > 2) { w = { e: sn.e, n: sn.n }; readoutSnap = sn.type; return w; }
@@ -3892,63 +3889,6 @@ window.SC_acadText = function (t) {
     window.SC_cancelGrip = cancel;
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (hot || drag)) cancel(); }, true);
 
-    /* v4164 (QA, measured on the 51,807-item board): a grip drag called render() on every move, so one finger move cost a
-       full 51,807-item frame (133 ms at phone CPU speed). While a grip is held nothing else on the board can change, so the
-       scene is captured once with the moving item left out (window.__scHideEnt is read by the draw list in b1.js) and each
-       move is one blit plus that item's own segments. The settle frame on release is the same full render as before. */
-    let gbuf = null;
-    function gCapture() {
-        try {
-            let b = gbuf; if (!b) b = gbuf = document.createElement('canvas');
-            if (b.width !== canvas.width || b.height !== canvas.height) { b.width = canvas.width; b.height = canvas.height; }
-            const bc = b.getContext('2d'); bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, b.width, b.height); bc.drawImage(canvas, 0, 0);
-            return true;
-        } catch (e) { gbuf = null; return false; }
-    }
-    function gBlit(box) {
-        try {
-            const d = window.SC_dpr || 1;
-            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-            if (box) {
-                const x = Math.max(0, Math.floor(box.x0 * d)), y = Math.max(0, Math.floor(box.y0 * d));
-                const w = Math.min(canvas.width - x, Math.ceil((box.x1 - box.x0) * d)), h = Math.min(canvas.height - y, Math.ceil((box.y1 - box.y0) * d));
-                if (w > 0 && h > 0) { ctx.clearRect(x, y, w, h); ctx.drawImage(gbuf, x, y, w, h, x, y, w, h); }
-            } else { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(gbuf, 0, 0); }
-            ctx.restore(); return true;
-        } catch (e) { return false; }
-    }
-    function gDrawEnt(ent) {
-        try {
-            if (!ent) return false;
-            const segs = (typeof segsOfEntity === 'function') ? segsOfEntity(ent) : [];
-            if ((!segs || !segs.length) && (ent.type === 'circle' || ent.type === 'arc') && ent.center && ent.radius != null) {
-                let col2 = ent.color; if (!col2) { const L2 = (typeof layers !== 'undefined' && layers.get) ? layers.get(ent.layer) : null; col2 = (L2 && L2.color) || '#e6edf3'; }
-                const cc = worldToScreen(ent.center.e, ent.center.n), rr = ent.radius * scale;
-                ctx.save(); ctx.setTransform(window.SC_dpr || 1, 0, 0, window.SC_dpr || 1, 0, 0);
-                ctx.strokeStyle = col2; ctx.lineWidth = ent.lw || 1; ctx.beginPath();
-                if (ent.type === 'arc' && ent.a1 != null && ent.a2 != null) { ctx.arc(cc.x, cc.y, Math.max(0.5, rr), -ent.a2, -ent.a1); }
-                else { ctx.arc(cc.x, cc.y, Math.max(0.5, rr), 0, Math.PI * 2); }
-                ctx.stroke(); ctx.restore(); return true;
-            }
-            if (!segs || !segs.length) return false;
-            let col = ent.color; if (!col) { const L = (typeof layers !== 'undefined' && layers.get) ? layers.get(ent.layer) : null; col = (L && L.color) || '#e6edf3'; }
-            ctx.save(); ctx.setTransform(window.SC_dpr || 1, 0, 0, window.SC_dpr || 1, 0, 0);
-            ctx.strokeStyle = col; ctx.lineWidth = ent.lw || 1; ctx.lineCap = 'round'; ctx.beginPath();
-            for (let i = 0; i < segs.length; i++) { const a = worldToScreen(segs[i].p1.e, segs[i].p1.n), b2 = worldToScreen(segs[i].p2.e, segs[i].p2.n); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); }
-            ctx.stroke(); ctx.restore(); return true;
-        } catch (e) { return false; }
-    }
-    function gBoxOf(ent) {
-        try {
-            const segs = (typeof segsOfEntity === 'function') ? segsOfEntity(ent) : [];
-            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            const add = (e, n) => { const s = worldToScreen(e, n); if (s.x < x0) x0 = s.x; if (s.x > x1) x1 = s.x; if (s.y < y0) y0 = s.y; if (s.y > y1) y1 = s.y; };
-            if (segs && segs.length) { for (let i = 0; i < segs.length; i++) { add(segs[i].p1.e, segs[i].p1.n); add(segs[i].p2.e, segs[i].p2.n); } }
-            else if ((ent.type === 'circle' || ent.type === 'arc') && ent.center && ent.radius != null) { const c0 = worldToScreen(ent.center.e, ent.center.n), rr = ent.radius * scale; x0 = c0.x - rr; x1 = c0.x + rr; y0 = c0.y - rr; y1 = c0.y + rr; }
-            else return null;
-            const m = 12; return { x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m };
-        } catch (e) { return null; }
-    }
     canvas.addEventListener('touchstart', e => {
         if (activeTool !== 'select' || !selectedIndices.size) return;
         if (e.touches.length !== 1) { if (drag) cancel(); return; }
@@ -3973,25 +3913,12 @@ window.SC_acadText = function (t) {
         e.stopImmediatePropagation(); e.preventDefault();
         const t = e.touches.item(0), ent = entities.at(drag.idx); if (!ent) return;
         if (!drag.moved && Math.hypot(t.clientX - drag.sx, t.clientY - drag.sy) < 6) return;
-        if (!drag.moved) { saveHistory(); if (window.SC_cow) window.SC_cow(drag.idx); drag.moved = true; }
+        if (!drag.moved) { saveHistory(); if (window.SC_cow) window.SC_cow(drag.idx); drag.moved = true; } // v3556: copy-on-write, so Undo restores a grip edit
         fp = { x: t.clientX, y: t.clientY };
-        const _p0 = performance.now();
         const w = worldAt(t.clientX, t.clientY, drag.g, drag.idx);
-        const _p1 = performance.now();
         readout = apply(ent, drag.orig, drag.g, w.e, w.n) + (readoutSnap ? '  [' + readoutSnap + ']' : '');
-        const _p2 = performance.now();
         try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'مقبض: ' : 'GRIP: ') + readout; } catch (_) {}
-        const _p3 = performance.now();
-        if (!drag.buf && !drag.bufFail) {
-            window.__scHideEnt = ent; render(); window.__scHideEnt = ent;
-            if (gCapture()) drag.buf = true; else drag.bufFail = true;
-        }
-        const _nb = gBoxOf(ent);
-        const _ub = (drag.lastBox && _nb) ? { x0: Math.min(drag.lastBox.x0, _nb.x0), y0: Math.min(drag.lastBox.y0, _nb.y0), x1: Math.max(drag.lastBox.x1, _nb.x1), y1: Math.max(drag.lastBox.y1, _nb.y1) } : null;
-        if (drag.buf && gBlit(_ub) && gDrawEnt(ent)) { drag.lastBox = _nb; drawOverlay(); }
-        else { render(); }
-        const _p4 = performance.now();
-        try { (window.__prof = window.__prof || []).push([Math.round(_p1-_p0), Math.round(_p2-_p1), Math.round(_p3-_p2), Math.round(_p4-_p3)]); } catch (_) {}
+        render();
     }, { capture: true, passive: false });
     canvas.addEventListener('touchend', e => {
         if (!drag) return;
@@ -4005,12 +3932,13 @@ window.SC_acadText = function (t) {
             hot = null; pill(); try { cmdPrompt.innerText = (((document.documentElement.getAttribute('data-sc-lang') === 'ar') || (window.SC_lang && SC_lang() === 'ar')) ? 'تم تحريك المقبض: ' + readout + ' (التراجع يستعيد)' : 'GRIP PLACED: ' + readout + '  (Undo restores)'); } catch (_) {} readout = '';
         } else if (d.wasHot) { hot = null; pill(); try { cmdPrompt.innerText = 'GRIP CANCELLED'; } catch (_) {} }
         window.SC_skipTap = true;
-        window.__scHideEnt = null;
         render();
     }, { capture: true, passive: false });
     canvas.addEventListener('mousemove', e => { if (activeTool !== 'select' || !selectedIndices.size) { if (hover) { hover = null; render(); } return; } const h = hit(e.clientX, e.clientY), k = h ? h.idx + ':' + h.g.k + h.g.i : null; if (k !== (hover && hover.k)) { hover = h ? { k, idx: h.idx, g: h.g } : null; render(); } });
 
-    function drawOverlay() {
+    const base = render;
+    render = function () {
+        base();
         try {
             if (!selectedIndices.size || selectedIndices.size > 100) return;
             ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = '#0a0e14';
@@ -4030,9 +3958,7 @@ window.SC_acadText = function (t) {
             }
             ctx.restore();
         } catch (_) {}
-    }
-    const base = render;
-    render = function () { base(); drawOverlay(); };
+    };
 })();
 
 // ===== js/multidwg.js =====

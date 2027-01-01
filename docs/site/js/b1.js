@@ -53,8 +53,6 @@ window.SC_feature = function (name) { var f = window.SC_FLAGS.features; return !
     try {
         fetch('config/flags.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
             var r = ok(j); if (r && use(r)) { try { localStorage.setItem('sc_flags_last', JSON.stringify(r)); } catch (e) {} }
-            /* v4169 (tester): the dock is built before this file lands, so the page is told the flags are in. */
-            try { window.dispatchEvent(new Event('sc:flags')); } catch (e) {}
         }).catch(function () {});
     } catch (e) {}
 })();
@@ -829,11 +827,7 @@ function findAutoSnap(screenX, screenY, force) {
         const c0 = screenToWorld(screenX, screenY), c1 = screenToWorld(screenX + minDist + 20, screenY), tol = Math.hypot(c1.e - c0.e, c1.n - c0.n);
         const a0 = Math.floor((c0.e - tol - c.X0) / c.cw), a1 = Math.floor((c0.e + tol - c.X0) / c.cw), b0 = Math.floor((c0.n - tol - c.Y0) / c.ch), b1 = Math.floor((c0.n + tol - c.Y0) / c.ch);
         const seen = new Set(); let cand = [];
-        /* v4164 (QA, measured: 277 ms of every grip-drag move on the 51,807-item board): the caller used to replace the
-           entities array to keep the edited item out of the snap search, which broke the segment-grid cache on every move
-           and rebuilt it over the whole drawing. The edited item is named here instead, so the grid is built once. */
-        const _skipE = window.__scSnapSkip || null;
-        const add = arr => { if (arr) for (let k = 0; k < arr.length && cand.length < 60000; k++) { const _g = arr[k]; if (_skipE && _g && _g.ent === _skipE) continue; if (!seen.has(_g)) { seen.add(_g); cand.push(_g); } } };
+        const add = arr => { if (arr) for (let k = 0; k < arr.length && cand.length < 60000; k++) if (!seen.has(arr[k])) { seen.add(arr[k]); cand.push(arr[k]); } };
         add(c.cells.get('L'));
         if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 4000) { for (let a = Math.max(a0, -1); a <= a1; a++) for (let b = Math.max(b0, -1); b <= b1; b++) add(c.cells.get(a * 1000 + b)); }
         else c.cells.forEach((arr, key) => { if (key === 'L') return; const a = Math.round(key / 1000), b = key - a * 1000; if (a >= a0 - 1 && a <= a1 + 1 && b >= b0 - 1 && b <= b1 + 1) add(arr); });
@@ -870,7 +864,6 @@ function findAutoSnap(screenX, screenY, force) {
     if (_sbox) {
         _SEin = [];
         for (let _k = 0; _k < SE.length; _k++) {
-            if (window.__scSnapSkip && SE[_k] === window.__scSnapSkip) continue;
             const _e = SE[_k];
             const _pt = (_e.type === 'circle' || _e.type === 'arc') ? _e.center : _e;
             const _ee = _pt && _pt.e, _nn = _pt && _pt.n;
@@ -1854,11 +1847,6 @@ function render() {
            list had a new identity every frame and nothing downstream could key a cache on it (the drawable index missed on
            every frame and rebuilt). The same array is reused until the zoom threshold or the LOD cache itself changes. */
         if (c.slLo !== lo || !c.sl) { c.sl = c.arr.slice(0, lo).concat(c.keep); c.slLo = lo; }
-        /* v4164 (QA, measured on the 51,807-item board): a grip drag called render() on every move, so one finger move
-           cost a full 51,807-item frame (133 ms a frame at phone CPU speed). While a grip is being dragged the picture is
-           the cached scene plus the one item that moves, so the renderer leaves that item out and the drag paints it. */
-        const _hE = window.__scHideEnt;
-        if (_hE) { const _out = []; for (let _i = 0; _i < c.sl.length; _i++) { if (c.sl[_i] !== _hE) _out.push(c.sl[_i]); } return _out; }
         return c.sl;
     };
     /* v3491: the view transform is constant for the whole frame, so it is read once and the projection is inlined.
@@ -2054,11 +2042,8 @@ function render() {
             /* v3583 (Main 15:53, measured): the floor of 9 was a FONT size, and a 9px bold font draws digits only 6px tall, so the
                label measured 6px of ink at 10.000 px/m - below the 9px the owner set. The floor is 13px, whose ink is 9px, so the
                label stays inside the 9-16 band on every zoom (13px at 10 px/m, 13.7 at 15.2, 16 at 23.1). */
-            /* v4168 (owner's order, "نفذ زي اوتوكاد بالضبط"): text is drawn at its own height in DRAWING units, so it grows and
-               shrinks with the zoom exactly like the geometry around it - the same rule AutoCAD uses. The dimension-label band
-               (13-16 screen px) and the 26 px cap with its 9 px floor are gone: they held the label at a fixed pixel size, which
-               is the one thing he asked to remove. A text with no height of its own keeps the drawing's text height. */
-            const tpx = ent.h ? (ent.h * scale) : lblPx(12); let tx = s.x, ty = s.y;
+            const tpx = ent.dim ? Math.min(16, Math.max(13, (ent.h || 0) * scale))
+              : (ent.h ? (txtMode === 'auto' ? ent.h * scale : Math.max(9, Math.min(26, ent.h * scale))) : lblPx(12)); let tx = s.x, ty = s.y;
             /* v3576 (Main 12:30, item 2): a dimension longer than the screen put its label at the line's own midpoint, which
                can be thousands of px outside the canvas - the line was on screen and the measurement was not drawn at all
                (2000 m: line 380-2140 px). The label of a dimension is held on the visible part of the board. Nothing else
@@ -3092,30 +3077,6 @@ window.SC_dl = function (d) {
     } catch (_) { return d; }
 };
 // v123: new text follows the loaded drawing (AutoCAD: same text height, current layer). Height = the drawing's most common text height; layer '0' (AutoCAD default CLAYER) when the drawing has imported text.
-/* v4168 (owner's order, item 8: "حجمها أكبر من تنسيق اللوحة ... وشكلها مختلف"): a shape drawn on an existing drawing took no
-   colour and no lineweight of its own, so it rendered with the app's defaults while every line around it carried the drawing's
-   own colour and weight. The new shape now takes the drawing's most common line colour and lineweight. The layer is NOT touched:
-   that is the user's choice, not a look. Text height is already handled by SC_drawingTextStyle below, which returns the height
-   the drawing itself uses most. */
-window.SC_boardLineStyle = function () {
-    try {
-        const c = {}, l = {}; let n = 0;
-        for (let i = 0; i < entities.length; i++) { const e = entities[i]; if (!e) continue;
-            if (e.type === 'line' || e.type === 'pline' || e.type === 'rect' || e.type === 'circle' || e.type === 'arc') {
-                if (e.color) { c[e.color] = (c[e.color] || 0) + 1; n++; }
-                if (e.lw != null) { const k = (+e.lw).toPrecision(3); l[k] = (l[k] || 0) + 1; }
-            } }
-        if (!n) return {};
-        const ck = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
-        const lk = Object.keys(l).sort((a, b) => l[b] - l[a])[0];
-        /* measured on the 51,807-item board: 34,131 of 44,376 shapes carry NO lineweight at all and only 2,446 carry the most
-           common explicit one. Setting a weight would make a new line heavier than three quarters of the drawing, so a weight
-           is only taken when the drawing really does use one for most of its shapes. */
-        const defined = Object.values(l).reduce((a, b) => a + b, 0);
-        const lw = (defined && defined >= n * 0.5) ? +lk : undefined;
-        return { color: ck, lw: lw };
-    } catch (e) { return {}; }
-};
 window.SC_drawingTextStyle = function () {
     const c = {}, o = {}; let n = 0;
     entities.forEach(e => { if (e.type === 'text' && e.h > 0) { const k = (+e.h).toPrecision(4); c[k] = (c[k] || 0) + 1; o[k] = +e.h; n++; } });
@@ -3284,7 +3245,7 @@ toolHandlers.set('line', pt => {
     } else if (stepPoints.length === 2) {
         if (SC_tol.below(Math.hypot(stepPoints[1].e - stepPoints[0].e, stepPoints[1].n - stepPoints[0].n), SC_tol.M.POINT)) { stepPoints.pop(); cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? 'خط [٢/٢]: نفس النقطة — اختر نقطة نهاية أخرى' : 'LINE [2/2]: same point ignored, pick a different END point'); return; }
         saveHistory();
-        entities.push(Object.assign({ type: 'line', p1: stepPoints.at(0), p2: stepPoints.at(1), layer: SC_dl('LINES') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'line', p1: stepPoints.at(0), p2: stepPoints.at(1), layer: SC_dl('LINES') });
         stepPoints = new Array();
         cmdPrompt.innerText = (document.documentElement.getAttribute('data-sc-lang') === 'ar') ? '\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u062e\u0637. \u0627\u062e\u062a\u0631 \u00ab\u062e\u0637\u00bb \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0644\u0644\u0633\u0637\u0631 \u0627\u0644\u062a\u0627\u0644\u064a' : 'LINE CREATED. Choose LINE again for the next line';
     }
@@ -3298,7 +3259,7 @@ toolHandlers.set('pline', pt => {
     // picking the first point again (snapped) = Close: a CLOSED polyline, no duplicate end vertex
     if (f && stepPoints.length >= 3 && SC_tol.below(Math.hypot(f.e - q.e, f.n - q.n), SC_tol.M.VERTEX)) {
         saveHistory();
-        entities.push(Object.assign({ type: 'pline', pts: Array.from(stepPoints), closed: true, layer: SC_dl('LINES') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'pline', pts: Array.from(stepPoints), closed: true, layer: SC_dl('LINES') });
         stepPoints = new Array();
         btnFinish.style.display = 'none';
         cmdPrompt.innerText = 'POLYLINE CLOSED';
@@ -3312,7 +3273,7 @@ toolHandlers.set('pline', pt => {
 toolHandlers.set('pline_finish', () => {
     if (stepPoints.length >= 2) {
         saveHistory();
-        entities.push(Object.assign({ type: 'pline', pts: Array.from(stepPoints), closed: false, layer: SC_dl('LINES') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'pline', pts: Array.from(stepPoints), closed: false, layer: SC_dl('LINES') });
         cmdPrompt.innerText = 'POLYLINE SAVED';
     }
 });
@@ -3331,7 +3292,7 @@ toolHandlers.set('rect', pt => {
             { e: b.e, n: b.n, z: b.z },
             { e: a.e, n: b.n, z: a.z }
         );
-        entities.push(Object.assign({ type: 'rect', pts: rPts, closed: true, layer: SC_dl('DESIGN') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'rect', pts: rPts, closed: true, layer: SC_dl('DESIGN') });
         stepPoints = new Array();
         cmdPrompt.innerText = 'RECTANGLE CREATED';
     }
@@ -3366,7 +3327,7 @@ toolHandlers.set('circle', pt => {
         saveHistory();
         const c = stepPoints.at(0), rPt = stepPoints.at(1);
         const rad = Math.hypot(rPt.e - c.e, rPt.n - c.n);
-        entities.push(Object.assign({ type: 'circle', center: c, radius: rad, layer: SC_dl('DESIGN') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'circle', center: c, radius: rad, layer: SC_dl('DESIGN') });
         stepPoints = new Array();
         cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `دائرة نصف قطرها ${rad.toFixed(PRECISION)} م — تم الرسم` : `CIRCLE R=${rad.toFixed(PRECISION)}m CREATED`);
     }
@@ -3381,7 +3342,7 @@ toolHandlers.set('circle2p', pt => {
         const center = { e: (a.e + b.e) / 2, n: (a.n + b.n) / 2, z: (a.z + b.z) / 2 };
         const rad = Math.hypot(b.e - a.e, b.n - a.n) / 2;
         saveHistory();
-        entities.push(Object.assign({ type: 'circle', center: center, radius: rad, layer: SC_dl('DESIGN') }, window.SC_boardLineStyle()));
+        entities.push({ type: 'circle', center: center, radius: rad, layer: SC_dl('DESIGN') });
         stepPoints = new Array();
         cmdPrompt.innerText = ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? `دائرة قطرها ${(rad * 2).toFixed(PRECISION)} م — تم الرسم` : `CIRCLE D=${(rad * 2).toFixed(PRECISION)}m CREATED`);
     }
@@ -3775,6 +3736,23 @@ function findEntityAt(pt) {
 
 // 1. Delete Item / ID Tag
 toolHandlers.set('delete', pt => {
+    /* v4170 (Mohamed's item 1, review copy): with exactly one element selected, the command now removes that element and
+       nothing else. Before this, the selection was ignored: the tap decided, and a tapped part of an imported block took
+       the whole block with it (measured on the 51,807-element board: one tap deleted 7,866 parts). The tap path below is
+       untouched - a tapped block is still deleted as a block - because that is a separate decision, reported not changed. */
+    try {
+        if (typeof selectedIndices !== 'undefined' && selectedIndices && selectedIndices.size === 1) {
+            const _only = [...selectedIndices][0];
+            const _i1 = isNaN(+_only) ? entities.indexOf(_only) : +_only;
+            if (_i1 >= 0 && _i1 < entities.length) {
+                saveHistory();
+                entities.splice(_i1, 1);
+                selectedIndices.clear();
+                cmdPrompt.innerText = 'ITEM DELETED';
+                return;
+            }
+        }
+    } catch (e) { }
     if (deleteIdTagAt(pt)) return;
     const idx = findEntityAt(pt);
     if (idx !== -1) {
