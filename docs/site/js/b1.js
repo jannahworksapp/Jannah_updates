@@ -3856,11 +3856,11 @@ toolHandlers.set('modPoint', pt => {
         if (ent.type === 'point' && Math.hypot(ent.e - pt.e, ent.n - pt.n) < tol) {
             modPtIdx = i;
             const html =
-                `<input type="text" id="edPtId" value="${String(ent.id == null ? '' : ent.id).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" placeholder="Point ID">` +
+                `<input type="text" id="edPtId" value="${String(ent.id == null ? '' : ent.id).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" placeholder="رقم النقطة">` +
                 `<input type="number" id="edPtE" value="${ent.e}" step="any">` +
                 `<input type="number" id="edPtN" value="${ent.n}" step="any">` +
                 `<input type="number" id="edPtZ" value="${ent.z || 0}" step="any">` +
-                `<input type="text" id="edPtCode" value="${ent.code || ''}" placeholder="Code">` +
+                `<input type="text" id="edPtCode" value="${ent.code || ''}" placeholder="الكود">` +
                 `<div class="m-row">` +
                 `<button class="m-btn ok" onclick="applyPointEdit()">Save Changes</button>` +
                 `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
@@ -4063,7 +4063,7 @@ initDrawAndEditMenus();
         let lang = (window.SC_inLang ? window.SC_inLang() : 'en');
         const opts = FONTS.map(f => '<option value="' + f[0] + '"' + (S.font === f[0] ? ' selected' : '') + '>' + f[1] + '</option>').join('');
         const html = '<div class="m-row" style="gap:6px;"><button class="m-btn blue" id="scTxAr">Arabic (RTL) / عربي</button><button class="m-btn" id="scTxEn">English (LTR) / إنجليزي</button></div>' +
-            '<textarea id="scTxIn" rows="3" style="width:100%;margin-top:8px;font-size:18px;" placeholder="Type text. Enter = new line / اكتب النص"></textarea>' +
+            '<textarea id="scTxIn" rows="3" style="width:100%;margin-top:8px;font-size:18px;" placeholder="اكتب النص. إدخال = سطر جديد"></textarea>' +
             '<label class="sc-fm-lbl" for="scTxFont">Font / الخط</label><select id="scTxFont" style="width:100%;font-size:16px;">' + opts + '</select>' +
             '<label class="sc-fm-lbl" for="scTxH">Text height (m) / ارتفاع النص</label><input id="scTxH" type="text" inputmode="decimal" value="' + h0 + '">' +
             '<div id="scTxPrev" style="margin-top:8px;min-height:36px;font-size:22px;color:#e6edf3;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:6px;"></div>' +
@@ -5098,10 +5098,10 @@ function soMsg(m) { try { cmdPrompt.innerText = m; if (window.SC_toast) SC_toast
 function openStakeoutAzModal() {
     closeDropdowns();
     const html =
-        `<input type="text" inputmode="decimal" id="soAzE" placeholder="Base Easting (E)">` +
-        `<input type="text" inputmode="decimal" id="soAzN" placeholder="Base Northing (N)">` +
+        `<input type="text" inputmode="decimal" id="soAzE" placeholder="إحداثي الأساس (E)">` +
+        `<input type="text" inputmode="decimal" id="soAzN" placeholder="إحداثي الأساس (N)">` +
         `<input type="text" inputmode="decimal" id="soAzDeg" placeholder="\u0623\u0632\u064a\u0645\u0648\u062b (45.5 \u0623\u0648 45-30-00)">` +
-        `<input type="text" inputmode="decimal" id="soAzDist" placeholder="Horizontal Distance (m)">` +
+        `<input type="text" inputmode="decimal" id="soAzDist" placeholder="المسافة الأفقية (م)">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutAz()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
@@ -5128,10 +5128,10 @@ function runStakeoutAz() {
 function openStakeoutDeltaModal() {
     closeDropdowns();
     const html =
-        `<input type="text" inputmode="decimal" id="soDlE" placeholder="Base Easting (E)">` +
-        `<input type="text" inputmode="decimal" id="soDlN" placeholder="Base Northing (N)">` +
-        `<input type="text" inputmode="decimal" id="soDlDe" placeholder="Delta E (+East / -West)">` +
-        `<input type="text" inputmode="decimal" id="soDlDn" placeholder="Delta N (+North / -South)">` +
+        `<input type="text" inputmode="decimal" id="soDlE" placeholder="إحداثي الأساس (E)">` +
+        `<input type="text" inputmode="decimal" id="soDlN" placeholder="إحداثي الأساس (N)">` +
+        `<input type="text" inputmode="decimal" id="soDlDe" placeholder="فرق E (+شرق / -غرب)">` +
+        `<input type="text" inputmode="decimal" id="soDlDn" placeholder="فرق N (+شمال / -جنوب)">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runStakeoutDelta()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
@@ -5381,12 +5381,12 @@ toolHandlers.set('extInt', pt => {
 function openResectionModal() {
     closeDropdowns();
     const html =
-        `<input type="number" id="rsE1" placeholder="Point 1 Easting (E1)" step="any">` +
-        `<input type="number" id="rsN1" placeholder="Point 1 Northing (N1)" step="any">` +
-        `<input type="number" id="rsD1" placeholder="Dist to Point 1 (D1)" step="any">` +
-        `<input type="number" id="rsE2" placeholder="Point 2 Easting (E2)" step="any">` +
-        `<input type="number" id="rsN2" placeholder="Point 2 Northing (N2)" step="any">` +
-        `<input type="number" id="rsD2" placeholder="Dist to Point 2 (D2)" step="any">` +
+        `<input type="number" id="rsE1" placeholder="إحداثي النقطة 1 (E1)" step="any">` +
+        `<input type="number" id="rsN1" placeholder="إحداثي النقطة 1 (N1)" step="any">` +
+        `<input type="number" id="rsD1" placeholder="المسافة للنقطة 1 (D1)" step="any">` +
+        `<input type="number" id="rsE2" placeholder="إحداثي النقطة 2 (E2)" step="any">` +
+        `<input type="number" id="rsN2" placeholder="إحداثي النقطة 2 (N2)" step="any">` +
+        `<input type="number" id="rsD2" placeholder="المسافة للنقطة 2 (D2)" step="any">` +
         `<div class="m-row">` +
         `<button class="m-btn ok" onclick="runResection()">Solve & Plot</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +

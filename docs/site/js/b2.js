@@ -691,7 +691,7 @@ function openLayersModal() {
     const html =
         `<div class="sc-layer-rows" style="margin:0 0 8px;width:100%;">${layRows}</div>` +
         `<div class="m-row">` +
-        `<input type="text" id="newLayName" placeholder="New Layer Name" style="margin:0;">` +
+        `<input type="text" id="newLayName" placeholder="اسم الطبقة الجديدة" style="margin:0;">` +
         `<input type="color" id="newLayColor" value="#ff7b72" style="width:50px;height:36px;padding:2px;margin:0;">` +
         `<button class="m-btn ok" style="flex:0.6;" onclick="createNewLayer()">+ Add</button>` +
         `</div>` +
@@ -874,7 +874,7 @@ function openImportModal() {
     closeDropdowns();
     const html =
         `<div class="sc-set-section"><div class="sc-set-title">DATA</div>` +
-        `<textarea id="impPasteBox" rows="4" placeholder="Paste points: ID, E, N, Z, Code"></textarea>` +
+        `<textarea id="impPasteBox" rows="4" placeholder="الصق النقاط: ID, E, N, Z, Code"></textarea>` +
         `<label style="font-size:11px;color:#8b949e;">Or choose a file (CSV, TXT, DXF, KML, GeoJSON, GPX, SDR, GSI, XML, ZIP, SCAD):</label>` +
         `<input type="file" id="impFileInput" accept=".csv,.txt,.xyz,.pts,.sdr,.gsi,.dxf,.dwg,.kml,.kmz,.geojson,.json,.gpx,.zip,.scad,.xml" onchange="handleFileImport(this)"></div>` +
         `<div class="m-row">` +
@@ -3295,7 +3295,7 @@ window.addEventListener('load', () => {
             '<div class="sc-gate-box">' +
             '<h2>' + (FALLBACK_SETTINGS.appName || 'JannahCAD') + '</h2>' +
             '<p>' + (usersCfg.blockedMessage || 'Activation required.') + '</p>' +
-            '<input id="scGateCode" type="text" placeholder="Activation code" autocomplete="off">' +
+            '<input id="scGateCode" type="text" placeholder="كود التنشيط" autocomplete="off">' +
             '<div class="sc-gate-err" id="scGateErr"></div>' +
             '<button id="scGateBtn">ACTIVATE</button>' +
             (usersCfg.ownerContact ? '<p>Owner: ' + usersCfg.ownerContact + '</p>' : '') +
@@ -3858,10 +3858,10 @@ window.SC_pickLayout = function (v) {
         const html =
             '<div class="sc-set-section"><div class="sc-set-title">Zone Definition (Transverse Mercator)</div>' +
             '<input id="scCzName" placeholder="Zone name (e.g. My Site Grid)">' +
-            '<input id="scCzLon0" type="number" step="any" placeholder="Central meridian ° (e.g. 33)">' +
-            '<input id="scCzLat0" type="number" step="any" placeholder="Latitude of origin ° (usually 0)" value="0">' +
-            '<input id="scCzFe" type="number" step="any" placeholder="False easting m (e.g. 500000)" value="500000">' +
-            '<input id="scCzFn" type="number" step="any" placeholder="False northing m (usually 0)" value="0">' +
+            '<input id="scCzLon0" type="number" step="any" placeholder="خط الطول المركزي ° (مثال 33)">' +
+            '<input id="scCzLat0" type="number" step="any" placeholder="خط عرض الأصل ° (عادةً 0)" value="0">' +
+            '<input id="scCzFe" type="number" step="any" placeholder="الإزاحة الشرقية م (مثال 500000)" value="500000">' +
+            '<input id="scCzFn" type="number" step="any" placeholder="الإزاحة الشمالية م (عادةً 0)" value="0">' +
             '<input id="scCzK0" type="number" step="any" placeholder="Scale factor (0.9996 UTM / 1 local)" value="0.9996">' +
             '<select id="scCzDatum">' + datOpts + '</select></div>' +
             '<div class="sc-note">The projection math is the same verified engine as the built-in zones. No datum shift to/from WGS 84.</div>' +
@@ -4490,12 +4490,12 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         if (!travRows.length) travRows = [{ len: '', az: '' }, { len: '', az: '' }, { len: '', az: '' }, { len: '', az: '' }];
         const rowsHtml = travRows.map((r, i) =>
             '<div class="m-row" style="gap:6px;"><b style="width:34px;font-size:11px;color:var(--sc-text-dim);">L' + (i + 1) + '</b>' +
-            '<input class="fm-tlen" data-i="' + i + '" placeholder="Length (m)" type="text" inputmode="decimal" value="' + esc(r.len) + '">' +
-            '<input class="fm-taz" data-i="' + i + '" placeholder="Azimuth (dec or D-M-S)" value="' + esc(r.az) + '"></div>').join('');
+            '<input class="fm-tlen" data-i="' + i + '" placeholder="الطول (م)" type="text" inputmode="decimal" value="' + esc(r.len) + '">' +
+            '<input class="fm-taz" data-i="' + i + '" placeholder="الأزيموث (عشري أو درجات-دقائق-ثواني)" value="' + esc(r.az) + '"></div>').join('');
         const html =
             '<div class="sc-set-section"><div class="sc-set-title">Start Point (known)</div>' +
-            '<div class="m-row" style="gap:6px;"><input id="fmTrE" type="text" inputmode="decimal" placeholder="Easting">' +
-            '<input id="fmTrN" type="text" inputmode="decimal" placeholder="Northing"></div>' +
+            '<div class="m-row" style="gap:6px;"><input id="fmTrE" type="text" inputmode="decimal" placeholder="شرقي">' +
+            '<input id="fmTrN" type="text" inputmode="decimal" placeholder="شمالي"></div>' +
             '<button class="m-btn blue" id="fmTrPick" style="width:100%;">Pick from drawing</button></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Legs (length + azimuth)</div>' + rowsHtml +
             '<div class="m-row"><button class="m-btn blue" id="fmTrAdd">+ Add Leg</button></div></div>' +
@@ -4619,7 +4619,7 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         const html =
             '<div class="sc-set-section"><div class="sc-set-title">Start</div>' +
             '<input id="fmLvRL" type="text" inputmode="decimal" placeholder="START RL (e.g. 100.000)" value="100">' +
-            '<input id="fmLvClose" type="text" inputmode="decimal" placeholder="Known CLOSING RL (optional)"></div>' +
+            '<input id="fmLvClose" type="text" inputmode="decimal" placeholder="منسوب الإغلاق المعروف (اختياري)"></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Booking (BS / IS / FS) - CP row has FS+BS</div>' + rowsHtml +
             '<div class="m-row"><button class="m-btn blue" id="fmLvAdd">+ Add Row</button></div></div>' +
             '<div class="m-row"><button class="m-btn ok" id="fmLvCalc">CALCULATE</button></div>' +
@@ -4713,20 +4713,20 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
         closeDropdowns();
         const html =
             '<div class="sc-fm-help">طريقة الاستخدام: قسّم الأرض إلى مربعات (شبكة). <b>dX</b> و <b>dY</b> هما طول وعرض المربع الواحد بالمتر. اكتب المناسيب الحالية للأرض عند كل ركن، <b>صف واحد في كل سطر</b> والقيم تفصلها مسافة أو فاصلة. عدد القيم في كل سطر = عدد المربعات أفقيا + 1، وعدد الأسطر = عدد المربعات رأسيا + 1. <b>Formation</b> هو منسوب التصميم النهائي. مثال: شبكة 2 × 2 مربع (3 أسطر × 3 قيم): السطر الأول <span dir="ltr">100.2 100.5 100.1</span> والثاني <span dir="ltr">100.4 100.0 99.8</span> والثالث <span dir="ltr">100.1 99.9 99.7</span> و Formation = 100. الناتج: Cut (حفر) و Fill (ردم) و Net، مع انكماش لتقليل الردم و انتفاخ لانتفاخ الحفر.</div>' +
-            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="Cell dX (m)" value="10">' + '</div>' +
-            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="Cell dY (m)" value="10">' + '</div></div>' +
+            '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvDx">Cell dX (m)</label><input id="fmGvDx" type="text" inputmode="decimal" placeholder="فرق X للخلية (م)" value="10">' + '</div>' +
+            '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvDy">Cell dY (m)</label><input id="fmGvDy" type="text" inputmode="decimal" placeholder="فرق Y للخلية (م)" value="10">' + '</div></div>' +
             '<label class="sc-fm-lbl" for="fmGvGrid">Existing levels: one grid ROW per line, values separated by space/comma (rows+1 x cols+1 corner points)</label>' +
             '<textarea id="fmGvGrid" rows="3" placeholder="100 100 100\n100 100 100\n100 100 100"></textarea></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Formation</div>' +
             '<label class="sc-fm-lbl" for="fmGvForm">Formation level (m)</label>' +
-            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="Fixed formation level (e.g. 98.000)" value="98">' +
+            '<input id="fmGvForm" type="text" inputmode="decimal" placeholder="منسوب التكوين الثابت (مثال 98.000)" value="98">' +
             '<div class="m-row" style="gap:6px;"><div style="flex:1"><label class="sc-fm-lbl" for="fmGvSh">Shrink % (fill)</label><input id="fmGvSh" type="text" inputmode="decimal" placeholder="Shrink % (fill)" value="0">' + '</div>' +
             '<div style="flex:1"><label class="sc-fm-lbl" for="fmGvSw">Swell % (cut)</label><input id="fmGvSw" type="text" inputmode="decimal" placeholder="Swell % (cut)" value="0">' + '</div></div></div>' +
             '<div class="m-row"><button class="m-btn ok" id="fmGvCalc">CALCULATE</button></div>' +
             '<div id="fmGvRes"></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Plot origin (optional, for PLOT)</div>' +
-            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="Origin E">' +
-            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="Origin N"></div>' + '</div>' +
+            '<div class="m-row" style="gap:6px;"><input id="fmGvE" type="text" inputmode="decimal" placeholder="أصل E">' +
+            '<input id="fmGvN" type="text" inputmode="decimal" placeholder="أصل N"></div>' + '</div>' +
             '</div>';
         showModal('Grid Volumes - Cut & Fill', html);
         ['fmGvDx','fmGvDy','fmGvGrid','fmGvForm','fmGvSh','fmGvSw'].forEach(id => document.getElementById(id).addEventListener('input', () => { document.getElementById('fmGvRes').innerHTML = ''; }));
@@ -4847,8 +4847,8 @@ window.SC_ar2 = window.SC_ar2 || function (t) { try { return window.SC_inLang &&
             '<select id="fmCcSys">' + sysOpts + '</select>' +
             '<label style="font-size:12px;display:block;margin-top:6px;"><input type="checkbox" id="fmCcAuto" checked style="width:auto;"> AUTO zone from longitude (workbook: INT((lon+180)/6)+1)</label></div>' +
             '<div class="sc-set-section"><div class="sc-set-title">Input</div>' +
-            '<div id="fmCcLL"><div class="m-row" style="gap:6px;"><input id="fmCcLat" type="text" inputmode="decimal" placeholder="Latitude (dec)"><input id="fmCcLon" type="text" inputmode="decimal" placeholder="Longitude (dec)"></div></div>' +
-            '<div id="fmCcEN" style="display:none;"><div class="m-row" style="gap:6px;"><input id="fmCcE" type="text" inputmode="decimal" placeholder="Easting"><input id="fmCcN" type="text" inputmode="decimal" placeholder="Northing"></div></div></div>' +
+            '<div id="fmCcLL"><div class="m-row" style="gap:6px;"><input id="fmCcLat" type="text" inputmode="decimal" placeholder="خط العرض (عشري)"><input id="fmCcLon" type="text" inputmode="decimal" placeholder="خط الطول (عشري)"></div></div>' +
+            '<div id="fmCcEN" style="display:none;"><div class="m-row" style="gap:6px;"><input id="fmCcE" type="text" inputmode="decimal" placeholder="شرقي"><input id="fmCcN" type="text" inputmode="decimal" placeholder="شمالي"></div></div></div>' +
             '<div class="m-row"><button class="m-btn ok" id="fmCcGo">CONVERT</button></div>' +
             '<div id="fmCcRes"></div>';
         showModal('Coordinate Converter (تحويل إحداثيات)', html);
