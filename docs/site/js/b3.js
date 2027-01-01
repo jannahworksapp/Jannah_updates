@@ -3292,7 +3292,7 @@ window.SC_ico = function (k, z) { z = z || 18; const D = {'pin': '<path d="M12 2
     window.SC_goSelect = function () { window.SC_panOn = false; enterSelectMode('SELECT: drag RIGHT = WINDOW (blue, fully inside), drag LEFT = CROSSING (green dashed, touching). Tap = pick.', { window: true }); };
     // Edit-strip entry for Copy / Rotate / Mirror / Scale: AutoCAD asks for the objects first when nothing is selected.
     window.SC_selOp = function (tool, msg, name) {
-        if (selectedIndices.size === 0) { window.SC_pendingOp = { tool: tool, msg: msg, name: name }; enterSelectMode(name + ': SELECT items (tap, or drag a window); ' + name + ' continues by itself', { window: true }); return; }
+        if (selectedIndices.size === 0) { window.SC_pendingOp = { tool: tool, msg: msg, name: name }; enterSelectMode(window.SC_one(name + ': \u0627\u062e\u062a\u0631 \u0627\u0644\u0639\u0646\u0627\u0635\u0631 (\u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0639\u0646\u0635\u0631 \u0623\u0648 \u0627\u0633\u062d\u0628 \u0625\u0637\u0627\u0631\u064b\u0627)\u061b \u062b\u0645 \u064a\u0643\u0645\u0644 \u00ab' + name + '\u00bb \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627', name + ': SELECT items (tap, or drag a window); ' + name + ' continues by itself'), { window: true }); return; }
         window.SC_pendingOp = null;
         armTwoTap(tool, msg);
     };
