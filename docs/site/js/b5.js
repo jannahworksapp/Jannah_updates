@@ -1785,7 +1785,7 @@ window.SC_AR_ALIAS["\u0627\u0644\u0627\u0631\u062a\u0641\u0627\u0639 / \u0627\u0
 
 // ===== js/version.js =====
 // JannahCAD - VERSION + RELIABLE UPDATE (additive). Version is bumped together with sw.js CACHE_NAME on every deploy.
-window.SC_VERSION = 'v4181';
+window.SC_VERSION = 'v4182';
 // APK only: tell the Android shell which version is installed AND complete in the service-worker cache, so offline start never falls back to an older bundled copy. Never runs in a browser (no SCAndroid).
 try { if (window.SCAndroid && typeof window.SCAndroid.setAppVer === 'function' && window.caches) { const __v = window.SC_VERSION, __t = () => caches.has('sc-' + __v).then(ok => { if (!ok) return; /* complete only if EVERY file listed in sw.js APP_FILES is in this version's cache (install tolerates failed files) */ return fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(src => { const m = /APP_FILES\s*=\s*\[([\s\S]*?)\]/.exec(src); if (!m) return; const list = (m[1].match(/'[^']+'/g) || []).map(s => s.slice(1, -1)); if (!list.length) return; return caches.open('sc-' + __v).then(c => Promise.all(list.map(u => c.match(u)))).then(r => { if (r.every(Boolean)) window.SCAndroid.setAppVer(__v); }); }); }).catch(() => { }); window.addEventListener('load', () => setTimeout(__t, 4000)); } } catch (_) { }
 (function () {
@@ -3355,7 +3355,7 @@ try { setTimeout(function () { try { if (window.SC_toast) window.SC_toast(_msg, 
             csv += (k + 1) + ',' + typeName(x.e) + ',"' + String(x.e.layer || '').replace(/"/g, '""') + '",' + fm(x.s.a, 3) + ',' + fm(x.s.p, 3) + (H ? ',' + fm(x.s.a * H, 3) : '') + '\n';
         });
         csv += 'TOTAL,,,' + fm(tot, 3) + ',' + fm(totP, 3) + (H ? ',' + fm(tot * H, 3) : '') + '\n';
-        const html = '<div class="res-box" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th><th>Area m²</th><th>Perim. m</th>' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
+        const html = '<div class="res-box" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th>' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<th>المساحة م²</th><th>المحيط م</th>' : '<th>Area m²</th><th>Perim. m</th>') + '' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
             '<tr><td colspan="3"><b>TOTAL</b></td><td><b>' + fm(tot) + '</b></td><td><b>' + fm(totP) + '</b></td>' + (H ? '<td><b>' + fm(tot * H) + '</b></td>' : '') + '</tr></table></div>' +
             '<div class="m-row"><button class="m-btn ok" id="ptCsv">Save CSV</button><button class="m-btn red" onclick="closeModal()">Close</button></div>';
         showModal(window.SC_one('\u062c\u062f\u0648\u0644 \u0627\u0644\u0642\u0637\u0639 (' + l.length + ')', 'Parcel Table (' + l.length + ')'), html);
@@ -8520,4 +8520,24 @@ window.SC_snapName = function (t) {
   window.addEventListener('load', function () { setTimeout(fitHm, 200); setTimeout(fitHm, 1200); setTimeout(fitHm, 3500); });
   window.addEventListener('resize', function () { setTimeout(fitHm, 60); });
   try { new MutationObserver(function () { setTimeout(fitHm, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-lang', 'class'] }); } catch (e) { }
+})();
+
+/* v4182 (owner 1 Jan): the step numbers in the yellow strip were mixed - some Arabic-Indic [١/٢] (newer work) and some
+   Latin [1/3] (older). One observer rewrites only the bracketed pair, only on an Arabic screen, and only when the digits
+   are Latin. Nothing else in the strip changes and the English screen is untouched. */
+(function () {
+  try {
+    var D = '٠١٢٣٤٥٦٧٨٩';
+    var fix = function (t) { return t.replace(/\[(\d{1,2})\s*\/\s*(\d{1,2})\]/g, function (m, a, b) { return '[' + a.replace(/\d/g, function (d) { return D[+d]; }) + '/' + b.replace(/\d/g, function (d) { return D[+d]; }) + ']'; }); };
+    var isAr = function () { try { return document.documentElement.getAttribute('data-sc-lang') === 'ar'; } catch (e) { return false; } };
+    var boot = function () {
+      var el = document.getElementById('cmdPrompt'); if (!el) return setTimeout(boot, 500);
+      new MutationObserver(function () {
+        if (el.__scX) return; if (!isAr()) return;
+        var t = el.textContent || '', f = fix(t); if (f === t) return;
+        el.__scX = 1; el.textContent = f; el.__scX = 0;
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  } catch (e) { }
 })();

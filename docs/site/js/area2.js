@@ -393,7 +393,7 @@
            (content-visibility), so every row still exists in the table, the CSV is built from the same data as before,
            and nothing about the visible rows changes. */
         const html = ''
-            + '<div class="res-box" data-no-i18n="sheet" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th><th>Area m²</th><th>Perim. m</th>' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
+            + '<div class="res-box" data-no-i18n="sheet" style="overflow:auto;max-height:50vh;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><tr><th>No</th><th>Type</th><th>Layer</th>' + ((document.documentElement.getAttribute('data-sc-lang')==='ar') ? '<th>المساحة م²</th><th>المحيط م</th>' : '<th>Area m²</th><th>Perim. m</th>') + '' + (H ? '<th>Vol. m³</th>' : '') + '</tr>' + tr +
             '<tr><td colspan="3"><b>TOTAL</b></td><td><b>' + fm(tot) + '</b></td><td><b>' + fm(totP) + '</b></td>' + (H ? '<td><b>' + fm(tot * H) + '</b></td>' : '') + '</tr></table></div>' +
             '<div class="m-row"><button class="m-btn ok" id="ptCsv">Save CSV</button><button class="m-btn red" onclick="closeModal()">Close</button></div>';
         /* v3890 (owner 25/12): a 16,462-row sheet woke every Arabic-label pass, the dialog fit and the text sweep on

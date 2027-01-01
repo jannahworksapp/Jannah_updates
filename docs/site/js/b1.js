@@ -5158,7 +5158,7 @@ function openStakeoutDeltaModal() {
         `<button class="m-btn ok" onclick="runStakeoutDelta()">Plot Point</button>` +
         `<button class="m-btn red" onclick="closeModal()">Cancel</button>` +
         `</div>`;
-    showModal('Stakeout (Delta dE, dN)', html);
+    showModal(window.SC_one ? window.SC_one('التوقيع (الفرق dE, dN)','Stakeout (Delta dE, dN)') : 'Stakeout (Delta dE, dN)', html);
 }
 
 function runStakeoutDelta() {
